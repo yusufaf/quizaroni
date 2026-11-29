@@ -1,6 +1,11 @@
-import { describe, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import type { Theme } from '@mui/material/styles';
+import { ratio } from './contrast';
 import { assertContrast } from './contrastTestUtils';
+import { createAppTheme } from './createAppTheme';
+import { THEMES } from './registry';
 import { createDarkTheme, createLightTheme } from './themes';
+import type { ThemeDefinition } from './tokens';
 
 describe.each([
     ['light', createLightTheme()],
@@ -19,4 +24,132 @@ describe.each([
     it('reaches 4.5:1 on the hover tint', () => {
         assertContrast(other.primaryText, action.hover, 4.5, background.paper);
     });
+});
+
+type Check = {
+    pair: string;
+    fg: string;
+    bg: string;
+    base: string;
+    min: number;
+};
+
+type StyleRecord = Record<string, unknown> & {
+    '&:hover'?: Record<string, unknown>;
+};
+
+const buttonOverride = (t: Theme, key: 'text' | 'contained'): StyleRecord =>
+    (t.components?.MuiButton?.styleOverrides?.[key] ?? {}) as StyleRecord;
+
+// Every rendered text/fill pair the theme produces, measured composited.
+const measure = (def: ThemeDefinition, accentId: string): Check[] => {
+    const theme = createAppTheme(def, accentId);
+    const p = theme.palette;
+    const bg = p.background.default;
+    const paper = p.background.paper;
+    const T = def.highContrast ? 7 : 4.5;
+    const contained = buttonOverride(theme, 'contained');
+    const text = buttonOverride(theme, 'text');
+    const textHover = text['&:hover'] ?? {};
+    const buttonText = String(text.color);
+    const buttonHoverText = String(textHover.color ?? text.color);
+    const textHoverBg = String(textHover.backgroundColor);
+    const ink = String(contained.color);
+
+    const on = (pair: string, fg: string, b: string, min = T, base = paper) => ({
+        pair,
+        fg,
+        bg: b,
+        base,
+        min,
+    });
+
+    return [
+        on('text on bg', p.text.primary, bg),
+        on('text on paper', p.text.primary, paper),
+        on('subtext on bg', p.text.secondary, bg),
+        on('subtext on paper', p.text.secondary, paper),
+        on('primaryText on bg', p.other.primaryText, bg),
+        on('primaryText on paper', p.other.primaryText, paper),
+        on('primaryText on hover', p.other.primaryText, p.action.hover),
+        on('ink on primary', ink, p.primary.main),
+        on(
+            'ink on hover',
+            ink,
+            String(contained['&:hover']?.backgroundColor)
+        ),
+        on('contrastText on primary', p.primary.contrastText, p.primary.main),
+        on('buttonText on bg', buttonText, bg),
+        on('buttonText on paper', buttonText, paper),
+        on('buttonText on hover bg', buttonHoverText, textHoverBg, T, bg),
+        on('buttonText on hover paper', buttonHoverText, textHoverBg),
+        on('primary on paper', p.primary.main, paper, def.highContrast ? 4.5 : 3),
+        on('secondary on paper', p.secondary.main, paper, 3),
+        ...(['error', 'warning', 'info', 'success'] as const).map((k) =>
+            on(`${k} on paper`, p[k].main, paper, 4.5)
+        ),
+        on('codeFg on codeBg', p.other.codeFg, p.other.codeBg),
+    ];
+};
+
+const failing = (checks: Check[]) =>
+    checks
+        .map((c) => ({ ...c, value: ratio(c.fg, c.bg, c.base) }))
+        .filter((c) => c.value < c.min);
+
+// Follow-up: fix the Quizaroni contrast exceptions.
+const KNOWN_EXCEPTIONS: Record<string, readonly string[]> = {
+    'quizaroni-light:orange': [
+        'primary on paper',
+        'buttonText on bg',
+        'buttonText on paper',
+        'buttonText on hover bg',
+        'buttonText on hover paper',
+        'warning on paper',
+        'info on paper',
+    ],
+    'quizaroni-dark:orange': ['contrastText on primary', 'secondary on paper'],
+};
+
+const CASES = Object.values(THEMES).flatMap((def) =>
+    def.accents.map((a) => [`${def.id}:${a.id}`, def, a.id] as const)
+);
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
+
+describe.each(CASES)('%s', (key, def, accentId) => {
+    it('meets the contrast matrix', () => {
+        const fails = failing(measure(def, accentId));
+        const detail = fails
+            .map((c) => `${c.pair} ${c.value.toFixed(2)} < ${c.min}`)
+            .join('; ');
+        expect(fails.map((c) => c.pair).sort(), detail).toEqual(
+            [...(KNOWN_EXCEPTIONS[key] ?? [])].sort()
+        );
+    });
+
+    it('builds without contrast warnings', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        createAppTheme(def, accentId);
+        expect(warn).not.toHaveBeenCalled();
+    });
+});
+
+it('known exceptions still fail', () => {
+    for (const [key, pairs] of Object.entries(KNOWN_EXCEPTIONS)) {
+        const found = CASES.find(([k]) => k === key);
+        expect(found, key).toBeDefined();
+        const [, def, accentId] = found!;
+        const checks = measure(def, accentId);
+        for (const pair of pairs) {
+            const check = checks.find((c) => c.pair === pair);
+            expect(check, `${key} ${pair}`).toBeDefined();
+            expect(
+                ratio(check!.fg, check!.bg, check!.base),
+                `${key} ${pair}`
+            ).toBeLessThan(check!.min);
+        }
+    }
 });
