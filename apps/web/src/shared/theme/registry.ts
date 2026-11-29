@@ -5,7 +5,6 @@ import {
     CATPPUCCIN_MACCHIATO,
     CATPPUCCIN_MOCHA,
 } from './palettes/catppuccin';
-import { titleCase } from './palettes/define';
 import { DRACULA } from './palettes/dracula';
 import { GRUVBOX_DARK, GRUVBOX_LIGHT } from './palettes/gruvbox';
 import {
@@ -16,6 +15,7 @@ import { NORD } from './palettes/nord';
 import { ROSE_PINE, ROSE_PINE_DAWN } from './palettes/rosePine';
 import { SOLARIZED_DARK, SOLARIZED_LIGHT } from './palettes/solarized';
 import { TOKYO_NIGHT } from './palettes/tokyoNight';
+import type { ParseKeys } from 'i18next';
 import { isThemeId, type ThemeId } from './themeIds';
 import type { ThemeDefinition } from './tokens';
 
@@ -32,6 +32,24 @@ export const THEME_FAMILIES = [
     'accessibility',
 ] as const;
 export type ThemeFamily = (typeof THEME_FAMILIES)[number];
+
+export interface FamilyLabel {
+    name?: string;
+    nameKey?: ParseKeys<'common'>;
+}
+
+// Proper names stay data; only the generic family name is translated.
+export const THEME_FAMILY_LABELS: Readonly<Record<ThemeFamily, FamilyLabel>> = {
+    quizaroni: { name: 'Quizaroni' },
+    catppuccin: { name: 'Catppuccin' },
+    nord: { name: 'Nord' },
+    dracula: { name: 'Dracula' },
+    gruvbox: { name: 'Gruvbox' },
+    'tokyo-night': { name: 'Tokyo Night' },
+    'rose-pine': { name: 'Rosé Pine' },
+    solarized: { name: 'Solarized' },
+    accessibility: { nameKey: 'themes.familyAccessibility' },
+};
 
 const QUIZARONI_SECONDARY = {
     main: '#455a64',
@@ -63,7 +81,7 @@ export const QUIZARONI_LIGHT: ThemeDefinition = {
     accents: [
         {
             id: 'orange',
-            label: 'Orange',
+            labelKey: 'themes.accents.orange',
             main: '#ffa000',
             light: '#ffd149',
             dark: '#c67100',
@@ -102,7 +120,7 @@ export const QUIZARONI_DARK: ThemeDefinition = {
     accents: [
         {
             id: 'orange',
-            label: 'Orange',
+            labelKey: 'themes.accents.orange',
             main: '#ffa000',
             light: '#ffd149',
             dark: '#c67100',
@@ -120,7 +138,7 @@ export const QUIZARONI_DARK: ThemeDefinition = {
 // reuses QUIZARONI_DARK and a palette file importing the registry would cycle.
 export const OLED_BLACK: ThemeDefinition = {
     id: 'oled-black',
-    name: 'OLED Black',
+    nameKey: 'themes.oledBlack',
     family: 'quizaroni',
     tokens: {
         ...QUIZARONI_DARK.tokens,
@@ -135,7 +153,7 @@ export const OLED_BLACK: ThemeDefinition = {
     accents: [
         {
             id: 'orange',
-            label: 'Orange',
+            labelKey: 'themes.accents.orange',
             main: '#ffa000',
             light: '#ffd149',
             dark: '#c67100',
@@ -148,7 +166,11 @@ export const OLED_BLACK: ThemeDefinition = {
                 ['purple', purple[300]],
                 ['pink', pink[300]],
             ] as const
-        ).map(([id, main]) => ({ id, label: titleCase(id), main })),
+        ).map(([id, main]) => ({
+            id,
+            labelKey: `themes.accents.${id}` as const,
+            main,
+        })),
     ],
     defaultAccent: 'orange',
 };

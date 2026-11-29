@@ -54,7 +54,7 @@ const l = HIGH_CONTRAST_PALETTE.light;
 
 export const HIGH_CONTRAST_DARK: ThemeDefinition = {
     id: 'high-contrast-dark',
-    name: 'High Contrast Dark',
+    nameKey: 'themes.highContrastDark',
     family: 'accessibility',
     highContrast: true,
     tokens: communityTokens({
@@ -75,17 +75,21 @@ export const HIGH_CONTRAST_DARK: ThemeDefinition = {
         },
     }),
     accents: [
-        { id: 'amber', label: 'Amber', main: d.amber },
-        { id: 'cyan', label: 'Cyan', main: d.cyan },
-        { id: 'pink', label: 'Pink', main: d.pink },
-        { id: 'lightGreen', label: 'Light green', main: d.lightGreen },
+        { id: 'amber', labelKey: 'themes.accents.amber', main: d.amber },
+        { id: 'cyan', labelKey: 'themes.accents.cyan', main: d.cyan },
+        { id: 'pink', labelKey: 'themes.accents.pink', main: d.pink },
+        {
+            id: 'lightGreen',
+            labelKey: 'themes.accents.lightGreen',
+            main: d.lightGreen,
+        },
     ],
     defaultAccent: 'amber',
 };
 
 export const HIGH_CONTRAST_LIGHT: ThemeDefinition = {
     id: 'high-contrast-light',
-    name: 'High Contrast Light',
+    nameKey: 'themes.highContrastLight',
     family: 'accessibility',
     highContrast: true,
     tokens: communityTokens({
@@ -106,10 +110,10 @@ export const HIGH_CONTRAST_LIGHT: ThemeDefinition = {
         },
     }),
     accents: [
-        { id: 'amber', label: 'Amber', main: l.amber },
-        { id: 'blue', label: 'Blue', main: l.blue },
-        { id: 'purple', label: 'Purple', main: l.purple },
-        { id: 'green', label: 'Green', main: l.green },
+        { id: 'amber', labelKey: 'themes.accents.amber', main: l.amber },
+        { id: 'blue', labelKey: 'themes.accents.blue', main: l.blue },
+        { id: 'purple', labelKey: 'themes.accents.purple', main: l.purple },
+        { id: 'green', labelKey: 'themes.accents.green', main: l.green },
     ],
     defaultAccent: 'amber',
 };

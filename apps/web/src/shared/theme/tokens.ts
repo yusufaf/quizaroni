@@ -1,3 +1,4 @@
+import type { ParseKeys } from 'i18next';
 import type { ThemeId } from './themeIds';
 import type { ThemeFamily } from './registry';
 
@@ -49,7 +50,7 @@ export interface ThemeTokens {
 export interface AccentOption {
     id: string;
     label?: string;
-    labelKey?: string;
+    labelKey?: ParseKeys<'common'>;
     main: string;
     light?: string;
     dark?: string;
@@ -68,7 +69,7 @@ export interface AccentOption {
 export interface ThemeDefinition {
     id: ThemeId;
     name?: string;
-    nameKey?: string;
+    nameKey?: ParseKeys<'common'>;
     family: ThemeFamily;
     tokens: ThemeTokens;
     accents: readonly AccentOption[];

@@ -432,6 +432,12 @@
         "themeModeSystem": "System",
         "themeModeLight": "Light",
         "themeModeDark": "Dark",
+        "themeModeDescription": "System follows your device. The button in the header switches between your light and dark theme until you change this.",
+        "appearance": "Appearance",
+        "lightTheme": "Light Theme",
+        "darkTheme": "Dark Theme",
+        "accentColor": "Accent Color",
+        "slotInactiveHint": "Not in use right now. Your pick applies when the app switches to this mode.",
         "interfaceLanguage": "Interface Language",
         "betaLanguage": "Beta",
         "labels": "Labels",
@@ -472,6 +478,22 @@
         "labelsCreated": "Labels Created",
         "accountCreated": "Account Created",
         "achievements": "Achievements"
+    },
+    "themes": {
+        "highContrastLight": "High Contrast Light",
+        "highContrastDark": "High Contrast Dark",
+        "oledBlack": "OLED Black",
+        "familyAccessibility": "Accessibility",
+        "accents": {
+            "orange": "Orange",
+            "blue": "Blue",
+            "green": "Green",
+            "purple": "Purple",
+            "pink": "Pink",
+            "amber": "Amber",
+            "cyan": "Cyan",
+            "lightGreen": "Light green"
+        }
     },
     "actions": {
         "editStudySet": "Edit Study Set",

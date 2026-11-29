@@ -52,7 +52,7 @@ import {
 import { useGlobalStore } from 'state/stores/global';
 import NotificationsDialog from 'views/ViewStudySet/NotificationsDialog/NotificationsDialog';
 import { downloadTypeItems } from 'shared/components/downloadTypeItems';
-import ThemeModeControl from './Appearance/ThemeModeControl';
+import AppearanceSection from './Appearance/AppearanceSection';
 
 const LOADING_IDS = {
     DATE_FORMAT: 'preferredDateFormat',
@@ -189,7 +189,7 @@ const CustomizationTab = ({ userData }: Props) => {
 
     return (
         <AccountViewContainer>
-            <ThemeModeControl />
+            <AppearanceSection />
             <ActionColumn>
                 <ActionHeader>
                     <LanguageIcon />

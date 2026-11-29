@@ -432,6 +432,12 @@
         "themeModeSystem": "Sistema",
         "themeModeLight": "Claro",
         "themeModeDark": "Oscuro",
+        "themeModeDescription": "Sistema sigue la configuración de tu dispositivo. El botón del encabezado alterna entre tu tema claro y oscuro hasta que cambies esta opción.",
+        "appearance": "Apariencia",
+        "lightTheme": "Tema claro",
+        "darkTheme": "Tema oscuro",
+        "accentColor": "Color de acento",
+        "slotInactiveHint": "No se usa ahora. Tu elección se aplicará cuando la aplicación cambie a este modo.",
         "interfaceLanguage": "Idioma de Interfaz",
         "betaLanguage": "Beta",
         "labels": "Etiquetas",
@@ -472,6 +478,22 @@
         "labelsCreated": "Etiquetas Creadas",
         "accountCreated": "Cuenta Creada",
         "achievements": "Logros"
+    },
+    "themes": {
+        "highContrastLight": "Alto contraste claro",
+        "highContrastDark": "Alto contraste oscuro",
+        "oledBlack": "Negro OLED",
+        "familyAccessibility": "Accesibilidad",
+        "accents": {
+            "orange": "Naranja",
+            "blue": "Azul",
+            "green": "Verde",
+            "purple": "Morado",
+            "pink": "Rosa",
+            "amber": "Ámbar",
+            "cyan": "Cian",
+            "lightGreen": "Verde claro"
+        }
     },
     "actions": {
         "editStudySet": "Editar Set de Estudio",

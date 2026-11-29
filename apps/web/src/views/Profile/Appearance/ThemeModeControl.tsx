@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { SimpleFlexContainer } from 'shared/styles/AppStyles';
 import { THEME_MODE_PREFS, type ThemeModePref } from 'shared/theme/themeIds';
 import { useTheme } from 'shared/theme/useTheme';
-import { ActionColumn, ActionHeader } from '../ProfileStyles';
+import { ActionColumn } from '../ProfileStyles';
 
 const ICONS: Record<ThemeModePref, ReactNode> = {
     system: <SettingsBrightness />,
@@ -24,11 +24,13 @@ const ThemeModeControl = () => {
     const { prefs, setThemePrefs } = useTheme();
 
     return (
-        <ActionColumn>
-            <ActionHeader>
-                <DarkMode />
-                <Typography variant="h6">{t('profile.themeMode')}</Typography>
-            </ActionHeader>
+        <ActionColumn sx={{ gap: '0.5rem' }}>
+            <Typography variant="subtitle1" fontWeight={600}>
+                {t('profile.themeMode')}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+                {t('profile.themeModeDescription')}
+            </Typography>
             <SimpleFlexContainer style={{ gap: '1rem' }}>
                 <ToggleButtonGroup
                     aria-label={t('profile.themeMode')}

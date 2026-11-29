@@ -30,7 +30,7 @@ vi.mock('state/api/usersAPI', () => ({
 
 vi.mock('react-toastify', () => ({ toast: { error: h.toastError } }));
 
-vi.mock('./Appearance/ThemeModeControl', () => ({ default: () => null }));
+vi.mock('./Appearance/AppearanceSection', () => ({ default: () => null }));
 vi.mock('views/ViewStudySet/NotificationsDialog/NotificationsDialog', () => ({
     default: () => null,
 }));

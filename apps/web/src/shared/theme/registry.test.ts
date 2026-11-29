@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 import notice from './palettes/NOTICE.md?raw';
 import { ratio } from './contrast';
-import { getThemeDefinition, THEME_FAMILIES, THEMES } from './registry';
+import {
+    getThemeDefinition,
+    THEME_FAMILIES,
+    THEME_FAMILY_LABELS,
+    THEMES,
+} from './registry';
 import { DARK_THEME_IDS, LIGHT_THEME_IDS } from './themeIds';
 
 const DEFINITIONS = Object.values(THEMES);
@@ -61,6 +66,13 @@ describe('theme registry', () => {
         expect(def.name ?? def.nameKey).toBeTruthy();
         for (const accent of def.accents) {
             expect(accent.label ?? accent.labelKey).toBeTruthy();
+        }
+    });
+
+    it('labels every family', () => {
+        for (const family of THEME_FAMILIES) {
+            const label = THEME_FAMILY_LABELS[family];
+            expect(label.name ?? label.nameKey, family).toBeTruthy();
         }
     });
 
