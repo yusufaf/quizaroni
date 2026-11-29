@@ -25,6 +25,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { useGetAllStudysets, useUpdateStudyset } from 'state/api/studysetsAPI';
 import { useGetUser, useUpdateUserMetadata } from 'state/api/usersAPI';
 import {
@@ -79,20 +80,24 @@ const CustomToolbar = ({
     density,
     t,
 }: NonNullable<GridSlotsComponentsProps['toolbar']>) => {
-    const {
-        mutate: updateUserMetadata,
-        isPending: isUpdateMetadataLoading,
-        isSuccess: isUpdateMetadataSuccess,
-        isError: isUpdateMetadataError,
-    } = useUpdateUserMetadata();
+    const { mutate: updateUserMetadata } = useUpdateUserMetadata();
 
-    const handleSavePreferences = async () => {
-        updateUserMetadata({
-            updates: {
-                visibleColumns: columnVisibilityModel,
-                density,
+    const handleSavePreferences = () => {
+        updateUserMetadata(
+            {
+                updates: {
+                    visibleColumns: columnVisibilityModel,
+                    density,
+                },
             },
-        });
+            {
+                onError: () =>
+                    toast.error(
+                        t?.('errors.saveFailed') ??
+                            "Couldn't save your changes. Please try again."
+                    ),
+            }
+        );
     };
 
     return (
@@ -138,12 +143,7 @@ const Home = (props: Props) => {
     const studysets = studysetsResponse?.studysets ?? [];
 
     const { mutate: updateStudyset } = useUpdateStudyset();
-    const {
-        mutate: updateUserMetadata,
-        isPending: isUpdateMetadataLoading,
-        isSuccess: isUpdateMetadataSuccess,
-        isError: isUpdateMetadataError,
-    } = useUpdateUserMetadata();
+    const { mutate: updateUserMetadata } = useUpdateUserMetadata();
 
     useBrowserTitle(PAGE_TITLES.HOME);
 
@@ -375,11 +375,11 @@ const Home = (props: Props) => {
         if (newView === null) {
             return;
         }
-        updateUserMetadata({
-            updates: {
-                homeView: newView,
-            },
-        });
+        // The view still switches locally; the toast says the account kept the old one.
+        updateUserMetadata(
+            { updates: { homeView: newView } },
+            { onError: () => toast.error(t('errors.saveFailed')) }
+        );
         setSelectedView(newView as HomeView);
         localStorage.setItem('homeView', newView);
     };

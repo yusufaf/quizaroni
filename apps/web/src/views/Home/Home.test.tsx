@@ -8,15 +8,23 @@ import {
     beforeEach,
     afterEach,
 } from 'vite-plus/test';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { toast } from 'react-toastify';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
 import { createLightTheme } from 'shared/theme/themes';
 import i18n from 'i18n';
 import Home from './Home';
 
 const muiTheme = createLightTheme();
+const SAVE_FAILED = "Couldn't save your changes. Please try again.";
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const ID_B = '22222222-2222-4222-8222-222222222222';
@@ -204,6 +212,42 @@ describe('Home', () => {
         );
         expect(open).toHaveBeenCalledWith(
             expect.stringContaining(`/view/${ID_B}`)
+        );
+    });
+
+    // The fetch mock answers /users/update-metadata with a 404 (#397).
+    it('toasts when saving the home view fails', async () => {
+        const toastError = vi
+            .spyOn(toast, 'error')
+            .mockImplementation(() => '');
+        localStorage.setItem('homeView', 'table');
+        renderHome();
+        await screen.findByText('Biology Basics');
+
+        fireEvent.click(screen.getByTitle('Grid View'));
+
+        await waitFor(() =>
+            expect(toastError).toHaveBeenCalledWith(SAVE_FAILED)
+        );
+    });
+
+    it('toasts when saving table preferences fails', async () => {
+        const toastError = vi
+            .spyOn(toast, 'error')
+            .mockImplementation(() => '');
+        localStorage.setItem('homeView', 'table');
+        renderHome();
+        await screen.findByText('Biology Basics');
+
+        // The Tooltip's title is the button's accessible name.
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Save visible columns and density',
+            })
+        );
+
+        await waitFor(() =>
+            expect(toastError).toHaveBeenCalledWith(SAVE_FAILED)
         );
     });
 });

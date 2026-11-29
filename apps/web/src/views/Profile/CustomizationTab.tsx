@@ -36,7 +36,12 @@ import {
     TIME_FORMATS,
 } from 'shared/constants';
 import { SimpleFlexContainer } from 'shared/styles/AppStyles';
-import { PreferredDateFormat, User } from 'shared/types';
+import { toast } from 'react-toastify';
+import {
+    PreferredDateFormat,
+    UpdateUserMetadataRequest,
+    User,
+} from 'shared/types';
 import { useUpdateUserMetadata } from 'state/api/usersAPI';
 import {
     ActionColumn,
@@ -138,80 +143,41 @@ const CustomizationTab = ({ userData }: Props) => {
     // #endregion
 
     // #region Date Format, Time Format, Default Download Format
-    const handleSelectChange = (event: SelectChangeEvent<unknown>) => {
-        setLoadingID(event.target.name);
-        updateUserMetadata({
-            updates: {
-                [event.target.name]: event.target.value,
-            },
-        })
-            .catch((error) => {
-                console.error(`Failed to update ${event.target.name}:`, error);
-            })
-            .finally(() => {
-                setLoadingID('');
-            });
+    // The controls render from the server query, so a failed save already
+    // shows the old value; the toast says why it didn't change.
+    const saveSetting = (
+        loadingId: string,
+        updates: UpdateUserMetadataRequest['updates']
+    ) => {
+        setLoadingID(loadingId);
+        void updateUserMetadata({ updates })
+            .catch(() => toast.error(t('errors.saveFailed')))
+            .finally(() => setLoadingID(''));
     };
+
+    const handleSelectChange = (event: SelectChangeEvent<unknown>) =>
+        saveSetting(event.target.name, {
+            [event.target.name]: event.target.value,
+        });
 
     const handleShowSecondsToggle = (
         event: React.ChangeEvent<HTMLInputElement>
-    ) => {
-        setLoadingID(LOADING_IDS.SHOW_SECONDS);
-        updateUserMetadata({
-            updates: {
-                showSeconds: event.target.checked,
-            },
-        })
-            .catch((error) => {
-                console.error(
-                    'Failed to update show seconds preference:',
-                    error
-                );
-            })
-            .finally(() => {
-                setLoadingID('');
-            });
-    };
+    ) =>
+        saveSetting(LOADING_IDS.SHOW_SECONDS, {
+            showSeconds: event.target.checked,
+        });
 
     const handleConfirmDestructiveToggle = (
         event: React.ChangeEvent<HTMLInputElement>
-    ) => {
-        setLoadingID(LOADING_IDS.CONFIRM_DESTRUCTIVE);
-        updateUserMetadata({
-            updates: {
-                confirmDestructiveActions: event.target.checked,
-            },
-        })
-            .catch((error) => {
-                console.error(
-                    'Failed to update confirm destructive actions preference:',
-                    error
-                );
-            })
-            .finally(() => {
-                setLoadingID('');
-            });
-    };
+    ) =>
+        saveSetting(LOADING_IDS.CONFIRM_DESTRUCTIVE, {
+            confirmDestructiveActions: event.target.checked,
+        });
 
-    const handleHapticsToggle = (
-        event: React.ChangeEvent<HTMLInputElement>
-    ) => {
-        setLoadingID(LOADING_IDS.HAPTICS_ENABLED);
-        updateUserMetadata({
-            updates: {
-                hapticsEnabled: event.target.checked,
-            },
-        })
-            .catch((error) => {
-                console.error(
-                    'Failed to update haptic feedback preference:',
-                    error
-                );
-            })
-            .finally(() => {
-                setLoadingID('');
-            });
-    };
+    const handleHapticsToggle = (event: React.ChangeEvent<HTMLInputElement>) =>
+        saveSetting(LOADING_IDS.HAPTICS_ENABLED, {
+            hapticsEnabled: event.target.checked,
+        });
 
     // #endregion
 
@@ -383,6 +349,9 @@ const CustomizationTab = ({ userData }: Props) => {
                         checked={showSeconds}
                         onChange={handleShowSecondsToggle}
                         disabled={secondsLoading}
+                        inputProps={{
+                            'aria-label': t('profile.showSecondsInTimestamps'),
+                        }}
                     />
                     {secondsLoading && <CircularProgress size={24} />}{' '}
                 </SimpleFlexContainer>
@@ -408,6 +377,11 @@ const CustomizationTab = ({ userData }: Props) => {
                         checked={confirmDestructiveActions}
                         onChange={handleConfirmDestructiveToggle}
                         disabled={confirmDestructiveLoading}
+                        inputProps={{
+                            'aria-label': t(
+                                'profile.confirmDestructiveActions'
+                            ),
+                        }}
                     />
                     {confirmDestructiveLoading && (
                         <CircularProgress size={24} />
@@ -494,6 +468,9 @@ const CustomizationTab = ({ userData }: Props) => {
                         checked={hapticsEnabled}
                         onChange={handleHapticsToggle}
                         disabled={hapticsLoading}
+                        inputProps={{
+                            'aria-label': t('profile.hapticFeedback'),
+                        }}
                     />
                     {hapticsLoading && <CircularProgress size={24} />}
                 </SimpleFlexContainer>
