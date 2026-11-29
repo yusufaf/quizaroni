@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.7.0](https://github.com/yusufaf/quizaroni/compare/v0.6.4...v0.7.0) (2026-11-29)
+
+
+### Features
+
+* **web:** add community, high-contrast and OLED theme palettes ([#452](https://github.com/yusufaf/quizaroni/issues/452)) ([33834a5](https://github.com/yusufaf/quizaroni/commit/33834a50c25cded8a6c6015fa4e9a6b719620acd))
+* **web:** pick light and dark themes and accents in Customization ([#453](https://github.com/yusufaf/quizaroni/issues/453)) ([d7852a1](https://github.com/yusufaf/quizaroni/commit/d7852a127f4050e7831f8d72b3a07bdda9a90884))
+* **web:** theme mode setting with account sync and first-paint theme ([#450](https://github.com/yusufaf/quizaroni/issues/450)) ([68b111e](https://github.com/yusufaf/quizaroni/commit/68b111e50c49db75abc3c8f3e8a857e1e5d8ae33))
+
+
+### Bug Fixes
+
+* remove [@ts-ignore](https://github.com/ts-ignore) comments in ControlMenu and NewCardHeader ([#438](https://github.com/yusufaf/quizaroni/issues/438)) ([#442](https://github.com/yusufaf/quizaroni/issues/442)) ([31ab092](https://github.com/yusufaf/quizaroni/commit/31ab092e637d803593785b2cbf0c4972ea362222))
+* **server:** map study set too large to 413 in one place ([#439](https://github.com/yusufaf/quizaroni/issues/439)) ([#448](https://github.com/yusufaf/quizaroni/issues/448)) ([ff3206b](https://github.com/yusufaf/quizaroni/commit/ff3206b17ed75f449c8a36b132ef2e2228379ac1))
+* **web:** keep notes and AI panels above the footer ([#444](https://github.com/yusufaf/quizaroni/issues/444)) ([#445](https://github.com/yusufaf/quizaroni/issues/445)) ([dfb8e35](https://github.com/yusufaf/quizaroni/commit/dfb8e35cf8ff05624bb54e3a184a8167c1dbaed7))
+* **web:** rename ImportCartsModal and PrintDialog.tsx folders ([#441](https://github.com/yusufaf/quizaroni/issues/441)) ([#447](https://github.com/yusufaf/quizaroni/issues/447)) ([4a1e44c](https://github.com/yusufaf/quizaroni/commit/4a1e44ceb43f08ddefc8f6b73e149d27cf4336e0))
+* **web:** use one download helper and revoke the temporary URL ([#440](https://github.com/yusufaf/quizaroni/issues/440)) ([#446](https://github.com/yusufaf/quizaroni/issues/446)) ([268d3a9](https://github.com/yusufaf/quizaroni/commit/268d3a97440be49c6ce9c36bfa60b6698ce1852b))
+* **web:** use stable keys for GlobalConfirmDialog message list ([#386](https://github.com/yusufaf/quizaroni/issues/386)) ([#390](https://github.com/yusufaf/quizaroni/issues/390)) ([8f134c6](https://github.com/yusufaf/quizaroni/commit/8f134c6fb5b1b68651fbf168640145b3b77e552e))
+
 ## [0.6.4](https://github.com/yusufaf/quizaroni/compare/v0.6.3...v0.6.4) (2026-11-27)
 
 
