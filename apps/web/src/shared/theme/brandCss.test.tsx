@@ -18,7 +18,7 @@ import { NewCard } from 'views/Create/CreateSetStyles';
 import {
     DropOverlay,
     StyledTextarea as ImportTextarea,
-} from 'views/Create/ImportCartsModal/ImportCardsModal';
+} from 'views/Create/ImportCardsModal/ImportCardsModal';
 import { HomePage } from 'views/Home/HomeStyles';
 import {
     activeNavLinkSx,
