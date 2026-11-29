@@ -1,9 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { alpha, createTheme, getContrastRatio } from '@mui/material/styles';
+import {
+    alpha,
+    createTheme,
+    getContrastRatio,
+    type Theme,
+} from '@mui/material/styles';
 import { createAppTheme } from './createAppTheme';
 import { ratio } from './contrast';
 import { assertContrast } from './contrastTestUtils';
-import { QUIZARONI_LIGHT } from './registry';
+import { QUIZARONI_DARK, QUIZARONI_LIGHT } from './registry';
 import type { ThemeDefinition } from './tokens';
 
 const plain = (overrides: Partial<ThemeDefinition> = {}): ThemeDefinition => ({
@@ -12,6 +17,30 @@ const plain = (overrides: Partial<ThemeDefinition> = {}): ThemeDefinition => ({
     defaultAccent: 'a',
     ...overrides,
 });
+
+// Catppuccin Latte's bg, paper and mauve.
+const LATTE_LIKE: Partial<ThemeDefinition> = {
+    tokens: { ...QUIZARONI_LIGHT.tokens, bg: '#e6e9ef', paper: '#eff1f5' },
+    accents: [{ id: 'a', main: '#8839ef' }],
+};
+
+type StyleRecord = Record<string, unknown> & {
+    '&:hover'?: Record<string, unknown>;
+};
+
+const buttonOverride = (t: Theme, key: 'text' | 'contained'): StyleRecord =>
+    (t.components?.MuiButton?.styleOverrides?.[key] ?? {}) as StyleRecord;
+
+const expectReadableTextHover = (t: Theme, bases: string[]) => {
+    const text = buttonOverride(t, 'text');
+    const hover = text['&:hover'] ?? {};
+    const label = String(hover.color ?? text.color);
+    for (const base of bases) {
+        expect(
+            ratio(label, String(hover.backgroundColor), base)
+        ).toBeGreaterThanOrEqual(4.5);
+    }
+};
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -87,6 +116,41 @@ describe('createAppTheme', () => {
             | Record<string, unknown>
             | undefined;
         expect(text?.color).toBe(t.palette.other.primaryText);
+    });
+
+    it('derives a hover that keeps the ink contrast', () => {
+        const contained = buttonOverride(
+            createAppTheme(plain(LATTE_LIKE)),
+            'contained'
+        );
+        const ink = String(contained.color);
+        const onHover = ratio(
+            ink,
+            String(contained['&:hover']?.backgroundColor)
+        );
+        expect(onHover).toBeGreaterThanOrEqual(ratio(ink, '#8839ef'));
+        expect(onHover).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('keeps text-button labels readable on the hover tint (light)', () => {
+        expectReadableTextHover(createAppTheme(plain(LATTE_LIKE)), [
+            '#e6e9ef',
+            '#eff1f5',
+        ]);
+    });
+
+    it('keeps text-button labels readable on the hover tint (dark)', () => {
+        const t = createAppTheme(
+            plain({
+                tokens: {
+                    ...QUIZARONI_DARK.tokens,
+                    bg: '#2e3440',
+                    paper: '#3b4252',
+                },
+                accents: [{ id: 'a', main: '#d08770' }],
+            })
+        );
+        expectReadableTextHover(t, ['#2e3440', '#3b4252']);
     });
 
     it('never throws on a broken definition and falls back to Quizaroni', () => {

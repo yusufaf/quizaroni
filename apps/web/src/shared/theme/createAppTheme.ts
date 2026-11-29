@@ -3,16 +3,16 @@ import {
     alpha,
     createTheme,
     darken,
-    emphasize,
     lighten,
     type Theme,
     type ThemeOptions,
 } from '@mui/material/styles';
-import { devWarn, ensureContrast, pickOnColor } from './contrast';
+import { devWarn, ensureContrast, over, pickOnColor, ratio } from './contrast';
 import { QUIZARONI_DARK, QUIZARONI_LIGHT } from './registry';
 import type { PaletteOther, ThemeDefinition, ThemeMode } from './tokens';
 
 const GOLD = '#FFDF00';
+const TEXT_HOVER_ALPHA = 0.1;
 
 // MUI Typography base configuration with scale multiplier
 const getBaseTypography = (scale: number = 1) => ({
@@ -85,6 +85,7 @@ interface ResolvedAccent {
     contrastText: string;
     text: string;
     buttonText: string;
+    buttonHoverText: string;
 }
 
 // Explicit ink, contrastText and buttonText are trusted as given; derived ones
@@ -98,24 +99,41 @@ const resolveAccent = (
     if (!accent) throw new Error('theme has no accents');
 
     const { main } = accent;
-    const { bg, paper } = def.tokens;
+    const { bg, paper, mode } = def.tokens;
     const min = def.highContrast ? 7 : 4.5;
+    // Text buttons tint their hover fill with main, over bg or paper.
+    const hoverTints = [
+        over(alpha(main, TEXT_HOVER_ALPHA), bg),
+        over(alpha(main, TEXT_HOVER_ALPHA), paper),
+    ];
     const text = ensureContrast(
         accent.text ?? main,
-        [bg, paper, alpha(main, 0.08)],
+        [bg, paper, alpha(main, 0.08), ...hoverTints],
         min,
         paper
     );
     const ink = accent.ink ?? pickOnColor(main, [paper, bg], min);
+    const light = accent.light ?? lighten(main, 0.2);
+    const buttonText = accent.buttonText ?? text;
     return {
         main,
-        light: accent.light ?? lighten(main, 0.2),
+        light,
         dark: accent.dark ?? darken(main, 0.3),
-        hover: accent.hover ?? emphasize(main, 0.1),
+        // Move the hover fill away from the ink so the label keeps its contrast.
+        hover:
+            accent.hover ??
+            [darken(main, 0.1), lighten(main, 0.1)].reduce((a, b) =>
+                ratio(ink, b) > ratio(ink, a) ? b : a
+            ),
         ink,
         contrastText: accent.contrastText ?? ink,
         text,
-        buttonText: accent.buttonText ?? text,
+        buttonText,
+        // Dark text buttons brighten to `light` on hover.
+        buttonHoverText:
+            mode === 'dark'
+                ? ensureContrast(light, hoverTints, min)
+                : buttonText,
     };
 };
 
@@ -220,8 +238,8 @@ const buildThemeOptions = (
                     text: {
                         color: a.buttonText,
                         '&:hover': {
-                            ...(isDark ? { color: a.light } : {}),
-                            backgroundColor: alpha(a.main, 0.1),
+                            ...(isDark ? { color: a.buttonHoverText } : {}),
+                            backgroundColor: alpha(a.main, TEXT_HOVER_ALPHA),
                         },
                         fontWeight: 600,
                     },
