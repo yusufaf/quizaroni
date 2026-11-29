@@ -1,7 +1,36 @@
+import { blue, blueGrey, green, pink, purple } from '@mui/material/colors';
+import {
+    CATPPUCCIN_FRAPPE,
+    CATPPUCCIN_LATTE,
+    CATPPUCCIN_MACCHIATO,
+    CATPPUCCIN_MOCHA,
+} from './palettes/catppuccin';
+import { titleCase } from './palettes/define';
+import { DRACULA } from './palettes/dracula';
+import { GRUVBOX_DARK, GRUVBOX_LIGHT } from './palettes/gruvbox';
+import {
+    HIGH_CONTRAST_DARK,
+    HIGH_CONTRAST_LIGHT,
+} from './palettes/highContrast';
+import { NORD } from './palettes/nord';
+import { ROSE_PINE, ROSE_PINE_DAWN } from './palettes/rosePine';
+import { SOLARIZED_DARK, SOLARIZED_LIGHT } from './palettes/solarized';
+import { TOKYO_NIGHT } from './palettes/tokyoNight';
 import { isThemeId, type ThemeId } from './themeIds';
 import type { ThemeDefinition } from './tokens';
 
-export const THEME_FAMILIES = ['quizaroni'] as const;
+// Order is the family heading order in the picker.
+export const THEME_FAMILIES = [
+    'quizaroni',
+    'catppuccin',
+    'nord',
+    'dracula',
+    'gruvbox',
+    'tokyo-night',
+    'rose-pine',
+    'solarized',
+    'accessibility',
+] as const;
 export type ThemeFamily = (typeof THEME_FAMILIES)[number];
 
 const QUIZARONI_SECONDARY = {
@@ -34,6 +63,7 @@ export const QUIZARONI_LIGHT: ThemeDefinition = {
     accents: [
         {
             id: 'orange',
+            label: 'Orange',
             main: '#ffa000',
             light: '#ffd149',
             dark: '#c67100',
@@ -72,6 +102,7 @@ export const QUIZARONI_DARK: ThemeDefinition = {
     accents: [
         {
             id: 'orange',
+            label: 'Orange',
             main: '#ffa000',
             light: '#ffd149',
             dark: '#c67100',
@@ -85,10 +116,63 @@ export const QUIZARONI_DARK: ThemeDefinition = {
     defaultAccent: 'orange',
 };
 
+// Quizaroni Dark on true black. It lives here, not in palettes/, because it
+// reuses QUIZARONI_DARK and a palette file importing the registry would cycle.
+export const OLED_BLACK: ThemeDefinition = {
+    id: 'oled-black',
+    name: 'OLED Black',
+    family: 'quizaroni',
+    tokens: {
+        ...QUIZARONI_DARK.tokens,
+        bg: '#000000',
+        paper: '#0a0a0a',
+        surface: '#141414',
+        // Quizaroni's blueGrey[700] is below 3:1 on #0a0a0a.
+        secondary: { main: blueGrey[300] },
+        gradientEnd: '#0a0a0a',
+        codeBg: '#141414',
+    },
+    accents: [
+        {
+            id: 'orange',
+            label: 'Orange',
+            main: '#ffa000',
+            light: '#ffd149',
+            dark: '#c67100',
+            hover: '#ff8f00',
+        },
+        ...(
+            [
+                ['blue', blue[300]],
+                ['green', green[300]],
+                ['purple', purple[300]],
+                ['pink', pink[300]],
+            ] as const
+        ).map(([id, main]) => ({ id, label: titleCase(id), main })),
+    ],
+    defaultAccent: 'orange',
+};
+
 // A Record keyed by ThemeId makes tsc fail if an id has no definition.
 export const THEMES: Readonly<Record<ThemeId, ThemeDefinition>> = {
     'quizaroni-light': QUIZARONI_LIGHT,
+    'catppuccin-latte': CATPPUCCIN_LATTE,
+    'gruvbox-light': GRUVBOX_LIGHT,
+    'rose-pine-dawn': ROSE_PINE_DAWN,
+    'solarized-light': SOLARIZED_LIGHT,
+    'high-contrast-light': HIGH_CONTRAST_LIGHT,
     'quizaroni-dark': QUIZARONI_DARK,
+    'oled-black': OLED_BLACK,
+    'catppuccin-frappe': CATPPUCCIN_FRAPPE,
+    'catppuccin-macchiato': CATPPUCCIN_MACCHIATO,
+    'catppuccin-mocha': CATPPUCCIN_MOCHA,
+    nord: NORD,
+    dracula: DRACULA,
+    'gruvbox-dark': GRUVBOX_DARK,
+    'tokyo-night': TOKYO_NIGHT,
+    'rose-pine': ROSE_PINE,
+    'solarized-dark': SOLARIZED_DARK,
+    'high-contrast-dark': HIGH_CONTRAST_DARK,
 };
 
 export const getThemeDefinition = (id: string): ThemeDefinition =>
