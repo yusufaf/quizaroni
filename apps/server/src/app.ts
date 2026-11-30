@@ -5,6 +5,7 @@ import { adminRoutes } from './admin/routes';
 import { type AiDeps, aiRoutes } from './ai/routes';
 import { AUTH_BASE_PATH, type AuthHandle } from './auth/auth';
 import { authRoutes } from './auth/routes';
+import { classRoutes } from './classes/routes';
 import type { SocialProviderId } from './auth/social-config';
 import type { Db } from './db';
 import { sanitizeLogArg } from './db/errors';
@@ -28,6 +29,7 @@ import type { SetupGate } from './setup/setup';
 import { LISTED } from './studysets/gate';
 import { studysetRoutes } from './studysets/routes';
 import { StudysetTooLargeError } from './studysets/store';
+import { teacherRoutes } from './teachers/routes';
 import { isStudysetUUID } from './studysets/updates';
 import { userRoutes } from './users/routes';
 import type { WebAssets } from './web-assets';
@@ -48,6 +50,8 @@ export type AppDeps = {
     social?: readonly SocialProviderId[];
     /** Omitted means AI chat is off. */
     ai?: AiDeps;
+    /** Classrooms, still in development; omitted means off. */
+    classes?: boolean;
 };
 
 const REVALIDATE = 'public, max-age=0, must-revalidate';
@@ -94,6 +98,7 @@ export function createApp({
     mailer,
     social,
     ai = { enabled: false },
+    classes = false,
 }: AppDeps): Hono {
     const app = new Hono();
 
@@ -125,7 +130,13 @@ export function createApp({
 
     app.route('/api/public', publicRoutes({ db }));
 
-    app.route('/api/admin', adminRoutes({ db, auth, mailer }));
+    app.route('/api/admin', adminRoutes({ db, auth, mailer, classes }));
+
+    // Mounted even while off: they answer 404, and the client-endpoints test
+    // needs every route the web app calls to exist.
+    app.route('/api/teacher', teacherRoutes({ db, auth, enabled: classes }));
+
+    app.route('/api/classes', classRoutes({ db, auth, enabled: classes }));
 
     app.route('/api/ai', aiRoutes({ auth, ...ai }));
 

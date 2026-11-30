@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { AuthHandle } from '../auth/auth';
 import { normalizeEmail } from '../config';
 import type { Db } from '../db';
+import { requireFeature } from '../http/feature-gate';
 import { INVALID_JSON, readJsonBody } from '../http/json-body';
 import { noStore, requireAdmin, type SessionEnv } from '../http/session';
 import {
@@ -17,6 +18,11 @@ import {
 } from '../invites/invites';
 import type { Mailer } from '../mail/mailer';
 import { inviteMessage } from '../mail/messages';
+import {
+    approveTeacher,
+    declineTeacher,
+    listTeacherRequests,
+} from '../teachers/teachers';
 
 const BODY_LIMIT_BYTES = 16 * 1024;
 
@@ -30,11 +36,15 @@ export function adminRoutes(deps: {
     db: Db;
     auth: AuthHandle;
     mailer: Mailer;
+    classes: boolean;
 }): Hono<SessionEnv> {
     const { db, mailer } = deps;
     const routes = new Hono<SessionEnv>();
 
     routes.use('*', noStore());
+    // Before requireAdmin, so with the flag off these paths are 404 for anyone.
+    routes.use('/teacher-requests', requireFeature(deps.classes));
+    routes.use('/teacher-requests/*', requireFeature(deps.classes));
     routes.use('*', requireAdmin(deps.auth));
     routes.post(
         '*',
@@ -45,6 +55,24 @@ export function adminRoutes(deps: {
     );
 
     routes.get('/invites', (c) => c.json({ invites: listInvites(db) }));
+
+    routes.get('/teacher-requests', (c) =>
+        c.json({ requests: listTeacherRequests(db) })
+    );
+
+    routes.post('/teacher-requests/:userId/approve', (c) => {
+        const id = c.req.param('userId');
+        return approveTeacher(db, id, c.get('userId'))
+            ? c.json({ status: 'approved' })
+            : c.json({ message: 'Not found' }, 404);
+    });
+
+    routes.post('/teacher-requests/:userId/decline', (c) => {
+        const id = c.req.param('userId');
+        return declineTeacher(db, id)
+            ? c.json({ status: 'none' })
+            : c.json({ message: 'Not found' }, 404);
+    });
 
     routes.post('/invites', async (c) => {
         const body = await readJsonBody(c);

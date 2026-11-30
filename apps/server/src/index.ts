@@ -264,6 +264,7 @@ const app = createApp({
     mailer,
     social: socialProviderIds(social),
     ai: { enabled: config.aiChat },
+    classes: config.classes,
 });
 
 try {
@@ -302,6 +303,9 @@ console.log(
         ? 'AI chat is on: users can chat with their own provider key (QZ_AI_CHAT).'
         : 'AI chat is off (QZ_AI_CHAT=false).'
 );
+if (config.classes) {
+    console.log('Classrooms are on (QZ_CLASSES): still in development.');
+}
 const warning = cookieWarning(publicUrl, config.insecureCookies);
 if (warning) console.warn(warning);
 const socialWarning = socialUrlWarning(social, publicUrl);

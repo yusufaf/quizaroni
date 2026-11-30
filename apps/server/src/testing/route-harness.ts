@@ -37,7 +37,7 @@ export const refuseFetch: UpstreamFetch = () =>
     Promise.reject(new Error('unexpected upstream call'));
 
 export async function createRouteHarness(
-    o: { ai?: AiDeps } = {}
+    o: { ai?: AiDeps; classes?: boolean } = {}
 ): Promise<RouteHarness> {
     const root = mkdtempSync(join(tmpdir(), 'qz-routes-'));
     const webDir = join(root, 'web');
@@ -85,6 +85,7 @@ export async function createRouteHarness(
         trustProxy: false,
         mailer,
         ai: o.ai ?? { enabled: true, fetch: refuseFetch },
+        classes: o.classes ?? false,
     });
     return {
         app,
