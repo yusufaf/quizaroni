@@ -31,6 +31,7 @@ const WINDOW_MS = 15 * 60_000;
 // IP keys are attacker-chosen. Per-key limits hold only while the distinct
 // missing keys in one window fit in the map; this covers a whole IPv6 /48.
 const IP_MAX_KEYS = 100_000;
+const UNKNOWN_IP = 'unknown';
 
 // Only failed lookups count. Signed-in typos behind one school NAT share the
 // larger IP budget, and an anonymous flood can't touch it.
@@ -79,14 +80,14 @@ export function classRoutes(deps: {
             );
         }
         const ip = pickClientIp(socketIp(c), forwardedFor, trustProxy);
-        const ipKey = ip === undefined ? undefined : ipRateKey(ip);
+        // An address we can't read shares one bucket rather than none.
+        const ipKey = ip === undefined ? UNKNOWN_IP : ipRateKey(ip);
         // sessionUnlessRead leaves userId unset for an anonymous preview.
         const userId = c.get('userId') as string | undefined;
         const buckets: [FixedWindowLimiter, string][] = [];
         if (userId !== undefined) {
-            buckets.push([perUser, userId]);
-            if (ipKey !== undefined) buckets.push([signedInIp, ipKey]);
-        } else if (ipKey !== undefined) {
+            buckets.push([perUser, userId], [signedInIp, ipKey]);
+        } else {
             buckets.push([anonymousIp, ipKey]);
         }
         return buckets;

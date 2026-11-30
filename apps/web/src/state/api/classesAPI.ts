@@ -14,6 +14,7 @@ import {
     fetchJson,
     getCommonPostRequestProps,
 } from './apiClient';
+import { useClassesEnabled } from './teacherAPI';
 
 // Self-host classrooms, still behind the instance's QZ_CLASSES flag.
 
@@ -44,8 +45,11 @@ const get = async <T>(
 
 const useUserId = () => useSession().user?.id ?? null;
 
+// The class queries wait for the classrooms flag, so an instance with it off
+// makes no class requests.
 export const useClasses = () => {
     const { isAuthenticated, user } = useSession();
+    const enabled = useClassesEnabled();
     return useQuery({
         queryKey: [...CLASSES_KEY, user?.id ?? null, 'list'],
         queryFn: async () =>
@@ -56,12 +60,13 @@ export const useClasses = () => {
                     'Classes'
                 )
             ).classes,
-        enabled: isAuthenticated,
+        enabled: isAuthenticated && enabled,
     });
 };
 
 export const useClass = (classId: string) => {
     const userId = useUserId();
+    const enabled = useClassesEnabled();
     return useQuery({
         queryKey: [...CLASSES_KEY, userId, 'class', classId],
         queryFn: async () =>
@@ -72,6 +77,7 @@ export const useClass = (classId: string) => {
                     'Class'
                 )
             ).class,
+        enabled,
         retry: false,
     });
 };

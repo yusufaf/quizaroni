@@ -390,6 +390,21 @@ describe('join rate limits', () => {
         );
     });
 
+    test('callers with no readable address share one bucket', async () => {
+        const { h } = await setup();
+        const noAddress = { requestIP: () => null };
+        for (let i = 0; i < JOIN_LIMITS.anonymousIp.max; i++) {
+            const res = await apiGet(h, `/api/classes/join/${WRONG}`, {
+                env: noAddress,
+            });
+            expect(res.status).toBe(404);
+        }
+        const blocked = await apiGet(h, `/api/classes/join/${WRONG}`, {
+            env: noAddress,
+        });
+        expect(blocked.status).toBe(429);
+    });
+
     test('IPv4-mapped IPv6 shares the IPv4 bucket', async () => {
         const { h } = await setup();
         const half = JOIN_LIMITS.anonymousIp.max / 2;
