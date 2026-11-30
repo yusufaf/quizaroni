@@ -1,4 +1,5 @@
 import { and, count, eq, ne } from 'drizzle-orm';
+import { deleteOwnedClasses } from '../classes/classes';
 import type { Db } from '../db';
 import {
     account,
@@ -115,6 +116,7 @@ export function deleteAccountData(db: Db, userId: string): DeleteAccountResult {
                 .where(eq(resetEmailLog.recipient, target.email))
                 .run();
             tx.delete(verification).where(eq(verification.value, userId)).run();
+            deleteOwnedClasses(tx, userId);
             tx.delete(user).where(eq(user.id, userId)).run();
             return { status: 'deleted', studysetIds };
         },

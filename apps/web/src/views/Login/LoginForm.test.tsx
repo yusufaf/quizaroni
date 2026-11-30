@@ -113,6 +113,24 @@ describe('LoginForm', () => {
         });
     });
 
+    it('carries the join flag back to a class join page', async () => {
+        await renderLogin({ from: '/join/ABCDEFGH', joinClass: true });
+        fetchMock.mockResolvedValueOnce(json({ token: 't', user: ADA }));
+        submit('ada@example.com');
+        expect(await screen.findByText('at:/join/ABCDEFGH')).toBeTruthy();
+        expect(screen.getByTestId('url').textContent).toBe(
+            '/join/ABCDEFGH|{"joinClass":true}'
+        );
+    });
+
+    it('carries no state without the join flag', async () => {
+        await renderLogin({ from: '/explore' });
+        fetchMock.mockResolvedValueOnce(json({ token: 't', user: ADA }));
+        submit('ada@example.com');
+        expect(await screen.findByText('at:/explore')).toBeTruthy();
+        expect(screen.getByTestId('url').textContent).toBe('/explore|null');
+    });
+
     it('ignores an unsafe return path', async () => {
         await renderLogin({ from: '//evil.com' });
         fetchMock.mockResolvedValueOnce(json({ token: 't', user: ADA }));

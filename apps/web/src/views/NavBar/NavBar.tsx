@@ -28,6 +28,7 @@ import {
 } from './NavStyles';
 import DarkModeToggleButton from './DarkModeToggleButton';
 import { useAuth } from 'shared/auth/useAuth';
+import { useClassesEnabled } from 'state/api/teacherAPI';
 import { QUERY_PARAMS } from 'shared/constants';
 import { useCreateStudysetAction } from 'hooks/useCreateStudysetAction';
 import { useLogout } from 'hooks/useLogout';
@@ -52,6 +53,7 @@ const NavBar = (props: Props) => {
     const isMobile = useMediaQuery(muiTheme.breakpoints.down('md'));
 
     const { isAuthenticated: authenticated } = useAuth();
+    const classesEnabled = useClassesEnabled();
 
     const navigate = useNavigate();
 
@@ -116,6 +118,11 @@ const NavBar = (props: Props) => {
                             <StyledNavLink to="/explore">
                                 {t('nav.explore')}
                             </StyledNavLink>
+                            {authenticated && classesEnabled && (
+                                <StyledNavLink to="/classes">
+                                    {t('nav.classes')}
+                                </StyledNavLink>
+                            )}
                             <CreateStudySetButton
                                 variant="contained"
                                 onClick={handleCreateStudyset}

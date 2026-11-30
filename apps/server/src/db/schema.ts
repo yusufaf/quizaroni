@@ -1,7 +1,9 @@
 import { sql } from 'drizzle-orm';
+import type { ClassRole } from '@quizaroni/shared-types';
 import {
     index,
     integer,
+    primaryKey,
     sqliteTable,
     text,
     uniqueIndex,
@@ -227,4 +229,35 @@ export const teacher = sqliteTable(
         }),
     },
     (t) => [index('teacher_status_requested_idx').on(t.status, t.requestedAt)]
+);
+
+// A class a teacher runs. Who teaches or studies in it lives in
+// classroom_member, so co-teachers are only more rows.
+export const classroom = sqliteTable('classroom', {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    joinCode: text('join_code').notNull().unique(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+});
+
+export const classroomMember = sqliteTable(
+    'classroom_member',
+    {
+        classroomId: text('classroom_id')
+            .notNull()
+            .references(() => classroom.id, { onDelete: 'cascade' }),
+        userId: text('user_id')
+            .notNull()
+            .references(() => user.id, { onDelete: 'cascade' }),
+        role: text('role').$type<ClassRole>().notNull(),
+        joinedAt: integer('joined_at', { mode: 'timestamp_ms' }).notNull(),
+    },
+    (t) => [
+        primaryKey({ columns: [t.classroomId, t.userId] }),
+        index('classroom_member_user_idx').on(t.userId),
+        // One owner per class; co-teachers (#274) are further non-owner rows.
+        uniqueIndex('classroom_member_owner_unique')
+            .on(t.classroomId)
+            .where(sql`${t.role} = 'owner'`),
+    ]
 );

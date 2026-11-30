@@ -21,6 +21,7 @@ import {
 import { PAGE_TITLES } from 'shared/constants';
 import { useSession } from 'shared/auth/session/SessionProvider';
 import useBrowserTitle from 'hooks/useBrowserTitle';
+import { useCopyText } from 'shared/hooks/useCopyText';
 import {
     type CreateInviteResponse,
     type OutboxMessage,
@@ -33,7 +34,6 @@ import {
     useTeacherRequests,
 } from 'state/api/adminAPI';
 import { useTeacherStatus } from 'state/api/teacherAPI';
-import { useCopyLink } from './useCopyLink';
 
 const EXPIRY_DAYS = [1, 7, 30] as const;
 const USES_MAX = 100;
@@ -42,7 +42,10 @@ const formatDate = (iso: string) => new Date(iso).toLocaleString();
 
 const CopyableLink = ({ link, label }: { link: string; label: string }) => {
     const { t } = useTranslation('admin');
-    const copy = useCopyLink();
+    const copy = useCopyText({
+        copied: t('copied'),
+        copyManually: t('copyManually'),
+    });
     const field = useRef<HTMLInputElement>(null);
     return (
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Classes from './Classes';
 
 type Query = {
@@ -13,7 +13,7 @@ type Query = {
 const mocks = vi.hoisted(() => ({
     status: { isPending: true, isError: false } as Query,
     classes: { isPending: true, isError: false } as Query,
-    useClasses: vi.fn(),
+    isTeacher: false,
 }));
 
 vi.mock('react-i18next', () => ({
@@ -22,16 +22,18 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('state/api/teacherAPI', () => ({
     useTeacherStatus: () => mocks.status,
-    useClasses: (enabled: boolean) => {
-        mocks.useClasses(enabled);
-        return mocks.classes;
-    },
+    useIsTeacher: () => mocks.isTeacher,
+}));
+
+vi.mock('state/api/classesAPI', () => ({
+    useClasses: () => mocks.classes,
+    useCreateClass: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 beforeEach(() => {
-    vi.clearAllMocks();
     mocks.status = { isPending: true, isError: false };
     mocks.classes = { isPending: true, isError: false };
+    mocks.isTeacher = false;
 });
 
 const done = (data: unknown): Query => ({
@@ -40,51 +42,30 @@ const done = (data: unknown): Query => ({
     isError: false,
 });
 
+const ON = done({ enabled: true, policy: 'admin_approved', status: 'none' });
+
+const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
+
 const renderPage = () =>
     render(
-        <MemoryRouter>
-            <Classes />
+        <MemoryRouter initialEntries={['/classes']}>
+            <Routes>
+                <Route path="/classes" element={<Classes />} />
+                <Route path="*" element={<Where />} />
+            </Routes>
         </MemoryRouter>
     );
 
 describe('Classes', () => {
-    it('shows a loading indicator, not the teachers-only alert, while loading', () => {
+    it('shows a loading indicator while the status loads', () => {
         renderPage();
         expect(screen.getByRole('progressbar')).toBeTruthy();
-        expect(screen.queryByText('classes.teachersOnly')).toBeNull();
     });
 
     it('is a not-found page while classrooms are off', () => {
         mocks.status = done({ enabled: false });
         renderPage();
         expect(screen.getByText('notFound.title')).toBeTruthy();
-        expect(mocks.useClasses).toHaveBeenLastCalledWith(false);
-    });
-
-    it('tells a non-teacher the page is for teachers', () => {
-        mocks.status = done({
-            enabled: true,
-            policy: 'admin_approved',
-            status: 'pending',
-        });
-        renderPage();
-        expect(screen.getByText('classes.teachersOnly')).toBeTruthy();
-        expect(mocks.useClasses).toHaveBeenLastCalledWith(false);
-    });
-
-    it('shows a teacher their empty class list', () => {
-        mocks.status = done({
-            enabled: true,
-            policy: 'admin_approved',
-            status: 'approved',
-        });
-        mocks.classes = done([]);
-        renderPage();
-        expect(
-            screen.getByRole('heading', { level: 1, name: 'classes.title' })
-        ).toBeTruthy();
-        expect(screen.getByText('classes.empty')).toBeTruthy();
-        expect(mocks.useClasses).toHaveBeenLastCalledWith(true);
     });
 
     it('reports a failed status request', () => {
@@ -93,5 +74,78 @@ describe('Classes', () => {
         expect(screen.getByRole('alert').textContent).toBe(
             'classes.loadFailed'
         );
+    });
+
+    it('lets anyone join, but only teachers create', () => {
+        mocks.status = ON;
+        mocks.classes = done([]);
+        renderPage();
+        expect(
+            screen.getByLabelText('classes.joinForm.codeLabel')
+        ).toBeTruthy();
+        expect(
+            screen.queryByRole('button', { name: 'classes.create.open' })
+        ).toBeNull();
+        expect(screen.getByText('classes.empty')).toBeTruthy();
+    });
+
+    it('shows Create to a teacher', () => {
+        mocks.status = ON;
+        mocks.classes = done([]);
+        mocks.isTeacher = true;
+        renderPage();
+        expect(
+            screen.getByRole('button', { name: 'classes.create.open' })
+        ).toBeTruthy();
+    });
+
+    it('splits classes into taught and joined', () => {
+        mocks.status = ON;
+        mocks.classes = done([
+            { id: 'c1', name: 'Biology', role: 'owner', memberCount: 3 },
+            { id: 'c2', name: 'Chemistry', role: 'student', memberCount: 12 },
+        ]);
+        renderPage();
+        const teaching = screen.getByRole('region', {
+            name: 'classes.teaching',
+        });
+        expect(
+            within(teaching)
+                .getByRole('link', { name: /Biology/ })
+                .getAttribute('href')
+        ).toBe('/classes/c1');
+        const enrolled = screen.getByRole('region', {
+            name: 'classes.enrolled',
+        });
+        expect(within(enrolled).getByText('Chemistry')).toBeTruthy();
+        expect(within(enrolled).queryByText('Biology')).toBeNull();
+        expect(screen.queryByText('classes.empty')).toBeNull();
+    });
+
+    it('rejects a code that is not one, without leaving the page', () => {
+        mocks.status = ON;
+        mocks.classes = done([]);
+        renderPage();
+        fireEvent.change(screen.getByLabelText('classes.joinForm.codeLabel'), {
+            target: { value: 'nope' },
+        });
+        fireEvent.click(
+            screen.getByRole('button', { name: 'classes.joinForm.submit' })
+        );
+        expect(screen.getByText('classes.joinForm.invalid')).toBeTruthy();
+        expect(screen.queryByTestId('where')).toBeNull();
+    });
+
+    it('opens the join page for a typed code', () => {
+        mocks.status = ON;
+        mocks.classes = done([]);
+        renderPage();
+        fireEvent.change(screen.getByLabelText('classes.joinForm.codeLabel'), {
+            target: { value: 'abcd-efgh' },
+        });
+        fireEvent.click(
+            screen.getByRole('button', { name: 'classes.joinForm.submit' })
+        );
+        expect(screen.getByTestId('where').textContent).toBe('/join/ABCDEFGH');
     });
 });

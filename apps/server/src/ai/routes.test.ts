@@ -8,7 +8,7 @@ import {
     type RouteHarness,
     signUp,
 } from '../testing/route-harness';
-import { FixedWindowLimiter } from './rate-limit';
+import { FixedWindowLimiter } from '../http/rate-limit';
 import type { AiDeps } from './routes';
 import { CRAFTED_MODELS } from './testing';
 

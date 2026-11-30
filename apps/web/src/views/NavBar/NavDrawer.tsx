@@ -17,10 +17,12 @@ import {
     Feedback,
     Logout as LogoutIcon,
     Menu,
+    School,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from 'shared/auth/useAuth';
+import { useClassesEnabled } from 'state/api/teacherAPI';
 import {
     activeNavLinkSx,
     AuthenticationButton,
@@ -41,6 +43,7 @@ const NavDrawer = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { isAuthenticated: authenticated } = useAuth();
+    const classesEnabled = useClassesEnabled();
     const setFeedbackDialogOpen = useGlobalStore(
         (state) => state.setFeedbackDialogOpen
     );
@@ -112,6 +115,21 @@ const NavDrawer = () => {
                                     <AccountCircle />
                                 </ListItemIcon>
                                 <ListItemText primary={t('nav.profile')} />
+                            </ListItemButton>
+                        </ListItem>
+                    )}
+                    {authenticated && classesEnabled && (
+                        <ListItem disablePadding>
+                            <ListItemButton
+                                component={NavLink}
+                                to="/classes"
+                                onClick={handleCloseDrawer}
+                                sx={activeNavLinkSx}
+                            >
+                                <ListItemIcon sx={{ minWidth: '2rem' }}>
+                                    <School />
+                                </ListItemIcon>
+                                <ListItemText primary={t('nav.classes')} />
                             </ListItemButton>
                         </ListItem>
                     )}

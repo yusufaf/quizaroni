@@ -3,6 +3,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import type { AuthHandle } from '../auth/auth';
 import { INVALID_JSON, readJsonBody } from '../http/json-body';
+import { FixedWindowLimiter } from '../http/rate-limit';
 import { noStore, requireSession, type SessionEnv } from '../http/session';
 import {
     buildSystemPrompt,
@@ -20,7 +21,8 @@ import {
     readModels,
     type UpstreamRequest,
 } from './providers';
-import { AI_RATE_LIMIT, FixedWindowLimiter } from './rate-limit';
+
+export const AI_RATE_LIMIT = { windowMs: 60_000, max: 15 } as const;
 
 // Not `typeof fetch`: Bun's also carries `fetch.preconnect`.
 export type UpstreamFetch = (url: URL, init: RequestInit) => Promise<Response>;

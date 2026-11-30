@@ -47,6 +47,9 @@ const request = (harness: RouteHarness, cookie?: string) =>
     apiRequest(harness, '/api/teacher/request', { cookie });
 const classes = (harness: RouteHarness, cookie?: string) =>
     apiGet(harness, '/api/classes', { cookie });
+// The teacher-only endpoint.
+const createClass = (harness: RouteHarness, cookie?: string) =>
+    apiRequest(harness, '/api/classes', { cookie, body: { name: 'Biology' } });
 const decide = (
     harness: RouteHarness,
     id: string,
@@ -117,7 +120,7 @@ describe('with the classes flag on', () => {
             policy: 'self_declared',
             status: 'none',
         });
-        expect((await classes(h, u.cookie)).status).toBe(403);
+        expect((await createClass(h, u.cookie)).status).toBe(403);
 
         const res = await request(h, u.cookie);
         expect(res.status).toBe(200);
@@ -125,9 +128,11 @@ describe('with the classes flag on', () => {
         expect(await (await status(h, u.cookie)).json()).toMatchObject({
             status: 'approved',
         });
-        const list = await classes(h, u.cookie);
-        expect(list.status).toBe(200);
-        expect(await list.json()).toEqual({ classes: [] });
+        const created = await createClass(h, u.cookie);
+        expect(created.status).toBe(201);
+        expect(await created.json()).toMatchObject({
+            class: { name: 'Biology', role: 'owner' },
+        });
     });
 
     test('admin_approved: an admin approves the request', async () => {
@@ -138,7 +143,7 @@ describe('with the classes flag on', () => {
         expect(await (await request(h, u.cookie)).json()).toEqual({
             status: 'pending',
         });
-        expect((await classes(h, u.cookie)).status).toBe(403);
+        expect((await createClass(h, u.cookie)).status).toBe(403);
 
         const listed = await apiGet(h, '/api/admin/teacher-requests', {
             cookie: admin,
@@ -158,7 +163,7 @@ describe('with the classes flag on', () => {
         const approved = await decide(h, id, 'approve', admin);
         expect(approved.status).toBe(200);
         expect(await approved.json()).toEqual({ status: 'approved' });
-        expect((await classes(h, u.cookie)).status).toBe(200);
+        expect((await createClass(h, u.cookie)).status).toBe(201);
     });
 
     test('a declined user can ask again', async () => {
@@ -211,7 +216,7 @@ describe('with the classes flag on', () => {
         expect(await (await request(h, admin)).json()).toEqual({
             status: 'approved',
         });
-        expect((await classes(h, admin)).status).toBe(200);
+        expect((await createClass(h, admin)).status).toBe(201);
         expect(
             (await apiGet(h, '/api/admin/invites', { cookie: admin })).status
         ).toBe(200);

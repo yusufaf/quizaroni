@@ -6,7 +6,7 @@ import { type AiDeps, aiRoutes } from './ai/routes';
 import { AUTH_BASE_PATH, type AuthHandle } from './auth/auth';
 import { authRoutes } from './auth/routes';
 import type { SocialProviderId } from './auth/social-config';
-import { classRoutes } from './classes/routes';
+import { classRoutes, type JoinLimits } from './classes/routes';
 import type { Db } from './db';
 import { sanitizeLogArg } from './db/errors';
 import { studyset } from './db/schema';
@@ -52,6 +52,8 @@ export type AppDeps = {
     ai?: AiDeps;
     /** Classrooms, still in development; omitted means off. */
     classes?: boolean;
+    /** Tests only: the class-join rate limits. */
+    classJoinLimits?: JoinLimits;
 };
 
 const REVALIDATE = 'public, max-age=0, must-revalidate';
@@ -99,6 +101,7 @@ export function createApp({
     social,
     ai = { enabled: false },
     classes = false,
+    classJoinLimits,
 }: AppDeps): Hono {
     const app = new Hono();
 
@@ -136,7 +139,16 @@ export function createApp({
     // needs every route the web app calls to exist.
     app.route('/api/teacher', teacherRoutes({ db, auth, enabled: classes }));
 
-    app.route('/api/classes', classRoutes({ db, auth, enabled: classes }));
+    app.route(
+        '/api/classes',
+        classRoutes({
+            db,
+            auth,
+            enabled: classes,
+            trustProxy,
+            joinLimits: classJoinLimits,
+        })
+    );
 
     app.route('/api/ai', aiRoutes({ auth, ...ai }));
 
@@ -211,6 +223,15 @@ export function createApp({
             page.html,
             page.indexable ? {} : { 'X-Robots-Tag': 'noindex' }
         );
+    });
+
+    // Join links carry a class code: keep them out of search results.
+    app.get('/join/*', async (c) => {
+        const html = await readShell();
+        if (html === null) return c.text('Web app not built', 503);
+        return sendShell(c, rebrandShell(html, auth().publicUrl), {
+            'X-Robots-Tag': 'noindex',
+        });
     });
 
     app.use('*', web.serveStatic(setCacheHeaders));

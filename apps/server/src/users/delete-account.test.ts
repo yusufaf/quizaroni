@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { createClass, joinClass } from '../classes/classes';
 import { closeDatabase, type Db, openMemoryDatabase } from '../db';
 import {
     account,
+    classroom,
+    classroomMember,
     mailOutbox,
     registrationInvite,
     resetEmailLog,
@@ -358,5 +361,31 @@ describe('accountDeletionSummary', () => {
             studysets: 0,
             publishedStudysets: 0,
         });
+    });
+});
+
+describe('deleteAccountData and classes', () => {
+    test('deletes the classes the user owns and leaves the ones they joined', () => {
+        addUser('alice');
+        addUser('bob');
+        const owned = createClass(db, 'alice', 'Alice class', T0);
+        const joined = createClass(db, 'bob', 'Bob class', T0);
+        joinClass(db, owned.id, 'bob', T0);
+        joinClass(db, joined.id, 'alice', T0);
+
+        expect(deleteAccountData(db, 'alice').status).toBe('deleted');
+
+        expect(db.select({ id: classroom.id }).from(classroom).all()).toEqual([
+            { id: joined.id },
+        ]);
+        expect(
+            db
+                .select({
+                    classroomId: classroomMember.classroomId,
+                    userId: classroomMember.userId,
+                })
+                .from(classroomMember)
+                .all()
+        ).toEqual([{ classroomId: joined.id, userId: 'bob' }]);
     });
 });

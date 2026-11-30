@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { z } from 'zod';
 import { useSession } from 'shared/auth/session/SessionProvider';
 import {
-    ClassesResponseSchema,
     TeacherRequestResponseSchema,
     TeacherStatusResponseSchema,
 } from 'shared/schemas';
@@ -20,7 +19,6 @@ export type TeacherStatusResponse = z.infer<typeof TeacherStatusResponseSchema>;
 // A prefix: each account's status is cached under its own user id, so a
 // different account signing in on the same tab never sees the last one's.
 export const TEACHER_STATUS_KEY = ['teacher', 'status'];
-const CLASSES_KEY = ['classes'];
 const SETTLED_STALE_MS = 5 * 60_000;
 
 const isPending = (data: TeacherStatusResponse | undefined) =>
@@ -51,6 +49,10 @@ export const useTeacherStatus = () => {
     });
 };
 
+// The instance's classrooms flag, as far as this signed-in user can tell.
+export const useClassesEnabled = (): boolean =>
+    useTeacherStatus().data?.enabled === true;
+
 // False while loading or offline, so teacher UI never flashes for others.
 export const useIsTeacher = (): boolean => {
     const { data } = useTeacherStatus();
@@ -75,25 +77,5 @@ export const useRequestTeacher = () => {
         },
         onSuccess: () =>
             queryClient.invalidateQueries({ queryKey: TEACHER_STATUS_KEY }),
-    });
-};
-
-export const useClasses = (enabled: boolean) => {
-    const { user } = useSession();
-    return useQuery({
-        queryKey: [...CLASSES_KEY, user?.id],
-        queryFn: async () => {
-            const data = await fetchJson(`${BASE_API_URL}/classes`, {
-                credentials: 'same-origin',
-            });
-            return validate({
-                schema: ClassesResponseSchema,
-                data,
-                type: 'response',
-                context: 'Classes',
-                reThrow: true,
-            }).classes;
-        },
-        enabled,
     });
 };

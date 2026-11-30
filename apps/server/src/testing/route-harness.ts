@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AiDeps, UpstreamFetch } from '../ai/routes';
 import { createApp } from '../app';
+import type { JoinLimits } from '../classes/routes';
 import { diskWebAssets } from '../web-assets';
 import { hashPassword } from '../auth/auth';
 import { ipEnv, nextTestIp, testAuth } from '../auth/testing';
@@ -37,7 +38,7 @@ export const refuseFetch: UpstreamFetch = () =>
     Promise.reject(new Error('unexpected upstream call'));
 
 export async function createRouteHarness(
-    o: { ai?: AiDeps; classes?: boolean } = {}
+    o: { ai?: AiDeps; classes?: boolean; classJoinLimits?: JoinLimits } = {}
 ): Promise<RouteHarness> {
     const root = mkdtempSync(join(tmpdir(), 'qz-routes-'));
     const webDir = join(root, 'web');
@@ -86,6 +87,7 @@ export async function createRouteHarness(
         mailer,
         ai: o.ai ?? { enabled: true, fetch: refuseFetch },
         classes: o.classes ?? false,
+        classJoinLimits: o.classJoinLimits,
     });
     return {
         app,
@@ -174,7 +176,11 @@ export async function signIn(
 export function apiGet(
     h: RouteHarness,
     path: string,
-    o: { cookie?: string; headers?: Record<string, string> } = {}
+    o: {
+        cookie?: string;
+        headers?: Record<string, string>;
+        env?: Record<string, unknown>;
+    } = {}
 ): Promise<Response> {
     const headers: Record<string, string> = { ...o.headers };
     if (o.cookie) headers.Cookie = o.cookie;
@@ -182,7 +188,7 @@ export function apiGet(
         h.app.request(
             `http://localhost${path}`,
             { method: 'GET', headers },
-            ipEnv(nextTestIp())
+            { ...ipEnv(nextTestIp()), ...o.env }
         )
     );
 }
