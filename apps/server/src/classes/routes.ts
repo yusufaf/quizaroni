@@ -80,15 +80,18 @@ export function classRoutes(deps: {
             );
         }
         const ip = pickClientIp(socketIp(c), forwardedFor, trustProxy);
-        // An address we can't read shares one bucket rather than none.
-        const ipKey = ip === undefined ? UNKNOWN_IP : ipRateKey(ip);
+        const ipKey = ip === undefined ? undefined : ipRateKey(ip);
         // sessionUnlessRead leaves userId unset for an anonymous preview.
         const userId = c.get('userId') as string | undefined;
         const buckets: [FixedWindowLimiter, string][] = [];
         if (userId !== undefined) {
-            buckets.push([perUser, userId], [signedInIp, ipKey]);
+            // Without an address, the per-account limit still applies.
+            buckets.push([perUser, userId]);
+            if (ipKey !== undefined) buckets.push([signedInIp, ipKey]);
         } else {
-            buckets.push([anonymousIp, ipKey]);
+            // An anonymous caller with no readable address shares one bucket
+            // rather than getting none.
+            buckets.push([anonymousIp, ipKey ?? UNKNOWN_IP]);
         }
         return buckets;
     };

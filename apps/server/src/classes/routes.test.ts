@@ -405,6 +405,25 @@ describe('join rate limits', () => {
         expect(blocked.status).toBe(429);
     });
 
+    test('signed-in callers with no readable address keep their own limit', async () => {
+        const { h, admin } = await setup();
+        const t = await teacherOf(h, admin);
+        const code = codeOf(h, await createClassAs(h, t.cookie));
+        const noAddress = { requestIP: () => null };
+        const joinWith = (cookie: string, joinCode: string) =>
+            apiRequest(h, `/api/classes/join/${joinCode}`, {
+                cookie,
+                env: noAddress,
+            });
+        const a = await signUp(h);
+        for (let i = 0; i < JOIN_LIMITS.user.max; i++) {
+            expect((await joinWith(a.cookie, WRONG)).status).toBe(404);
+        }
+        expect((await joinWith(a.cookie, WRONG)).status).toBe(429);
+        const b = await signUp(h);
+        expect((await joinWith(b.cookie, code)).status).toBe(200);
+    });
+
     test('IPv4-mapped IPv6 shares the IPv4 bucket', async () => {
         const { h } = await setup();
         const half = JOIN_LIMITS.anonymousIp.max / 2;

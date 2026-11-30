@@ -45,8 +45,9 @@ const get = async <T>(
 
 const useUserId = () => useSession().user?.id ?? null;
 
-// The class queries wait for the classrooms flag, so an instance with it off
-// makes no class requests.
+// The list and detail queries wait for the classrooms flag. The members query
+// runs only under a loaded class, and the join preview can't wait: signed-out
+// visitors can't read the flag.
 export const useClasses = () => {
     const { isAuthenticated, user } = useSession();
     const enabled = useClassesEnabled();
