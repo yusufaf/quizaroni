@@ -1,22 +1,198 @@
-import { Hono } from 'hono';
+import { CLASS_NAME_MAX, normalizeJoinCode } from '@quizaroni/shared-types';
+import { type Context, Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { z } from 'zod';
 import type { AuthHandle } from '../auth/auth';
+import { ipRateKey, pickClientIp, socketIp } from '../auth/client-ip';
 import type { Db } from '../db';
 import { requireFeature } from '../http/feature-gate';
-import { noStore, requireTeacher, type SessionEnv } from '../http/session';
+import { INVALID_JSON, readJsonBody } from '../http/json-body';
+import { FixedWindowLimiter } from '../http/rate-limit';
+import {
+    noStore,
+    requireSession,
+    requireTeacher,
+    sessionUnlessRead,
+    type SessionEnv,
+} from '../http/session';
+import {
+    createClass,
+    findClassByCode,
+    getClassFor,
+    joinClass,
+    type JoinTarget,
+    listClassesFor,
+    listMembers,
+    memberRole,
+} from './classes';
+
+const BODY_LIMIT_BYTES = 16 * 1024;
+const WINDOW_MS = 15 * 60_000;
+// IP keys are attacker-chosen. Per-key limits hold only while the distinct
+// missing keys in one window fit in the map; this covers a whole IPv6 /48.
+const IP_MAX_KEYS = 100_000;
+
+// Only failed lookups count. Signed-in typos behind one school NAT share the
+// larger IP budget, and an anonymous flood can't touch it.
+export const JOIN_LIMITS = {
+    user: { windowMs: WINDOW_MS, max: 10 },
+    signedInIp: { windowMs: WINDOW_MS, max: 300, maxKeys: IP_MAX_KEYS },
+    anonymousIp: { windowMs: WINDOW_MS, max: 50, maxKeys: IP_MAX_KEYS },
+} as const;
+
+export type JoinLimits = {
+    [K in keyof typeof JOIN_LIMITS]: {
+        windowMs: number;
+        max: number;
+        maxKeys?: number;
+    };
+};
+
+const CreateClassSchema = z.strictObject({ name: z.string() });
+
+type Lookup =
+    | { kind: 'found'; target: JoinTarget }
+    | { kind: 'response'; response: Response };
 
 export function classRoutes(deps: {
     db: Db;
     auth: AuthHandle;
     enabled: boolean;
+    trustProxy: boolean;
+    joinLimits?: JoinLimits;
 }): Hono<SessionEnv> {
+    const { db, auth, trustProxy } = deps;
+    const limits = deps.joinLimits ?? JOIN_LIMITS;
+    const perUser = new FixedWindowLimiter(limits.user);
+    const signedInIp = new FixedWindowLimiter(limits.signedInIp);
+    const anonymousIp = new FixedWindowLimiter(limits.anonymousIp);
+    let warnedUntrustedProxy = false;
     const routes = new Hono<SessionEnv>();
+
+    // The limiters that apply to this caller, with their keys.
+    const joinBuckets = (c: Context<SessionEnv>) => {
+        const forwardedFor = c.req.header('x-forwarded-for');
+        if (!trustProxy && forwardedFor && !warnedUntrustedProxy) {
+            warnedUntrustedProxy = true;
+            console.warn(
+                'A class join request carried X-Forwarded-For, but QZ_TRUST_PROXY is off, so all clients behind that proxy share one class-join rate limit. Set QZ_TRUST_PROXY=true if a reverse proxy fronts Quizaroni.'
+            );
+        }
+        const ip = pickClientIp(socketIp(c), forwardedFor, trustProxy);
+        const ipKey = ip === undefined ? undefined : ipRateKey(ip);
+        // sessionUnlessRead leaves userId unset for an anonymous preview.
+        const userId = c.get('userId') as string | undefined;
+        const buckets: [FixedWindowLimiter, string][] = [];
+        if (userId !== undefined) {
+            buckets.push([perUser, userId]);
+            if (ipKey !== undefined) buckets.push([signedInIp, ipKey]);
+        } else if (ipKey !== undefined) {
+            buckets.push([anonymousIp, ipKey]);
+        }
+        return buckets;
+    };
+
+    // A blocked caller gets 429 even for a correct code, or 429 vs 200
+    // would tell a guesser which codes exist. Hits are never counted.
+    const lookUp = (c: Context<SessionEnv>): Lookup => {
+        const buckets = joinBuckets(c);
+        const waits = buckets
+            .map(([limiter, key]) => limiter.peek(key))
+            .flatMap((r) => (r.ok ? [] : [r.retryAfterSeconds]));
+        if (waits.length > 0) {
+            c.header('Retry-After', String(Math.max(...waits)));
+            return {
+                kind: 'response',
+                response: c.json(
+                    { message: 'Too many attempts. Try again later.' },
+                    429
+                ),
+            };
+        }
+        const code = normalizeJoinCode(c.req.param('code') ?? '');
+        const target = code === null ? null : findClassByCode(db, code);
+        if (target === null) {
+            for (const [limiter, key] of buckets) limiter.take(key);
+            return {
+                kind: 'response',
+                response: c.json({ message: 'Not found' }, 404),
+            };
+        }
+        return { kind: 'found', target };
+    };
 
     routes.use('*', noStore());
     routes.use('*', requireFeature(deps.enabled));
-    routes.use('*', requireTeacher(deps.auth, deps.db));
+    routes.use('/join/*', sessionUnlessRead(auth));
 
-    // Classes arrive with #272; until then a teacher has none.
-    routes.get('/', (c) => c.json({ classes: [] }));
+    // Session optional: the join page shows the class before sign-up.
+    routes.get('/join/:code', (c) => {
+        const found = lookUp(c);
+        if (found.kind === 'response') return found.response;
+        const { target } = found;
+        const userId = c.get('userId') as string | undefined;
+        const isMember =
+            userId !== undefined && memberRole(db, target.id, userId) !== null;
+        return c.json({
+            class: { name: target.name, teacherName: target.teacherName },
+            classId: isMember ? target.id : null,
+        });
+    });
+
+    routes.post('/join/:code', (c) => {
+        const found = lookUp(c);
+        if (found.kind === 'response') return found.response;
+        const { target } = found;
+        const result = joinClass(db, target.id, c.get('userId'));
+        return c.json({
+            classId: target.id,
+            name: target.name,
+            alreadyMember: result === 'already_member',
+        });
+    });
+
+    routes.get('/', requireSession(auth), (c) =>
+        c.json({ classes: listClassesFor(db, c.get('userId')) })
+    );
+
+    routes.post(
+        '/',
+        requireTeacher(auth, db),
+        bodyLimit({
+            maxSize: BODY_LIMIT_BYTES,
+            onError: (c) => c.json({ message: 'Payload too large' }, 413),
+        }),
+        async (c) => {
+            const body = await readJsonBody(c);
+            if (body === INVALID_JSON) {
+                return c.json({ message: 'Invalid JSON' }, 400);
+            }
+            const parsed = CreateClassSchema.safeParse(body);
+            const name = parsed.success ? parsed.data.name.trim() : '';
+            if (name.length < 1 || name.length > CLASS_NAME_MAX) {
+                return c.json({ message: 'Invalid request' }, 400);
+            }
+            return c.json(
+                { class: createClass(db, c.get('userId'), name) },
+                201
+            );
+        }
+    );
+
+    // Non-members get 404, which doesn't confirm the class exists.
+    routes.get('/:classId', requireSession(auth), (c) => {
+        const detail = getClassFor(db, c.req.param('classId'), c.get('userId'));
+        if (!detail) return c.json({ message: 'Not found' }, 404);
+        return c.json({ class: detail });
+    });
+
+    // Emails only for the caller's role in this class (listMembers gates them).
+    routes.get('/:classId/members', requireSession(auth), (c) => {
+        const classId = c.req.param('classId');
+        const role = memberRole(db, classId, c.get('userId'));
+        if (role === null) return c.json({ message: 'Not found' }, 404);
+        return c.json({ members: listMembers(db, classId, role) });
+    });
 
     return routes;
 }
