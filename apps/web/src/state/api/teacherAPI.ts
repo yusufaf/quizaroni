@@ -17,6 +17,8 @@ import {
 
 export type TeacherStatusResponse = z.infer<typeof TeacherStatusResponseSchema>;
 
+// A prefix: each account's status is cached under its own user id, so a
+// different account signing in on the same tab never sees the last one's.
 export const TEACHER_STATUS_KEY = ['teacher', 'status'];
 const CLASSES_KEY = ['classes'];
 const SETTLED_STALE_MS = 5 * 60_000;
@@ -25,9 +27,9 @@ const isPending = (data: TeacherStatusResponse | undefined) =>
     data?.enabled === true && data.status === 'pending';
 
 export const useTeacherStatus = () => {
-    const { isAuthenticated } = useSession();
+    const { isAuthenticated, user } = useSession();
     return useQuery({
-        queryKey: TEACHER_STATUS_KEY,
+        queryKey: [...TEACHER_STATUS_KEY, user?.id],
         queryFn: async () => {
             const body = await fetchJson(`${BASE_API_URL}/teacher/status`, {
                 credentials: 'same-origin',
@@ -76,9 +78,10 @@ export const useRequestTeacher = () => {
     });
 };
 
-export const useClasses = (enabled: boolean) =>
-    useQuery({
-        queryKey: CLASSES_KEY,
+export const useClasses = (enabled: boolean) => {
+    const { user } = useSession();
+    return useQuery({
+        queryKey: [...CLASSES_KEY, user?.id],
         queryFn: async () => {
             const data = await fetchJson(`${BASE_API_URL}/classes`, {
                 credentials: 'same-origin',
@@ -93,3 +96,4 @@ export const useClasses = (enabled: boolean) =>
         },
         enabled,
     });
+};
