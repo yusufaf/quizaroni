@@ -27,6 +27,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 const session = {
+    isAuthenticated: true,
     user: {
         id: 'a1',
         email: 'admin@example.com',
@@ -78,9 +79,39 @@ const LINK = 'http://localhost/signUp?invite=tok';
 
 const fetchMock = vi.fn<typeof fetch>();
 
-const routeFetch = (o: { invites?: unknown[]; messages?: unknown[] } = {}) =>
+const TEACHER_REQUEST = {
+    userId: 'u2',
+    name: 'Bea',
+    email: 'bea@example.com',
+    requestedAt: NOW,
+};
+
+const routeFetch = (
+    o: {
+        invites?: unknown[];
+        messages?: unknown[];
+        classes?: boolean;
+        teacherRequests?: unknown[];
+    } = {}
+) =>
     fetchMock.mockImplementation(async (input, init) => {
         const url = String(input);
+        if (url === '/api/teacher/status') {
+            return json(
+                o.classes
+                    ? {
+                          enabled: true,
+                          policy: 'admin_approved',
+                          status: 'none',
+                      }
+                    : { enabled: false }
+            );
+        }
+        if (url === '/api/admin/teacher-requests') {
+            return json({ requests: o.teacherRequests ?? [TEACHER_REQUEST] });
+        }
+        if (url.endsWith('/approve')) return json({ status: 'approved' });
+        if (url.endsWith('/decline')) return json({ status: 'none' });
         if (url === '/api/admin/invites' && init?.method === 'POST') {
             return json(
                 {
@@ -244,5 +275,65 @@ describe('Admin', () => {
         renderAdmin();
         expect(await screen.findByText('noInvites')).toBeTruthy();
         expect(await screen.findByText('outboxEmpty')).toBeTruthy();
+    });
+
+    it('hides teacher requests while classrooms are off', async () => {
+        routeFetch();
+        renderAdmin();
+        await screen.findByRole('table', { name: 'invitesTitle' });
+        await waitFor(() =>
+            expect(
+                fetchMock.mock.calls.some(
+                    ([url]) => String(url) === '/api/teacher/status'
+                )
+            ).toBe(true)
+        );
+        expect(screen.queryByText('teacherRequestsTitle')).toBeNull();
+        expect(
+            fetchMock.mock.calls.some(
+                ([url]) => String(url) === '/api/admin/teacher-requests'
+            )
+        ).toBe(false);
+    });
+
+    it('lists pending teacher requests', async () => {
+        routeFetch({ classes: true });
+        renderAdmin();
+        const table = await screen.findByRole('table', {
+            name: 'teacherRequestsTitle',
+        });
+        expect(within(table).getByText('Bea')).toBeTruthy();
+        expect(within(table).getByText('bea@example.com')).toBeTruthy();
+    });
+
+    it('approves and declines a teacher request', async () => {
+        routeFetch({ classes: true });
+        renderAdmin();
+        fireEvent.click(
+            await screen.findByRole('button', {
+                name: 'approveFor:{"target":"bea@example.com"}',
+            })
+        );
+        await waitFor(() =>
+            expect(
+                postBodies('/api/admin/teacher-requests/u2/approve')
+            ).toEqual([{}])
+        );
+        fireEvent.click(
+            await screen.findByRole('button', {
+                name: 'declineFor:{"target":"bea@example.com"}',
+            })
+        );
+        await waitFor(() =>
+            expect(
+                postBodies('/api/admin/teacher-requests/u2/decline')
+            ).toEqual([{}])
+        );
+    });
+
+    it('says when there are no teacher requests', async () => {
+        routeFetch({ classes: true, teacherRequests: [] });
+        renderAdmin();
+        expect(await screen.findByText('noTeacherRequests')).toBeTruthy();
     });
 });

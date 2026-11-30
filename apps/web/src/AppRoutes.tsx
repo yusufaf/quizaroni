@@ -24,6 +24,7 @@ const PublicStudySet = lazy(
     () => import('views/PublicStudySet/PublicStudySet')
 );
 const Admin = lazy(() => import('views/Admin/Admin'));
+const Classes = lazy(() => import('views/Classes/Classes'));
 
 type RequireAuthProps = {
     children: ReactNode;
@@ -53,6 +54,7 @@ const AppRoutes = () => {
         { path: '/edit/:id', element: <CreateSet /> },
         { path: '/study/:studysetId/:mode', element: <StudyMode /> },
         { path: '/admin', element: <Admin /> },
+        { path: '/classes', element: <Classes /> },
     ];
 
     return (

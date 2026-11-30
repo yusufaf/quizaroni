@@ -34,7 +34,8 @@
         "switchToLight": "Cambiar a modo claro",
         "switchToDark": "Cambiar a modo oscuro",
         "feedback": "Comentarios",
-        "logoAlt": "Logotipo de Quizaroni"
+        "logoAlt": "Logotipo de Quizaroni",
+        "classes": "Clases"
     },
     "pageTitles": {
         "create": "Crear",
@@ -43,7 +44,8 @@
         "login": "Iniciar Sesión",
         "signUp": "Registrarse",
         "explore": "Explorar",
-        "profile": "Perfil"
+        "profile": "Perfil",
+        "classes": "Clases"
     },
     "labels": {
         "title": "Título",
@@ -882,5 +884,11 @@
         "setCount_one": "{{count}} set de estudio",
         "setCount_other": "{{count}} sets de estudio",
         "replaceWarning": "Esto asignará {{labels}} a {{sets}} y reemplazará las etiquetas existentes."
+    },
+    "classes": {
+        "title": "Clases",
+        "empty": "Todavía no tienes clases.",
+        "teachersOnly": "Solo los docentes pueden abrir esta página.",
+        "loadFailed": "No se pudieron cargar tus clases."
     }
 }

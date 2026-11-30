@@ -40,6 +40,7 @@ const QZ_VARS = [
     'QZ_TRUST_PROXY',
     'QZ_INSECURE_COOKIES',
     'QZ_AI_CHAT',
+    'QZ_CLASSES',
     'QZ_OPEN_BROWSER',
     'QZ_SMTP_HOST',
     'QZ_SMTP_PORT',

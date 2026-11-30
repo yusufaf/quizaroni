@@ -14,6 +14,8 @@ import {
     EditableUserMetadataSchema,
     GetAllStudysetsResponseSchema,
     GetUserResponseSchema,
+    TeacherRequestsResponseSchema,
+    TeacherStatusResponseSchema,
     UserMetadataSchema,
 } from './schemas';
 
@@ -311,5 +313,49 @@ describe('self-host file URLs', () => {
                 value: `/api/files/avatars/u/${id}`,
             }).success
         ).toBe(true);
+    });
+});
+
+describe('teacher schemas', () => {
+    it('accepts the flag-off status with no other fields', () => {
+        expect(TeacherStatusResponseSchema.parse({ enabled: false })).toEqual({
+            enabled: false,
+        });
+    });
+
+    it('needs a policy and status while classrooms are on', () => {
+        expect(
+            TeacherStatusResponseSchema.safeParse({ enabled: true }).success
+        ).toBe(false);
+        expect(
+            TeacherStatusResponseSchema.parse({
+                enabled: true,
+                policy: 'self_declared',
+                status: 'pending',
+            })
+        ).toEqual({
+            enabled: true,
+            policy: 'self_declared',
+            status: 'pending',
+        });
+        expect(
+            TeacherStatusResponseSchema.safeParse({
+                enabled: true,
+                policy: 'anyone',
+                status: 'none',
+            }).success
+        ).toBe(false);
+    });
+
+    it('reads a teacher request list', () => {
+        const request = {
+            userId: 'u2',
+            name: 'Bea',
+            email: 'bea@example.com',
+            requestedAt: NOW,
+        };
+        expect(
+            TeacherRequestsResponseSchema.parse({ requests: [request] })
+        ).toEqual({ requests: [request] });
     });
 });

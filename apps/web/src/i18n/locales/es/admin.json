@@ -50,5 +50,16 @@
         "password_reset": "Restablecer contraseña",
         "invite": "Invitación"
     },
-    "createdExpires": "Creado {{created}} · caduca {{expires}}"
+    "createdExpires": "Creado {{created}} · caduca {{expires}}",
+    "teacherRequestsTitle": "Solicitudes de docente",
+    "teacherRequestsIntro": "Personas que pidieron ser docentes. Al aprobar una, podrá crear clases.",
+    "noTeacherRequests": "No hay solicitudes de docente.",
+    "name": "Nombre",
+    "email": "Correo",
+    "requested": "Solicitado",
+    "approve": "Aprobar",
+    "decline": "Rechazar",
+    "approveFor": "Aprobar a {{target}}",
+    "declineFor": "Rechazar a {{target}}",
+    "decideFailed": "No se pudo guardar la decisión. Actualiza la página e inténtalo de nuevo."
 }

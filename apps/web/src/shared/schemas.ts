@@ -521,6 +521,43 @@ export const OutboxResponseSchema = z.object({
 
 // #endregion
 
+// #region Self-host teacher Schemas
+export const TeacherStatusSchema = z.enum(['none', 'pending', 'approved']);
+
+// `enabled: false` while the instance's classrooms flag is off.
+export const TeacherStatusResponseSchema = z.discriminatedUnion('enabled', [
+    z.object({ enabled: z.literal(false) }),
+    z.object({
+        enabled: z.literal(true),
+        policy: z.enum(['admin_approved', 'self_declared']),
+        status: TeacherStatusSchema,
+    }),
+]);
+
+export const TeacherRequestResponseSchema = z.object({
+    status: TeacherStatusSchema,
+});
+
+export const TeacherRequestsResponseSchema = z.object({
+    requests: z.array(
+        z.object({
+            userId: z.string(),
+            name: z.string(),
+            email: z.string(),
+            requestedAt: TimestampSchema,
+        })
+    ),
+});
+
+export const TeacherDecisionResponseSchema = z.object({
+    status: TeacherStatusSchema,
+});
+
+export const ClassesResponseSchema = z.object({
+    classes: z.array(z.unknown()),
+});
+// #endregion
+
 // #region Self-host AI Schemas
 export const AIStatusResponseSchema = z.object({ enabled: z.boolean() });
 // #endregion

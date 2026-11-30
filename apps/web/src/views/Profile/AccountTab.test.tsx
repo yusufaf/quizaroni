@@ -47,6 +47,12 @@ vi.mock('shared/auth/session/SessionProvider', () => ({
     }),
 }));
 
+// Classrooms off: the Teacher section renders nothing (see TeacherSection.test).
+vi.mock('state/api/teacherAPI', () => ({
+    useTeacherStatus: () => ({ data: { enabled: false } }),
+    useRequestTeacher: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+
 vi.mock('state/api/authProvidersAPI', () => ({
     useAuthProviders: () => undefined,
 }));

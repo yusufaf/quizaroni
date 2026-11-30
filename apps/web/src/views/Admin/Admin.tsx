@@ -24,11 +24,15 @@ import useBrowserTitle from 'hooks/useBrowserTitle';
 import {
     type CreateInviteResponse,
     type OutboxMessage,
+    useApproveTeacher,
     useCreateInvite,
+    useDeclineTeacher,
     useInvites,
     useOutbox,
     useRevokeInvite,
+    useTeacherRequests,
 } from 'state/api/adminAPI';
+import { useTeacherStatus } from 'state/api/teacherAPI';
 import { useCopyLink } from './useCopyLink';
 
 const EXPIRY_DAYS = [1, 7, 30] as const;
@@ -239,6 +243,107 @@ const InvitesTable = () => {
     );
 };
 
+const TeacherRequests = () => {
+    const { t } = useTranslation('admin');
+    const requests = useTeacherRequests();
+    const approve = useApproveTeacher();
+    const decline = useDeclineTeacher();
+    const deciding = approve.isPending || decline.isPending;
+
+    if (requests.isPending) return <Typography>{t('loading')}</Typography>;
+    if (requests.isError) {
+        return (
+            <Alert severity="error" role="alert">
+                {t('loadFailed')}
+            </Alert>
+        );
+    }
+    if (requests.data.length === 0) {
+        return <Typography>{t('noTeacherRequests')}</Typography>;
+    }
+    return (
+        <Stack spacing={2}>
+            {(approve.isError || decline.isError) && (
+                <Alert severity="error" role="alert">
+                    {t('decideFailed')}
+                </Alert>
+            )}
+            <TableContainer component={Paper} variant="outlined">
+                <Table size="small" aria-label={t('teacherRequestsTitle')}>
+                    <TableHead>
+                        <TableRow>
+                            <TableCell>{t('name')}</TableCell>
+                            <TableCell>{t('email')}</TableCell>
+                            <TableCell>{t('requested')}</TableCell>
+                            <TableCell align="right">{t('actions')}</TableCell>
+                        </TableRow>
+                    </TableHead>
+                    <TableBody>
+                        {requests.data.map((request) => (
+                            <TableRow key={request.userId}>
+                                <TableCell>{request.name}</TableCell>
+                                <TableCell>{request.email}</TableCell>
+                                <TableCell>
+                                    {formatDate(request.requestedAt)}
+                                </TableCell>
+                                <TableCell align="right">
+                                    <Stack
+                                        direction="row"
+                                        spacing={1}
+                                        justifyContent="flex-end"
+                                    >
+                                        <Button
+                                            size="small"
+                                            disabled={deciding}
+                                            onClick={() =>
+                                                approve.mutate(request.userId)
+                                            }
+                                            aria-label={t('approveFor', {
+                                                target: request.email,
+                                            })}
+                                        >
+                                            {t('approve')}
+                                        </Button>
+                                        <Button
+                                            size="small"
+                                            color="error"
+                                            disabled={deciding}
+                                            onClick={() =>
+                                                decline.mutate(request.userId)
+                                            }
+                                            aria-label={t('declineFor', {
+                                                target: request.email,
+                                            })}
+                                        >
+                                            {t('decline')}
+                                        </Button>
+                                    </Stack>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </TableContainer>
+        </Stack>
+    );
+};
+
+// Shown only while the instance's classrooms flag is on.
+const TeacherRequestsSection = () => {
+    const { t } = useTranslation('admin');
+    const { data } = useTeacherStatus();
+    if (!data?.enabled) return null;
+    return (
+        <Stack spacing={2} component="section" aria-labelledby="admin-teachers">
+            <Typography variant="h5" component="h2" id="admin-teachers">
+                {t('teacherRequestsTitle')}
+            </Typography>
+            <Typography variant="body2">{t('teacherRequestsIntro')}</Typography>
+            <TeacherRequests />
+        </Stack>
+    );
+};
+
 const OutboxItem = ({ message }: { message: OutboxMessage }) => {
     const { t } = useTranslation('admin');
     return (
@@ -334,6 +439,7 @@ const Admin = () => {
                     <InviteForm />
                     <InvitesTable />
                 </Stack>
+                <TeacherRequestsSection />
                 <Stack
                     spacing={2}
                     component="section"

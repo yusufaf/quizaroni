@@ -34,7 +34,8 @@
         "switchToLight": "Switch to light mode",
         "switchToDark": "Switch to dark mode",
         "feedback": "Feedback",
-        "logoAlt": "Quizaroni logo"
+        "logoAlt": "Quizaroni logo",
+        "classes": "Classes"
     },
     "pageTitles": {
         "create": "Create",
@@ -43,7 +44,8 @@
         "login": "Login",
         "signUp": "Sign Up",
         "explore": "Explore",
-        "profile": "Profile"
+        "profile": "Profile",
+        "classes": "Classes"
     },
     "labels": {
         "title": "Title",
@@ -882,5 +884,11 @@
         "setCount_one": "{{count}} study set",
         "setCount_other": "{{count}} study sets",
         "replaceWarning": "This will set {{labels}} to {{sets}}, replacing any existing labels."
+    },
+    "classes": {
+        "title": "Classes",
+        "empty": "You have no classes yet.",
+        "teachersOnly": "Only teachers can open this page.",
+        "loadFailed": "Couldn't load your classes."
     }
 }

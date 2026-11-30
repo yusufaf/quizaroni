@@ -1,0 +1,57 @@
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import type { AuthHandle } from '../auth/auth';
+import type { Db } from '../db';
+import { requireFeature } from '../http/feature-gate';
+import { noStore, requireSession, type SessionEnv } from '../http/session';
+import {
+    getTeacherStatus,
+    isAdminUser,
+    requestTeacher,
+    teacherPolicy,
+} from './teachers';
+
+const BODY_LIMIT_BYTES = 16 * 1024;
+
+export function teacherRoutes(deps: {
+    db: Db;
+    auth: AuthHandle;
+    enabled: boolean;
+}): Hono<SessionEnv> {
+    const { db, enabled } = deps;
+    const routes = new Hono<SessionEnv>();
+
+    routes.use('*', noStore());
+    routes.use('/request', requireFeature(enabled));
+    routes.use('*', requireSession(deps.auth));
+    routes.post(
+        '*',
+        bodyLimit({
+            maxSize: BODY_LIMIT_BYTES,
+            onError: (c) => c.json({ message: 'Payload too large' }, 413),
+        })
+    );
+
+    // The one endpoint that answers while the flag is off, so the web app
+    // knows whether to show any teacher UI.
+    routes.get('/status', (c) => {
+        if (!enabled) return c.json({ enabled: false });
+        return c.json({
+            enabled: true,
+            policy: teacherPolicy(db),
+            status: getTeacherStatus(db, c.get('userId')),
+        });
+    });
+
+    routes.post('/request', (c) => {
+        const userId = c.get('userId');
+        return c.json({
+            status: requestTeacher(db, userId, {
+                policy: teacherPolicy(db),
+                isAdmin: isAdminUser(db, userId),
+            }),
+        });
+    });
+
+    return routes;
+}

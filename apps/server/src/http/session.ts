@@ -1,5 +1,7 @@
 import type { MiddlewareHandler } from 'hono';
 import type { AuthHandle } from '../auth/auth';
+import type { Db } from '../db';
+import { isTeacher } from '../teachers/teachers';
 
 export type SessionEnv = { Variables: { userId: string } };
 
@@ -31,6 +33,25 @@ export function requireAdmin(auth: AuthHandle): MiddlewareHandler<SessionEnv> {
         });
         if (!found) return c.json({ message: 'Unauthorized' }, 401);
         if (found.user.role !== 'admin') {
+            return c.json({ message: 'Forbidden' }, 403);
+        }
+        c.set('userId', found.user.id);
+        return next();
+    };
+}
+
+// Teacher status is read from the database on every call, so an approval
+// takes effect without a new session.
+export function requireTeacher(
+    auth: AuthHandle,
+    db: Pick<Db, 'select'>
+): MiddlewareHandler<SessionEnv> {
+    return async (c, next) => {
+        const found = await auth().auth.api.getSession({
+            headers: c.req.raw.headers,
+        });
+        if (!found) return c.json({ message: 'Unauthorized' }, 401);
+        if (!isTeacher(db, found.user.id)) {
             return c.json({ message: 'Forbidden' }, 403);
         }
         c.set('userId', found.user.id);

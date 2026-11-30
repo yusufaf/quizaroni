@@ -12,6 +12,7 @@ export type ServerConfig = {
     trustProxy: boolean;
     insecureCookies: boolean;
     aiChat: boolean;
+    classes: boolean;
     openBrowser: boolean;
 };
 
@@ -55,6 +56,7 @@ Options (each can also be set with the QZ_* environment variable shown):
   --trust-proxy <bool>  Trust X-Forwarded-For from one reverse proxy in front of the server (QZ_TRUST_PROXY, default false)
   --insecure-cookies <bool>  Allow session cookies over plain HTTP, for a trusted LAN without HTTPS (QZ_INSECURE_COOKIES, default false)
   --ai-chat <bool>     Let signed-in users chat with an AI provider through this server, using their own API key (QZ_AI_CHAT, default true)
+  --classes <bool>     Turn on classrooms, still in development: teacher roles and approvals (QZ_CLASSES, default false)
   --open-browser <bool>  Open the app in a browser once started (QZ_OPEN_BROWSER, default true for the standalone binary on a desktop, else false)
   --help               Show this help
 
@@ -91,6 +93,7 @@ const ENV_NAMES = {
     'trust-proxy': 'QZ_TRUST_PROXY',
     'insecure-cookies': 'QZ_INSECURE_COOKIES',
     'ai-chat': 'QZ_AI_CHAT',
+    classes: 'QZ_CLASSES',
     'open-browser': 'QZ_OPEN_BROWSER',
 } as const;
 
@@ -121,6 +124,7 @@ function parseFlags(argv: string[]): Partial<Record<OptionName, string>> {
                 'trust-proxy': { type: 'string' },
                 'insecure-cookies': { type: 'string' },
                 'ai-chat': { type: 'string' },
+                classes: { type: 'string' },
                 'open-browser': { type: 'string' },
                 help: { type: 'boolean' },
             },
@@ -354,6 +358,7 @@ export function loadConfig(
     const trustProxy = setting('trust-proxy');
     const insecureCookies = setting('insecure-cookies');
     const aiChat = setting('ai-chat');
+    const classes = setting('classes');
     const openBrowser = setting('open-browser');
 
     return {
@@ -367,6 +372,7 @@ export function loadConfig(
             ? parseBoolean(insecureCookies)
             : false,
         aiChat: aiChat ? parseBoolean(aiChat) : true,
+        classes: classes ? parseBoolean(classes) : false,
         openBrowser: openBrowser
             ? parseBoolean(openBrowser)
             : defaults.openBrowser,

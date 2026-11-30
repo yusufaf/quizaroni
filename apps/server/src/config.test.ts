@@ -41,6 +41,7 @@ describe('loadConfig', () => {
             trustProxy: false,
             insecureCookies: false,
             aiChat: true,
+            classes: false,
             openBrowser: false,
         });
     });
@@ -66,6 +67,7 @@ describe('loadConfig', () => {
             trustProxy: false,
             insecureCookies: false,
             aiChat: true,
+            classes: false,
             openBrowser: false,
         });
     });
@@ -102,6 +104,7 @@ describe('loadConfig', () => {
             trustProxy: false,
             insecureCookies: false,
             aiChat: true,
+            classes: false,
             openBrowser: false,
         });
     });
@@ -118,6 +121,7 @@ describe('loadConfig', () => {
                 QZ_TRUST_PROXY: '',
                 QZ_INSECURE_COOKIES: '',
                 QZ_AI_CHAT: '',
+                QZ_CLASSES: '',
                 QZ_OPEN_BROWSER: '',
             },
             CWD
@@ -496,6 +500,27 @@ describe('AI chat toggle', () => {
     });
 });
 
+describe('classes toggle', () => {
+    test('is off by default', () => {
+        expect(loadConfig([], {}, CWD).classes).toBe(false);
+    });
+
+    test('can be turned on from env or flags', () => {
+        expect(loadConfig([], { QZ_CLASSES: 'yes' }, CWD).classes).toBe(true);
+        expect(loadConfig(['--classes', 'true'], {}, CWD).classes).toBe(true);
+        expect(
+            loadConfig(['--classes', 'false'], { QZ_CLASSES: '1' }, CWD).classes
+        ).toBe(false);
+    });
+
+    test('rejects a value that is not a boolean, naming the source', () => {
+        expect(
+            configError(() => loadConfig([], { QZ_CLASSES: 'maybe' }, CWD))
+                .message
+        ).toContain('QZ_CLASSES');
+    });
+});
+
 describe('binary defaults', () => {
     const binary = {
         dataDir: resolve('/app/data'),
@@ -561,6 +586,10 @@ describe('USAGE', () => {
 
     test('documents the AI chat toggle', () => {
         expect(USAGE).toContain('QZ_AI_CHAT');
+    });
+
+    test('documents the classes toggle', () => {
+        expect(USAGE).toContain('QZ_CLASSES');
     });
 
     test('documents the browser launch setting', () => {

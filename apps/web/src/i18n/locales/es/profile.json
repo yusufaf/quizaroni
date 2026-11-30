@@ -201,5 +201,17 @@
         "saving": "Guardando...",
         "updated": "¡Foto de perfil actualizada!",
         "saveFailed": "No se pudo guardar el avatar"
+    },
+    "teacher": {
+        "title": "Docente",
+        "introInstant": "Activa las funciones de docente para crear clases y compartir sets de estudio con tus estudiantes.",
+        "introAsk": "Pide a un administrador que active las funciones de docente para crear clases y compartir sets de estudio con tus estudiantes.",
+        "turnOn": "Activar funciones de docente",
+        "ask": "Solicitar ser docente",
+        "pending": "Tu solicitud está esperando la aprobación de un administrador.",
+        "approved": "Las funciones de docente están activadas en tu cuenta.",
+        "turnedOn": "Funciones de docente activadas",
+        "requestSent": "Solicitud enviada a los administradores",
+        "requestFailed": "No se pudo enviar tu solicitud. Inténtalo de nuevo."
     }
 }

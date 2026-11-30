@@ -50,5 +50,16 @@
         "password_reset": "Password reset",
         "invite": "Invite"
     },
-    "createdExpires": "Created {{created}} · expires {{expires}}"
+    "createdExpires": "Created {{created}} · expires {{expires}}",
+    "teacherRequestsTitle": "Teacher requests",
+    "teacherRequestsIntro": "People who asked to be teachers. Approving one lets them create classes.",
+    "noTeacherRequests": "No teacher requests.",
+    "name": "Name",
+    "email": "Email",
+    "requested": "Requested",
+    "approve": "Approve",
+    "decline": "Decline",
+    "approveFor": "Approve {{target}}",
+    "declineFor": "Decline {{target}}",
+    "decideFailed": "Couldn't save that decision. Refresh and try again."
 }
