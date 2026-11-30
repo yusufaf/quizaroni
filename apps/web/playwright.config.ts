@@ -39,6 +39,7 @@ export default defineConfig({
             QZ_ADMIN_EMAIL: ADMIN.email,
             QZ_ADMIN_PASSWORD: ADMIN.pass,
             QZ_REGISTRATION_MODE: 'open',
+            QZ_CLASSES: 'true',
             QZ_GOOGLE_CLIENT_ID: 'smoke',
             QZ_GOOGLE_CLIENT_SECRET: 'smoke',
             QZ_GITHUB_CLIENT_ID: 'smoke',

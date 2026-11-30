@@ -1,0 +1,82 @@
+import { expect, test as base } from '@playwright/test';
+import { ADMIN } from './server';
+
+// Fails the test on any console error or uncaught page error, as in
+// render.smoke.ts. The smoke server runs with QZ_CLASSES on.
+const test = base.extend<{ problems: string[] }>({
+    problems: [
+        async ({ page }, use) => {
+            const problems: string[] = [];
+            page.on('pageerror', (e) =>
+                problems.push(`pageerror: ${e.message}`)
+            );
+            page.on('console', (m) => {
+                if (m.type() === 'error') {
+                    problems.push(
+                        `console.error: ${m.text()} at ${m.location().url}`
+                    );
+                }
+            });
+            await use(problems);
+            expect(problems, problems.join('\n')).toEqual([]);
+        },
+        { auto: true },
+    ],
+});
+
+test('a student with no account joins a class from its link', async ({
+    page,
+    browser,
+}) => {
+    // The admin turns on teacher features (approved at once) and creates a class.
+    await page.goto('/login');
+    await page.locator('#login-email').fill(ADMIN.email);
+    await page.locator('#login-password').fill(ADMIN.pass);
+    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await page.waitForURL('/');
+    await page.goto('/profile?tab=Account');
+    await page
+        .getByRole('button', { name: 'Turn on teacher features' })
+        .click();
+    await expect(
+        page.getByText('Teacher features are on for your account.')
+    ).toBeVisible();
+
+    await page.goto('/classes');
+    await page.getByRole('button', { name: 'Create class' }).click();
+    await page.getByLabel('Class name').fill('Smoke Biology');
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
+    await expect(
+        page.getByRole('heading', { level: 1, name: 'Smoke Biology' })
+    ).toBeVisible();
+    const classUrl = page.url();
+    const joinLink = await page.getByLabel('Join link').inputValue();
+
+    // A fresh browser with no session opens the link and signs up.
+    const studentContext = await browser.newContext();
+    const student = await studentContext.newPage();
+    const studentEmail = `smoke-student-${Date.now()}@example.com`;
+    await student.goto(joinLink);
+    await expect(
+        student.getByRole('heading', { name: 'Join Smoke Biology' })
+    ).toBeVisible();
+    await student.getByRole('link', { name: 'Sign up and join' }).click();
+    await student.locator('#signup-name').fill('Smoke Student');
+    await student.locator('#signup-email').fill(studentEmail);
+    await student.locator('#signup-password').fill('smoke-student-pw-1');
+    await student.locator('#signup-confirm').fill('smoke-student-pw-1');
+    await student.getByRole('button', { name: 'Create account' }).click();
+
+    await student.waitForURL(/\/classes\/[^/]+$/);
+    await expect(
+        student.getByRole('heading', { level: 1, name: 'Smoke Biology' })
+    ).toBeVisible();
+    await expect(student.getByText('Smoke Student')).toBeVisible();
+    // Students see names only, never the teacher's email.
+    await expect(student.getByText(ADMIN.email)).toHaveCount(0);
+    await studentContext.close();
+
+    // The teacher sees the new student, with their email.
+    await page.goto(classUrl);
+    await expect(page.getByText(studentEmail, { exact: false })).toBeVisible();
+});
