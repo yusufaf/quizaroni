@@ -25,6 +25,8 @@ const PublicStudySet = lazy(
 );
 const Admin = lazy(() => import('views/Admin/Admin'));
 const Classes = lazy(() => import('views/Classes/Classes'));
+const ClassPage = lazy(() => import('views/Classes/ClassPage'));
+const JoinClass = lazy(() => import('views/Join/JoinClass'));
 
 type RequireAuthProps = {
     children: ReactNode;
@@ -55,6 +57,7 @@ const AppRoutes = () => {
         { path: '/study/:studysetId/:mode', element: <StudyMode /> },
         { path: '/admin', element: <Admin /> },
         { path: '/classes', element: <Classes /> },
+        { path: '/classes/:classId', element: <ClassPage /> },
     ];
 
     return (
@@ -89,6 +92,9 @@ const AppRoutes = () => {
                 {/* Logged-out visitors get Featured, Community and a sign-up
                     banner (#139); Explore branches on auth itself. */}
                 <Route path="/explore" element={<Explore />} />
+
+                {/* A class join link: shows the class before sign-up. */}
+                <Route path="/join/:code" element={<JoinClass />} />
 
                 {/* Protected Routes */}
                 {protectedRoutes.map(({ path, element }) => (

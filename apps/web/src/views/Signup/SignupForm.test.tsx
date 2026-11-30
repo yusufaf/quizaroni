@@ -46,13 +46,12 @@ const Url = () => {
     );
 };
 
-const renderSignup = async (search = '') => {
+const renderSignup = async (
+    search = '',
+    state: unknown = { from: '/create' }
+) => {
     render(
-        <MemoryRouter
-            initialEntries={[
-                { pathname: '/signUp', search, state: { from: '/create' } },
-            ]}
-        >
+        <MemoryRouter initialEntries={[{ pathname: '/signUp', search, state }]}>
             <Url />
             <SessionProvider>
                 <Routes>
@@ -128,6 +127,21 @@ describe('SignupForm', () => {
             email: 'ada@example.com',
             password: 'pw-123456',
         });
+    });
+
+    it('carries the join flag back to a class join page', async () => {
+        await renderSignup('', { from: '/join/ABCDEFGH', joinClass: true });
+        fetchMock.mockResolvedValueOnce(
+            json({
+                token: 't',
+                user: { id: 'u1', email: 'ada@example.com', name: 'Ada' },
+            })
+        );
+        fill({ name: 'Ada', email: 'ada@example.com' });
+        expect(await screen.findByText('at:/join/ABCDEFGH')).toBeTruthy();
+        expect(screen.getByTestId('url').textContent).toBe(
+            '/join/ABCDEFGH|{"joinClass":true}'
+        );
     });
 
     it('catches a password mismatch without a request', async () => {

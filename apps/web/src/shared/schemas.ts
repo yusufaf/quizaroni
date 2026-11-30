@@ -553,8 +553,47 @@ export const TeacherDecisionResponseSchema = z.object({
     status: TeacherStatusSchema,
 });
 
+export const ClassRoleSchema = z.enum(['owner', 'co_teacher', 'student']);
+
+export const ClassSummarySchema = z.object({
+    id: z.string(),
+    name: z.string(),
+    role: ClassRoleSchema,
+    memberCount: z.number().int(),
+});
+
 export const ClassesResponseSchema = z.object({
-    classes: z.array(z.unknown()),
+    classes: z.array(ClassSummarySchema),
+});
+
+// `joinCode` is null for students; only the class's teachers get it.
+export const ClassResponseSchema = z.object({
+    class: ClassSummarySchema.extend({ joinCode: z.string().nullable() }),
+});
+
+// `email` is present only in a teacher's view of the class.
+export const ClassMemberSchema = z.object({
+    userId: z.string(),
+    name: z.string(),
+    role: ClassRoleSchema,
+    joinedAt: z.string(),
+    email: z.string().optional(),
+});
+
+export const ClassMembersResponseSchema = z.object({
+    members: z.array(ClassMemberSchema),
+});
+
+// `classId` is set only when the caller is already a member.
+export const JoinPreviewResponseSchema = z.object({
+    class: z.object({ name: z.string(), teacherName: z.string().nullable() }),
+    classId: z.string().nullable(),
+});
+
+export const JoinClassResponseSchema = z.object({
+    classId: z.string(),
+    name: z.string(),
+    alreadyMember: z.boolean(),
 });
 // #endregion
 

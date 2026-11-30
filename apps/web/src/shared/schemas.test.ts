@@ -14,6 +14,11 @@ import {
     EditableUserMetadataSchema,
     GetAllStudysetsResponseSchema,
     GetUserResponseSchema,
+    ClassMembersResponseSchema,
+    ClassResponseSchema,
+    ClassesResponseSchema,
+    JoinClassResponseSchema,
+    JoinPreviewResponseSchema,
     TeacherRequestsResponseSchema,
     TeacherStatusResponseSchema,
     UserMetadataSchema,
@@ -357,5 +362,61 @@ describe('teacher schemas', () => {
         expect(
             TeacherRequestsResponseSchema.parse({ requests: [request] })
         ).toEqual({ requests: [request] });
+    });
+});
+
+describe('class schemas', () => {
+    const summary = {
+        id: 'c1',
+        name: 'Biology',
+        role: 'owner',
+        memberCount: 2,
+    };
+
+    it('reads a class list and rejects an unknown role', () => {
+        expect(ClassesResponseSchema.parse({ classes: [summary] })).toEqual({
+            classes: [summary],
+        });
+        expect(
+            ClassesResponseSchema.safeParse({
+                classes: [{ ...summary, role: 'admin' }],
+            }).success
+        ).toBe(false);
+    });
+
+    it('reads a class with or without its code', () => {
+        for (const joinCode of ['ABCDEFGH', null]) {
+            expect(
+                ClassResponseSchema.parse({ class: { ...summary, joinCode } })
+                    .class.joinCode
+            ).toBe(joinCode);
+        }
+    });
+
+    it('reads members with and without emails', () => {
+        const member = {
+            userId: 'u1',
+            name: 'Bea',
+            role: 'student',
+            joinedAt: NOW,
+        };
+        expect(
+            ClassMembersResponseSchema.parse({
+                members: [
+                    member,
+                    { ...member, userId: 'u2', email: 'b@x.org' },
+                ],
+            }).members.map((m) => m.email)
+        ).toEqual([undefined, 'b@x.org']);
+    });
+
+    it('reads a join preview and a join result', () => {
+        const preview = {
+            class: { name: 'Biology', teacherName: null },
+            classId: null,
+        };
+        expect(JoinPreviewResponseSchema.parse(preview)).toEqual(preview);
+        const joined = { classId: 'c1', name: 'Biology', alreadyMember: false };
+        expect(JoinClassResponseSchema.parse(joined)).toEqual(joined);
     });
 });

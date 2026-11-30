@@ -52,6 +52,11 @@ vi.mock('shared/auth/useAuth', () => ({
     useAuth: () => ({ isAuthenticated, signOut: vi.fn() }),
 }));
 
+let classesEnabled = false;
+vi.mock('state/api/teacherAPI', () => ({
+    useClassesEnabled: () => classesEnabled,
+}));
+
 const handleLogout = vi.fn();
 vi.mock('hooks/useLogout', () => ({
     useLogout: () => handleLogout,
@@ -79,6 +84,7 @@ describe('NavDrawer', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         isAuthenticated = true;
+        classesEnabled = false;
     });
 
     it('the hamburger has an accessible name and toggles aria-expanded', () => {
@@ -111,5 +117,20 @@ describe('NavDrawer', () => {
         openDrawer();
         fireEvent.click(screen.getByText('nav.logout'));
         expect(handleLogout).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows Classes only while classrooms are on', () => {
+        setup();
+        openDrawer();
+        expect(screen.queryByText('nav.classes')).toBeNull();
+    });
+
+    it('links to Classes when classrooms are on', () => {
+        classesEnabled = true;
+        setup();
+        openDrawer();
+        expect(
+            screen.getByText('nav.classes').closest('a')?.getAttribute('href')
+        ).toBe('/classes');
     });
 });

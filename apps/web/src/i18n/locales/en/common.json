@@ -45,7 +45,9 @@
         "signUp": "Sign Up",
         "explore": "Explore",
         "profile": "Profile",
-        "classes": "Classes"
+        "classes": "Classes",
+        "joinClass": "Join a class",
+        "class": "Class"
     },
     "labels": {
         "title": "Title",
@@ -888,7 +890,67 @@
     "classes": {
         "title": "Classes",
         "empty": "You have no classes yet.",
-        "teachersOnly": "Only teachers can open this page.",
-        "loadFailed": "Couldn't load your classes."
+        "loadFailed": "Couldn't load your classes.",
+        "teaching": "Classes you teach",
+        "enrolled": "Classes you're in",
+        "memberCount_one": "{{count}} member",
+        "memberCount_other": "{{count}} members",
+        "peopleCount_one": "{{count}} person",
+        "peopleCount_other": "{{count}} people",
+        "tabsLabel": "Class sections",
+        "people": {
+            "tab": "People",
+            "loadFailed": "Couldn't load the people in this class."
+        },
+        "create": {
+            "open": "Create class",
+            "title": "Create a class",
+            "nameLabel": "Class name",
+            "submit": "Create",
+            "failed": "Couldn't create the class. Try again."
+        },
+        "joinForm": {
+            "title": "Join a class",
+            "codeLabel": "Class code",
+            "hint": "The 8-character code from your teacher",
+            "invalid": "That doesn't look like a class code. Check it and try again.",
+            "submit": "Join"
+        },
+        "invite": {
+            "title": "Invite students",
+            "codeLabel": "Class code",
+            "copyCode": "Copy code",
+            "copyCodeLabel": "Copy class code",
+            "linkLabel": "Join link",
+            "copyLink": "Copy link",
+            "codeCopied": "Class code copied",
+            "copyCodeManually": "Couldn't copy automatically. The code is selected: press Ctrl+C (or Cmd+C) to copy it.",
+            "linkCopied": "Join link copied",
+            "copyLinkManually": "Couldn't copy automatically. The link is selected: press Ctrl+C (or Cmd+C) to copy it.",
+            "qrAlt": "QR code that opens the join link for {{name}}",
+            "qrCaption": "Students can scan this to join."
+        },
+        "roles": {
+            "owner": "Teacher",
+            "co_teacher": "Co-teacher",
+            "student": "Student"
+        },
+        "join": {
+            "title": "Join {{name}}",
+            "teacher": "Teacher: {{name}}",
+            "signInPrompt": "Create an account or log in to join.",
+            "signUp": "Sign up and join",
+            "logIn": "Log in and join",
+            "inviteOnly": "New accounts on this server need an invite. Ask your teacher or an admin for an account.",
+            "alreadyMember": "You're already in this class.",
+            "openClass": "Open class",
+            "submit": "Join class",
+            "joined": "You joined {{name}}",
+            "noMatch": "No class matches this code. Check it with your teacher.",
+            "backToClasses": "Back to classes",
+            "tooMany": "Too many tries. Wait a few minutes, then try again.",
+            "loadFailed": "Couldn't load this class.",
+            "failed": "Couldn't join the class. Try again."
+        }
     }
 }

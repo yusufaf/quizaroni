@@ -45,7 +45,9 @@
         "signUp": "Registrarse",
         "explore": "Explorar",
         "profile": "Perfil",
-        "classes": "Clases"
+        "classes": "Clases",
+        "joinClass": "Unirse a una clase",
+        "class": "Clase"
     },
     "labels": {
         "title": "Título",
@@ -888,7 +890,67 @@
     "classes": {
         "title": "Clases",
         "empty": "Todavía no tienes clases.",
-        "teachersOnly": "Solo los docentes pueden abrir esta página.",
-        "loadFailed": "No se pudieron cargar tus clases."
+        "loadFailed": "No se pudieron cargar tus clases.",
+        "teaching": "Clases que impartes",
+        "enrolled": "Clases en las que estás",
+        "memberCount_one": "{{count}} miembro",
+        "memberCount_other": "{{count}} miembros",
+        "peopleCount_one": "{{count}} persona",
+        "peopleCount_other": "{{count}} personas",
+        "tabsLabel": "Secciones de la clase",
+        "people": {
+            "tab": "Personas",
+            "loadFailed": "No se pudo cargar la lista de personas de esta clase."
+        },
+        "create": {
+            "open": "Crear clase",
+            "title": "Crear una clase",
+            "nameLabel": "Nombre de la clase",
+            "submit": "Crear",
+            "failed": "No se pudo crear la clase. Inténtalo de nuevo."
+        },
+        "joinForm": {
+            "title": "Unirse a una clase",
+            "codeLabel": "Código de la clase",
+            "hint": "El código de 8 caracteres que te dio tu docente",
+            "invalid": "Eso no parece un código de clase. Revísalo e inténtalo de nuevo.",
+            "submit": "Unirse"
+        },
+        "invite": {
+            "title": "Invitar estudiantes",
+            "codeLabel": "Código de la clase",
+            "copyCode": "Copiar código",
+            "copyCodeLabel": "Copiar el código de la clase",
+            "linkLabel": "Enlace para unirse",
+            "copyLink": "Copiar enlace",
+            "codeCopied": "Código de la clase copiado",
+            "copyCodeManually": "No se pudo copiar automáticamente. El código está seleccionado: pulsa Ctrl+C (o Cmd+C) para copiarlo.",
+            "linkCopied": "Enlace para unirse copiado",
+            "copyLinkManually": "No se pudo copiar automáticamente. El enlace está seleccionado: pulsa Ctrl+C (o Cmd+C) para copiarlo.",
+            "qrAlt": "Código QR que abre el enlace para unirse a {{name}}",
+            "qrCaption": "Los estudiantes pueden escanearlo para unirse."
+        },
+        "roles": {
+            "owner": "Docente",
+            "co_teacher": "Codocente",
+            "student": "Estudiante"
+        },
+        "join": {
+            "title": "Unirse a {{name}}",
+            "teacher": "Docente: {{name}}",
+            "signInPrompt": "Crea una cuenta o inicia sesión para unirte.",
+            "signUp": "Registrarse y unirse",
+            "logIn": "Iniciar sesión y unirse",
+            "inviteOnly": "Las cuentas nuevas en este servidor necesitan una invitación. Pide una cuenta a tu docente o a un administrador.",
+            "alreadyMember": "Ya estás en esta clase.",
+            "openClass": "Abrir clase",
+            "submit": "Unirse a la clase",
+            "joined": "Te uniste a {{name}}",
+            "noMatch": "Ninguna clase coincide con este código. Revísalo con tu docente.",
+            "backToClasses": "Volver a clases",
+            "tooMany": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+            "loadFailed": "No se pudo cargar esta clase.",
+            "failed": "No se pudo unir a la clase. Inténtalo de nuevo."
+        }
     }
 }

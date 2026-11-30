@@ -80,8 +80,13 @@ const SignupForm = () => {
                 password,
                 ...(inviteToken ? { inviteToken } : {}),
             });
+            // Only our own join page sets joinClass; an outside link can't.
             navigate(toReturnPath(location.state?.from) ?? '/', {
                 replace: true,
+                state:
+                    location.state?.joinClass === true
+                        ? { joinClass: true }
+                        : undefined,
             });
         } catch (err) {
             setError(authErrorMessage(err, t));
