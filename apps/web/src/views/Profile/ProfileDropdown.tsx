@@ -5,15 +5,17 @@ import { useSession } from 'shared/auth/session/SessionProvider';
 import { useTheme } from 'theme/useTheme';
 import { styled } from '@mui/system';
 import { useGlobalStore } from 'state/stores/global';
+import { useIsTeacher } from 'state/api/teacherAPI';
 
 const ProfileDropdown = (props) => {
     const { dropdownRef, showDropdown, onClose } = props;
     const { muiTheme } = useTheme();
 
     const { setFeedbackDialogOpen } = useGlobalStore();
-    const { t } = useTranslation('admin');
+    const { t } = useTranslation(['admin', 'common']);
     const { user } = useSession();
     const isAdmin = user?.role === 'admin';
+    const isTeacher = useIsTeacher();
 
     const StyledProfileLink = styled(Link)({
         textDecoration: 'none',
@@ -41,6 +43,19 @@ const ProfileDropdown = (props) => {
             >
                 Profile
             </MenuItem>
+            {isTeacher && (
+                <MenuItem
+                    component={Link}
+                    to="/classes"
+                    onClick={onClose}
+                    sx={{
+                        color: 'text.primary',
+                        textDecoration: 'none',
+                    }}
+                >
+                    {t('common:nav.classes')}
+                </MenuItem>
+            )}
             {isAdmin && (
                 <MenuItem
                     component={Link}

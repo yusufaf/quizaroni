@@ -11,7 +11,10 @@ import {
     ListInvitesResponseSchema,
     OutboxResponseSchema,
     RevokeInviteResponseSchema,
+    TeacherDecisionResponseSchema,
+    TeacherRequestsResponseSchema,
 } from 'shared/schemas';
+import { TEACHER_STATUS_KEY } from './teacherAPI';
 
 // Self-host only: the instance admin's invites and mail outbox.
 
@@ -22,6 +25,9 @@ export type OutboxMessage = z.infer<
     typeof OutboxResponseSchema
 >['messages'][number];
 export type CreateInviteResponse = z.infer<typeof CreateInviteResponseSchema>;
+export type TeacherRequest = z.infer<
+    typeof TeacherRequestsResponseSchema
+>['requests'][number];
 
 export type CreateInviteInput = {
     email: string;
@@ -31,6 +37,7 @@ export type CreateInviteInput = {
 
 const INVITES_KEY = ['admin', 'invites'];
 const OUTBOX_KEY = ['admin', 'outbox'];
+const TEACHER_REQUESTS_KEY = ['admin', 'teacherRequests'];
 
 export const useInvites = () =>
     useQuery({
@@ -117,5 +124,72 @@ export const useRevokeInvite = () => {
             });
         },
         onSuccess: invalidate,
+    });
+};
+
+// Mounted only while the classrooms flag is on.
+export const useTeacherRequests = () =>
+    useQuery({
+        queryKey: TEACHER_REQUESTS_KEY,
+        queryFn: async () => {
+            const data = await fetchJson(
+                `${BASE_API_URL}/admin/teacher-requests`,
+                { credentials: 'same-origin' }
+            );
+            return validate({
+                schema: TeacherRequestsResponseSchema,
+                data,
+                type: 'response',
+                context: 'TeacherRequests',
+                reThrow: true,
+            }).requests;
+        },
+    });
+
+// The teacher status key too: an admin may be deciding their own request.
+const useInvalidateTeacherRequests = () => {
+    const queryClient = useQueryClient();
+    return () => {
+        queryClient.invalidateQueries({ queryKey: TEACHER_REQUESTS_KEY });
+        queryClient.invalidateQueries({ queryKey: TEACHER_STATUS_KEY });
+    };
+};
+
+const parseDecision = (data: unknown, context: string) =>
+    validate({
+        schema: TeacherDecisionResponseSchema,
+        data,
+        type: 'response',
+        context,
+        reThrow: true,
+    });
+
+export const useApproveTeacher = () => {
+    const invalidate = useInvalidateTeacherRequests();
+    return useMutation({
+        mutationFn: async (userId: string) =>
+            parseDecision(
+                await fetchJson(
+                    `${BASE_API_URL}/admin/teacher-requests/${encodeURIComponent(userId)}/approve`,
+                    { ...(await getCommonPostRequestProps()), body: '{}' }
+                ),
+                'ApproveTeacher'
+            ),
+        onSettled: invalidate,
+    });
+};
+
+export const useDeclineTeacher = () => {
+    const invalidate = useInvalidateTeacherRequests();
+    return useMutation({
+        mutationFn: async (userId: string) =>
+            parseDecision(
+                await fetchJson(
+                    `${BASE_API_URL}/admin/teacher-requests/${encodeURIComponent(userId)}/decline`,
+                    { ...(await getCommonPostRequestProps()), body: '{}' }
+                ),
+                'DeclineTeacher'
+            ),
+        onSettled: invalidate,
     });
 };

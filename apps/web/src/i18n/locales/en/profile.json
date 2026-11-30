@@ -201,5 +201,17 @@
         "saving": "Saving...",
         "updated": "Profile picture updated!",
         "saveFailed": "Failed to save avatar"
+    },
+    "teacher": {
+        "title": "Teacher",
+        "introInstant": "Turn on teacher features to create classes and share study sets with students.",
+        "introAsk": "Ask an admin to turn on teacher features, so you can create classes and share study sets with students.",
+        "turnOn": "Turn on teacher features",
+        "ask": "Ask to be a teacher",
+        "pending": "Your request is waiting for an admin to approve it.",
+        "approved": "Teacher features are on for your account.",
+        "turnedOn": "Teacher features are on",
+        "requestSent": "Request sent to the admins",
+        "requestFailed": "Couldn't send your request. Try again."
     }
 }

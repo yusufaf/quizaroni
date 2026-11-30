@@ -18,6 +18,11 @@ vi.mock('theme/useTheme', async () => {
     return { useTheme: () => ({ muiTheme: createTheme() }) };
 });
 
+let isTeacher = false;
+vi.mock('state/api/teacherAPI', () => ({
+    useIsTeacher: () => isTeacher,
+}));
+
 vi.mock('state/stores/global', () => ({
     useGlobalStore: () => ({ setFeedbackDialogOpen: vi.fn() }),
 }));
@@ -38,6 +43,7 @@ const renderMenu = () => {
 
 beforeEach(() => {
     session = { user: null };
+    isTeacher = false;
 });
 
 describe('ProfileDropdown', () => {
@@ -49,6 +55,25 @@ describe('ProfileDropdown', () => {
                 .getByRole('menuitem', { name: 'menuItem' })
                 .getAttribute('href')
         ).toBe('/admin');
+    });
+
+    it('shows Classes to a teacher', () => {
+        session = { user: { role: 'user' } };
+        isTeacher = true;
+        renderMenu();
+        expect(
+            screen
+                .getByRole('menuitem', { name: 'common:nav.classes' })
+                .getAttribute('href')
+        ).toBe('/classes');
+    });
+
+    it('hides Classes from everyone else', () => {
+        session = { user: { role: 'admin' } };
+        renderMenu();
+        expect(
+            screen.queryByRole('menuitem', { name: 'common:nav.classes' })
+        ).toBeNull();
     });
 
     it('hides Admin from other users', () => {

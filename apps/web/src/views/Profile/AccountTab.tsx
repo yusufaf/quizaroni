@@ -20,13 +20,14 @@ import { User } from 'shared/types';
 import { isHttpStatus } from 'state/api/apiClient';
 import { useUpdateUsername } from 'state/api/usersAPI';
 import DownloadDataDialog from './DownloadDataDialog';
+import TeacherSection from './TeacherSection';
 import { useTranslation } from 'react-i18next';
 
 type Props = {
     userData: User;
 };
 
-// Username, account deletion and data download.
+// Username, teacher features, account deletion and data download.
 const AccountTab = ({ userData }: Props) => {
     const { t } = useTranslation(['profile', 'common']);
     const [searchParams, setSearchParams] = useSearchParams();
@@ -120,6 +121,7 @@ const AccountTab = ({ userData }: Props) => {
                     </ActionSubmitButton>
                 </InfoChangeContainer>
             </ActionSection>
+            <TeacherSection />
             <ActionSection>
                 <ActionHeader>
                     <RemoveCircleOutline />
