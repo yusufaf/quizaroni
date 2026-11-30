@@ -57,6 +57,13 @@
       "when": 1795158269693,
       "tag": "0007_reset_email_log",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796004894097,
+      "tag": "0008_teacher",
+      "breakpoints": true
     }
   ]
 }

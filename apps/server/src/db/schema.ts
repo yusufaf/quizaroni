@@ -207,3 +207,24 @@ export const resetEmailLog = sqliteTable(
         index('reset_email_log_recipient_idx').on(t.recipient, t.createdAt),
     ]
 );
+
+// The instance-level teacher capability, kept apart from user.role so an admin
+// can also be a teacher. Roles inside a class belong to class membership.
+// No row means not a teacher; a declined request deletes its row.
+export const teacher = sqliteTable(
+    'teacher',
+    {
+        userId: text('user_id')
+            .primaryKey()
+            .references(() => user.id, { onDelete: 'cascade' }),
+        status: text('status').$type<'pending' | 'approved'>().notNull(),
+        requestedAt: integer('requested_at', {
+            mode: 'timestamp_ms',
+        }).notNull(),
+        decidedAt: integer('decided_at', { mode: 'timestamp_ms' }),
+        decidedBy: text('decided_by').references(() => user.id, {
+            onDelete: 'set null',
+        }),
+    },
+    (t) => [index('teacher_status_requested_idx').on(t.status, t.requestedAt)]
+);
