@@ -198,7 +198,8 @@ const ACTIONS: Action[] = [
     },
     {
         name: 'copy-public-studyset',
-        expected: { owner: 200, co: 200, student: 200, archived: 404, stranger: 404, anon: 401 },
+        // S is private: its owner duplicates it instead.
+        expected: { owner: 404, co: 200, student: 200, archived: 404, stranger: 404, anon: 401 },
         run: (w, a) => post(w.h, '/copy-public-studyset', body(w, a)),
     },
     {

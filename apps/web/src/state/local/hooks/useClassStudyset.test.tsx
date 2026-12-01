@@ -134,6 +134,22 @@ describe('useClassStudyset', () => {
         expect(await classSetRepository.get(SET)).toBeUndefined();
     });
 
+    it('still reports a 404 when clearing the cached copy fails', async () => {
+        await classSetRepository.put(studyset());
+        mocks.fetchClassStudyset.mockResolvedValue(null);
+        const remove = vi
+            .spyOn(classSetRepository, 'remove')
+            .mockRejectedValue(new Error('quota'));
+        const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { result } = renderHook(() => useClassStudyset(SET, true), {
+            wrapper,
+        });
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data).toBeNull();
+        remove.mockRestore();
+        quiet.mockRestore();
+    });
+
     it('falls back to the cached copy when the network fails', async () => {
         await classSetRepository.put(studyset());
         mocks.fetchClassStudyset.mockRejectedValue(new TypeError('offline'));

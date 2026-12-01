@@ -44,23 +44,29 @@ export function useClassStudyset(studysetUUID: string, enabled: boolean) {
     return useQuery({
         queryKey: ['classes', userId, 'studyset', studysetUUID],
         queryFn: async (): Promise<Studyset | null> => {
+            const refreshCached = () =>
+                void queryClient.invalidateQueries({
+                    queryKey: cachedKey(userId, studysetUUID),
+                });
+            let set: Studyset | null;
             try {
-                const set = await fetchClassStudyset(studysetUUID);
-                if (set === null) {
-                    await classSetRepository.remove(studysetUUID);
-                    return null;
-                }
-                if (set.userUUID !== userId) await classSetRepository.put(set);
-                return set;
+                set = await fetchClassStudyset(studysetUUID);
             } catch (error) {
                 const cached = await classSetRepository.get(studysetUUID);
                 if (cached) return cached;
                 throw error;
-            } finally {
-                void queryClient.invalidateQueries({
-                    queryKey: cachedKey(userId, studysetUUID),
-                });
             }
+            // A failed cache write never turns a revoked set into a fallback.
+            try {
+                if (set === null) await classSetRepository.remove(studysetUUID);
+                else if (set.userUUID !== userId) {
+                    await classSetRepository.put(set);
+                }
+            } catch (error) {
+                console.error('Could not update the class set cache', error);
+            }
+            refreshCached();
+            return set;
         },
         enabled: enabled && !!userId,
         networkMode: 'always',

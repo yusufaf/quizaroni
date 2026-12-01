@@ -3,7 +3,7 @@ import type { Db } from '../db';
 import { studyset, userProfile } from '../db/schema';
 import { publicCardFiles } from '../public/views';
 import { isPlainObject } from '../users/metadata';
-import { canReadStudyset } from './access';
+import { readAccess } from './access';
 import { isListed } from './gate';
 import {
     type Row,
@@ -75,9 +75,9 @@ export function buildPublicCopy(
     };
 }
 
-// Copies a set the caller may read: listed, or shared with one of their
-// classes. A hidden set is never copied, even by its owner, so a takedown
-// can't be undone by saving a copy. Only a listed source counts as a save.
+// Copies a listed set, or one shared with one of the caller's classes. A
+// hidden set is never copied, even by its owner, so a takedown can't be
+// undone by saving a copy. Only a listed source counts as a save.
 export function copyPublicStudyset(
     db: Db,
     saverId: string,
@@ -94,10 +94,15 @@ export function copyPublicStudyset(
                 .from(studyset)
                 .where(eq(studyset.studysetUUID, sourceUUID))
                 .get();
+            // Listed (the owner included, as before), or shared with one of
+            // the saver's classes. An owner's private set isn't a public copy.
             if (
                 !source ||
                 source.hiddenAt !== null ||
-                !canReadStudyset(tx, saverId, sourceUUID, o)
+                !(
+                    isListed(source) ||
+                    readAccess(tx, saverId, sourceUUID, o) === 'class'
+                )
             ) {
                 return { status: 'not_found' as const };
             }

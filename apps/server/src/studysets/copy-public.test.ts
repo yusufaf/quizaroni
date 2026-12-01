@@ -178,6 +178,19 @@ describe('copyPublicStudyset', () => {
         });
     });
 
+    test('an owner can’t save a public copy of their own private set', () => {
+        const db = freshDb();
+        const a = addUser(db, 'a');
+        publishedSource(db, a);
+        db.update(studyset)
+            .set({ isPublic: false })
+            .where(eq(studyset.studysetUUID, SET_ID))
+            .run();
+        expect(copyPublicStudyset(db, a, SET_ID, ON)).toEqual({
+            status: 'not_found',
+        });
+    });
+
     test('a hidden source is not found even for its owner', () => {
         const db = freshDb();
         const a = addUser(db, 'a');
