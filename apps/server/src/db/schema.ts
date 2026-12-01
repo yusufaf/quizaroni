@@ -238,6 +238,8 @@ export const classroom = sqliteTable('classroom', {
     name: text('name').notNull(),
     joinCode: text('join_code').notNull().unique(),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    // Set when a class is archived; an archived class grants no set access.
+    archivedAt: integer('archived_at', { mode: 'timestamp_ms' }),
 });
 
 export const classroomMember = sqliteTable(
@@ -259,5 +261,26 @@ export const classroomMember = sqliteTable(
         uniqueIndex('classroom_member_owner_unique')
             .on(t.classroomId)
             .where(sql`${t.role} = 'owner'`),
+    ]
+);
+
+// Which sets a class shares. A set leaves every class when it is deleted.
+export const classroomStudyset = sqliteTable(
+    'classroom_studyset',
+    {
+        classroomId: text('classroom_id')
+            .notNull()
+            .references(() => classroom.id, { onDelete: 'cascade' }),
+        studysetUUID: text('studyset_uuid')
+            .notNull()
+            .references(() => studyset.studysetUUID, { onDelete: 'cascade' }),
+        addedBy: text('added_by').references(() => user.id, {
+            onDelete: 'set null',
+        }),
+        addedAt: integer('added_at', { mode: 'timestamp_ms' }).notNull(),
+    },
+    (t) => [
+        primaryKey({ columns: [t.classroomId, t.studysetUUID] }),
+        index('classroom_studyset_studyset_idx').on(t.studysetUUID),
     ]
 );
