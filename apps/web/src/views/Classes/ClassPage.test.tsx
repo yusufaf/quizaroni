@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { HttpError } from 'state/api/apiClient';
 import ClassPage from './ClassPage';
@@ -39,6 +39,12 @@ vi.mock('state/api/teacherAPI', () => ({
 vi.mock('state/api/classesAPI', () => ({
     useClass: () => mocks.detail,
     useClassMembers: () => mocks.members,
+}));
+
+vi.mock('./ClassSets', () => ({
+    default: ({ canManage }: { canManage: boolean }) => (
+        <p>sets:{canManage ? 'manager' : 'student'}</p>
+    ),
 }));
 
 vi.mock('./InvitePanel', () => ({
@@ -83,6 +89,9 @@ const renderPage = () =>
         </MemoryRouter>
     );
 
+const openPeople = () =>
+    fireEvent.click(screen.getByRole('tab', { name: 'classes.people.tab' }));
+
 describe('ClassPage', () => {
     it('is a not-found page for a class the user is not in', () => {
         mocks.detail = {
@@ -116,13 +125,34 @@ describe('ClassPage', () => {
         expect(screen.queryByText(/invite:/)).toBeNull();
     });
 
+    it('opens on the Sets tab, with managing only for teachers', () => {
+        mocks.detail = done({ ...CLASS, role: 'owner', joinCode: 'ABCDEFGH' });
+        mocks.members = done(OWNER_VIEW);
+        const { unmount } = renderPage();
+        expect(
+            screen
+                .getByRole('tab', { name: 'classes.sets.tab' })
+                .getAttribute('aria-selected')
+        ).toBe('true');
+        expect(screen.getByText('sets:manager')).toBeTruthy();
+        expect(screen.queryByText('Ms Teacher')).toBeNull();
+        unmount();
+
+        mocks.detail = done({ ...CLASS, role: 'co_teacher', joinCode: 'X' });
+        const second = renderPage();
+        expect(screen.getByText('sets:manager')).toBeTruthy();
+        second.unmount();
+
+        mocks.detail = done({ ...CLASS, role: 'student', joinCode: null });
+        renderPage();
+        expect(screen.getByText('sets:student')).toBeTruthy();
+    });
+
     it('lists people with their roles, and emails when the server sends them', () => {
         mocks.detail = done({ ...CLASS, role: 'owner', joinCode: 'ABCDEFGH' });
         mocks.members = done(OWNER_VIEW);
         renderPage();
-        expect(
-            screen.getByRole('tab', { name: 'classes.people.tab' })
-        ).toBeTruthy();
+        openPeople();
         expect(
             screen.getByText('classes.peopleCount:{"count":2}')
         ).toBeTruthy();
@@ -139,6 +169,7 @@ describe('ClassPage', () => {
         mocks.detail = done({ ...CLASS, role: 'student', joinCode: null });
         mocks.members = done(STUDENT_VIEW);
         renderPage();
+        openPeople();
         expect(screen.getByText('classes.roles.owner')).toBeTruthy();
         expect(screen.queryByText(/@/)).toBeNull();
     });

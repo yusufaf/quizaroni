@@ -19,6 +19,7 @@ import { isHttpStatus } from 'state/api/apiClient';
 import { useClass, useClassMembers } from 'state/api/classesAPI';
 import { useTeacherStatus } from 'state/api/teacherAPI';
 import NotFound from 'views/NotFound/NotFound';
+import ClassSets from './ClassSets';
 import InvitePanel from './InvitePanel';
 
 const People = ({ classId }: { classId: string }) => {
@@ -109,6 +110,11 @@ const ClassPage = () => {
                         aria-label={t('classes.tabsLabel')}
                     >
                         <Tab
+                            label={t('classes.sets.tab')}
+                            id="class-tab-sets"
+                            aria-controls="class-tabpanel-sets"
+                        />
+                        <Tab
                             label={t('classes.people.tab')}
                             id="class-tab-people"
                             aria-controls="class-tabpanel-people"
@@ -116,12 +122,26 @@ const ClassPage = () => {
                     </Tabs>
                     <Box
                         role="tabpanel"
-                        id="class-tabpanel-people"
-                        aria-labelledby="class-tab-people"
+                        id="class-tabpanel-sets"
+                        aria-labelledby="class-tab-sets"
                         hidden={tab !== 0}
                         sx={{ pt: 2 }}
                     >
-                        {tab === 0 && <People classId={cls.id} />}
+                        {tab === 0 && (
+                            <ClassSets
+                                classId={cls.id}
+                                canManage={cls.role !== 'student'}
+                            />
+                        )}
+                    </Box>
+                    <Box
+                        role="tabpanel"
+                        id="class-tabpanel-people"
+                        aria-labelledby="class-tab-people"
+                        hidden={tab !== 1}
+                        sx={{ pt: 2 }}
+                    >
+                        {tab === 1 && <People classId={cls.id} />}
                     </Box>
                 </Box>
             </Stack>

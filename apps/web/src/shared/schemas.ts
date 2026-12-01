@@ -595,6 +595,25 @@ export const JoinClassResponseSchema = z.object({
     name: z.string(),
     alreadyMember: z.boolean(),
 });
+
+export const ClassSetSummarySchema = z.object({
+    studysetUUID: UUIDSchema,
+    title: z.string(),
+    description: z.string(),
+    termCount: z.number().int(),
+    username: z.string().nullable(),
+    updatedAt: TimestampSchema,
+    addedAt: TimestampSchema,
+});
+
+export const ClassSetsResponseSchema = z.object({
+    sets: z.array(ClassSetSummarySchema),
+});
+
+// A class member's read-only view of a teacher's set.
+export const ClassStudysetResponseSchema = z.object({
+    studyset: StudysetSchema,
+});
 // #endregion
 
 // #region Self-host AI Schemas

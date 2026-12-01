@@ -39,6 +39,7 @@ export function studysetRoutes(deps: {
     db: Db;
     auth: AuthHandle;
     files: FileStore;
+    classes: boolean;
 }): Hono<SessionEnv> {
     const { db, files } = deps;
     const routes = new Hono<SessionEnv>();
@@ -193,7 +194,8 @@ export function studysetRoutes(deps: {
         });
     });
 
-    // Saving someone's public set makes the caller a private copy.
+    // Saving someone's public set, or one shared with the caller's class,
+    // makes the caller a private copy.
     routes.post('/copy-public-studyset', async (c) => {
         const body = await readJsonBody(c);
         if (body === INVALID_JSON) return message(c, 'Invalid JSON', 400);
@@ -203,7 +205,8 @@ export function studysetRoutes(deps: {
         const result = copyPublicStudyset(
             db,
             c.get('userId'),
-            body.studysetUUID
+            body.studysetUUID,
+            { classes: deps.classes }
         );
         if (result.status === 'not_found') {
             return message(

@@ -17,6 +17,8 @@ import {
     ClassMembersResponseSchema,
     ClassResponseSchema,
     ClassesResponseSchema,
+    ClassSetsResponseSchema,
+    ClassStudysetResponseSchema,
     JoinClassResponseSchema,
     JoinPreviewResponseSchema,
     TeacherRequestsResponseSchema,
@@ -418,5 +420,76 @@ describe('class schemas', () => {
         expect(JoinPreviewResponseSchema.parse(preview)).toEqual(preview);
         const joined = { classId: 'c1', name: 'Biology', alreadyMember: false };
         expect(JoinClassResponseSchema.parse(joined)).toEqual(joined);
+    });
+
+    it('reads a class set list', () => {
+        const sets = {
+            sets: [
+                {
+                    studysetUUID: '5a1e7c3b-2d4f-4e6a-8b9c-0d1e2f3a4b5c',
+                    title: 'Cells',
+                    description: 'Unit 3',
+                    termCount: 4,
+                    username: null,
+                    updatedAt: NOW,
+                    addedAt: NOW,
+                },
+            ],
+        };
+        expect(ClassSetsResponseSchema.parse(sets)).toEqual(sets);
+    });
+
+    it('reads a class set in the shape the server sends', () => {
+        const id = '5a1e7c3b-2d4f-4e6a-8b9c-0d1e2f3a4b5c';
+        const file = 'a0000000-0000-4000-8000-000000000001';
+        const studyset = {
+            studysetUUID: id,
+            userUUID: 'teacher-id',
+            username: 'mrs-k',
+            title: 'Cells',
+            description: '',
+            favorited: false,
+            cards: [
+                {
+                    cardUUID: '11111111-2222-4333-8444-555555555555',
+                    term: 'Mitochondria',
+                    definition: 'Powerhouse',
+                    categories: [],
+                    important: false,
+                    notes: [],
+                    files: [
+                        {
+                            key: `${id}/${file}`,
+                            association: 'term',
+                            size: 10,
+                            name: 'Term image',
+                            signedURL: `/api/files/${id}/${file}`,
+                        },
+                    ],
+                },
+            ],
+            categories: [],
+            labels: [],
+            metadata: {
+                backgroundColorVisible: false,
+                cardCountVisible: true,
+                contentOnly: false,
+                customLabelTerminology: '',
+                customTerminology: '',
+                labelTerminology: 'Card',
+                notesDrawerInitial: 'open',
+                notesDrawerPosition: 'right',
+                publiclyViewable: false,
+                terminology: 'Term/Definition',
+                textColorVisible: false,
+            },
+            lastViewed: NOW,
+            createdAt: NOW,
+            updatedAt: NOW,
+        };
+        expect(
+            ClassStudysetResponseSchema.parse({ studyset }).studyset.cards[0]
+                ?.files[0]?.signedURL
+        ).toBe(`/api/files/${id}/${file}`);
     });
 });

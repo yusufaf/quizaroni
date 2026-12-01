@@ -5,14 +5,18 @@ import {
     ClassesResponseSchema,
     ClassMembersResponseSchema,
     ClassResponseSchema,
+    ClassSetsResponseSchema,
+    ClassStudysetResponseSchema,
     JoinClassResponseSchema,
     JoinPreviewResponseSchema,
 } from 'shared/schemas';
+import type { Studyset } from 'shared/types';
 import { validate } from 'shared/validation';
 import {
     BASE_API_URL,
     fetchJson,
     getCommonPostRequestProps,
+    isHttpStatus,
 } from './apiClient';
 import { useClassesEnabled } from './teacherAPI';
 
@@ -26,6 +30,9 @@ export type ClassMember = z.infer<
     typeof ClassMembersResponseSchema
 >['members'][number];
 export type JoinPreview = z.infer<typeof JoinPreviewResponseSchema>;
+export type ClassSetSummary = z.infer<
+    typeof ClassSetsResponseSchema
+>['sets'][number];
 
 // A prefix: every class query is cached per account.
 const CLASSES_KEY = ['classes'];
@@ -158,3 +165,88 @@ export const useJoinClass = () => {
             queryClient.invalidateQueries({ queryKey: CLASSES_KEY }),
     });
 };
+
+const classSetsKey = (userId: string | null, classId: string) => [
+    ...CLASSES_KEY,
+    userId,
+    'sets',
+    classId,
+];
+
+export const useClassSets = (classId: string) => {
+    const userId = useUserId();
+    return useQuery({
+        queryKey: classSetsKey(userId, classId),
+        queryFn: async () =>
+            (
+                await get(
+                    `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/sets`,
+                    ClassSetsResponseSchema,
+                    'ClassSets'
+                )
+            ).sets,
+    });
+};
+
+export const useAddClassSets = (classId: string) => {
+    const queryClient = useQueryClient();
+    const userId = useUserId();
+    return useMutation({
+        mutationFn: async (studysetUUIDs: string[]) => {
+            const data = await fetchJson(
+                `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/sets`,
+                {
+                    ...(await getCommonPostRequestProps()),
+                    body: JSON.stringify({ studysetUUIDs }),
+                }
+            );
+            return validate({
+                schema: ClassSetsResponseSchema,
+                data,
+                type: 'response',
+                context: 'AddClassSets',
+                reThrow: true,
+            }).sets;
+        },
+        onSuccess: (sets) =>
+            queryClient.setQueryData(classSetsKey(userId, classId), sets),
+    });
+};
+
+export const useRemoveClassSet = (classId: string) => {
+    const queryClient = useQueryClient();
+    const userId = useUserId();
+    return useMutation({
+        mutationFn: async (studysetUUID: string) =>
+            fetchJson(
+                `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/sets/${encodeURIComponent(studysetUUID)}`,
+                { ...(await getCommonPostRequestProps()), method: 'DELETE' }
+            ),
+        onSuccess: () =>
+            queryClient.invalidateQueries({
+                queryKey: classSetsKey(userId, classId),
+            }),
+    });
+};
+
+// The read a class member uses. Null when the set isn't shared with any of
+// the caller's classes (or is only public); other failures throw.
+export async function fetchClassStudyset(
+    studysetUUID: string
+): Promise<Studyset | null> {
+    try {
+        return validate({
+            schema: ClassStudysetResponseSchema,
+            data: await fetchJson(
+                `${BASE_API_URL}/classes/studysets/${encodeURIComponent(studysetUUID)}`,
+                { credentials: 'same-origin' }
+            ),
+            type: 'response',
+            context: 'ClassStudyset',
+            reThrow: true,
+        }).studyset;
+    } catch (error) {
+        if (isHttpStatus(error, 404)) return null;
+        throw error;
+    }
+}

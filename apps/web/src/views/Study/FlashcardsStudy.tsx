@@ -29,7 +29,6 @@ import {
     useReducedMotion,
     type PanInfo,
 } from 'framer-motion';
-import { useGetStudyset } from 'state/api/studysetsAPI';
 import { useGetUser } from 'state/api/usersAPI';
 import { isSessionFor, useStudySessionStore } from 'state/stores/studySession';
 import { Studyset } from 'shared/types';
@@ -53,6 +52,7 @@ import type { CardProgress, StudySessionResult } from 'shared/types';
 import { resolveSwipe, SWIPE_DISTANCE_THRESHOLD } from './swipeGesture';
 import useHaptics from 'shared/hooks/useHaptics';
 import useTimeout from 'shared/hooks/useTimeout';
+import { useStudyableSet } from 'state/local/hooks/useClassStudyset';
 
 type Props = {
     studysetId: string;
@@ -63,9 +63,7 @@ const FlashcardsStudy = ({ studysetId, reviewMode = false }: Props) => {
     const { t } = useTranslation('study');
     const navigate = useNavigate();
     const theme = useTheme();
-    const { data: studysetResponse, isLoading } = useGetStudyset({
-        studysetUUID: studysetId,
-    });
+    const { data: studysetResponse, isLoading } = useStudyableSet(studysetId);
     const studyset = studysetResponse?.studyset ?? ({} as Studyset);
     const { data: userData = DEFAULT_USER_RESPONSE } = useGetUser();
     const ttsVoice = userData.user?.metadata?.ttsVoice;

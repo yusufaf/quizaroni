@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
+import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
+import { getDatabase, resetDatabase } from 'state/local/db';
+import { classSetRepository } from 'state/local/repositories/ClassSetRepository';
 import ViewStudySet from './ViewStudySet';
 
 const muiTheme = createTheme();
@@ -12,9 +15,15 @@ const ID1 = '11111111-1111-4111-8111-111111111111';
 const ID2 = '22222222-2222-4222-8222-222222222222';
 const OWNER = '33333333-3333-4333-8333-333333333333';
 const NOW = '2026-10-01T12:00:00.000Z';
+const VIEWER = 'viewer-id';
+const TEACHER = '44444444-4444-4444-8444-444444444444';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k }),
+}));
+
+vi.mock('shared/auth/session/SessionProvider', () => ({
+    useSession: () => ({ user: { id: VIEWER }, isAuthenticated: true }),
 }));
 
 // The Save button on the fallback reads auth itself (#140).
@@ -36,6 +45,7 @@ vi.mock('react-toastify', async (importOriginal) => ({
 }));
 
 let routeId = ID1;
+let routeState: unknown = null;
 // Mocked like the other component tests until #102 moves them to MemoryRouter.
 vi.mock('react-router-dom', () => {
     const FakeLink = ({
@@ -53,6 +63,10 @@ vi.mock('react-router-dom', () => {
     return {
         useNavigate: () => vi.fn(),
         useParams: () => ({ id: routeId }),
+        useLocation: () => ({
+            pathname: `/view/${routeId}`,
+            state: routeState,
+        }),
         Link: FakeLink,
         NavLink: FakeLink,
     };
@@ -130,6 +144,8 @@ type PublicHandler = () => Promise<Response>;
 let getPublicStudyset: PublicHandler;
 type UpdateHandler = (requestedId: string) => Promise<Response>;
 let updateStudyset: UpdateHandler;
+let teacherStatus: () => Promise<Response>;
+let classStudyset: (requestedId: string) => Promise<Response>;
 
 const publicSet = () => ({
     title: "Someone else's set",
@@ -165,6 +181,12 @@ const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     }
     if (url.includes('/public/studyset/')) {
         return getPublicStudyset();
+    }
+    if (url.endsWith('/teacher/status')) {
+        return teacherStatus();
+    }
+    if (url.includes('/classes/studysets/')) {
+        return classStudyset(url.split('/').pop() ?? '');
     }
     return json(404, { message: 'not found' });
 });
@@ -202,6 +224,9 @@ const renderView = (seed?: (qc: QueryClient) => void) => {
 
 beforeEach(() => {
     routeId = ID1;
+    routeState = null;
+    teacherStatus = () => json(200, { enabled: false });
+    classStudyset = () => json(404, { message: 'Not found' });
     authenticated = false;
     toastMock.success.mockClear();
     toastMock.error.mockClear();
@@ -213,9 +238,10 @@ beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
-afterEach(() => {
+afterEach(async () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    await resetDatabase();
 });
 
 describe('ViewStudySet lastViewed', () => {
@@ -409,5 +435,112 @@ describe('ViewStudySet for your own set', () => {
 
         await screen.findByText('Owned set');
         expect(screen.queryByText('viewStudySet.createdBy')).toBeNull();
+    });
+});
+
+const classSet = (studysetUUID = ID1, userUUID = TEACHER) =>
+    ownedSet(studysetUUID, {
+        title: 'Class set',
+        userUUID,
+        username: 'mrs-k',
+        cards: [
+            {
+                cardUUID: '55555555-5555-4555-8555-555555555555',
+                term: 'Mitochondria',
+                definition: 'Powerhouse',
+                categories: [],
+                important: false,
+                notes: [],
+                files: [],
+            },
+        ],
+    });
+
+const classesOn = () =>
+    json(200, { enabled: true, policy: 'admin_approved', status: 'none' });
+
+describe('ViewStudySet for a class set', () => {
+    it('opens a cached class set without asking for an owned set', async () => {
+        await classSetRepository.put(classSet() as never);
+        classStudyset = () => Promise.reject(new TypeError('offline'));
+        renderView();
+
+        await screen.findByText('classSet.readOnly');
+        expect(screen.getByText('Class set')).toBeTruthy();
+        expect(callsTo('/studysets/get-studyset')).toHaveLength(0);
+        expect(updateCalls()).toHaveLength(0);
+    });
+
+    it('goes straight to the class read from a Sets tab link', async () => {
+        routeState = { classId: 'c1' };
+        classStudyset = () => json(200, { studyset: classSet() });
+        renderView();
+
+        await screen.findByText('classSet.readOnly');
+        expect(callsTo('/studysets/get-studyset')).toHaveLength(0);
+        await waitFor(async () =>
+            expect(await getDatabase().classSets.get(ID1)).toBeTruthy()
+        );
+    });
+
+    it('shows a teacher their own set from a Sets tab link as the owner view', async () => {
+        routeState = { classId: 'c1' };
+        classStudyset = () => json(200, { studyset: classSet(ID1, VIEWER) });
+        getStudyset = () => json(200, { studyset: ownedSet(ID1) });
+        renderView();
+
+        await screen.findByText('viewStudySet.backToStudySets');
+        expect(screen.queryByText('classSet.readOnly')).toBeNull();
+        expect(await getDatabase().classSets.count()).toBe(0);
+    });
+
+    it('falls back to the class read after an owned 404', async () => {
+        getStudyset = () => json(404, { message: 'not found' });
+        teacherStatus = classesOn;
+        classStudyset = () => json(200, { studyset: classSet() });
+        renderView();
+
+        await screen.findByText('classSet.readOnly');
+        expect(publicCalls()).toHaveLength(0);
+    });
+
+    it('shows a listed set as public, never as a class set', async () => {
+        getStudyset = () => json(404, { message: 'not found' });
+        teacherStatus = classesOn;
+        getPublicStudyset = () => json(200, { studyset: publicSet() });
+        renderView();
+
+        await screen.findByText("Someone else's set");
+        expect(screen.queryByText('classSet.readOnly')).toBeNull();
+        expect(callsTo(`/classes/studysets/${ID1}`)).toHaveLength(1);
+        expect(await getDatabase().classSets.count()).toBe(0);
+    });
+
+    it('never asks for a class set while classes are off', async () => {
+        getStudyset = () => json(404, { message: 'not found' });
+        getPublicStudyset = () => json(200, { studyset: publicSet() });
+        renderView();
+
+        await screen.findByText("Someone else's set");
+        expect(callsTo(`/classes/studysets/${ID1}`)).toHaveLength(0);
+    });
+
+    it('says so when a first open fails with no copy on this device', async () => {
+        routeState = { classId: 'c1' };
+        classStudyset = () => json(500, { message: 'boom' });
+        renderView();
+
+        await screen.findByText('classSet.loadFailed');
+    });
+
+    it('drops a cached copy once the class read says it is gone', async () => {
+        await classSetRepository.put(classSet() as never);
+        classStudyset = () => json(404, { message: 'Not found' });
+        getStudyset = () => json(404, { message: 'not found' });
+        renderView();
+
+        await screen.findByText('publicView.unavailableTitle');
+        expect(screen.queryByText('classSet.readOnly')).toBeNull();
+        expect(await getDatabase().classSets.count()).toBe(0);
     });
 });

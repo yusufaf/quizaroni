@@ -99,6 +99,39 @@ async function seedV5(
     v5.close();
 }
 
+// A v6 database with a streak already on a local day key, and a set.
+async function seedV6(lastStudyDate: string): Promise<void> {
+    const v6 = new Dexie('quizaroni_v1');
+    v6.version(6).stores({
+        studysets:
+            'studysetUUID, userUUID, _syncStatus, _lastModified, labels, lastViewed',
+        users: 'userUUID, _syncStatus, _lastModified',
+        sessions: 'sessionUUID, studysetUUID, completedAt, _syncStatus',
+        cardProgress:
+            'cardUUID, studysetUUID, nextReview, _syncStatus, [studysetUUID+nextReview]',
+        gamification: 'id',
+        customAchievements: 'id, unlockedAt',
+        aiChatHistory: 'studysetUUID, updatedAt',
+        syncQueue: '++id, entityType, entityId, createdAt',
+    });
+    await v6.table('gamification').put({
+        id: GAMIFICATION_DB_ID,
+        ...createInitialGamificationState(),
+        currentStreak: 2,
+        lastStudyDate,
+        _lastModified: Date.parse('2026-01-01T05:00:00Z'),
+    });
+    await v6.table('studysets').put({
+        studysetUUID: 's1',
+        userUUID: 'u1',
+        _syncStatus: 'synced',
+        _lastModified: 1,
+        labels: [],
+        lastViewed: '2026-01-01T00:00:00.000Z',
+    });
+    v6.close();
+}
+
 afterEach(resetDatabase);
 
 describe('Dexie v5 FSRS migration', () => {
@@ -106,7 +139,7 @@ describe('Dexie v5 FSRS migration', () => {
         await seedV4();
         const db = getDatabase();
         await db.open();
-        expect(db.verno).toBe(6);
+        expect(db.verno).toBe(7);
 
         const c1 = await db.cardProgress.get('c1');
         const c2 = await db.cardProgress.get('c2');
@@ -138,10 +171,10 @@ describe('Dexie v5 FSRS migration', () => {
         expect(due.map((p) => p.cardUUID)).toEqual(['c1']);
     });
 
-    it('opens a fresh install at v6', async () => {
+    it('opens a fresh install at v7', async () => {
         const db = getDatabase();
         await db.open();
-        expect(db.verno).toBe(6);
+        expect(db.verno).toBe(7);
         expect(await db.cardProgress.count()).toBe(0);
 
         const row = {
@@ -163,7 +196,7 @@ describe('Dexie v6 local-day streak migration', () => {
             await seedV5('2026-01-01', Date.parse('2026-01-01T23:00:00Z'));
             const db = getDatabase();
             await db.open();
-            expect(db.verno).toBe(6);
+            expect(db.verno).toBe(7);
             expect(await db.gamification.get(GAMIFICATION_DB_ID)).toMatchObject(
                 { lastStudyDate: '2026-01-02', currentStreak: 4 }
             );
@@ -190,5 +223,23 @@ describe('Dexie v6 local-day streak migration', () => {
                 (await db.gamification.get(GAMIFICATION_DB_ID))?.lastStudyDate
             ).toBe('2025-12-31');
         });
+    });
+});
+
+describe('Dexie v7 class sets', () => {
+    // West of UTC, re-running the v6 upgrade would move the day back.
+    useTimeZone('America/Los_Angeles');
+
+    it('adds the class tables without re-running the v6 upgrade', async () => {
+        await seedV6('2026-01-01');
+        const db = getDatabase();
+        await db.open();
+        expect(db.verno).toBe(7);
+        expect(
+            (await db.gamification.get(GAMIFICATION_DB_ID))?.lastStudyDate
+        ).toBe('2026-01-01');
+        expect(await db.studysets.get('s1')).toMatchObject({ userUUID: 'u1' });
+        expect(await db.classSets.count()).toBe(0);
+        expect(await db.classSetOverlays.count()).toBe(0);
     });
 });

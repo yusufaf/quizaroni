@@ -1,9 +1,10 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { studyset, userProfile } from '../db/schema';
 import { publicCardFiles } from '../public/views';
 import { isPlainObject } from '../users/metadata';
-import { LISTED } from './gate';
+import { readAccess } from './access';
+import { isListed } from './gate';
 import {
     type Row,
     type StudysetView,
@@ -20,7 +21,7 @@ import {
 
 const str = (value: unknown) => (typeof value === 'string' ? value : '');
 
-// A saved copy of someone's public set keeps only what the public page
+// A saved copy of a set someone else shares keeps only what the public page
 // shows: titles, terms, definitions and the shown images.
 export function buildPublicCopy(
     source: Row,
@@ -74,10 +75,14 @@ export function buildPublicCopy(
     };
 }
 
+// Copies a listed set, or one shared with one of the caller's classes. A
+// hidden set is never copied, even by its owner, so a takedown can't be
+// undone by saving a copy. Only a listed source counts as a save.
 export function copyPublicStudyset(
     db: Db,
     saverId: string,
     sourceUUID: string,
+    o: { classes: boolean },
     now = new Date()
 ):
     | { status: 'ok'; studyset: StudysetView; fileCopies: FileCopy[] }
@@ -87,9 +92,20 @@ export function copyPublicStudyset(
             const source = tx
                 .select()
                 .from(studyset)
-                .where(and(eq(studyset.studysetUUID, sourceUUID), LISTED))
+                .where(eq(studyset.studysetUUID, sourceUUID))
                 .get();
-            if (!source) return { status: 'not_found' as const };
+            // Listed (the owner included, as before), or shared with one of
+            // the saver's classes. An owner's private set isn't a public copy.
+            if (
+                !source ||
+                source.hiddenAt !== null ||
+                !(
+                    isListed(source) ||
+                    readAccess(tx, saverId, sourceUUID, o) === 'class'
+                )
+            ) {
+                return { status: 'not_found' as const };
+            }
             const username =
                 tx
                     .select({ username: userProfile.username })
@@ -109,10 +125,12 @@ export function copyPublicStudyset(
             }
             tx.insert(studyset).values(row).run();
             // A save count, not an edit: updatedAt stays as it was.
-            tx.update(studyset)
-                .set({ saveCount: sql`${studyset.saveCount} + 1` })
-                .where(eq(studyset.studysetUUID, sourceUUID))
-                .run();
+            if (isListed(source)) {
+                tx.update(studyset)
+                    .set({ saveCount: sql`${studyset.saveCount} + 1` })
+                    .where(eq(studyset.studysetUUID, sourceUUID))
+                    .run();
+            }
             return {
                 status: 'ok' as const,
                 studyset: toView(row),

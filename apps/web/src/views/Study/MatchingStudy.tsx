@@ -10,7 +10,6 @@ import {
 } from '@mui/material';
 import { CheckCircle } from '@mui/icons-material';
 import { fireConfetti } from 'shared/utilities/confetti';
-import { useGetStudyset } from 'state/api/studysetsAPI';
 import { isSessionFor, useStudySessionStore } from 'state/stores/studySession';
 import { Card as CardType, Studyset, StudySessionResult } from 'shared/types';
 import { STUDY_MODES, SCORING } from 'shared/constants';
@@ -22,6 +21,7 @@ import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import useHaptics from 'shared/hooks/useHaptics';
 import useTimeout from 'shared/hooks/useTimeout';
 import { useTranslation } from 'react-i18next';
+import { useStudyableSet } from 'state/local/hooks/useClassStudyset';
 
 type Props = {
     studysetId: string;
@@ -37,9 +37,7 @@ type MatchCard = {
 
 const MatchingStudy = ({ studysetId }: Props) => {
     const { t } = useTranslation('study');
-    const { data: studysetResponse, isLoading } = useGetStudyset({
-        studysetUUID: studysetId,
-    });
+    const { data: studysetResponse, isLoading } = useStudyableSet(studysetId);
     const studyset = studysetResponse?.studyset ?? ({} as Studyset);
 
     const {
