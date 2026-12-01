@@ -8,3 +8,9 @@ export {
     GamificationRepository,
     gamificationRepository,
 } from './GamificationRepository';
+export {
+    ClassSetRepository,
+    classSetRepository,
+    ClassSetOverlayRepository,
+    classSetOverlayRepository,
+} from './ClassSetRepository';

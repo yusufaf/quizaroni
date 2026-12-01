@@ -7,7 +7,7 @@ import {
 } from 'shared/constants';
 import type { Studyset, User, UUID } from 'shared/types';
 import { HttpError } from 'state/api/apiClient';
-import { getDatabase } from '../db';
+import { getDatabase, hasPendingSync } from '../db';
 import { claimLocalData, clearLocalData } from '../localData';
 import { setClaimedOwner } from '../owner';
 import { studysetRepository, userRepository } from '../repositories';
@@ -99,6 +99,33 @@ describe('SyncEngine', () => {
         await engine.forceSync();
 
         expect(updateUserMetadata).not.toHaveBeenCalled();
+    });
+
+    it('never pushes class sets or a student’s overlay (#273)', async () => {
+        await claimLocalData('user-1');
+        await getDatabase().classSets.put({
+            ...set('class-set'),
+            userUUID: 'teacher',
+            _cachedAt: 1,
+        });
+        await getDatabase().classSetOverlays.put({
+            userUUID: 'user-1',
+            studysetUUID: 'class-set',
+            favorited: true,
+            labels: ['mine'],
+            notes: { c1: [{ noteUUID: 'n1', text: 'my note' }] },
+            updatedAt: 1,
+        });
+        const api = fakeApi();
+        const engine = new SyncEngine({ apiClient: api });
+
+        await engine.forceSync();
+
+        expect(await hasPendingSync()).toBe(false);
+        expect(api.updateStudyset).not.toHaveBeenCalled();
+        expect(api.createStudyset).not.toHaveBeenCalled();
+        expect(api.deleteStudyset).not.toHaveBeenCalled();
+        expect(api.updateUserMetadata).not.toHaveBeenCalled();
     });
 
     describe('queued deletes', () => {

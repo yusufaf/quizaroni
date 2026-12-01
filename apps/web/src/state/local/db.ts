@@ -1,5 +1,6 @@
-import Dexie, { type EntityTable } from 'dexie';
+import Dexie, { type EntityTable, type Table } from 'dexie';
 import type {
+    Note,
     Studyset,
     User,
     StudySessionResult,
@@ -52,6 +53,21 @@ export interface LocalAIChatHistory {
     updatedAt: number;
 }
 
+// A class set cached for offline study. Read-only: SyncEngine never reads
+// this table, so nothing in it is ever pushed.
+export type LocalClassSet = Studyset & { _cachedAt: number };
+
+// One user's own notes, labels and favorite on a class set. Device-only, and
+// cleared at sign-out with the rest of the local data.
+export interface ClassSetOverlay {
+    userUUID: string;
+    studysetUUID: string;
+    favorited: boolean;
+    labels: string[];
+    notes: Record<string, Note[]>;
+    updatedAt: number;
+}
+
 // Database tables interface
 interface QuizaroniDatabase extends Dexie {
     studysets: EntityTable<LocalStudyset, 'studysetUUID'>;
@@ -61,6 +77,8 @@ interface QuizaroniDatabase extends Dexie {
     gamification: EntityTable<LocalGamificationRecord, 'id'>;
     customAchievements: EntityTable<LocalCustomAchievement, 'id'>;
     aiChatHistory: EntityTable<LocalAIChatHistory, 'studysetUUID'>;
+    classSets: EntityTable<LocalClassSet, 'studysetUUID'>;
+    classSetOverlays: Table<ClassSetOverlay, [string, string]>;
     syncQueue: EntityTable<
         {
             id: number;
@@ -76,7 +94,7 @@ interface QuizaroniDatabase extends Dexie {
 }
 
 const DB_NAME = 'quizaroni_v1';
-const DB_VERSION = 6;
+const DB_VERSION = 7;
 
 let dbInstance: QuizaroniDatabase | null = null;
 
@@ -146,7 +164,7 @@ export function getDatabase(): QuizaroniDatabase {
         );
 
     // v6: streak day keys move from UTC to local dates (#160); indexes are unchanged.
-    db.version(DB_VERSION)
+    db.version(6)
         .stores({
             studysets:
                 'studysetUUID, userUUID, _syncStatus, _lastModified, labels, lastViewed',
@@ -170,6 +188,22 @@ export function getDatabase(): QuizaroniDatabase {
                     );
                 })
         );
+
+    // v7: class sets and the per-user overlay (#273).
+    db.version(DB_VERSION).stores({
+        studysets:
+            'studysetUUID, userUUID, _syncStatus, _lastModified, labels, lastViewed',
+        users: 'userUUID, _syncStatus, _lastModified',
+        sessions: 'sessionUUID, studysetUUID, completedAt, _syncStatus',
+        cardProgress:
+            'cardUUID, studysetUUID, nextReview, _syncStatus, [studysetUUID+nextReview]',
+        gamification: 'id',
+        customAchievements: 'id, unlockedAt',
+        aiChatHistory: 'studysetUUID, updatedAt',
+        classSets: 'studysetUUID, _cachedAt',
+        classSetOverlays: '[userUUID+studysetUUID], userUUID',
+        syncQueue: '++id, entityType, entityId, createdAt',
+    });
 
     dbInstance = db;
     return db;

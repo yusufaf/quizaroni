@@ -22,7 +22,7 @@ import {
     useGamificationStore,
 } from 'state/stores/gamification';
 import { useStudySessionStore } from 'state/stores/studySession';
-import { getDatabase, type LocalStudyset } from './db';
+import { getDatabase, type LocalClassSet, type LocalStudyset } from './db';
 import {
     claimLocalData,
     clearLocalData,
@@ -98,6 +98,18 @@ const seedUserA = async () => {
     await getDatabase().aiChatHistory.put({
         studysetUUID: 'set-A',
         messages: [],
+        updatedAt: 1,
+    });
+    await getDatabase().classSets.put({
+        studysetUUID: 'class-set-A',
+        _cachedAt: 1,
+    } as unknown as LocalClassSet);
+    await getDatabase().classSetOverlays.put({
+        userUUID: 'user-A',
+        studysetUUID: 'class-set-A',
+        favorited: true,
+        labels: ['A-ONLY-LABEL'],
+        notes: {},
         updatedAt: 1,
     });
 };
