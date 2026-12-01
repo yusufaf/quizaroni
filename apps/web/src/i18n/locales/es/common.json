@@ -898,6 +898,22 @@
         "peopleCount_one": "{{count}} persona",
         "peopleCount_other": "{{count}} personas",
         "tabsLabel": "Secciones de la clase",
+        "sets": {
+            "tab": "Sets",
+            "empty": "Todavía no hay sets compartidos con esta clase.",
+            "add": "Añadir sets",
+            "addTitle": "Añadir sets a esta clase",
+            "addSubmit": "Añadir",
+            "addEmpty": "Todos tus sets ya están en esta clase.",
+            "addFailed": "No se pudieron añadir los sets. Inténtalo de nuevo.",
+            "remove": "Quitar {{title}} de esta clase",
+            "removeFailed": "No se pudo quitar el set. Inténtalo de nuevo.",
+            "loadFailed": "No se pudieron cargar los sets de esta clase.",
+            "termCount_one": "{{count}} término",
+            "termCount_other": "{{count}} términos",
+            "by": "de {{username}}",
+            "favorite": "Favorito"
+        },
         "people": {
             "tab": "Personas",
             "loadFailed": "No se pudo cargar la lista de personas de esta clase."
@@ -952,5 +968,24 @@
             "loadFailed": "No se pudo cargar esta clase.",
             "failed": "No se pudo unir a la clase. Inténtalo de nuevo."
         }
+    },
+    "classSet": {
+        "back": "Volver",
+        "readOnly": "Compartido con tu clase. Puedes estudiarlo, pero no editarlo.",
+        "favorite": "Añadir a favoritos",
+        "unfavorite": "Quitar de favoritos",
+        "labels": "Mis etiquetas",
+        "myNotes": "Mis notas",
+        "addNote": "Añadir nota",
+        "noteLabel": "Nota",
+        "deleteNote": "Eliminar nota",
+        "saveCopy": "Guardar una copia",
+        "copyTitle": "¿Guardar una copia en tu biblioteca?",
+        "copyBody": "La copia es tuya y puedes editarla, pero está separada de la clase: tu profesor no verá tu progreso en ella y sus cambios posteriores no llegarán a ella.",
+        "copyConfirm": "Guardar copia",
+        "copySuccess": "Copia guardada en tu biblioteca",
+        "copyUnavailable": "Este set ya no está compartido contigo.",
+        "copyFailed": "No se pudo guardar la copia. Inténtalo de nuevo.",
+        "loadFailed": "No se pudo cargar este set. Revisa tu conexión e inténtalo de nuevo."
     }
 }

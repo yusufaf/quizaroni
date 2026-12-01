@@ -898,6 +898,22 @@
         "peopleCount_one": "{{count}} person",
         "peopleCount_other": "{{count}} people",
         "tabsLabel": "Class sections",
+        "sets": {
+            "tab": "Sets",
+            "empty": "No sets are shared with this class yet.",
+            "add": "Add sets",
+            "addTitle": "Add sets to this class",
+            "addSubmit": "Add",
+            "addEmpty": "All your sets are already in this class.",
+            "addFailed": "Couldn't add the sets. Try again.",
+            "remove": "Remove {{title}} from this class",
+            "removeFailed": "Couldn't remove the set. Try again.",
+            "loadFailed": "Couldn't load this class's sets.",
+            "termCount_one": "{{count}} term",
+            "termCount_other": "{{count}} terms",
+            "by": "by {{username}}",
+            "favorite": "Favorite"
+        },
         "people": {
             "tab": "People",
             "loadFailed": "Couldn't load the people in this class."
@@ -952,5 +968,24 @@
             "loadFailed": "Couldn't load this class.",
             "failed": "Couldn't join the class. Try again."
         }
+    },
+    "classSet": {
+        "back": "Back",
+        "readOnly": "Shared with your class. You can study it, but not edit it.",
+        "favorite": "Add to favorites",
+        "unfavorite": "Remove from favorites",
+        "labels": "My labels",
+        "myNotes": "My notes",
+        "addNote": "Add note",
+        "noteLabel": "Note",
+        "deleteNote": "Delete note",
+        "saveCopy": "Save a copy",
+        "copyTitle": "Save a copy to your library?",
+        "copyBody": "The copy is yours to edit, but it's separate from the class: your teacher won't see your progress on it, and their later changes won't reach it.",
+        "copyConfirm": "Save copy",
+        "copySuccess": "Saved a copy to your library",
+        "copyUnavailable": "This set is no longer shared with you.",
+        "copyFailed": "Couldn't save a copy. Try again.",
+        "loadFailed": "Couldn't load this set. Check your connection and try again."
     }
 }

@@ -14,7 +14,6 @@ import {
 import { alpha } from '@mui/material/styles';
 import { Lightbulb } from '@mui/icons-material';
 import { motion } from 'framer-motion';
-import { useGetStudyset } from 'state/api/studysetsAPI';
 import { isSessionFor, useStudySessionStore } from 'state/stores/studySession';
 import { Studyset, StudySessionResult } from 'shared/types';
 import { STUDY_MODES, SCORING } from 'shared/constants';
@@ -27,6 +26,7 @@ import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import { stringSimilarity } from 'shared/utilities/stringSimilarity';
 import useHaptics from 'shared/hooks/useHaptics';
 import useTimeout from 'shared/hooks/useTimeout';
+import { useStudyableSet } from 'state/local/hooks/useClassStudyset';
 
 type Props = {
     studysetId: string;
@@ -34,9 +34,7 @@ type Props = {
 
 const TypeWriteStudy = ({ studysetId }: Props) => {
     const { t } = useTranslation('study');
-    const { data: studysetResponse, isLoading } = useGetStudyset({
-        studysetUUID: studysetId,
-    });
+    const { data: studysetResponse, isLoading } = useStudyableSet(studysetId);
     const studyset = studysetResponse?.studyset ?? ({} as Studyset);
 
     const {

@@ -1,7 +1,9 @@
 import { AddCircleOutline as AddIcon, ArrowBack, Edit as EditIcon, LocalOffer } from "@mui/icons-material/";
 import {
+  Alert,
   Button,
   Chip,
+  Container,
   Skeleton,
   Tooltip,
   Typography,
@@ -18,7 +20,7 @@ import useSortViewCards from "hooks/useSortViewCards";
 import { SortDirection, Studyset } from "shared/types";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   useGetAllStudysets,
   useGetStudyset,
@@ -74,13 +76,79 @@ import {
 import NotesDrawer from "./NotesDrawer/NotesDrawer";
 import AIChatPanel from "./AIChatPanel/AIChatPanel";
 import PublicStudySet from "views/PublicStudySet/PublicStudySet";
+import ClassStudySet from "views/ClassStudySet/ClassStudySet";
+import { LoadingIndicator } from "shared/components";
+import { useSession } from "shared/auth/session/SessionProvider";
+import { useTeacherStatus } from "state/api/teacherAPI";
+import {
+  pickClassSet,
+  useCachedClassSet,
+  useClassStudyset,
+} from "state/local/hooks/useClassStudyset";
 import { useViewSetsStore } from "state/stores/viewSets";
 import { useAIChatStore } from "state/stores/aiChat";
 import { useGlobalStore } from "state/stores/global";
 
 type Props = {};
 
-const ViewStudySet = (props: Props) => {
+// A set outside the caller's library: a class set when one of their classes
+// shares it (and classes are on), else the public view.
+const OutsideLibrarySet = ({ studysetUUID }: { studysetUUID: string }) => {
+  const { data: teacher, isLoading } = useTeacherStatus();
+  const classesOn = teacher?.enabled === true;
+  const classSet = useClassStudyset(studysetUUID, classesOn);
+  // isLoading, not isPending: a status query paused offline stays pending.
+  if (isLoading || (classesOn && classSet.isPending)) {
+    return <LoadingIndicator />;
+  }
+  if (classSet.data) return <ClassStudySet studyset={classSet.data} />;
+  return <PublicStudySet showSignupCta={false} />;
+};
+
+// A set known to be a class set: cached on this device, or opened from a
+// class's Sets tab.
+const ClassStudySetRoute = ({ studysetUUID }: { studysetUUID: string }) => {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const userId = useSession().user?.id;
+  const fresh = useClassStudyset(studysetUUID, true);
+  const cached = useCachedClassSet(studysetUUID);
+
+  if (fresh.data === null) return <OwnedStudySet />;
+  const set = pickClassSet(fresh.data, cached.data);
+  if (set && set.userUUID === userId) return <OwnedStudySet />;
+  if (set) return <ClassStudySet studyset={set} />;
+  if (fresh.isPending) return <LoadingIndicator />;
+  return (
+    <Container maxWidth="sm" sx={{ py: 4 }}>
+      <Alert severity="error" role="alert">
+        {t("classSet.loadFailed")}
+      </Alert>
+      <Button
+        startIcon={<ArrowBack />}
+        onClick={() => navigate(-1)}
+        sx={{ mt: 2 }}
+      >
+        {t("classSet.back")}
+      </Button>
+    </Container>
+  );
+};
+
+const ViewStudySet = () => {
+  const { id: studysetUUID = "" } = useParams();
+  const location = useLocation();
+  const fromClass =
+    (location.state as { classId?: string } | null)?.classId != null;
+  const probe = useCachedClassSet(studysetUUID);
+  if (probe.isLoading) return <LoadingIndicator />;
+  if (probe.data || fromClass) {
+    return <ClassStudySetRoute studysetUUID={studysetUUID} />;
+  }
+  return <OwnedStudySet />;
+};
+
+const OwnedStudySet = (props: Props) => {
   /* Hooks / Redux */
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -289,7 +357,7 @@ const ViewStudySet = (props: Props) => {
   const padding = getPadding();
 
   if (isOutsideLibrary) {
-    return <PublicStudySet showSignupCta={false} />;
+    return <OutsideLibrarySet studysetUUID={studysetUUID} />;
   }
 
   return (

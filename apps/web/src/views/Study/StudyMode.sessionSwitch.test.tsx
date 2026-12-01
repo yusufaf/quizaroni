@@ -86,10 +86,11 @@ vi.mock('react-router-dom', () => ({
     Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
     NavLink: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }));
-vi.mock('state/api/studysetsAPI', () => ({
-    useGetStudyset: ({ studysetUUID }: { studysetUUID: string }) => ({
+vi.mock('state/local/hooks/useClassStudyset', () => ({
+    useStudyableSet: (studysetUUID: string) => ({
         data: { studyset: sets[studysetUUID] },
         isLoading: false,
+        source: 'owned',
     }),
 }));
 vi.mock('state/api/usersAPI', () => ({

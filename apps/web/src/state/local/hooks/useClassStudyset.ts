@@ -89,9 +89,10 @@ export type StudyableSet = {
 export function useStudyableSet(studysetUUID: string): StudyableSet {
     const probe = useCachedClassSet(studysetUUID);
     const cached = probe.data ?? null;
+    // isLoading, not isPending: a disabled probe (no session) never settles.
     const owned = useGetStudyset(
         { studysetUUID },
-        { enabled: probe.data === null }
+        { enabled: !probe.isLoading && cached === null }
     );
     const teacher = useTeacherStatus();
     const classesOn = teacher.data?.enabled === true;
@@ -100,7 +101,7 @@ export function useStudyableSet(studysetUUID: string): StudyableSet {
         cached !== null || (owned.isError && classesOn)
     );
 
-    if (probe.isPending) return { isLoading: true, source: null };
+    if (probe.isLoading) return { isLoading: true, source: null };
 
     if (cached !== null) {
         const set = pickClassSet(fresh.data, cached);
