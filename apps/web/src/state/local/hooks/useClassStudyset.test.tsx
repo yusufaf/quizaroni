@@ -141,13 +141,20 @@ describe('useClassStudyset', () => {
             .spyOn(classSetRepository, 'remove')
             .mockRejectedValue(new Error('quota'));
         const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
-        const { result } = renderHook(() => useClassStudyset(SET, true), {
-            wrapper,
-        });
-        await waitFor(() => expect(result.current.isSuccess).toBe(true));
-        expect(result.current.data).toBeNull();
-        remove.mockRestore();
-        quiet.mockRestore();
+        try {
+            const { result } = renderHook(() => useClassStudyset(SET, true), {
+                wrapper,
+            });
+            await waitFor(() => expect(result.current.isSuccess).toBe(true));
+            expect(result.current.data).toBeNull();
+            expect(quiet).toHaveBeenCalledWith(
+                'Could not update the class set cache',
+                expect.any(Error)
+            );
+        } finally {
+            remove.mockRestore();
+            quiet.mockRestore();
+        }
     });
 
     it('falls back to the cached copy when the network fails', async () => {
