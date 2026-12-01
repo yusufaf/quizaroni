@@ -1,10 +1,12 @@
 import { CLASS_NAME_MAX, normalizeJoinCode } from '@quizaroni/shared-types';
+import { eq } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import type { AuthHandle } from '../auth/auth';
 import { ipRateKey, pickClientIp, socketIp } from '../auth/client-ip';
 import type { Db } from '../db';
+import { studyset } from '../db/schema';
 import { requireFeature } from '../http/feature-gate';
 import { INVALID_JSON, readJsonBody } from '../http/json-body';
 import { FixedWindowLimiter } from '../http/rate-limit';
@@ -15,7 +17,20 @@ import {
     sessionUnlessRead,
     type SessionEnv,
 } from '../http/session';
+import { readAccess } from '../studysets/access';
+import { toClassView } from '../studysets/class-view';
 import {
+    isStudysetUUID,
+    MAX_BATCH_STUDYSETS,
+    parseStudysetUUIDList,
+} from '../studysets/updates';
+import {
+    addSetsToClass,
+    listClassSets,
+    removeSetFromClass,
+} from './class-sets';
+import {
+    canManage,
     createClass,
     findClassByCode,
     getClassFor,
@@ -183,6 +198,26 @@ export function classRoutes(deps: {
         }
     );
 
+    // Only sets the caller owns or reads through a class. A set that is only
+    // public stays on /api/public, so the client never treats it as a class
+    // set.
+    routes.get('/studysets/:studysetUUID', requireSession(auth), (c) => {
+        const id = c.req.param('studysetUUID');
+        const access = isStudysetUUID(id)
+            ? readAccess(db, c.get('userId'), id, { classes: true })
+            : null;
+        if (access !== 'owner' && access !== 'class') {
+            return c.json({ message: 'Not found' }, 404);
+        }
+        const row = db
+            .select()
+            .from(studyset)
+            .where(eq(studyset.studysetUUID, id))
+            .get();
+        if (!row) return c.json({ message: 'Not found' }, 404);
+        return c.json({ studyset: toClassView(row) });
+    });
+
     // Non-members get 404, which doesn't confirm the class exists.
     routes.get('/:classId', requireSession(auth), (c) => {
         const detail = getClassFor(db, c.req.param('classId'), c.get('userId'));
@@ -197,6 +232,70 @@ export function classRoutes(deps: {
         if (role === null) return c.json({ message: 'Not found' }, 404);
         return c.json({ members: listMembers(db, classId, role) });
     });
+
+    routes.get('/:classId/sets', requireSession(auth), (c) => {
+        const classId = c.req.param('classId');
+        const userId = c.get('userId');
+        if (memberRole(db, classId, userId) === null) {
+            return c.json({ message: 'Not found' }, 404);
+        }
+        return c.json({ sets: listClassSets(db, classId, userId) });
+    });
+
+    // A manager shares sets they own; students can't change the list.
+    routes.post(
+        '/:classId/sets',
+        requireSession(auth),
+        bodyLimit({
+            maxSize: BODY_LIMIT_BYTES,
+            onError: (c) => c.json({ message: 'Payload too large' }, 413),
+        }),
+        async (c) => {
+            const classId = c.req.param('classId');
+            const userId = c.get('userId');
+            const role = memberRole(db, classId, userId);
+            if (role === null) return c.json({ message: 'Not found' }, 404);
+            if (!canManage(role)) return c.json({ message: 'Forbidden' }, 403);
+            const body = await readJsonBody(c);
+            if (body === INVALID_JSON) {
+                return c.json({ message: 'Invalid JSON' }, 400);
+            }
+            const ids = parseStudysetUUIDList(
+                body.studysetUUIDs,
+                MAX_BATCH_STUDYSETS
+            );
+            if (!ids.ok) return c.json({ message: ids.message }, ids.status);
+            if (ids.value.length === 0) {
+                return c.json({ message: 'Invalid studysetUUIDs' }, 400);
+            }
+            const result = addSetsToClass(db, classId, userId, ids.value);
+            if (result === 'not_found') {
+                return c.json({ message: 'Study set not found' }, 404);
+            }
+            if (result === 'archived') {
+                return c.json({ message: 'Class is archived' }, 409);
+            }
+            return c.json({ sets: listClassSets(db, classId, userId) });
+        }
+    );
+
+    // Removing only narrows access, so it stays allowed on an archived class.
+    routes.delete(
+        '/:classId/sets/:studysetUUID',
+        requireSession(auth),
+        (c) => {
+            const classId = c.req.param('classId');
+            const role = memberRole(db, classId, c.get('userId'));
+            if (role === null) return c.json({ message: 'Not found' }, 404);
+            if (!canManage(role)) return c.json({ message: 'Forbidden' }, 403);
+            const removed = removeSetFromClass(
+                db,
+                classId,
+                c.req.param('studysetUUID')
+            );
+            return c.json({ removed });
+        }
+    );
 
     return routes;
 }

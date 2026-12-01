@@ -13,7 +13,7 @@ import { studyset } from '../db/schema';
 import { INVALID_JSON, readJsonBody } from '../http/json-body';
 import { sessionUnlessRead, type SessionEnv } from '../http/session';
 import { publicFileKeys } from '../public/views';
-import { isListed } from '../studysets/gate';
+import { canReadStudyset } from '../studysets/access';
 import { message } from '../studysets/respond';
 import {
     attachCardFile,
@@ -42,29 +42,24 @@ import type { UploadRegistry, UploadSession } from './uploads';
 const JSON_BODY_LIMIT = 16 * 1024;
 const PART_NUMBER = /^\d{1,2}$/;
 
-// The one read check for card files: the set's owner, or anyone (signed in
-// or not) for an image a listed set's card shows.
+// The one read check for card files: the set's owner, or anyone who may
+// read the set (canReadStudyset) for an image one of its cards shows.
 export function canReadCardFile(
     db: Db,
     userId: string | undefined,
-    key: string
+    key: string,
+    o: { classes: boolean }
 ): boolean {
     const setId = key.split('/')[0]!;
     const row = db
-        .select({
-            ownerId: studyset.ownerId,
-            cards: studyset.cards,
-            isPublic: studyset.isPublic,
-            hiddenAt: studyset.hiddenAt,
-            publishedAt: studyset.publishedAt,
-        })
+        .select({ ownerId: studyset.ownerId, cards: studyset.cards })
         .from(studyset)
         .where(eq(studyset.studysetUUID, setId))
         .get();
     if (!row) return false;
     if (userId !== undefined && row.ownerId === userId) return true;
     return (
-        isListed(row) &&
+        canReadStudyset(db, userId, setId, o) &&
         publicFileKeys({ studysetUUID: setId, cards: row.cards }).has(key)
     );
 }
@@ -86,6 +81,7 @@ type Deps = {
     auth: AuthHandle;
     files: FileStore;
     uploads: UploadRegistry;
+    classes: boolean;
 };
 
 export function fileRoutes(deps: Deps): Hono<SessionEnv> {
@@ -296,7 +292,7 @@ export function fileRoutes(deps: Deps): Hono<SessionEnv> {
             return c.json({ message: 'Unauthorized' }, 401);
         }
         const allowed: readonly string[] | undefined = isCardFileKey(key)
-            ? canReadCardFile(db, userId, key)
+            ? canReadCardFile(db, userId, key, { classes: deps.classes })
                 ? CARD_FILE_TYPES
                 : undefined
             : isAvatarKey(key) && canReadAvatar(userId!, key)

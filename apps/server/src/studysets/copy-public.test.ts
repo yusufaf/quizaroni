@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../db';
-import { studyset } from '../db/schema';
+import {
+    classroom,
+    classroomMember,
+    classroomStudyset,
+    studyset,
+} from '../db/schema';
 import {
     addUser,
     openTestDb,
@@ -26,6 +31,7 @@ afterEach(() => {
     current = undefined;
 });
 
+const ON = { classes: true };
 const OTHER_SET = '7d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6';
 const FILE = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
 
@@ -130,7 +136,7 @@ describe('copyPublicStudyset', () => {
         const a = addUser(db, 'a');
         const b = addUser(db, 'b', 'bob');
         const before = publishedSource(db, a);
-        const result = copyPublicStudyset(db, b, SET_ID, T2);
+        const result = copyPublicStudyset(db, b, SET_ID, ON, T2);
         if (result.status !== 'ok') throw new Error(result.status);
         const id = result.studyset.studysetUUID;
         const key = (rowOf(db, id)!.cards[0]!.files as { key: string }[])[0]!
@@ -158,7 +164,7 @@ describe('copyPublicStudyset', () => {
             .set(change)
             .where(eq(studyset.studysetUUID, SET_ID))
             .run();
-        expect(copyPublicStudyset(db, b, SET_ID)).toEqual({
+        expect(copyPublicStudyset(db, b, SET_ID, ON)).toEqual({
             status: 'not_found',
         });
         expect(rowOf(db, SET_ID)?.saveCount).toBe(0);
@@ -167,8 +173,63 @@ describe('copyPublicStudyset', () => {
     test('a missing source is not found', () => {
         const db = freshDb();
         const b = addUser(db, 'b');
-        expect(copyPublicStudyset(db, b, SET_ID)).toEqual({
+        expect(copyPublicStudyset(db, b, SET_ID, ON)).toEqual({
             status: 'not_found',
         });
+    });
+
+    test('a hidden source is not found even for its owner', () => {
+        const db = freshDb();
+        const a = addUser(db, 'a');
+        publishedSource(db, a);
+        db.update(studyset)
+            .set({ hiddenAt: T2 })
+            .where(eq(studyset.studysetUUID, SET_ID))
+            .run();
+        expect(copyPublicStudyset(db, a, SET_ID, ON)).toEqual({
+            status: 'not_found',
+        });
+    });
+
+    test('a private set shared with the saver’s class is copied without a save count', () => {
+        const db = freshDb();
+        const a = addUser(db, 'a');
+        const b = addUser(db, 'b', 'bob');
+        publishedSource(db, a);
+        db.update(studyset)
+            .set({ isPublic: false, publishedAt: null })
+            .where(eq(studyset.studysetUUID, SET_ID))
+            .run();
+        db.insert(classroom)
+            .values({ id: 'cls', name: 'C', joinCode: 'ABCDEFGH', createdAt: T0 })
+            .run();
+        db.insert(classroomMember)
+            .values([
+                { classroomId: 'cls', userId: a, role: 'owner', joinedAt: T0 },
+                { classroomId: 'cls', userId: b, role: 'student', joinedAt: T0 },
+            ])
+            .run();
+        db.insert(classroomStudyset)
+            .values({
+                classroomId: 'cls',
+                studysetUUID: SET_ID,
+                addedBy: a,
+                addedAt: T0,
+            })
+            .run();
+
+        expect(copyPublicStudyset(db, b, SET_ID, { classes: false })).toEqual({
+            status: 'not_found',
+        });
+
+        const result = copyPublicStudyset(db, b, SET_ID, ON, T2);
+        if (result.status !== 'ok') throw new Error(result.status);
+        const copy = rowOf(db, result.studyset.studysetUUID)!;
+        expect(copy.labels).toEqual([]);
+        for (const card of copy.cards) {
+            expect(card.notes).toEqual([]);
+            expect(card.important).toBe(false);
+        }
+        expect(rowOf(db, SET_ID)?.saveCount).toBe(0);
     });
 });
