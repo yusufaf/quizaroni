@@ -35,12 +35,15 @@ test('a student with no account joins a class from its link', async ({
     await page.getByRole('button', { name: 'Log in', exact: true }).click();
     await page.waitForURL('/');
     await page.goto('/profile?tab=Account');
-    await page
-        .getByRole('button', { name: 'Turn on teacher features' })
-        .click();
-    await expect(
-        page.getByText('Teacher features are on for your account.')
-    ).toBeVisible();
+    // Smoke files share one server, so an earlier file may have turned
+    // teacher features on already.
+    const turnOn = page.getByRole('button', {
+        name: 'Turn on teacher features',
+    });
+    const on = page.getByText('Teacher features are on for your account.');
+    await expect(turnOn.or(on)).toBeVisible();
+    if (await turnOn.isVisible()) await turnOn.click();
+    await expect(on).toBeVisible();
 
     await page.goto('/classes');
     await page.getByRole('button', { name: 'Create class' }).click();
@@ -71,6 +74,8 @@ test('a student with no account joins a class from its link', async ({
     await expect(
         student.getByRole('heading', { level: 1, name: 'Smoke Biology' })
     ).toBeVisible();
+    // The class opens on its Sets tab.
+    await student.getByRole('tab', { name: 'People' }).click();
     await expect(student.getByText('Smoke Student')).toBeVisible();
     // Students see names only, never the teacher's email.
     await expect(student.getByText(ADMIN.email)).toHaveCount(0);
@@ -78,5 +83,6 @@ test('a student with no account joins a class from its link', async ({
 
     // The teacher sees the new student, with their email.
     await page.goto(classUrl);
+    await page.getByRole('tab', { name: 'People' }).click();
     await expect(page.getByText(studentEmail, { exact: false })).toBeVisible();
 });
