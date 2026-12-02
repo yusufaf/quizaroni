@@ -212,8 +212,17 @@ const ACTIONS: Action[] = [
             }),
     },
     {
-        name: 'DELETE /api/classes/:C/sets/:id (co-teacher: S4)',
+        name: 'DELETE /api/classes/:C/sets/:id (own set)',
         expected: { owner: 200, co: 200, student: 403, stranger: 404, anon: 401 },
+        run: (w, a) =>
+            apiDelete(w.h, `/api/classes/${w.C}/sets/${w.ownSet[a]}`, {
+                cookie: w.cookies[a],
+            }),
+    },
+    {
+        // A co-teacher unshares only sets they own (#274).
+        name: 'DELETE /api/classes/:C/sets/:id (co-teacher: S4)',
+        expected: { owner: 200, co: 403, student: 403, stranger: 404, anon: 401 },
         run: (w, a) =>
             apiDelete(
                 w.h,
@@ -266,7 +275,7 @@ describe('the role × action access matrix', () => {
         expect(rowOf(w.h.db, w.S2.id)).toEqual(before2);
         expect(linked(w, w.C, w.S.id)).toBe(true);
         expect(linked(w, w.A, w.S2.id)).toBe(true);
-        expect(linked(w, w.C, w.S4.id)).toBe(false);
+        expect(linked(w, w.C, w.S4.id)).toBe(true);
 
         const ownerGot: string[] = [];
         const ownerWant: string[] = [];

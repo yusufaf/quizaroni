@@ -40,6 +40,12 @@ import {
     listMembers,
     memberRole,
 } from './classes';
+import {
+    leaveClass,
+    removeMember,
+    setMemberRole,
+    transferOwnership,
+} from './members';
 
 const BODY_LIMIT_BYTES = 16 * 1024;
 const WINDOW_MS = 15 * 60_000;
@@ -65,6 +71,21 @@ export type JoinLimits = {
 };
 
 const CreateClassSchema = z.strictObject({ name: z.string() });
+const SetRoleSchema = z.strictObject({
+    role: z.enum(['co_teacher', 'student']),
+});
+const TransferSchema = z.strictObject({ userId: z.string().min(1) });
+
+// Shared by the member routes: how each refusal reads over HTTP.
+const MEMBER_ERRORS = {
+    not_member: [404, 'Not found'],
+    no_target: [404, 'Not found'],
+    forbidden: [403, 'Forbidden'],
+    self: [400, 'Use leave to remove yourself'],
+    owner: [409, 'Transfer ownership before leaving'],
+    not_co_teacher: [409, 'Only a co-teacher can become the owner'],
+    not_teacher: [409, 'Only approved teachers can be co-teachers'],
+} as const;
 
 type Lookup =
     | { kind: 'found'; target: JoinTarget }
@@ -283,14 +304,28 @@ export function classRoutes(deps: {
     );
 
     // Removing only narrows access, so it stays allowed on an archived class.
+    // The owner unshares any set; a co-teacher only sets they own.
     routes.delete(
         '/:classId/sets/:studysetUUID',
         requireSession(auth),
         (c) => {
             const classId = c.req.param('classId');
-            const role = memberRole(db, classId, c.get('userId'));
+            const userId = c.get('userId');
+            const role = memberRole(db, classId, userId);
             if (role === null) return c.json({ message: 'Not found' }, 404);
             if (!canManage(role)) return c.json({ message: 'Forbidden' }, 403);
+            if (role === 'co_teacher') {
+                const owner = db
+                    .select({ ownerId: studyset.ownerId })
+                    .from(studyset)
+                    .where(
+                        eq(studyset.studysetUUID, c.req.param('studysetUUID'))
+                    )
+                    .get();
+                if (owner?.ownerId !== userId) {
+                    return c.json({ message: 'Forbidden' }, 403);
+                }
+            }
             const removed = removeSetFromClass(
                 db,
                 classId,
@@ -298,6 +333,95 @@ export function classRoutes(deps: {
             );
             return c.json({ removed });
         }
+    );
+
+    const memberResult = (
+        c: Context<SessionEnv>,
+        result: keyof typeof MEMBER_ERRORS | 'ok' | 'removed' | 'left'
+    ) => {
+        if (result === 'ok' || result === 'removed' || result === 'left') {
+            return c.json({ ok: true });
+        }
+        const [status, message] = MEMBER_ERRORS[result];
+        return c.json({ message }, status);
+    };
+
+    const readBody = async <T>(
+        c: Context<SessionEnv>,
+        schema: z.ZodType<T>
+    ): Promise<T | null> => {
+        const body = await readJsonBody(c);
+        if (body === INVALID_JSON) return null;
+        const parsed = schema.safeParse(body);
+        return parsed.success ? parsed.data : null;
+    };
+
+    const memberBodyLimit = bodyLimit({
+        maxSize: BODY_LIMIT_BYTES,
+        onError: (c) => c.json({ message: 'Payload too large' }, 413),
+    });
+
+    routes.delete('/:classId/members/:userId', requireSession(auth), (c) =>
+        memberResult(
+            c,
+            removeMember(
+                db,
+                c.req.param('classId'),
+                c.get('userId'),
+                c.req.param('userId')
+            )
+        )
+    );
+
+    routes.post(
+        '/:classId/members/:userId/role',
+        requireSession(auth),
+        memberBodyLimit,
+        async (c) => {
+            const body = await readBody(c, SetRoleSchema);
+            if (body === null) {
+                return c.json({ message: 'Invalid request' }, 400);
+            }
+            return memberResult(
+                c,
+                setMemberRole(
+                    db,
+                    c.req.param('classId'),
+                    c.get('userId'),
+                    c.req.param('userId'),
+                    body.role
+                )
+            );
+        }
+    );
+
+    routes.post(
+        '/:classId/transfer',
+        requireSession(auth),
+        memberBodyLimit,
+        async (c) => {
+            const body = await readBody(c, TransferSchema);
+            if (body === null) {
+                return c.json({ message: 'Invalid request' }, 400);
+            }
+            return memberResult(
+                c,
+                transferOwnership(
+                    db,
+                    c.req.param('classId'),
+                    c.get('userId'),
+                    body.userId
+                )
+            );
+        }
+    );
+
+    // Takes no input; membership is the session's user.
+    routes.post('/:classId/leave', requireSession(auth), (c) =>
+        memberResult(
+            c,
+            leaveClass(db, c.req.param('classId'), c.get('userId'))
+        )
     );
 
     return routes;

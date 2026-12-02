@@ -388,4 +388,33 @@ describe('deleteAccountData and classes', () => {
                 .all()
         ).toEqual([{ classroomId: joined.id, userId: 'bob' }]);
     });
+
+    test("deleting a co-teacher's account keeps the class and its owner", () => {
+        addUser('alice');
+        addUser('carol');
+        const cls = createClass(db, 'alice', 'Alice class', T0);
+        db.insert(classroomMember)
+            .values({
+                classroomId: cls.id,
+                userId: 'carol',
+                role: 'co_teacher',
+                joinedAt: T0,
+            })
+            .run();
+
+        expect(deleteAccountData(db, 'carol').status).toBe('deleted');
+
+        expect(db.select({ id: classroom.id }).from(classroom).all()).toEqual([
+            { id: cls.id },
+        ]);
+        expect(
+            db
+                .select({
+                    userId: classroomMember.userId,
+                    role: classroomMember.role,
+                })
+                .from(classroomMember)
+                .all()
+        ).toEqual([{ userId: 'alice', role: 'owner' }]);
+    });
 });
