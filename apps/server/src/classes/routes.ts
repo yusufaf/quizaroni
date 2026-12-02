@@ -272,6 +272,9 @@ export function classRoutes(deps: {
             if (result === 'not_found') {
                 return c.json({ message: 'Study set not found' }, 404);
             }
+            if (result === 'forbidden') {
+                return c.json({ message: 'Forbidden' }, 403);
+            }
             if (result === 'archived') {
                 return c.json({ message: 'Class is archived' }, 409);
             }
