@@ -251,9 +251,6 @@ export async function fetchClassStudyset(
     }
 }
 
-const memberUrl = (classId: string, path: string) =>
-    `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/${path}`;
-
 // Removing, promoting and transferring keep the caller in the class, so the
 // class queries refetch as usual.
 export const useRemoveMember = (classId: string) => {
@@ -261,7 +258,7 @@ export const useRemoveMember = (classId: string) => {
     return useMutation({
         mutationFn: async (userId: string) =>
             fetchJson(
-                memberUrl(classId, `members/${encodeURIComponent(userId)}`),
+                `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/members/${encodeURIComponent(userId)}`,
                 {
                     ...(await getCommonPostRequestProps()),
                     method: 'DELETE',
@@ -283,10 +280,7 @@ export const useSetMemberRole = (classId: string) => {
             role: 'co_teacher' | 'student';
         }) =>
             fetchJson(
-                memberUrl(
-                    classId,
-                    `members/${encodeURIComponent(userId)}/role`
-                ),
+                `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/members/${encodeURIComponent(userId)}/role`,
                 {
                     ...(await getCommonPostRequestProps()),
                     body: JSON.stringify({ role }),
@@ -301,10 +295,13 @@ export const useTransferClass = (classId: string) => {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async (userId: string) =>
-            fetchJson(memberUrl(classId, 'transfer'), {
-                ...(await getCommonPostRequestProps()),
-                body: JSON.stringify({ userId }),
-            }),
+            fetchJson(
+                `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/transfer`,
+                {
+                    ...(await getCommonPostRequestProps()),
+                    body: JSON.stringify({ userId }),
+                }
+            ),
         onSuccess: () =>
             queryClient.invalidateQueries({ queryKey: CLASSES_KEY }),
     });
@@ -317,10 +314,13 @@ export const useLeaveClass = (classId: string) => {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async () =>
-            fetchJson(memberUrl(classId, 'leave'), {
-                ...(await getCommonPostRequestProps()),
-                body: '{}',
-            }),
+            fetchJson(
+                `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/leave`,
+                {
+                    ...(await getCommonPostRequestProps()),
+                    body: '{}',
+                }
+            ),
         onSuccess: () => {
             void queryClient.invalidateQueries({
                 queryKey: CLASSES_KEY,
