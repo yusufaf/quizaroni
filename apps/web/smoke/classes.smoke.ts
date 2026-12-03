@@ -79,10 +79,26 @@ test('a student with no account joins a class from its link', async ({
     await expect(student.getByText('Smoke Student')).toBeVisible();
     // Students see names only, never the teacher's email.
     await expect(student.getByText(ADMIN.email)).toHaveCount(0);
-    await studentContext.close();
 
     // The teacher sees the new student, with their email.
     await page.goto(classUrl);
     await page.getByRole('tab', { name: 'People' }).click();
     await expect(page.getByText(studentEmail, { exact: false })).toBeVisible();
+
+    // The teacher removes the student, who loses the class at once.
+    await page
+        .getByRole('button', { name: 'Actions for Smoke Student' })
+        .click();
+    await page.getByRole('menuitem', { name: 'Remove from class' }).click();
+    await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Remove', exact: true })
+        .click();
+    await expect(page.getByText(studentEmail, { exact: false })).toHaveCount(0);
+
+    await student.goto(classUrl);
+    await expect(
+        student.getByRole('heading', { name: 'Page not found' })
+    ).toBeVisible();
+    await studentContext.close();
 });
