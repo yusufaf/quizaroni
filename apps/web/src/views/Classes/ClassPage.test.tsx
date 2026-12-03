@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { HttpError } from 'state/api/apiClient';
 import ClassPage from './ClassPage';
@@ -22,7 +22,8 @@ const done = (data: unknown): Query => ({
 const mocks = vi.hoisted(() => ({
     status: { isPending: true, isError: false } as Query,
     detail: { isPending: true, isError: false } as Query,
-    members: { isPending: true, isError: false } as Query,
+    leave: vi.fn(),
+    toast: { success: vi.fn(), error: vi.fn() },
 }));
 
 vi.mock('react-i18next', () => ({
@@ -32,18 +33,30 @@ vi.mock('react-i18next', () => ({
     }),
 }));
 
+vi.mock('react-toastify', () => ({ toast: mocks.toast }));
+
+vi.mock('shared/auth/session/SessionProvider', () => ({
+    useSession: () => ({ user: { id: 't1' }, isAuthenticated: true }),
+}));
+
 vi.mock('state/api/teacherAPI', () => ({
     useTeacherStatus: () => mocks.status,
 }));
 
 vi.mock('state/api/classesAPI', () => ({
     useClass: () => mocks.detail,
-    useClassMembers: () => mocks.members,
+    useLeaveClass: () => ({ mutate: mocks.leave, isPending: false }),
 }));
 
 vi.mock('./ClassSets', () => ({
-    default: ({ canManage }: { canManage: boolean }) => (
-        <p>sets:{canManage ? 'manager' : 'student'}</p>
+    default: ({ viewerRole }: { viewerRole: string }) => (
+        <p>sets:{viewerRole}</p>
+    ),
+}));
+
+vi.mock('./People', () => ({
+    default: ({ viewerRole }: { viewerRole: string }) => (
+        <p>people:{viewerRole}</p>
     ),
 }));
 
@@ -55,29 +68,15 @@ const ON = done({ enabled: true, policy: 'admin_approved', status: 'none' });
 
 const CLASS = { id: 'c1', name: 'Biology', memberCount: 2 };
 
-const OWNER_VIEW = [
-    {
-        userId: 't1',
-        name: 'Ms Teacher',
-        role: 'owner',
-        joinedAt: '2026-11-10T10:00:00.000Z',
-        email: 'teacher@example.com',
-    },
-    {
-        userId: 's1',
-        name: 'Bea',
-        role: 'student',
-        joinedAt: '2026-11-10T11:00:00.000Z',
-        email: 'bea@example.com',
-    },
-];
-
-const STUDENT_VIEW = OWNER_VIEW.map(({ email: _email, ...rest }) => rest);
-
 beforeEach(() => {
     mocks.status = ON;
     mocks.detail = { isPending: true, isError: false };
-    mocks.members = { isPending: true, isError: false };
+    mocks.leave.mockReset();
+    mocks.leave.mockImplementation(
+        (_: unknown, opts: { onSuccess?: () => void }) => opts.onSuccess?.()
+    );
+    mocks.toast.success.mockClear();
+    mocks.toast.error.mockClear();
 });
 
 const renderPage = () =>
@@ -85,6 +84,7 @@ const renderPage = () =>
         <MemoryRouter initialEntries={['/classes/c1']}>
             <Routes>
                 <Route path="/classes/:classId" element={<ClassPage />} />
+                <Route path="/classes" element={<p>classes-list</p>} />
             </Routes>
         </MemoryRouter>
     );
@@ -111,7 +111,6 @@ describe('ClassPage', () => {
 
     it('shows the invite panel to the teacher only', () => {
         mocks.detail = done({ ...CLASS, role: 'owner', joinCode: 'ABCDEFGH' });
-        mocks.members = done(OWNER_VIEW);
         const { unmount } = renderPage();
         expect(
             screen.getByRole('heading', { level: 1, name: 'Biology' })
@@ -120,27 +119,25 @@ describe('ClassPage', () => {
         unmount();
 
         mocks.detail = done({ ...CLASS, role: 'student', joinCode: null });
-        mocks.members = done(STUDENT_VIEW);
         renderPage();
         expect(screen.queryByText(/invite:/)).toBeNull();
     });
 
-    it('opens on the Sets tab, with managing only for teachers', () => {
+    it('opens on the Sets tab, passing the viewer’s role', () => {
         mocks.detail = done({ ...CLASS, role: 'owner', joinCode: 'ABCDEFGH' });
-        mocks.members = done(OWNER_VIEW);
         const { unmount } = renderPage();
         expect(
             screen
                 .getByRole('tab', { name: 'classes.sets.tab' })
                 .getAttribute('aria-selected')
         ).toBe('true');
-        expect(screen.getByText('sets:manager')).toBeTruthy();
-        expect(screen.queryByText('Ms Teacher')).toBeNull();
+        expect(screen.getByText('sets:owner')).toBeTruthy();
+        expect(screen.queryByText(/people:/)).toBeNull();
         unmount();
 
         mocks.detail = done({ ...CLASS, role: 'co_teacher', joinCode: 'X' });
         const second = renderPage();
-        expect(screen.getByText('sets:manager')).toBeTruthy();
+        expect(screen.getByText('sets:co_teacher')).toBeTruthy();
         second.unmount();
 
         mocks.detail = done({ ...CLASS, role: 'student', joinCode: null });
@@ -148,29 +145,50 @@ describe('ClassPage', () => {
         expect(screen.getByText('sets:student')).toBeTruthy();
     });
 
-    it('lists people with their roles, and emails when the server sends them', () => {
+    it('the People tab shows the member list', () => {
         mocks.detail = done({ ...CLASS, role: 'owner', joinCode: 'ABCDEFGH' });
-        mocks.members = done(OWNER_VIEW);
         renderPage();
         openPeople();
-        expect(
-            screen.getByText('classes.peopleCount:{"count":2}')
-        ).toBeTruthy();
-        expect(screen.getByText('Ms Teacher')).toBeTruthy();
-        expect(
-            screen.getByText('classes.roles.owner · teacher@example.com')
-        ).toBeTruthy();
-        expect(
-            screen.getByText('classes.roles.student · bea@example.com')
-        ).toBeTruthy();
+        expect(screen.getByText('people:owner')).toBeTruthy();
     });
 
-    it('shows a student no email addresses', () => {
+    it('offers Leave to co-teachers and students, not the owner', () => {
+        mocks.detail = done({ ...CLASS, role: 'owner', joinCode: 'ABCDEFGH' });
+        const { unmount } = renderPage();
+        expect(screen.queryByText('classes.leave.button')).toBeNull();
+        unmount();
+
+        for (const role of ['co_teacher', 'student']) {
+            mocks.detail = done({ ...CLASS, role, joinCode: null });
+            const view = renderPage();
+            expect(screen.getByText('classes.leave.button')).toBeTruthy();
+            view.unmount();
+        }
+    });
+
+    it('leaving goes back to the class list', () => {
         mocks.detail = done({ ...CLASS, role: 'student', joinCode: null });
-        mocks.members = done(STUDENT_VIEW);
         renderPage();
-        openPeople();
-        expect(screen.getByText('classes.roles.owner')).toBeTruthy();
-        expect(screen.queryByText(/@/)).toBeNull();
+        fireEvent.click(screen.getByText('classes.leave.button'));
+        const dialog = screen.getByRole('dialog');
+        expect(within(dialog).getByText('classes.leave.body')).toBeTruthy();
+        fireEvent.click(within(dialog).getByText('classes.leave.action'));
+
+        expect(mocks.leave).toHaveBeenCalledTimes(1);
+        expect(screen.getByText('classes-list')).toBeTruthy();
+        expect(mocks.toast.success).toHaveBeenCalledWith(
+            'classes.leave.left:{"name":"Biology"}'
+        );
+    });
+
+    it('warns a co-teacher that their shared sets leave with them', () => {
+        mocks.detail = done({ ...CLASS, role: 'co_teacher', joinCode: null });
+        renderPage();
+        fireEvent.click(screen.getByText('classes.leave.button'));
+        expect(
+            within(screen.getByRole('dialog')).getByText(
+                'classes.leave.body classes.leave.setsUnshared'
+            )
+        ).toBeTruthy();
     });
 });

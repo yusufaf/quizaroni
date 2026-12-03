@@ -2,61 +2,31 @@ import { useState } from 'react';
 import {
     Alert,
     Box,
+    Button,
     Container,
-    List,
-    ListItem,
-    ListItemText,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogContentText,
+    DialogTitle,
     Stack,
     Tab,
     Tabs,
     Typography,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { useSession } from 'shared/auth/session/SessionProvider';
 import { LoadingIndicator } from 'shared/components';
 import useBrowserTitle from 'shared/hooks/useBrowserTitle';
 import { isHttpStatus } from 'state/api/apiClient';
-import { useClass, useClassMembers } from 'state/api/classesAPI';
+import { useClass, useLeaveClass } from 'state/api/classesAPI';
 import { useTeacherStatus } from 'state/api/teacherAPI';
 import NotFound from 'views/NotFound/NotFound';
 import ClassSets from './ClassSets';
 import InvitePanel from './InvitePanel';
-
-const People = ({ classId }: { classId: string }) => {
-    const { t } = useTranslation();
-    const members = useClassMembers(classId, true);
-    if (members.isPending) return <LoadingIndicator />;
-    if (members.isError) {
-        return (
-            <Alert severity="error" role="alert">
-                {t('classes.people.loadFailed')}
-            </Alert>
-        );
-    }
-    return (
-        <Stack spacing={1}>
-            <Typography>
-                {t('classes.peopleCount', { count: members.data.length })}
-            </Typography>
-            <List>
-                {members.data.map((m) => (
-                    <ListItem key={m.userId} disableGutters>
-                        {/* The server sends emails only to the class's
-                            teachers; show whatever it sent. */}
-                        <ListItemText
-                            primary={m.name}
-                            secondary={
-                                m.email
-                                    ? `${t(`classes.roles.${m.role}`)} · ${m.email}`
-                                    : t(`classes.roles.${m.role}`)
-                            }
-                        />
-                    </ListItem>
-                ))}
-            </List>
-        </Stack>
-    );
-};
+import People from './People';
 
 // Classrooms, still behind the instance's QZ_CLASSES flag.
 const ClassPage = () => {
@@ -64,6 +34,12 @@ const ClassPage = () => {
     const { classId = '' } = useParams();
     const status = useTeacherStatus();
     const detail = useClass(classId);
+    const navigate = useNavigate();
+    const viewerId = useSession().user?.id ?? null;
+    // Kept here, not in a child: leaving makes this page's queries 404, and
+    // the navigation must still run.
+    const leave = useLeaveClass(classId);
+    const [leaving, setLeaving] = useState(false);
     const [tab, setTab] = useState(0);
     useBrowserTitle(detail.data?.name ?? t('pageTitles.class'));
 
@@ -97,9 +73,25 @@ const ClassPage = () => {
     return (
         <Container maxWidth="md" sx={{ py: 4 }}>
             <Stack spacing={3}>
-                <Typography variant="h4" component="h1">
-                    {cls.name}
-                </Typography>
+                <Stack
+                    direction="row"
+                    spacing={2}
+                    alignItems="center"
+                    justifyContent="space-between"
+                >
+                    <Typography variant="h4" component="h1">
+                        {cls.name}
+                    </Typography>
+                    {cls.role !== 'owner' && (
+                        <Button
+                            variant="outlined"
+                            color="error"
+                            onClick={() => setLeaving(true)}
+                        >
+                            {t('classes.leave.button')}
+                        </Button>
+                    )}
+                </Stack>
                 {cls.joinCode !== null && (
                     <InvitePanel name={cls.name} code={cls.joinCode} />
                 )}
@@ -128,10 +120,7 @@ const ClassPage = () => {
                         sx={{ pt: 2 }}
                     >
                         {tab === 0 && (
-                            <ClassSets
-                                classId={cls.id}
-                                canManage={cls.role !== 'student'}
-                            />
+                            <ClassSets classId={cls.id} viewerRole={cls.role} />
                         )}
                     </Box>
                     <Box
@@ -141,10 +130,61 @@ const ClassPage = () => {
                         hidden={tab !== 1}
                         sx={{ pt: 2 }}
                     >
-                        {tab === 1 && <People classId={cls.id} />}
+                        {tab === 1 && (
+                            <People
+                                classId={cls.id}
+                                viewerRole={cls.role}
+                                viewerId={viewerId}
+                            />
+                        )}
                     </Box>
                 </Box>
             </Stack>
+            <Dialog
+                open={leaving}
+                onClose={() => setLeaving(false)}
+                fullWidth
+                maxWidth="xs"
+            >
+                <DialogTitle>
+                    {t('classes.leave.title', { name: cls.name })}
+                </DialogTitle>
+                <DialogContent>
+                    <DialogContentText>
+                        {cls.role === 'co_teacher'
+                            ? `${t('classes.leave.body')} ${t('classes.leave.setsUnshared')}`
+                            : t('classes.leave.body')}
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setLeaving(false)}>
+                        {t('buttons.cancel')}
+                    </Button>
+                    <Button
+                        variant="contained"
+                        color="error"
+                        disabled={leave.isPending}
+                        onClick={() =>
+                            leave.mutate(undefined, {
+                                onSuccess: () => {
+                                    toast.success(
+                                        t('classes.leave.left', {
+                                            name: cls.name,
+                                        })
+                                    );
+                                    void navigate('/classes', {
+                                        replace: true,
+                                    });
+                                },
+                                onError: () =>
+                                    toast.error(t('classes.leave.failed')),
+                            })
+                        }
+                    >
+                        {t('classes.leave.action')}
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </Container>
     );
 };

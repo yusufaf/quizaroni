@@ -916,7 +916,46 @@
         },
         "people": {
             "tab": "Personas",
-            "loadFailed": "No se pudo cargar la lista de personas de esta clase."
+            "loadFailed": "No se pudo cargar la lista de personas de esta clase.",
+            "actionsLabel": "Acciones para {{name}}",
+            "makeCoTeacher": "Hacer coprofesor",
+            "makeStudent": "Hacer estudiante",
+            "makeOwner": "Hacer propietario de la clase",
+            "remove": "Quitar de la clase",
+            "confirm": {
+                "remove": {
+                    "title": "¿Quitar a {{name}}?",
+                    "body": "Pierde el acceso a esta clase y a sus sets de inmediato.",
+                    "action": "Quitar"
+                },
+                "demote": {
+                    "title": "¿Hacer estudiante a {{name}}?",
+                    "body": "Ya no podrá gestionar esta clase.",
+                    "action": "Hacer estudiante"
+                },
+                "promote": {
+                    "title": "¿Hacer coprofesor a {{name}}?",
+                    "body": "Podrá añadir sets, quitar estudiantes y ver los correos de los miembros.",
+                    "action": "Hacer coprofesor"
+                },
+                "transfer": {
+                    "title": "¿Hacer a {{name}} propietario de la clase?",
+                    "body": "Toma el control de la clase. Tú pasarás a ser coprofesor.",
+                    "action": "Hacer propietario"
+                }
+            },
+            "setsUnshared": "Los sets que compartió con esta clase se quitan de ella.",
+            "notTeacher": "Solo los profesores aprobados pueden ser coprofesores.",
+            "actionFailed": "No se pudo actualizar a este miembro. Inténtalo de nuevo."
+        },
+        "leave": {
+            "button": "Salir de la clase",
+            "title": "¿Salir de {{name}}?",
+            "body": "Pierdes el acceso a esta clase y a sus sets.",
+            "setsUnshared": "Los sets que compartiste con esta clase se quitan de ella.",
+            "action": "Salir",
+            "left": "Saliste de {{name}}",
+            "failed": "No se pudo salir de la clase. Inténtalo de nuevo."
         },
         "create": {
             "open": "Crear clase",

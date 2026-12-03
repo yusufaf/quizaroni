@@ -916,7 +916,46 @@
         },
         "people": {
             "tab": "People",
-            "loadFailed": "Couldn't load the people in this class."
+            "loadFailed": "Couldn't load the people in this class.",
+            "actionsLabel": "Actions for {{name}}",
+            "makeCoTeacher": "Make co-teacher",
+            "makeStudent": "Make student",
+            "makeOwner": "Make class owner",
+            "remove": "Remove from class",
+            "confirm": {
+                "remove": {
+                    "title": "Remove {{name}}?",
+                    "body": "They lose access to this class and its sets right away.",
+                    "action": "Remove"
+                },
+                "demote": {
+                    "title": "Make {{name}} a student?",
+                    "body": "They can no longer manage this class.",
+                    "action": "Make student"
+                },
+                "promote": {
+                    "title": "Make {{name}} a co-teacher?",
+                    "body": "They can add sets, remove students and see members' emails.",
+                    "action": "Make co-teacher"
+                },
+                "transfer": {
+                    "title": "Make {{name}} the class owner?",
+                    "body": "They take over the class. You'll become a co-teacher.",
+                    "action": "Make owner"
+                }
+            },
+            "setsUnshared": "Sets they shared with this class are removed from it.",
+            "notTeacher": "Only approved teachers can be co-teachers.",
+            "actionFailed": "Couldn't update this member. Try again."
+        },
+        "leave": {
+            "button": "Leave class",
+            "title": "Leave {{name}}?",
+            "body": "You lose access to this class and its sets.",
+            "setsUnshared": "Sets you shared with this class are removed from it.",
+            "action": "Leave",
+            "left": "You left {{name}}",
+            "failed": "Couldn't leave the class. Try again."
         },
         "create": {
             "open": "Create class",

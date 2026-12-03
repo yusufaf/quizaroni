@@ -16,6 +16,7 @@ import {
     RemoveCircleOutline as RemoveIcon,
     Star as StarIcon,
 } from '@mui/icons-material';
+import type { ClassRole } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -26,12 +27,13 @@ import AddClassSetsDialog from './AddClassSetsDialog';
 
 type Props = {
     classId: string;
-    canManage: boolean;
+    viewerRole: ClassRole;
 };
 
 // The sets a class shares. Students' favorites and labels come from their
 // own overlay on this device.
-const ClassSets = ({ classId, canManage }: Props) => {
+const ClassSets = ({ classId, viewerRole }: Props) => {
+    const canManage = viewerRole !== 'student';
     const { t } = useTranslation();
     const sets = useClassSets(classId);
     const overlays = useClassSetOverlays();
@@ -95,7 +97,8 @@ const ClassSets = ({ classId, canManage }: Props) => {
                                 key={set.studysetUUID}
                                 disableGutters
                                 secondaryAction={
-                                    canManage && (
+                                    (viewerRole === 'owner' ||
+                                        set.ownedByViewer) && (
                                         <IconButton
                                             edge="end"
                                             aria-label={t(

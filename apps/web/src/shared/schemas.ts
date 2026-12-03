@@ -604,6 +604,7 @@ export const ClassSetSummarySchema = z.object({
     username: z.string().nullable(),
     updatedAt: TimestampSchema,
     addedAt: TimestampSchema,
+    ownedByViewer: z.boolean(),
 });
 
 export const ClassSetsResponseSchema = z.object({
