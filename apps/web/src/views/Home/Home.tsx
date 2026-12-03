@@ -42,8 +42,8 @@ import {
     HomePaper,
     HomeSetsContainer,
     HomeSetsHeading,
-    StyledDataGrid,
 } from './HomeStyles';
+import { StyledDataGrid } from './StyledDataGrid';
 import HomeToolbar from './HomeToolbar';
 import SetActionsMenu from './SetActionsMenu';
 import {

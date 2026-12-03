@@ -5,7 +5,6 @@ import {
 } from 'styles/AppStyles';
 import styled from '@emotion/styled';
 import { Box, Card, Chip, Paper, Typography } from '@mui/material';
-import { DataGrid } from '@mui/x-data-grid';
 
 export const HomePage = styled(BasePage)(({ theme }) => ({
     marginTop: '0',
@@ -60,26 +59,6 @@ export const HomeSetsContainer = styled('div')({
     height: '40rem',
     marginTop: '1rem',
 });
-
-/* MUI DataGrid View */
-export const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
-    '& .MuiDataGrid-virtualScroller::-webkit-scrollbar': {
-        height: '0.5rem',
-        width: '0.5rem',
-    },
-    '& .MuiDataGrid-virtualScroller::-webkit-scrollbar-thumb': {
-        backgroundColor: '#888',
-        // background: theme.palette.grey[200],
-        borderRadius: '0.5rem',
-    },
-    '& .MuiDataGrid-virtualScroller::-webkit-scrollbar-thumb:hover': {
-        background: '#555',
-        // background: theme.palette.grey[300],
-    },
-    '& .favorited-cell': {
-        justifyContent: 'center',
-    },
-}));
 
 export const HomeSetGrid = styled('div')({
     display: 'grid',
