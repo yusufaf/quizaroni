@@ -419,4 +419,145 @@ describe('StudyMode pending timers (#243)', () => {
         });
         expectUntouched(fresh, sessionsAfterEnd);
     });
+
+    it('multiple-choice: toggling audio after answering card 0 clears the answer feedback', () => {
+        startOn('multiple-choice', 0);
+        render(ui());
+        fireEvent.click(screen.getByText('Alpha one def'));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'actions.submitAnswer' })
+        );
+
+        const sessionsBefore = totalSessions();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'header.audioOff' })
+        );
+        const restarted = useStudySessionStore.getState().activeSession;
+
+        act(() => {
+            vi.advanceTimersByTime(2000);
+        });
+        expectUntouched(restarted, sessionsBefore);
+        expect(
+            useStudySessionStore.getState().activeSession?.currentCardIndex
+        ).toBe(0);
+        // Same card object before and after the restart, so only the
+        // handler's reset can bring the submit button back.
+        expect(
+            screen.queryByRole('button', { name: 'actions.submitAnswer' })
+        ).not.toBeNull();
+    });
+
+    it('multiple-choice: toggling audio after answering the last card cancels the game-complete timer', () => {
+        startOn('multiple-choice', 2);
+        render(ui());
+        fireEvent.click(screen.getByText('Alpha three def'));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'actions.submitAnswer' })
+        );
+
+        const sessionsBefore = totalSessions();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'header.audioOff' })
+        );
+        const restarted = useStudySessionStore.getState().activeSession;
+
+        act(() => {
+            vi.advanceTimersByTime(2000);
+        });
+        expectUntouched(restarted, sessionsBefore);
+        expect(
+            useStudySessionStore.getState().activeSession?.currentCardIndex
+        ).toBe(0);
+    });
+
+    it('type-write: toggling audio after answering the last card cancels the pending timer', () => {
+        startOn('type-write', 2);
+        render(ui());
+        fireEvent.change(screen.getByRole('textbox'), {
+            target: { value: 'Alpha three def' },
+        });
+        fireEvent.click(
+            screen.getByRole('button', { name: 'actions.submitAnswer' })
+        );
+
+        const sessionsBefore = totalSessions();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'header.audioOff' })
+        );
+        const restarted = useStudySessionStore.getState().activeSession;
+
+        act(() => {
+            vi.advanceTimersByTime(2500);
+        });
+        expectUntouched(restarted, sessionsBefore);
+        expect(
+            useStudySessionStore.getState().activeSession?.currentCardIndex
+        ).toBe(0);
+        expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe(
+            ''
+        );
+    });
+
+    it('flashcards: toggling audio after grading the last card cancels the pending timer', async () => {
+        await gradeLastFlashcard();
+
+        const sessionsBefore = totalSessions();
+        const [audioButton] = screen.getAllByRole('button', {
+            name: 'header.audioOff',
+        });
+        expect(audioButton).toBeDefined();
+        fireEvent.click(audioButton!);
+        const restarted = useStudySessionStore.getState().activeSession;
+
+        act(() => {
+            vi.advanceTimersByTime(500);
+        });
+        expectUntouched(restarted, sessionsBefore);
+        expect(
+            useStudySessionStore.getState().activeSession?.currentCardIndex
+        ).toBe(0);
+
+        await act(async () => {});
+        // Card 0 of the restarted session can still be flipped and graded.
+        fireEvent.click(screen.getByText('Alpha one'));
+        await act(async () => {});
+        fireEvent.click(screen.getByRole('button', { name: /ratings.good/ }));
+        expect(
+            useStudySessionStore.getState().activeSession?.answers
+        ).toHaveLength(1);
+    });
+
+    it('matching: toggling audio after finishing the game resets the board', () => {
+        const matchAll = () => {
+            for (const term of ['Alpha one', 'Alpha two', 'Alpha three']) {
+                fireEvent.click(screen.getByText(term));
+                fireEvent.click(screen.getByText(`${term} def`));
+            }
+        };
+        startOn('matching', 0);
+        render(ui());
+        matchAll();
+
+        const sessionsBefore = totalSessions();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'header.audioOff' })
+        );
+        const restarted = useStudySessionStore.getState().activeSession;
+
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+        expectUntouched(restarted, sessionsBefore);
+        expect(
+            useStudySessionStore.getState().activeSession?.currentCardIndex
+        ).toBe(0);
+
+        // The board is playable again: finishing it ends the restarted session.
+        matchAll();
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+        expect(totalSessions()).toBe(sessionsBefore + 1);
+    });
 });

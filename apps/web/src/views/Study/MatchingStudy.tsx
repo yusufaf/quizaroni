@@ -58,7 +58,7 @@ const MatchingStudy = ({ studysetId }: Props) => {
 
     const { light: hapticLight, sessionComplete: hapticSessionComplete } =
         useHaptics();
-    const { schedule: scheduleAdvance } = useTimeout();
+    const { schedule: scheduleAdvance, clear: cancelAdvance } = useTimeout();
 
     const [termCards, setTermCards] = useState<MatchCard[]>([]);
     const [definitionCards, setDefinitionCards] = useState<MatchCard[]>([]);
@@ -266,8 +266,21 @@ const MatchingStudy = ({ studysetId }: Props) => {
         },
     ]);
 
+    // Restarting in place keeps cards.length unchanged, so the
+    // initialize-cards effect won't re-run; reset the board by hand.
+    const resetBoard = () => {
+        cancelAdvance();
+        setMatchedPairs(new Set());
+        setSelectedCards([]);
+        setTimeElapsed(0);
+        setIncorrectAttempts(0);
+        setHighlightIndex(0);
+        initializeCards(studyset.cards);
+    };
+
     const handleAudioToggle = () => {
         if (!activeSession) return;
+        resetBoard();
         const newSettings = {
             ...activeSession.settings,
             audioEnabled: !activeSession.settings.audioEnabled,
@@ -281,6 +294,7 @@ const MatchingStudy = ({ studysetId }: Props) => {
     };
 
     const handleSettingsSave = (newSettings) => {
+        resetBoard();
         startSession({
             studysetUUID: studysetId,
             mode: STUDY_MODES.MATCHING,
@@ -290,12 +304,9 @@ const MatchingStudy = ({ studysetId }: Props) => {
     };
 
     const handleStudyAgain = () => {
+        resetBoard();
         setShowResults(false);
         setSessionResult(null);
-        setMatchedPairs(new Set());
-        setSelectedCards([]);
-        setTimeElapsed(0);
-        setIncorrectAttempts(0);
         startSession({
             studysetUUID: studysetId,
             mode: STUDY_MODES.MATCHING,
