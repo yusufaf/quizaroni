@@ -313,14 +313,21 @@ export const useTransferClass = (classId: string) => {
 export const useLeaveClass = (classId: string) => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async () =>
-            fetchJson(
-                `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/leave`,
-                {
-                    ...(await getCommonPostRequestProps()),
-                    body: '{}',
-                }
-            ),
+        mutationFn: async () => {
+            try {
+                await fetchJson(
+                    `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/leave`,
+                    {
+                        ...(await getCommonPostRequestProps()),
+                        body: '{}',
+                    }
+                );
+            } catch (error) {
+                // Already out of the class (removed in another tab, say), so
+                // there is nothing left to leave.
+                if (!isHttpStatus(error, 404)) throw error;
+            }
+        },
         onSuccess: () => {
             void queryClient.invalidateQueries({
                 queryKey: CLASSES_KEY,

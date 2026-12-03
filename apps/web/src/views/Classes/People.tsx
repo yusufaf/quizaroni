@@ -67,6 +67,9 @@ const People = ({ classId, viewerRole, viewerId }: Props) => {
         anchor: HTMLElement;
         member: ClassMember;
     } | null>(null);
+    // Separate from `menu` so the items stay rendered while the menu fades
+    // out.
+    const [menuOpen, setMenuOpen] = useState(false);
     const [pending, setPending] = useState<{
         action: Action;
         member: ClassMember;
@@ -143,12 +146,13 @@ const People = ({ classId, viewerRole, viewerId }: Props) => {
                                             { name: m.name }
                                         )}
                                         aria-haspopup="menu"
-                                        onClick={(e) =>
+                                        onClick={(e) => {
                                             setMenu({
                                                 anchor: e.currentTarget,
                                                 member: m,
-                                            })
-                                        }
+                                            });
+                                            setMenuOpen(true);
+                                        }}
                                     >
                                         <MoreVert />
                                     </IconButton>
@@ -171,8 +175,8 @@ const People = ({ classId, viewerRole, viewerId }: Props) => {
             </List>
             <Menu
                 anchorEl={menu?.anchor ?? null}
-                open={menu !== null}
-                onClose={() => setMenu(null)}
+                open={menuOpen}
+                onClose={() => setMenuOpen(false)}
             >
                 {menu &&
                     actionsFor(viewerRole, menu.member.role).map((action) => (
@@ -180,7 +184,7 @@ const People = ({ classId, viewerRole, viewerId }: Props) => {
                             key={action}
                             onClick={() => {
                                 setPending({ action, member: menu.member });
-                                setMenu(null);
+                                setMenuOpen(false);
                             }}
                         >
                             {t(MENU_LABEL[action])}
