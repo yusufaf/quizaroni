@@ -13,6 +13,7 @@ import {
     signIn,
     signUp,
 } from '../testing/route-harness';
+import { apiDelete } from '../testing/classes';
 import { JOIN_LIMITS, type JoinLimits } from './routes';
 
 let h: RouteHarness | undefined;
@@ -108,6 +109,16 @@ describe('with the classes flag off', () => {
                 apiGet(h, '/api/classes/x/members', { cookie }),
                 preview(h, 'ABCDEFGH', { cookie }),
                 join(h, 'ABCDEFGH', { cookie }),
+                apiDelete(h, '/api/classes/x/members/y', { cookie }),
+                apiRequest(h, '/api/classes/x/members/y/role', {
+                    cookie,
+                    body: { role: 'student' },
+                }),
+                apiRequest(h, '/api/classes/x/transfer', {
+                    cookie,
+                    body: { userId: 'y' },
+                }),
+                apiRequest(h, '/api/classes/x/leave', { cookie }),
             ]);
             for (const res of calls) expect(res.status).toBe(404);
         }

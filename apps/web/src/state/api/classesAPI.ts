@@ -250,3 +250,89 @@ export async function fetchClassStudyset(
         throw error;
     }
 }
+
+// Removing, promoting and transferring keep the caller in the class, so the
+// class queries refetch as usual.
+export const useRemoveMember = (classId: string) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (userId: string) =>
+            fetchJson(
+                `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/members/${encodeURIComponent(userId)}`,
+                {
+                    ...(await getCommonPostRequestProps()),
+                    method: 'DELETE',
+                }
+            ),
+        onSuccess: () =>
+            queryClient.invalidateQueries({ queryKey: CLASSES_KEY }),
+    });
+};
+
+export const useSetMemberRole = (classId: string) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async ({
+            userId,
+            role,
+        }: {
+            userId: string;
+            role: 'co_teacher' | 'student';
+        }) =>
+            fetchJson(
+                `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/members/${encodeURIComponent(userId)}/role`,
+                {
+                    ...(await getCommonPostRequestProps()),
+                    body: JSON.stringify({ role }),
+                }
+            ),
+        onSuccess: () =>
+            queryClient.invalidateQueries({ queryKey: CLASSES_KEY }),
+    });
+};
+
+export const useTransferClass = (classId: string) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (userId: string) =>
+            fetchJson(
+                `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/transfer`,
+                {
+                    ...(await getCommonPostRequestProps()),
+                    body: JSON.stringify({ userId }),
+                }
+            ),
+        onSuccess: () =>
+            queryClient.invalidateQueries({ queryKey: CLASSES_KEY }),
+    });
+};
+
+// After leaving, this class 404s. Mark the class queries stale without
+// refetching, so the page doesn't render NotFound before the caller
+// navigates away; the class list refetches when it mounts.
+export const useLeaveClass = (classId: string) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async () => {
+            try {
+                await fetchJson(
+                    `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/leave`,
+                    {
+                        ...(await getCommonPostRequestProps()),
+                        body: '{}',
+                    }
+                );
+            } catch (error) {
+                // Already out of the class (removed in another tab, say), so
+                // there is nothing left to leave.
+                if (!isHttpStatus(error, 404)) throw error;
+            }
+        },
+        onSuccess: () => {
+            void queryClient.invalidateQueries({
+                queryKey: CLASSES_KEY,
+                refetchType: 'none',
+            });
+        },
+    });
+};

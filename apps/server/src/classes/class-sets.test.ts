@@ -132,6 +132,31 @@ describe('addSetsToClass', () => {
     test('an unknown class is not_found', () => {
         expect(addSetsToClass(db, 'nope', 'teacher', [A])).toBe('not_found');
     });
+
+    test('a member who is no longer a manager can’t add sets', () => {
+        const S = '00000000-0000-4000-8000-0000000000ff';
+        addSet(S, 'student');
+        expect(addSetsToClass(db, 'cls', 'student', [S])).toBe('forbidden');
+        expect(links()).toHaveLength(0);
+
+        db.insert(classroomMember)
+            .values({
+                classroomId: 'cls',
+                userId: 'other',
+                role: 'co_teacher',
+                joinedAt: T0,
+            })
+            .run();
+        expect(addSetsToClass(db, 'cls', 'other', [NOT_MINE])).toBe('ok');
+        db.delete(classroomMember)
+            .where(eq(classroomMember.userId, 'other'))
+            .run();
+        removeSetFromClass(db, 'cls', NOT_MINE);
+        expect(addSetsToClass(db, 'cls', 'other', [NOT_MINE])).toBe(
+            'forbidden'
+        );
+        expect(links()).toHaveLength(0);
+    });
 });
 
 describe('removeSetFromClass', () => {
@@ -157,7 +182,11 @@ describe('listClassSets', () => {
             username: 'teacher',
             updatedAt: T1.toISOString(),
             addedAt: T1.toISOString(),
+            ownedByViewer: false,
         });
+        expect(
+            listClassSets(db, 'cls', 'teacher').map((s) => s.ownedByViewer)
+        ).toEqual([true, true]);
     });
 
     test('a shared add time is ordered by id', () => {

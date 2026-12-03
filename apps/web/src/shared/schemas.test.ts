@@ -433,6 +433,7 @@ describe('class schemas', () => {
                     username: null,
                     updatedAt: NOW,
                     addedAt: NOW,
+                    ownedByViewer: true,
                 },
             ],
         };

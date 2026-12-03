@@ -16,6 +16,7 @@ import type { Db } from '../db';
 import { classroom, classroomStudyset, studyset } from '../db/schema';
 import { SUMMARY_DESCRIPTION_CHARS } from '../public/views';
 import { isPlainObject } from '../users/metadata';
+import { canManage, memberRole } from './classes';
 
 type Reader = Pick<Db, 'select'>;
 
@@ -27,16 +28,19 @@ export type ClassSetSummary = {
     username: string | null;
     updatedAt: string;
     addedAt: string;
+    ownedByViewer: boolean;
 };
 
-// A manager shares only sets they own, all or nothing.
+// A manager shares only sets they own, all or nothing. Membership is read
+// again here, so a share that was in flight when the caller was removed
+// can't land after their links were dropped.
 export function addSetsToClass(
     db: Db,
     classId: string,
     userId: string,
     studysetUUIDs: readonly string[],
     now = new Date()
-): 'ok' | 'not_found' | 'archived' {
+): 'ok' | 'not_found' | 'archived' | 'forbidden' {
     // drizzle's insert().values([]) throws, and there is nothing to check.
     if (studysetUUIDs.length === 0) return 'ok';
     return db.transaction(
@@ -47,6 +51,8 @@ export function addSetsToClass(
                 .where(eq(classroom.id, classId))
                 .get();
             if (!cls) return 'not_found';
+            const role = memberRole(tx, classId, userId);
+            if (role === null || !canManage(role)) return 'forbidden';
             if (cls.archivedAt !== null) return 'archived';
             const owned = tx
                 .select({ n: sql<number>`count(*)` })
@@ -108,6 +114,7 @@ export function listClassSets(
             description: studyset.description,
             cards: studyset.cards,
             username: studyset.username,
+            ownerId: studyset.ownerId,
             updatedAt: studyset.updatedAt,
             addedAt: classroomStudyset.addedAt,
         })
@@ -142,5 +149,6 @@ export function listClassSets(
             username: row.username || null,
             updatedAt: row.updatedAt.toISOString(),
             addedAt: row.addedAt.toISOString(),
+            ownedByViewer: row.ownerId === viewerId,
         }));
 }
