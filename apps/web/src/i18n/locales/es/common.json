@@ -983,7 +983,51 @@
             "linkCopied": "Enlace para unirse copiado",
             "copyLinkManually": "No se pudo copiar automáticamente. El enlace está seleccionado: pulsa Ctrl+C (o Cmd+C) para copiarlo.",
             "qrAlt": "Código QR que abre el enlace para unirse a {{name}}",
-            "qrCaption": "Los estudiantes pueden escanearlo para unirse."
+            "qrCaption": "Los estudiantes pueden escanearlo para unirse.",
+            "codeEnabled": "Los estudiantes pueden unirse con este código",
+            "neverExpires": "El código no caduca",
+            "expiresOn": "El código caduca el {{date}}",
+            "expired": "El código ha caducado",
+            "changeExpiry": "Cambiar caducidad",
+            "never": "Nunca",
+            "days_one": "{{count}} día",
+            "days_other": "{{count}} días",
+            "codeClosed": "Ahora mismo nadie puede unirse con este código. Los enlaces de invitación siguen funcionando hasta que caduquen, se agoten o los revoques.",
+            "newCode": "Código nuevo",
+            "newCodeTitle": "¿Crear un código de clase nuevo?",
+            "newCodeBody": "Quien tenga el código o el enlace para unirse anterior ya no podrá unirse. Quienes ya están en la clase se quedan. Los enlaces de invitación siguen funcionando hasta que los revoques.",
+            "newCodeFailed": "No se pudo crear un código nuevo. Inténtalo de nuevo.",
+            "settingsFailed": "No se pudieron cambiar los ajustes para unirse. Inténtalo de nuevo."
+        },
+        "invites": {
+            "title": "Enlaces de invitación",
+            "intro": "Cada enlace tiene su propio rol, caducidad y número de usos, y funciona aunque el código de la clase esté desactivado.",
+            "role": "Rol",
+            "expiresIn": "Caduca en",
+            "maxUses": "Usos máximos",
+            "maxUsesHint": "Déjalo vacío para no poner límite",
+            "create": "Crear enlace de invitación",
+            "shownOnce": "Copia este enlace ahora. Solo se muestra una vez.",
+            "linkLabel": "Enlace de invitación",
+            "linkCopied": "Enlace de invitación copiado",
+            "createFailed": "No se pudo crear el enlace de invitación. Inténtalo de nuevo.",
+            "tooMany": "Esta clase tiene demasiados enlaces de invitación activos. Revoca alguno primero.",
+            "loadFailed": "No se pudieron cargar los enlaces de invitación.",
+            "none": "Todavía no hay enlaces de invitación.",
+            "uses": "Usos",
+            "expires": "Caduca",
+            "status": "Estado",
+            "actions": "Acciones",
+            "statuses": {
+                "active": "Activo",
+                "expired": "Caducado",
+                "used_up": "Agotado"
+            },
+            "revoke": "Revocar",
+            "revokeFor": "Revocar el enlace de invitación de {{role}} creado el {{date}}",
+            "revokeTitle": "¿Revocar este enlace de invitación?",
+            "revokeBody": "Ya nadie podrá unirse con él. Quienes ya se unieron se quedan.",
+            "revokeFailed": "No se pudo revocar el enlace de invitación. Inténtalo de nuevo."
         },
         "roles": {
             "owner": "Docente",
@@ -1005,7 +1049,11 @@
             "backToClasses": "Volver a clases",
             "tooMany": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
             "loadFailed": "No se pudo cargar esta clase.",
-            "failed": "No se pudo unir a la clase. Inténtalo de nuevo."
+            "failed": "No se pudo unir a la clase. Inténtalo de nuevo.",
+            "inviteInvalid": "Este enlace de invitación no es válido. Puede que haya caducado, se haya agotado o se haya revocado.",
+            "tooManyAnonymous": "Hubo demasiados intentos desde tu red, así que ahora no podemos mostrar esta clase. Inicia sesión o regístrate y lo intentaremos de nuevo.",
+            "notTeacher": "Solo los docentes aprobados pueden unirse como codocentes. Primero solicita acceso de docente desde tu perfil.",
+            "coTeacherInvite": "Te invitan a dar esta clase como codocente."
         }
     },
     "classSet": {

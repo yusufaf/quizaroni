@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { ClassRole } from '@quizaroni/shared-types';
+import type { ClassInviteRole, ClassRole } from '@quizaroni/shared-types';
 import {
     index,
     integer,
@@ -240,6 +240,14 @@ export const classroom = sqliteTable('classroom', {
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     // Set when a class is archived; an archived class grants no set access.
     archivedAt: integer('archived_at', { mode: 'timestamp_ms' }),
+    // Null means the code never expires and joining with it is on. Invite
+    // links (classroom_invite) ignore both.
+    joinCodeExpiresAt: integer('join_code_expires_at', {
+        mode: 'timestamp_ms',
+    }),
+    joinCodeDisabledAt: integer('join_code_disabled_at', {
+        mode: 'timestamp_ms',
+    }),
 });
 
 export const classroomMember = sqliteTable(
@@ -261,6 +269,30 @@ export const classroomMember = sqliteTable(
         uniqueIndex('classroom_member_owner_unique')
             .on(t.classroomId)
             .where(sql`${t.role} = 'owner'`),
+    ]
+);
+
+// Only a hash of the token is stored, like registration_invite. A row is
+// deleted when revoked; max_uses and expires_at null mean no limit.
+export const classroomInvite = sqliteTable(
+    'classroom_invite',
+    {
+        id: text('id').primaryKey(),
+        classroomId: text('classroom_id')
+            .notNull()
+            .references(() => classroom.id, { onDelete: 'cascade' }),
+        tokenHash: text('token_hash').notNull().unique(),
+        role: text('role').$type<ClassInviteRole>().notNull(),
+        maxUses: integer('max_uses'),
+        uses: integer('uses').notNull().default(0),
+        createdBy: text('created_by').references(() => user.id, {
+            onDelete: 'set null',
+        }),
+        createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+        expiresAt: integer('expires_at', { mode: 'timestamp_ms' }),
+    },
+    (t) => [
+        index('classroom_invite_classroom_idx').on(t.classroomId, t.createdAt),
     ]
 );
 

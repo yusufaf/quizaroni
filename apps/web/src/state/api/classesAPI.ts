@@ -3,10 +3,13 @@ import type { z } from 'zod';
 import { useSession } from 'shared/auth/session/SessionProvider';
 import {
     ClassesResponseSchema,
+    ClassInvitesResponseSchema,
     ClassMembersResponseSchema,
     ClassResponseSchema,
     ClassSetsResponseSchema,
     ClassStudysetResponseSchema,
+    CreateClassInviteResponseSchema,
+    InvitePreviewResponseSchema,
     JoinClassResponseSchema,
     JoinPreviewResponseSchema,
 } from 'shared/schemas';
@@ -29,13 +32,46 @@ export type ClassDetail = z.infer<typeof ClassResponseSchema>['class'];
 export type ClassMember = z.infer<
     typeof ClassMembersResponseSchema
 >['members'][number];
-export type JoinPreview = z.infer<typeof JoinPreviewResponseSchema>;
+// An invite preview also says which role the invite gives.
+export type JoinPreview = z.infer<typeof JoinPreviewResponseSchema> & {
+    role?: z.infer<typeof InvitePreviewResponseSchema>['role'];
+};
+export type JoinSource =
+    | { kind: 'code'; code: string }
+    | { kind: 'invite'; token: string };
+export type ClassInvite = z.infer<
+    typeof ClassInvitesResponseSchema
+>['invites'][number];
+export type ClassInviteRole = ClassInvite['role'];
+export type CreateClassInviteInput = {
+    role: ClassInviteRole;
+    expiresInDays: number | null;
+    maxUses: number | null;
+};
+export type JoinSettingsInput = {
+    enabled?: boolean;
+    expiresInDays?: number | null;
+};
 export type ClassSetSummary = z.infer<
     typeof ClassSetsResponseSchema
 >['sets'][number];
 
 // A prefix: every class query is cached per account.
 const CLASSES_KEY = ['classes'];
+
+const classKey = (userId: string | null, classId: string) => [
+    ...CLASSES_KEY,
+    userId,
+    'class',
+    classId,
+];
+
+const invitesKey = (userId: string | null, classId: string) => [
+    ...CLASSES_KEY,
+    userId,
+    'invites',
+    classId,
+];
 
 const get = async <T>(
     url: string,
@@ -76,7 +112,7 @@ export const useClass = (classId: string) => {
     const userId = useUserId();
     const enabled = useClassesEnabled();
     return useQuery({
-        queryKey: [...CLASSES_KEY, userId, 'class', classId],
+        queryKey: classKey(userId, classId),
         queryFn: async () =>
             (
                 await get(
@@ -127,18 +163,35 @@ export const useCreateClass = () => {
     });
 };
 
-// Every miss counts against the join limits, so never refetch on its own.
-export const useJoinPreview = (code: string | null) => {
+// Every code miss counts against the join limits, so never refetch on its
+// own. Invite links don't count, but a used-up one stays used up.
+export const useJoinPreview = (source: JoinSource | null) => {
     const userId = useUserId();
     return useQuery({
-        queryKey: [...CLASSES_KEY, userId, 'join', code],
-        queryFn: () =>
-            get(
-                `${BASE_API_URL}/classes/join/${encodeURIComponent(code ?? '')}`,
-                JoinPreviewResponseSchema,
-                'JoinPreview'
-            ),
-        enabled: code !== null,
+        queryKey: [
+            ...CLASSES_KEY,
+            userId,
+            'join',
+            source?.kind ?? null,
+            source === null
+                ? null
+                : source.kind === 'code'
+                  ? source.code
+                  : source.token,
+        ],
+        queryFn: (): Promise<JoinPreview> =>
+            source?.kind === 'invite'
+                ? get(
+                      `${BASE_API_URL}/classes/join/invite/${encodeURIComponent(source.token)}`,
+                      InvitePreviewResponseSchema,
+                      'InvitePreview'
+                  )
+                : get(
+                      `${BASE_API_URL}/classes/join/${encodeURIComponent(source?.code ?? '')}`,
+                      JoinPreviewResponseSchema,
+                      'JoinPreview'
+                  ),
+        enabled: source !== null,
         retry: false,
         refetchOnWindowFocus: false,
         staleTime: Infinity,
@@ -148,9 +201,11 @@ export const useJoinPreview = (code: string | null) => {
 export const useJoinClass = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async (code: string) => {
+        mutationFn: async (source: JoinSource) => {
             const data = await fetchJson(
-                `${BASE_API_URL}/classes/join/${encodeURIComponent(code)}`,
+                source.kind === 'code'
+                    ? `${BASE_API_URL}/classes/join/${encodeURIComponent(source.code)}`
+                    : `${BASE_API_URL}/classes/join/invite/${encodeURIComponent(source.token)}`,
                 { ...(await getCommonPostRequestProps()), body: '{}' }
             );
             return validate({
@@ -334,5 +389,114 @@ export const useLeaveClass = (classId: string) => {
                 refetchType: 'none',
             });
         },
+    });
+};
+
+const readClass = (data: unknown, context: string) =>
+    validate({
+        schema: ClassResponseSchema,
+        data,
+        type: 'response',
+        context,
+        reThrow: true,
+    }).class;
+
+// Both answer with the class, so the page shows the new code or settings at
+// once; the list refetches for anything else that changed.
+export const useRegenerateJoinCode = (classId: string) => {
+    const queryClient = useQueryClient();
+    const userId = useUserId();
+    return useMutation({
+        mutationFn: async () =>
+            readClass(
+                await fetchJson(
+                    `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/join-code`,
+                    { ...(await getCommonPostRequestProps()), body: '{}' }
+                ),
+                'RegenerateJoinCode'
+            ),
+        onSuccess: (cls) => {
+            queryClient.setQueryData(classKey(userId, classId), cls);
+            void queryClient.invalidateQueries({ queryKey: CLASSES_KEY });
+        },
+    });
+};
+
+export const useJoinSettings = (classId: string) => {
+    const queryClient = useQueryClient();
+    const userId = useUserId();
+    return useMutation({
+        mutationFn: async (settings: JoinSettingsInput) =>
+            readClass(
+                await fetchJson(
+                    `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/join-settings`,
+                    {
+                        ...(await getCommonPostRequestProps()),
+                        body: JSON.stringify(settings),
+                    }
+                ),
+                'JoinSettings'
+            ),
+        onSuccess: (cls) => {
+            queryClient.setQueryData(classKey(userId, classId), cls);
+            void queryClient.invalidateQueries({ queryKey: CLASSES_KEY });
+        },
+    });
+};
+
+export const useClassInvites = (classId: string, enabled: boolean) => {
+    const userId = useUserId();
+    return useQuery({
+        queryKey: invitesKey(userId, classId),
+        queryFn: async () =>
+            (
+                await get(
+                    `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/invites`,
+                    ClassInvitesResponseSchema,
+                    'ClassInvites'
+                )
+            ).invites,
+        enabled,
+    });
+};
+
+export const useCreateClassInvite = (classId: string) => {
+    const queryClient = useQueryClient();
+    const userId = useUserId();
+    return useMutation({
+        mutationFn: async (input: CreateClassInviteInput) =>
+            validate({
+                schema: CreateClassInviteResponseSchema,
+                data: await fetchJson(
+                    `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/invites`,
+                    {
+                        ...(await getCommonPostRequestProps()),
+                        body: JSON.stringify(input),
+                    }
+                ),
+                type: 'response',
+                context: 'CreateClassInvite',
+                reThrow: true,
+            }),
+        onSuccess: () =>
+            queryClient.invalidateQueries({
+                queryKey: invitesKey(userId, classId),
+            }),
+    });
+};
+
+export const useRevokeClassInvite = (classId: string) => {
+    const queryClient = useQueryClient();
+    const userId = useUserId();
+    return useMutation({
+        mutationFn: async (inviteId: string) =>
+            fetchJson(
+                `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/invites/${encodeURIComponent(inviteId)}`,
+                { ...(await getCommonPostRequestProps()), method: 'DELETE' }
+            ),
+        onSuccess: () =>
+            queryClient.invalidateQueries({
+                queryKey: invitesKey(userId, classId),
+            }),
     });
 };

@@ -23,6 +23,7 @@ afterEach(() => {
 });
 
 const WRONG = '22222222';
+const TOKEN = 'A'.repeat(43);
 
 async function setup(
     o: { classes?: boolean; classJoinLimits?: JoinLimits } = {}
@@ -119,6 +120,19 @@ describe('with the classes flag off', () => {
                     body: { userId: 'y' },
                 }),
                 apiRequest(h, '/api/classes/x/leave', { cookie }),
+                apiRequest(h, '/api/classes/x/join-code', { cookie }),
+                apiRequest(h, '/api/classes/x/join-settings', {
+                    cookie,
+                    body: { enabled: false },
+                }),
+                apiGet(h, '/api/classes/x/invites', { cookie }),
+                apiRequest(h, '/api/classes/x/invites', {
+                    cookie,
+                    body: { role: 'student', expiresInDays: 7, maxUses: null },
+                }),
+                apiDelete(h, '/api/classes/x/invites/y', { cookie }),
+                apiGet(h, '/api/classes/join/invite/' + TOKEN, { cookie }),
+                apiRequest(h, '/api/classes/join/invite/' + TOKEN, { cookie }),
             ]);
             for (const res of calls) expect(res.status).toBe(404);
         }
@@ -136,10 +150,23 @@ describe('anonymous callers', () => {
             apiGet(h, `/api/classes/${id}`),
             apiGet(h, `/api/classes/${id}/members`),
             join(h, codeOf(h, id)),
+            apiRequest(h, `/api/classes/${id}/join-code`),
+            apiRequest(h, `/api/classes/${id}/join-settings`, {
+                body: { enabled: false },
+            }),
+            apiGet(h, `/api/classes/${id}/invites`),
+            apiRequest(h, `/api/classes/${id}/invites`, {
+                body: { role: 'student', expiresInDays: 7, maxUses: null },
+            }),
+            apiDelete(h, `/api/classes/${id}/invites/y`),
+            apiRequest(h, `/api/classes/join/invite/${TOKEN}`),
         ]);
         for (const res of calls) expect(res.status).toBe(401);
         expect((await preview(h, codeOf(h, id))).status).toBe(200);
         expect((await preview(h, WRONG)).status).toBe(404);
+        expect(
+            (await apiGet(h, `/api/classes/join/invite/${TOKEN}`)).status
+        ).toBe(404);
     });
 });
 

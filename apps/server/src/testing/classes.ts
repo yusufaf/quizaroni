@@ -58,13 +58,14 @@ export async function joinAs(
     if (res.status !== 200) throw new Error(`join failed: ${res.status}`);
 }
 
-// #274 adds co-teacher invites; until then the row goes in directly.
+// Inserts the row directly; the invite path has its own tests.
 export function addCoTeacher(
     h: RouteHarness,
     classId: string,
     userId: string
 ): void {
-    h.db.insert(classroomMember)
+    h.db
+        .insert(classroomMember)
         .values({
             classroomId: classId,
             userId,
@@ -74,8 +75,31 @@ export function addCoTeacher(
         .run();
 }
 
+export async function createInviteAs(
+    h: RouteHarness,
+    cookie: string,
+    classId: string,
+    body: {
+        role: 'student' | 'co_teacher';
+        expiresInDays: number | null;
+        maxUses: number | null;
+    }
+): Promise<{ id: string; token: string }> {
+    const res = await apiRequest(h, `/api/classes/${classId}/invites`, {
+        cookie,
+        body,
+    });
+    if (res.status !== 201) throw new Error(`invite failed: ${res.status}`);
+    const json = (await res.json()) as {
+        invite: { id: string };
+        token: string;
+    };
+    return { id: json.invite.id, token: json.token };
+}
+
 export function archiveClass(h: RouteHarness, classId: string): void {
-    h.db.update(classroom)
+    h.db
+        .update(classroom)
         .set({ archivedAt: new Date() })
         .where(eq(classroom.id, classId))
         .run();

@@ -17,8 +17,11 @@ import {
     ClassMembersResponseSchema,
     ClassResponseSchema,
     ClassesResponseSchema,
+    ClassInvitesResponseSchema,
     ClassSetsResponseSchema,
     ClassStudysetResponseSchema,
+    CreateClassInviteResponseSchema,
+    InvitePreviewResponseSchema,
     JoinClassResponseSchema,
     JoinPreviewResponseSchema,
     TeacherRequestsResponseSchema,
@@ -389,10 +392,46 @@ describe('class schemas', () => {
     it('reads a class with or without its code', () => {
         for (const joinCode of ['ABCDEFGH', null]) {
             expect(
-                ClassResponseSchema.parse({ class: { ...summary, joinCode } })
-                    .class.joinCode
+                ClassResponseSchema.parse({
+                    class: {
+                        ...summary,
+                        joinCode,
+                        joinCodeEnabled: joinCode === null ? null : true,
+                        joinCodeExpiresAt: null,
+                    },
+                }).class.joinCode
             ).toBe(joinCode);
         }
+    });
+
+    it('reads invite links and rejects an owner invite', () => {
+        const invite = {
+            id: 'i1',
+            role: 'co_teacher',
+            uses: 0,
+            maxUses: 1,
+            status: 'active',
+            createdAt: '2026-12-01T10:00:00.000Z',
+            expiresAt: null,
+        };
+        expect(
+            ClassInvitesResponseSchema.parse({ invites: [invite] }).invites
+        ).toEqual([invite]);
+        expect(
+            CreateClassInviteResponseSchema.parse({ invite, token: 't' }).token
+        ).toBe('t');
+        expect(
+            ClassInvitesResponseSchema.safeParse({
+                invites: [{ ...invite, role: 'owner' }],
+            }).success
+        ).toBe(false);
+        expect(
+            InvitePreviewResponseSchema.parse({
+                class: { name: 'Biology', teacherName: null },
+                classId: null,
+                role: 'student',
+            }).role
+        ).toBe('student');
     });
 
     it('reads members with and without emails', () => {

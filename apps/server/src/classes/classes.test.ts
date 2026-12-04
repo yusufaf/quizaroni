@@ -95,6 +95,8 @@ describe('createClass', () => {
             name: 'Biology',
             role: 'owner',
             memberCount: 1,
+            joinCodeEnabled: true,
+            joinCodeExpiresAt: null,
         });
         expect(normalizeJoinCode(created.joinCode!)).toBe(created.joinCode);
         expect(memberRole(db, created.id, 't1')).toBe('owner');
@@ -248,6 +250,51 @@ describe('reading classes', () => {
             teacherName: 'Ms Teacher',
         });
         expect(findClassByCode(db, '22222222')).toBeNull();
+    });
+
+    test('findClassByCode ignores a disabled code', () => {
+        const { bio } = seed();
+        db.update(classroom)
+            .set({ joinCodeDisabledAt: T1 })
+            .where(eq(classroom.id, bio.id))
+            .run();
+        expect(findClassByCode(db, bio.joinCode!, T2)).toBeNull();
+    });
+
+    test('findClassByCode ignores a code at or past its expiry', () => {
+        const { bio } = seed();
+        db.update(classroom)
+            .set({ joinCodeExpiresAt: T1 })
+            .where(eq(classroom.id, bio.id))
+            .run();
+        expect(findClassByCode(db, bio.joinCode!, T1)).toBeNull();
+        expect(findClassByCode(db, bio.joinCode!, T2)).toBeNull();
+    });
+
+    test('findClassByCode finds a code before its expiry', () => {
+        const { bio } = seed();
+        db.update(classroom)
+            .set({ joinCodeExpiresAt: T2 })
+            .where(eq(classroom.id, bio.id))
+            .run();
+        expect(findClassByCode(db, bio.joinCode!, T1)?.id).toBe(bio.id);
+    });
+
+    test('getClassFor gives join settings to teachers only', () => {
+        const { bio } = seed();
+        db.update(classroom)
+            .set({ joinCodeExpiresAt: T2, joinCodeDisabledAt: T1 })
+            .where(eq(classroom.id, bio.id))
+            .run();
+        expect(getClassFor(db, bio.id, 't1')).toMatchObject({
+            joinCodeEnabled: false,
+            joinCodeExpiresAt: T2.toISOString(),
+        });
+        expect(getClassFor(db, bio.id, 's1')).toMatchObject({
+            joinCode: null,
+            joinCodeEnabled: null,
+            joinCodeExpiresAt: null,
+        });
     });
 });
 

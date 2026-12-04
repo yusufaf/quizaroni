@@ -4,7 +4,7 @@ import {
     JOIN_CODE_ALPHABET,
     JOIN_CODE_LENGTH,
 } from '@quizaroni/shared-types';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { isUniqueViolation } from '../db/errors';
 import { classroom, classroomMember, user } from '../db/schema';
@@ -20,8 +20,12 @@ export type ClassSummary = {
     memberCount: number;
 };
 
-// The code only reaches the class's teachers.
-export type ClassDetail = ClassSummary & { joinCode: string | null };
+// The code and its settings only reach the class's teachers.
+export type ClassDetail = ClassSummary & {
+    joinCode: string | null;
+    joinCodeEnabled: boolean | null;
+    joinCodeExpiresAt: string | null;
+};
 
 // `email` is present only in a teacher's view of the class.
 export type ClassMemberView = {
@@ -53,12 +57,38 @@ export function canManage(role: ClassRole): boolean {
     return role === 'owner' || role === 'co_teacher';
 }
 
+// Co-teachers can remove students, so they control joining too: keeping a
+// removed student out takes a new code plus revoking any student invite link
+// they hold, since invite links don't depend on the code.
+export function canControlJoining(role: ClassRole): boolean {
+    return canManage(role);
+}
+
+// Thrown by an attempt whose new code equals the current one: SQLite raises
+// no unique violation when a row keeps its own value.
+export class SameCodeError extends Error {}
+
+// A taken code fails the unique index; try another, a few times.
+export function withFreshCode<T>(
+    code: () => string,
+    attempt: (joinCode: string) => T
+): T {
+    for (let n = 1; ; n++) {
+        try {
+            return attempt(code());
+        } catch (err) {
+            const taken =
+                isUniqueViolation(err) || err instanceof SameCodeError;
+            if (!taken || n >= CREATE_ATTEMPTS) throw err;
+        }
+    }
+}
+
 const memberCount = sql<number>`(select count(*) from ${classroomMember} where ${classroomMember.classroomId} = ${classroom.id})`;
 
 // Teachers first, then by name.
 const roleOrder = sql`case ${classroomMember.role} when 'owner' then 0 when 'co_teacher' then 1 else 2 end`;
 
-// A taken code fails the unique index; try another, a few times.
 export function createClass(
     db: Db,
     ownerId: string,
@@ -66,33 +96,34 @@ export function createClass(
     now = new Date(),
     code: () => string = generateJoinCode
 ): ClassDetail {
-    for (let attempt = 1; ; attempt++) {
+    return withFreshCode<ClassDetail>(code, (joinCode) => {
         const id = crypto.randomUUID();
-        const joinCode = code();
-        try {
-            db.transaction(
-                (tx) => {
-                    tx.insert(classroom)
-                        .values({ id, name, joinCode, createdAt: now })
-                        .run();
-                    tx.insert(classroomMember)
-                        .values({
-                            classroomId: id,
-                            userId: ownerId,
-                            role: 'owner',
-                            joinedAt: now,
-                        })
-                        .run();
-                },
-                { behavior: 'immediate' }
-            );
-            return { id, name, role: 'owner', memberCount: 1, joinCode };
-        } catch (err) {
-            if (!isUniqueViolation(err) || attempt >= CREATE_ATTEMPTS) {
-                throw err;
-            }
-        }
-    }
+        db.transaction(
+            (tx) => {
+                tx.insert(classroom)
+                    .values({ id, name, joinCode, createdAt: now })
+                    .run();
+                tx.insert(classroomMember)
+                    .values({
+                        classroomId: id,
+                        userId: ownerId,
+                        role: 'owner',
+                        joinedAt: now,
+                    })
+                    .run();
+            },
+            { behavior: 'immediate' }
+        );
+        return {
+            id,
+            name,
+            role: 'owner',
+            memberCount: 1,
+            joinCode,
+            joinCodeEnabled: true,
+            joinCodeExpiresAt: null,
+        };
+    });
 }
 
 export function listClassesFor(db: Reader, userId: string): ClassSummary[] {
@@ -120,6 +151,8 @@ export function getClassFor(
             id: classroom.id,
             name: classroom.name,
             joinCode: classroom.joinCode,
+            joinCodeExpiresAt: classroom.joinCodeExpiresAt,
+            joinCodeDisabledAt: classroom.joinCodeDisabledAt,
             role: classroomMember.role,
             memberCount,
         })
@@ -133,7 +166,20 @@ export function getClassFor(
         )
         .get();
     if (!row) return null;
-    return { ...row, joinCode: canManage(row.role) ? row.joinCode : null };
+    const { joinCodeExpiresAt, joinCodeDisabledAt, ...rest } = row;
+    if (!canManage(row.role)) {
+        return {
+            ...rest,
+            joinCode: null,
+            joinCodeEnabled: null,
+            joinCodeExpiresAt: null,
+        };
+    }
+    return {
+        ...rest,
+        joinCodeEnabled: joinCodeDisabledAt === null,
+        joinCodeExpiresAt: joinCodeExpiresAt?.toISOString() ?? null,
+    };
 }
 
 // The email gate lives here, so no route can forget to strip it: a student's
@@ -171,7 +217,12 @@ export function listMembers(
     }));
 }
 
-export function findClassByCode(db: Reader, code: string): JoinTarget | null {
+// A code that is off or expired finds nothing, exactly like a wrong one.
+export function findClassByCode(
+    db: Reader,
+    code: string,
+    now = new Date()
+): JoinTarget | null {
     const row = db
         .select({
             id: classroom.id,
@@ -187,7 +238,16 @@ export function findClassByCode(db: Reader, code: string): JoinTarget | null {
             )
         )
         .leftJoin(user, eq(user.id, classroomMember.userId))
-        .where(eq(classroom.joinCode, code))
+        .where(
+            and(
+                eq(classroom.joinCode, code),
+                isNull(classroom.joinCodeDisabledAt),
+                or(
+                    isNull(classroom.joinCodeExpiresAt),
+                    gt(classroom.joinCodeExpiresAt, now)
+                )
+            )
+        )
         .get();
     return row ?? null;
 }

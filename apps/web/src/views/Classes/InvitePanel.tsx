@@ -1,22 +1,49 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import {
+    Alert,
     Box,
     Button,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogContentText,
+    DialogTitle,
+    FormControlLabel,
+    Menu,
+    MenuItem,
     Paper,
     Stack,
+    Switch,
     TextField,
     Typography,
 } from '@mui/material';
 import { formatJoinCode } from '@quizaroni/shared-types';
 import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
 import { useCopyText } from 'shared/hooks/useCopyText';
+import {
+    type ClassDetail,
+    type JoinSettingsInput,
+    useJoinSettings,
+    useRegenerateJoinCode,
+} from 'state/api/classesAPI';
 
-type Props = { name: string; code: string };
+// null is "never expires".
+const EXPIRY_CHOICES = [null, 1, 7, 30] as const;
 
-// For the class's teachers: the code, link and QR code that let students in.
-const InvitePanel = ({ name, code }: Props) => {
+type Props = { cls: ClassDetail };
+
+// For the class's teachers: the code, link and QR code that let students in,
+// and the controls that stop them.
+const InvitePanel = ({ cls }: Props) => {
     const { t } = useTranslation();
+    const { name } = cls;
+    const code = cls.joinCode ?? '';
+    const settings = useJoinSettings(cls.id);
+    const regenerate = useRegenerateJoinCode(cls.id);
+    const [expiryMenu, setExpiryMenu] = useState<HTMLElement | null>(null);
+    const [confirmingNewCode, setConfirmingNewCode] = useState(false);
     const codeRef = useRef<HTMLParagraphElement>(null);
     const linkFieldRef = useRef<HTMLInputElement>(null);
     const copyCode = useCopyText({
@@ -29,6 +56,36 @@ const InvitePanel = ({ name, code }: Props) => {
     });
     const shown = formatJoinCode(code);
     const joinUrl = new URL(`/join/${code}`, window.location.origin).href;
+    const expiresAt =
+        cls.joinCodeExpiresAt === null ? null : new Date(cls.joinCodeExpiresAt);
+    const expired = expiresAt !== null && expiresAt.getTime() <= Date.now();
+    const enabled = cls.joinCodeEnabled !== false;
+    // Each answer replaces the cached class, so one change at a time keeps an
+    // older answer from landing last with a stale code.
+    const busy = settings.isPending || regenerate.isPending;
+
+    const change = (input: JoinSettingsInput) => {
+        if (busy) return;
+        settings.mutate(input, {
+            onError: () => toast.error(t('classes.invite.settingsFailed')),
+        });
+    };
+
+    const newCode = () => {
+        if (busy) return;
+        regenerate.mutate(undefined, {
+            onError: () => toast.error(t('classes.invite.newCodeFailed')),
+            onSettled: () => setConfirmingNewCode(false),
+        });
+    };
+
+    const expiryText = () => {
+        if (expiresAt === null) return t('classes.invite.neverExpires');
+        if (expired) return t('classes.invite.expired');
+        return t('classes.invite.expiresOn', {
+            date: expiresAt.toLocaleString(),
+        });
+    };
 
     return (
         <Paper
@@ -112,7 +169,98 @@ const InvitePanel = ({ name, code }: Props) => {
                         </Typography>
                     </Stack>
                 </Stack>
+                {(!enabled || expired) && (
+                    <Alert severity="info">
+                        {t('classes.invite.codeClosed')}
+                    </Alert>
+                )}
+                <Stack
+                    direction={{ xs: 'column', sm: 'row' }}
+                    spacing={2}
+                    alignItems={{ sm: 'center' }}
+                    flexWrap="wrap"
+                    useFlexGap
+                >
+                    <FormControlLabel
+                        control={
+                            <Switch
+                                checked={enabled}
+                                disabled={busy}
+                                onChange={(e) =>
+                                    change({ enabled: e.target.checked })
+                                }
+                            />
+                        }
+                        label={t('classes.invite.codeEnabled')}
+                    />
+                    <Stack direction="row" spacing={1} alignItems="center">
+                        <Typography variant="body2" color="text.secondary">
+                            {expiryText()}
+                        </Typography>
+                        <Button
+                            size="small"
+                            aria-haspopup="menu"
+                            disabled={busy}
+                            onClick={(e) => setExpiryMenu(e.currentTarget)}
+                        >
+                            {t('classes.invite.changeExpiry')}
+                        </Button>
+                    </Stack>
+                    <Button
+                        variant="outlined"
+                        disabled={busy}
+                        onClick={() => setConfirmingNewCode(true)}
+                    >
+                        {t('classes.invite.newCode')}
+                    </Button>
+                </Stack>
             </Stack>
+            {/* An action menu, not a select: a stored expiry like "5 days
+                left" matches no choice, and re-picking a choice re-arms it. */}
+            <Menu
+                anchorEl={expiryMenu}
+                open={expiryMenu !== null}
+                onClose={() => setExpiryMenu(null)}
+            >
+                {EXPIRY_CHOICES.map((days) => (
+                    <MenuItem
+                        key={days ?? 'never'}
+                        onClick={() => {
+                            setExpiryMenu(null);
+                            change({ expiresInDays: days });
+                        }}
+                    >
+                        {days === null
+                            ? t('classes.invite.never')
+                            : t('classes.invite.days', { count: days })}
+                    </MenuItem>
+                ))}
+            </Menu>
+            <Dialog
+                open={confirmingNewCode}
+                onClose={() => setConfirmingNewCode(false)}
+                fullWidth
+                maxWidth="xs"
+            >
+                <DialogTitle>{t('classes.invite.newCodeTitle')}</DialogTitle>
+                <DialogContent>
+                    <DialogContentText>
+                        {t('classes.invite.newCodeBody')}
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setConfirmingNewCode(false)}>
+                        {t('buttons.cancel')}
+                    </Button>
+                    <Button
+                        variant="contained"
+                        onClick={newCode}
+                        disabled={busy}
+                    >
+                        {t('classes.invite.newCode')}
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </Paper>
     );
 };
