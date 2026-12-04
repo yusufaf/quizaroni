@@ -1,4 +1,9 @@
-import { CLASS_NAME_MAX, normalizeJoinCode } from '@quizaroni/shared-types';
+import {
+    CLASS_INVITE_USES_MAX,
+    CLASS_NAME_MAX,
+    JOIN_EXPIRY_DAYS_MAX,
+    normalizeJoinCode,
+} from '@quizaroni/shared-types';
 import { eq } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -25,6 +30,14 @@ import {
     parseStudysetUUIDList,
 } from '../studysets/updates';
 import {
+    createClassInvite,
+    findInviteTarget,
+    hasInviteRole,
+    joinByInvite,
+    listClassInvites,
+    revokeClassInvite,
+} from './class-invites';
+import {
     addSetsToClass,
     listClassSets,
     removeSetFromClass,
@@ -40,6 +53,7 @@ import {
     listMembers,
     memberRole,
 } from './classes';
+import { regenerateJoinCode, setJoinSettings } from './joining';
 import {
     leaveClass,
     removeMember,
@@ -75,6 +89,18 @@ const SetRoleSchema = z.strictObject({
     role: z.enum(['co_teacher', 'student']),
 });
 const TransferSchema = z.strictObject({ userId: z.string().min(1) });
+const Days = z.number().int().min(1).max(JOIN_EXPIRY_DAYS_MAX);
+const JoinSettingsSchema = z
+    .strictObject({
+        enabled: z.boolean().optional(),
+        expiresInDays: Days.nullable().optional(),
+    })
+    .refine((b) => b.enabled !== undefined || b.expiresInDays !== undefined);
+const CreateInviteSchema = z.strictObject({
+    role: z.enum(['student', 'co_teacher']),
+    expiresInDays: Days.nullable(),
+    maxUses: z.number().int().min(1).max(CLASS_INVITE_USES_MAX).nullable(),
+});
 
 // Shared by the member routes: how each refusal reads over HTTP.
 const MEMBER_ERRORS = {
@@ -85,6 +111,7 @@ const MEMBER_ERRORS = {
     owner: [409, 'Transfer ownership before leaving'],
     not_co_teacher: [409, 'Only a co-teacher can become the owner'],
     not_teacher: [409, 'Only approved teachers can be co-teachers'],
+    too_many: [409, 'Too many active invites'],
 } as const;
 
 type Lookup =
@@ -189,6 +216,35 @@ export function classRoutes(deps: {
             name: target.name,
             alreadyMember: result === 'already_member',
         });
+    });
+
+    // Not rate-limited: a 256-bit token can't be guessed, and a malformed
+    // one never reaches the database. classId is set only when joining would
+    // change nothing, so a student opening a co-teacher invite can accept it.
+    routes.get('/join/invite/:token', (c) => {
+        const target = findInviteTarget(db, c.req.param('token'));
+        if (target === null) return c.json({ message: 'Not found' }, 404);
+        const userId = c.get('userId') as string | undefined;
+        const has =
+            userId !== undefined &&
+            hasInviteRole(memberRole(db, target.id, userId), target.role);
+        return c.json({
+            class: { name: target.name, teacherName: target.teacherName },
+            classId: has ? target.id : null,
+            role: target.role,
+        });
+    });
+
+    routes.post('/join/invite/:token', (c) => {
+        const result = joinByInvite(db, c.req.param('token'), c.get('userId'));
+        if (result === 'not_found') {
+            return c.json({ message: 'Not found' }, 404);
+        }
+        if (result === 'not_teacher') {
+            const [status, message] = MEMBER_ERRORS.not_teacher;
+            return c.json({ message }, status);
+        }
+        return c.json(result);
     });
 
     routes.get('/', requireSession(auth), (c) =>
@@ -305,35 +361,29 @@ export function classRoutes(deps: {
 
     // Removing only narrows access, so it stays allowed on an archived class.
     // The owner unshares any set; a co-teacher only sets they own.
-    routes.delete(
-        '/:classId/sets/:studysetUUID',
-        requireSession(auth),
-        (c) => {
-            const classId = c.req.param('classId');
-            const userId = c.get('userId');
-            const role = memberRole(db, classId, userId);
-            if (role === null) return c.json({ message: 'Not found' }, 404);
-            if (!canManage(role)) return c.json({ message: 'Forbidden' }, 403);
-            if (role === 'co_teacher') {
-                const owner = db
-                    .select({ ownerId: studyset.ownerId })
-                    .from(studyset)
-                    .where(
-                        eq(studyset.studysetUUID, c.req.param('studysetUUID'))
-                    )
-                    .get();
-                if (owner?.ownerId !== userId) {
-                    return c.json({ message: 'Forbidden' }, 403);
-                }
+    routes.delete('/:classId/sets/:studysetUUID', requireSession(auth), (c) => {
+        const classId = c.req.param('classId');
+        const userId = c.get('userId');
+        const role = memberRole(db, classId, userId);
+        if (role === null) return c.json({ message: 'Not found' }, 404);
+        if (!canManage(role)) return c.json({ message: 'Forbidden' }, 403);
+        if (role === 'co_teacher') {
+            const owner = db
+                .select({ ownerId: studyset.ownerId })
+                .from(studyset)
+                .where(eq(studyset.studysetUUID, c.req.param('studysetUUID')))
+                .get();
+            if (owner?.ownerId !== userId) {
+                return c.json({ message: 'Forbidden' }, 403);
             }
-            const removed = removeSetFromClass(
-                db,
-                classId,
-                c.req.param('studysetUUID')
-            );
-            return c.json({ removed });
         }
-    );
+        const removed = removeSetFromClass(
+            db,
+            classId,
+            c.req.param('studysetUUID')
+        );
+        return c.json({ removed });
+    });
 
     const memberResult = (
         c: Context<SessionEnv>,
@@ -416,12 +466,92 @@ export function classRoutes(deps: {
         }
     );
 
-    // Takes no input; membership is the session's user.
-    routes.post('/:classId/leave', requireSession(auth), (c) =>
+    // Answers with the class, so the page shows the new code and settings.
+    const classResult = (
+        c: Context<SessionEnv>,
+        result: 'ok' | 'not_member' | 'forbidden'
+    ) => {
+        if (result !== 'ok') return memberResult(c, result);
+        const detail = getClassFor(
+            db,
+            c.req.param('classId')!,
+            c.get('userId')
+        );
+        if (!detail) return c.json({ message: 'Not found' }, 404);
+        return c.json({ class: detail });
+    };
+
+    routes.post('/:classId/join-code', requireSession(auth), (c) =>
+        classResult(
+            c,
+            regenerateJoinCode(db, c.req.param('classId'), c.get('userId'))
+        )
+    );
+
+    routes.post(
+        '/:classId/join-settings',
+        requireSession(auth),
+        memberBodyLimit,
+        async (c) => {
+            const body = await readBody(c, JoinSettingsSchema);
+            if (body === null) {
+                return c.json({ message: 'Invalid request' }, 400);
+            }
+            return classResult(
+                c,
+                setJoinSettings(
+                    db,
+                    c.req.param('classId'),
+                    c.get('userId'),
+                    body
+                )
+            );
+        }
+    );
+
+    routes.get('/:classId/invites', requireSession(auth), (c) => {
+        const classId = c.req.param('classId');
+        const role = memberRole(db, classId, c.get('userId'));
+        if (role === null) return c.json({ message: 'Not found' }, 404);
+        if (!canManage(role)) return c.json({ message: 'Forbidden' }, 403);
+        return c.json({ invites: listClassInvites(db, classId) });
+    });
+
+    routes.post(
+        '/:classId/invites',
+        requireSession(auth),
+        memberBodyLimit,
+        async (c) => {
+            const body = await readBody(c, CreateInviteSchema);
+            if (body === null) {
+                return c.json({ message: 'Invalid request' }, 400);
+            }
+            const result = createClassInvite(
+                db,
+                c.req.param('classId'),
+                c.get('userId'),
+                body
+            );
+            if (typeof result === 'string') return memberResult(c, result);
+            return c.json(result, 201);
+        }
+    );
+
+    routes.delete('/:classId/invites/:inviteId', requireSession(auth), (c) =>
         memberResult(
             c,
-            leaveClass(db, c.req.param('classId'), c.get('userId'))
+            revokeClassInvite(
+                db,
+                c.req.param('classId'),
+                c.get('userId'),
+                c.req.param('inviteId')
+            )
         )
+    );
+
+    // Takes no input; membership is the session's user.
+    routes.post('/:classId/leave', requireSession(auth), (c) =>
+        memberResult(c, leaveClass(db, c.req.param('classId'), c.get('userId')))
     );
 
     return routes;
