@@ -914,6 +914,27 @@
             "by": "by {{username}}",
             "favorite": "Favorite"
         },
+        "assignments": {
+            "tab": "Assignments",
+            "new": "New assignment",
+            "dialogTitle": "New assignment",
+            "setLabel": "Set",
+            "titleLabel": "Title",
+            "dueLabel": "Due (optional)",
+            "create": "Assign",
+            "createFailed": "Couldn't create the assignment. Try again.",
+            "noSets": "Share a set with this class first, then assign it.",
+            "empty": "No assignments yet.",
+            "loadFailed": "Couldn't load this class's assignments.",
+            "dueHeading": "Due",
+            "dueLoadFailed": "Couldn't load your assignments.",
+            "dueOn": "Due {{date}}",
+            "noDueDate": "No due date",
+            "overdue": "Overdue",
+            "start": "Start",
+            "delete": "Delete {{title}}",
+            "deleteFailed": "Couldn't delete the assignment. Try again."
+        },
         "people": {
             "tab": "People",
             "loadFailed": "Couldn't load the people in this class.",

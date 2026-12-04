@@ -52,6 +52,9 @@ vi.mock('react-router-dom', () => {
     };
 });
 
+// It reads the session, which this test doesn't provide.
+vi.mock('./DueAssignments', () => ({ default: () => null }));
+
 vi.mock('theme/useTheme', () => ({
     useTheme: () => ({ muiTheme }),
 }));

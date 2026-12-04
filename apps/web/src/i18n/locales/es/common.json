@@ -914,6 +914,27 @@
             "by": "de {{username}}",
             "favorite": "Favorito"
         },
+        "assignments": {
+            "tab": "Tareas",
+            "new": "Nueva tarea",
+            "dialogTitle": "Nueva tarea",
+            "setLabel": "Set",
+            "titleLabel": "Título",
+            "dueLabel": "Fecha de entrega (opcional)",
+            "create": "Asignar",
+            "createFailed": "No se pudo crear la tarea. Inténtalo de nuevo.",
+            "noSets": "Primero comparte un set con esta clase y luego asígnalo.",
+            "empty": "Todavía no hay tareas.",
+            "loadFailed": "No se pudieron cargar las tareas de esta clase.",
+            "dueHeading": "Pendientes",
+            "dueLoadFailed": "No se pudieron cargar tus tareas.",
+            "dueOn": "Entrega: {{date}}",
+            "noDueDate": "Sin fecha de entrega",
+            "overdue": "Atrasada",
+            "start": "Empezar",
+            "delete": "Eliminar {{title}}",
+            "deleteFailed": "No se pudo eliminar la tarea. Inténtalo de nuevo."
+        },
         "people": {
             "tab": "Personas",
             "loadFailed": "No se pudo cargar la lista de personas de esta clase.",

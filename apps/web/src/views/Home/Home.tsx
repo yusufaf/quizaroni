@@ -34,6 +34,7 @@ import {
     PAGE_TITLES,
     SORT_DIRECTIONS,
 } from 'shared/constants';
+import DueAssignments from './DueAssignments';
 import HomeGridView from './HomeGridView';
 import HomeHTMLView from './HomeHTMLView';
 import {
@@ -459,6 +460,7 @@ const Home = (props: Props) => {
         <HomePage>
             <HomePaper elevation={6}>
                 <HomeContainer>
+                    <DueAssignments />
                     <HomeSetsHeading variant="h5">
                         {t('home.yourStudySets')}
                     </HomeSetsHeading>

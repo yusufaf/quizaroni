@@ -1,0 +1,133 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { fireEvent, render, screen } from '@testing-library/react';
+import type { ClassRole } from '@quizaroni/shared-types';
+import { MemoryRouter } from 'react-router-dom';
+import ClassAssignments from './ClassAssignments';
+
+const SET = '00000000-0000-4000-8000-00000000000a';
+
+const mocks = vi.hoisted(() => ({
+    assignments: [] as unknown[],
+    remove: vi.fn(),
+}));
+
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({
+        t: (k: string, o?: Record<string, unknown>) =>
+            o ? `${k}:${JSON.stringify(o)}` : k,
+    }),
+}));
+
+vi.mock('react-toastify', () => ({ toast: { error: vi.fn() } }));
+
+vi.mock('state/api/classesAPI', () => ({
+    useClassAssignments: () => ({
+        data: mocks.assignments,
+        isPending: false,
+        isError: false,
+    }),
+    useDeleteAssignment: () => ({ mutate: mocks.remove, isPending: false }),
+}));
+
+vi.mock('./CreateAssignmentDialog', () => ({
+    default: ({ open }: { open: boolean }) =>
+        open ? <p>create-dialog</p> : null,
+}));
+
+const assignment = (over: Record<string, unknown> = {}) => ({
+    id: 'a1',
+    classId: 'c1',
+    className: 'Biology',
+    studysetUUID: SET,
+    setTitle: 'Cells',
+    title: 'Quiz 1',
+    dueAt: null,
+    createdAt: '2026-12-01T10:00:00.000Z',
+    createdByViewer: false,
+    ...over,
+});
+
+const renderAs = (viewerRole: ClassRole) =>
+    render(
+        <MemoryRouter>
+            <ClassAssignments classId="c1" viewerRole={viewerRole} />
+        </MemoryRouter>
+    );
+
+const deleteButtons = () =>
+    screen.queryAllByRole('button', { name: /classes\.assignments\.delete/ });
+
+beforeEach(() => {
+    mocks.assignments = [];
+    mocks.remove.mockReset();
+});
+
+describe('ClassAssignments', () => {
+    it('a student starts an assignment in flashcards, tagged with its ID', () => {
+        mocks.assignments = [assignment()];
+        renderAs('student');
+        expect(
+            screen
+                .getByRole('link', { name: 'classes.assignments.start' })
+                .getAttribute('href')
+        ).toBe(`/study/${SET}/flashcards?assignment=a1`);
+        expect(
+            screen.queryByRole('button', { name: 'classes.assignments.new' })
+        ).toBeNull();
+        expect(deleteButtons()).toHaveLength(0);
+    });
+
+    it('shows the set title, without the class name', () => {
+        mocks.assignments = [assignment()];
+        renderAs('student');
+        expect(screen.getByText('Cells')).toBeTruthy();
+        expect(screen.queryByText(/Biology/)).toBeNull();
+        expect(screen.getByText('classes.assignments.noDueDate')).toBeTruthy();
+    });
+
+    it('the owner creates and deletes any assignment, and has no Start', () => {
+        mocks.assignments = [
+            assignment(),
+            assignment({ id: 'a2', title: 'Quiz 2' }),
+        ];
+        renderAs('owner');
+        expect(
+            screen.queryByRole('link', { name: 'classes.assignments.start' })
+        ).toBeNull();
+        expect(deleteButtons()).toHaveLength(2);
+        fireEvent.click(deleteButtons()[1]!);
+        expect(mocks.remove.mock.calls[0]![0]).toBe('a2');
+        fireEvent.click(
+            screen.getByRole('button', { name: 'classes.assignments.new' })
+        );
+        expect(screen.getByText('create-dialog')).toBeTruthy();
+    });
+
+    it('a co-teacher deletes only their own assignments', () => {
+        mocks.assignments = [
+            assignment({ createdByViewer: true, title: 'Mine' }),
+            assignment({ id: 'a2', title: 'Owner’s' }),
+        ];
+        renderAs('co_teacher');
+        expect(
+            deleteButtons().map((b) => b.getAttribute('aria-label'))
+        ).toEqual(['classes.assignments.delete:{"title":"Mine"}']);
+    });
+
+    it('marks an assignment past its due date as overdue', () => {
+        mocks.assignments = [
+            assignment({ dueAt: '2020-01-01T00:00:00.000Z' }),
+            assignment({ id: 'a2', dueAt: '2099-01-01T00:00:00.000Z' }),
+        ];
+        renderAs('student');
+        expect(screen.getAllByText('classes.assignments.overdue')).toHaveLength(
+            1
+        );
+    });
+
+    it('says when there are none', () => {
+        renderAs('student');
+        expect(screen.getByText('classes.assignments.empty')).toBeTruthy();
+    });
+});
