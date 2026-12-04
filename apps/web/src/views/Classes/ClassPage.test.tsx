@@ -61,7 +61,15 @@ vi.mock('./People', () => ({
 }));
 
 vi.mock('./InvitePanel', () => ({
-    default: ({ code }: { code: string }) => <p>invite:{code}</p>,
+    default: ({ cls }: { cls: { joinCode: string } }) => (
+        <p>invite:{cls.joinCode}</p>
+    ),
+}));
+
+vi.mock('./ClassInvites', () => ({
+    default: ({ viewerRole }: { viewerRole: string }) => (
+        <p>invites:{viewerRole}</p>
+    ),
 }));
 
 const ON = done({ enabled: true, policy: 'admin_approved', status: 'none' });
@@ -121,6 +129,17 @@ describe('ClassPage', () => {
         mocks.detail = done({ ...CLASS, role: 'student', joinCode: null });
         renderPage();
         expect(screen.queryByText(/invite:/)).toBeNull();
+    });
+
+    it('shows join controls and invite links to teachers only', () => {
+        mocks.detail = done({ ...CLASS, role: 'co_teacher', joinCode: 'X' });
+        const { unmount } = renderPage();
+        expect(screen.getByText('invites:co_teacher')).toBeTruthy();
+        unmount();
+
+        mocks.detail = done({ ...CLASS, role: 'student', joinCode: null });
+        renderPage();
+        expect(screen.queryByText(/invites:/)).toBeNull();
     });
 
     it('opens on the Sets tab, passing the viewer’s role', () => {

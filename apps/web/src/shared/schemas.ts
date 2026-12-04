@@ -566,9 +566,36 @@ export const ClassesResponseSchema = z.object({
     classes: z.array(ClassSummarySchema),
 });
 
-// `joinCode` is null for students; only the class's teachers get it.
+// The code and its settings are null for students; only the class's
+// teachers get them.
 export const ClassResponseSchema = z.object({
-    class: ClassSummarySchema.extend({ joinCode: z.string().nullable() }),
+    class: ClassSummarySchema.extend({
+        joinCode: z.string().nullable(),
+        joinCodeEnabled: z.boolean().nullable(),
+        joinCodeExpiresAt: TimestampSchema.nullable(),
+    }),
+});
+
+export const ClassInviteRoleSchema = z.enum(['student', 'co_teacher']);
+
+export const ClassInviteSchema = z.object({
+    id: z.string(),
+    role: ClassInviteRoleSchema,
+    uses: z.number().int(),
+    maxUses: z.number().int().nullable(),
+    status: z.enum(['active', 'expired', 'used_up']),
+    createdAt: TimestampSchema,
+    expiresAt: TimestampSchema.nullable(),
+});
+
+export const ClassInvitesResponseSchema = z.object({
+    invites: z.array(ClassInviteSchema),
+});
+
+// The token comes back once, at creation.
+export const CreateClassInviteResponseSchema = z.object({
+    invite: ClassInviteSchema,
+    token: z.string(),
 });
 
 // `email` is present only in a teacher's view of the class.
@@ -588,6 +615,12 @@ export const ClassMembersResponseSchema = z.object({
 export const JoinPreviewResponseSchema = z.object({
     class: z.object({ name: z.string(), teacherName: z.string().nullable() }),
     classId: z.string().nullable(),
+});
+
+// `classId` is set only when using the invite would change nothing, so a
+// student opening a co-teacher invite can still accept it.
+export const InvitePreviewResponseSchema = JoinPreviewResponseSchema.extend({
+    role: ClassInviteRoleSchema,
 });
 
 export const JoinClassResponseSchema = z.object({

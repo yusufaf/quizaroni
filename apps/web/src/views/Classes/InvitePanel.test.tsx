@@ -7,9 +7,29 @@ import {
     it,
     vi,
 } from 'vite-plus/test';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
 import { toast } from 'react-toastify';
+import type { ClassDetail } from 'state/api/classesAPI';
 import InvitePanel from './InvitePanel';
+
+const mocks = vi.hoisted(() => ({
+    settings: vi.fn(),
+    regenerate: vi.fn(),
+}));
+
+vi.mock('state/api/classesAPI', () => ({
+    useJoinSettings: () => ({ mutate: mocks.settings, isPending: false }),
+    useRegenerateJoinCode: () => ({
+        mutate: mocks.regenerate,
+        isPending: false,
+    }),
+}));
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -34,7 +54,19 @@ const stubClipboard = (writeText?: (text: string) => Promise<void>) =>
         clipboard: writeText ? { writeText } : undefined,
     });
 
+const CLS: ClassDetail = {
+    id: 'c1',
+    name: 'Biology',
+    role: 'owner',
+    memberCount: 2,
+    joinCode: 'ABCDEFGH',
+    joinCodeEnabled: true,
+    joinCodeExpiresAt: null,
+};
+
 beforeEach(() => {
+    mocks.settings.mockReset();
+    mocks.regenerate.mockReset();
     vi.mocked(toast.success).mockReset();
     vi.mocked(toast.error).mockReset();
 });
@@ -44,8 +76,8 @@ afterEach(() => {
     window.getSelection()?.removeAllRanges();
 });
 
-const renderPanel = () =>
-    render(<InvitePanel name="Biology" code="ABCDEFGH" />);
+const renderPanel = (cls: Partial<ClassDetail> = {}) =>
+    render(<InvitePanel cls={{ ...CLS, ...cls }} />);
 
 describe('InvitePanel', () => {
     it('shows the code large, the link and a labelled QR code', () => {
@@ -127,5 +159,106 @@ describe('InvitePanel', () => {
         expect(document.activeElement).toBe(
             screen.getByLabelText('classes.invite.linkLabel')
         );
+    });
+
+    it('regenerates the code after confirming', () => {
+        renderPanel();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'classes.invite.newCode' })
+        );
+        const dialog = screen.getByRole('dialog');
+        expect(dialog.textContent).toContain('classes.invite.newCodeBody');
+        fireEvent.click(
+            within(dialog).getByRole('button', {
+                name: 'classes.invite.newCode',
+            })
+        );
+        expect(mocks.regenerate).toHaveBeenCalledTimes(1);
+    });
+
+    it('does nothing when the confirm is cancelled', async () => {
+        renderPanel();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'classes.invite.newCode' })
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'buttons.cancel' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        expect(mocks.regenerate).not.toHaveBeenCalled();
+    });
+
+    it('turns joining with the code off', () => {
+        renderPanel();
+        fireEvent.click(
+            screen.getByRole('checkbox', {
+                name: 'classes.invite.codeEnabled',
+            })
+        );
+        expect(mocks.settings).toHaveBeenCalledWith(
+            { enabled: false },
+            expect.anything()
+        );
+    });
+
+    it('sets an expiry and shows its date', () => {
+        const at = new Date(Date.now() + 86_400_000);
+        renderPanel({ joinCodeExpiresAt: at.toISOString() });
+        expect(
+            screen.getByText(
+                `classes.invite.expiresOn:${JSON.stringify({ date: at.toLocaleString() })}`
+            )
+        ).toBeTruthy();
+        expect(screen.queryByRole('alert')).toBeNull();
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'classes.invite.changeExpiry',
+            })
+        );
+        fireEvent.click(
+            screen.getByRole('menuitem', {
+                name: 'classes.invite.days:{"count":7}',
+            })
+        );
+        expect(mocks.settings).toHaveBeenCalledWith(
+            { expiresInDays: 7 },
+            expect.anything()
+        );
+    });
+
+    it('clears the expiry with Never', () => {
+        renderPanel({
+            joinCodeExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+        });
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'classes.invite.changeExpiry',
+            })
+        );
+        fireEvent.click(
+            screen.getByRole('menuitem', { name: 'classes.invite.never' })
+        );
+        expect(mocks.settings).toHaveBeenCalledWith(
+            { expiresInDays: null },
+            expect.anything()
+        );
+    });
+
+    it('says the code is expired', () => {
+        renderPanel({
+            joinCodeExpiresAt: new Date(Date.now() - 1000).toISOString(),
+        });
+        expect(screen.getByText('classes.invite.expired')).toBeTruthy();
+        expect(screen.getByText('classes.invite.codeClosed')).toBeTruthy();
+    });
+
+    it('says nobody can join while the code is off', () => {
+        renderPanel({ joinCodeEnabled: false });
+        expect(screen.getByText('classes.invite.codeClosed')).toBeTruthy();
+        expect(
+            (
+                screen.getByRole('checkbox', {
+                    name: 'classes.invite.codeEnabled',
+                }) as HTMLInputElement
+            ).checked
+        ).toBe(false);
     });
 });

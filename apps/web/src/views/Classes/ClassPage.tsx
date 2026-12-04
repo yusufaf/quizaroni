@@ -25,6 +25,7 @@ import { useClass, useLeaveClass } from 'state/api/classesAPI';
 import { useTeacherStatus } from 'state/api/teacherAPI';
 import NotFound from 'views/NotFound/NotFound';
 import ClassSets from './ClassSets';
+import ClassInvites from './ClassInvites';
 import InvitePanel from './InvitePanel';
 import People from './People';
 
@@ -93,7 +94,10 @@ const ClassPage = () => {
                     )}
                 </Stack>
                 {cls.joinCode !== null && (
-                    <InvitePanel name={cls.name} code={cls.joinCode} />
+                    <>
+                        <InvitePanel cls={cls} />
+                        <ClassInvites classId={cls.id} viewerRole={cls.role} />
+                    </>
                 )}
                 <Box>
                     <Tabs
