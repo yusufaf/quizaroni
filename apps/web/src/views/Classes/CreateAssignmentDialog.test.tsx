@@ -117,7 +117,7 @@ describe('CreateAssignmentDialog', () => {
         });
     });
 
-    it('starts empty again after Cancel', () => {
+    it('starts empty again after Cancel', async () => {
         const { rerender } = renderDialog();
         choose('Cells');
         fireEvent.click(screen.getByRole('button', { name: 'buttons.cancel' }));
@@ -129,6 +129,12 @@ describe('CreateAssignmentDialog', () => {
                 onClose={mocks.onClose}
                 classId="c1"
             />
+        );
+        // The form clears once the closing transition ends.
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('button', { name: 'buttons.cancel' })
+            ).toBeNull()
         );
         rerender(
             <CreateAssignmentDialog open onClose={mocks.onClose} classId="c1" />

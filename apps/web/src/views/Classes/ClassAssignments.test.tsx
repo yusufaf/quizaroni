@@ -132,7 +132,9 @@ describe('ClassAssignments', () => {
         );
     });
 
-    it('disables only the row being deleted', () => {
+    // One mutation tracks one request, so every row waits while any delete
+    // is in flight rather than letting a row be deleted twice.
+    it('disables deleting while a delete is in flight', () => {
         mocks.assignments = [
             assignment(),
             assignment({ id: 'a2', title: 'Quiz 2' }),
@@ -141,7 +143,7 @@ describe('ClassAssignments', () => {
         renderAs('owner');
         expect(
             deleteButtons().map((b) => (b as HTMLButtonElement).disabled)
-        ).toEqual([false, true]);
+        ).toEqual([true, true]);
     });
 
     it('says when there are none', () => {

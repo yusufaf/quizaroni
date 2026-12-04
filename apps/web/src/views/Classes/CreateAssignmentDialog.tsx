@@ -51,10 +51,10 @@ const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
         setDue('');
     };
 
-    // Each opening starts from an empty form.
+    // A create in flight keeps the dialog open; the form clears once the
+    // dialog has finished closing, so each opening starts empty.
     const close = () => {
-        reset();
-        onClose();
+        if (!create.isPending) onClose();
     };
 
     const chooseSet = (id: string) => {
@@ -75,7 +75,7 @@ const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
                 dueAt:
                     dueTime === null ? null : new Date(dueTime).toISOString(),
             });
-            close();
+            onClose();
         } catch {
             toast.error(t('classes.assignments.createFailed'));
         }
@@ -88,6 +88,7 @@ const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
             fullWidth
             maxWidth="xs"
             PaperProps={{ component: 'form', onSubmit: handleSubmit }}
+            TransitionProps={{ onExited: reset }}
         >
             <DialogTitle>{t('classes.assignments.dialogTitle')}</DialogTitle>
             <DialogContent>

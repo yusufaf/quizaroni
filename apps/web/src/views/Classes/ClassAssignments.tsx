@@ -68,9 +68,7 @@ const ClassAssignments = ({ classId, viewerRole }: Props) => {
                                     ? () => handleDelete(a.id)
                                     : undefined
                             }
-                            deleting={
-                                remove.isPending && remove.variables === a.id
-                            }
+                            deleting={remove.isPending}
                         />
                     ))}
                 </List>
