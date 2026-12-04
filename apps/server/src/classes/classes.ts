@@ -57,9 +57,9 @@ export function canManage(role: ClassRole): boolean {
     return role === 'owner' || role === 'co_teacher';
 }
 
-// Co-teachers can remove students, and changing the code (with revoking any
-// student invite links) is what keeps a removed student out, so they control
-// joining too.
+// Co-teachers can remove students, so they control joining too: keeping a
+// removed student out takes a new code plus revoking any student invite link
+// they hold, since invite links don't depend on the code.
 export function canControlJoining(role: ClassRole): boolean {
     return canManage(role);
 }

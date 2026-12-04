@@ -64,16 +64,20 @@ const InvitePanel = ({ cls }: Props) => {
     // older answer from landing last with a stale code.
     const busy = settings.isPending || regenerate.isPending;
 
-    const change = (input: JoinSettingsInput) =>
+    const change = (input: JoinSettingsInput) => {
+        if (busy) return;
         settings.mutate(input, {
             onError: () => toast.error(t('classes.invite.settingsFailed')),
         });
+    };
 
-    const newCode = () =>
+    const newCode = () => {
+        if (busy) return;
         regenerate.mutate(undefined, {
             onError: () => toast.error(t('classes.invite.newCodeFailed')),
             onSettled: () => setConfirmingNewCode(false),
         });
+    };
 
     const expiryText = () => {
         if (expiresAt === null) return t('classes.invite.neverExpires');
