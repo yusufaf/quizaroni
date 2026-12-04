@@ -21,13 +21,14 @@ import InvitePanel from './InvitePanel';
 const mocks = vi.hoisted(() => ({
     settings: vi.fn(),
     regenerate: vi.fn(),
+    regenerating: false,
 }));
 
 vi.mock('state/api/classesAPI', () => ({
     useJoinSettings: () => ({ mutate: mocks.settings, isPending: false }),
     useRegenerateJoinCode: () => ({
         mutate: mocks.regenerate,
-        isPending: false,
+        isPending: mocks.regenerating,
     }),
 }));
 
@@ -67,6 +68,7 @@ const CLS: ClassDetail = {
 beforeEach(() => {
     mocks.settings.mockReset();
     mocks.regenerate.mockReset();
+    mocks.regenerating = false;
     vi.mocked(toast.success).mockReset();
     vi.mocked(toast.error).mockReset();
 });
@@ -260,5 +262,24 @@ describe('InvitePanel', () => {
                 }) as HTMLInputElement
             ).checked
         ).toBe(false);
+    });
+
+    it('holds the other join controls while a new code is on its way', () => {
+        mocks.regenerating = true;
+        renderPanel();
+        expect(
+            (
+                screen.getByRole('checkbox', {
+                    name: 'classes.invite.codeEnabled',
+                }) as HTMLInputElement
+            ).disabled
+        ).toBe(true);
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: 'classes.invite.changeExpiry',
+                }) as HTMLButtonElement
+            ).disabled
+        ).toBe(true);
     });
 });

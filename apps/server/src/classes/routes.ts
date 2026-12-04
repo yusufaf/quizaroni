@@ -361,29 +361,35 @@ export function classRoutes(deps: {
 
     // Removing only narrows access, so it stays allowed on an archived class.
     // The owner unshares any set; a co-teacher only sets they own.
-    routes.delete('/:classId/sets/:studysetUUID', requireSession(auth), (c) => {
-        const classId = c.req.param('classId');
-        const userId = c.get('userId');
-        const role = memberRole(db, classId, userId);
-        if (role === null) return c.json({ message: 'Not found' }, 404);
-        if (!canManage(role)) return c.json({ message: 'Forbidden' }, 403);
-        if (role === 'co_teacher') {
-            const owner = db
-                .select({ ownerId: studyset.ownerId })
-                .from(studyset)
-                .where(eq(studyset.studysetUUID, c.req.param('studysetUUID')))
-                .get();
-            if (owner?.ownerId !== userId) {
-                return c.json({ message: 'Forbidden' }, 403);
+    routes.delete(
+        '/:classId/sets/:studysetUUID',
+        requireSession(auth),
+        (c) => {
+            const classId = c.req.param('classId');
+            const userId = c.get('userId');
+            const role = memberRole(db, classId, userId);
+            if (role === null) return c.json({ message: 'Not found' }, 404);
+            if (!canManage(role)) return c.json({ message: 'Forbidden' }, 403);
+            if (role === 'co_teacher') {
+                const owner = db
+                    .select({ ownerId: studyset.ownerId })
+                    .from(studyset)
+                    .where(
+                        eq(studyset.studysetUUID, c.req.param('studysetUUID'))
+                    )
+                    .get();
+                if (owner?.ownerId !== userId) {
+                    return c.json({ message: 'Forbidden' }, 403);
+                }
             }
+            const removed = removeSetFromClass(
+                db,
+                classId,
+                c.req.param('studysetUUID')
+            );
+            return c.json({ removed });
         }
-        const removed = removeSetFromClass(
-            db,
-            classId,
-            c.req.param('studysetUUID')
-        );
-        return c.json({ removed });
-    });
+    );
 
     const memberResult = (
         c: Context<SessionEnv>,

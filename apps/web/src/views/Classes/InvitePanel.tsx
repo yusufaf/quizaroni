@@ -60,6 +60,9 @@ const InvitePanel = ({ cls }: Props) => {
         cls.joinCodeExpiresAt === null ? null : new Date(cls.joinCodeExpiresAt);
     const expired = expiresAt !== null && expiresAt.getTime() <= Date.now();
     const enabled = cls.joinCodeEnabled !== false;
+    // Each answer replaces the cached class, so one change at a time keeps an
+    // older answer from landing last with a stale code.
+    const busy = settings.isPending || regenerate.isPending;
 
     const change = (input: JoinSettingsInput) =>
         settings.mutate(input, {
@@ -178,7 +181,7 @@ const InvitePanel = ({ cls }: Props) => {
                         control={
                             <Switch
                                 checked={enabled}
-                                disabled={settings.isPending}
+                                disabled={busy}
                                 onChange={(e) =>
                                     change({ enabled: e.target.checked })
                                 }
@@ -193,7 +196,7 @@ const InvitePanel = ({ cls }: Props) => {
                         <Button
                             size="small"
                             aria-haspopup="menu"
-                            disabled={settings.isPending}
+                            disabled={busy}
                             onClick={(e) => setExpiryMenu(e.currentTarget)}
                         >
                             {t('classes.invite.changeExpiry')}
@@ -201,6 +204,7 @@ const InvitePanel = ({ cls }: Props) => {
                     </Stack>
                     <Button
                         variant="outlined"
+                        disabled={busy}
                         onClick={() => setConfirmingNewCode(true)}
                     >
                         {t('classes.invite.newCode')}
@@ -247,7 +251,7 @@ const InvitePanel = ({ cls }: Props) => {
                     <Button
                         variant="contained"
                         onClick={newCode}
-                        disabled={regenerate.isPending}
+                        disabled={busy}
                     >
                         {t('classes.invite.newCode')}
                     </Button>

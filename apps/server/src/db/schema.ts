@@ -205,7 +205,9 @@ export const resetEmailLog = sqliteTable(
         recipient: text('recipient').notNull(),
         createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     },
-    (t) => [index('reset_email_log_recipient_idx').on(t.recipient, t.createdAt)]
+    (t) => [
+        index('reset_email_log_recipient_idx').on(t.recipient, t.createdAt),
+    ]
 );
 
 // The instance-level teacher capability, kept apart from user.role so an admin
