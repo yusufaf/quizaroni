@@ -10,6 +10,7 @@ const SET = '00000000-0000-4000-8000-00000000000a';
 const mocks = vi.hoisted(() => ({
     assignments: [] as unknown[],
     remove: vi.fn(),
+    removing: undefined as string | undefined,
 }));
 
 vi.mock('react-i18next', () => ({
@@ -27,7 +28,11 @@ vi.mock('state/api/classesAPI', () => ({
         isPending: false,
         isError: false,
     }),
-    useDeleteAssignment: () => ({ mutate: mocks.remove, isPending: false }),
+    useDeleteAssignment: () => ({
+        mutate: mocks.remove,
+        isPending: mocks.removing !== undefined,
+        variables: mocks.removing,
+    }),
 }));
 
 vi.mock('./CreateAssignmentDialog', () => ({
@@ -61,6 +66,7 @@ const deleteButtons = () =>
 beforeEach(() => {
     mocks.assignments = [];
     mocks.remove.mockReset();
+    mocks.removing = undefined;
 });
 
 describe('ClassAssignments', () => {
@@ -124,6 +130,18 @@ describe('ClassAssignments', () => {
         expect(screen.getAllByText('classes.assignments.overdue')).toHaveLength(
             1
         );
+    });
+
+    it('disables only the row being deleted', () => {
+        mocks.assignments = [
+            assignment(),
+            assignment({ id: 'a2', title: 'Quiz 2' }),
+        ];
+        mocks.removing = 'a2';
+        renderAs('owner');
+        expect(
+            deleteButtons().map((b) => (b as HTMLButtonElement).disabled)
+        ).toEqual([false, true]);
     });
 
     it('says when there are none', () => {

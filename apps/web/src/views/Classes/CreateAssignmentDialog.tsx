@@ -36,8 +36,10 @@ const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
     const options = sets.data ?? [];
     const trimmed = title.trim();
     const dueTime = due ? new Date(due).getTime() : null;
+    // A set unshared since it was picked no longer counts as chosen.
+    const chosen = options.some((s) => s.studysetUUID === studysetUUID);
     const valid =
-        studysetUUID !== '' &&
+        chosen &&
         trimmed.length >= 1 &&
         trimmed.length <= ASSIGNMENT_TITLE_MAX &&
         (dueTime === null || !Number.isNaN(dueTime));
@@ -47,6 +49,12 @@ const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
         setTitle('');
         setTitleEdited(false);
         setDue('');
+    };
+
+    // Each opening starts from an empty form.
+    const close = () => {
+        reset();
+        onClose();
     };
 
     const chooseSet = (id: string) => {
@@ -67,8 +75,7 @@ const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
                 dueAt:
                     dueTime === null ? null : new Date(dueTime).toISOString(),
             });
-            reset();
-            onClose();
+            close();
         } catch {
             toast.error(t('classes.assignments.createFailed'));
         }
@@ -77,7 +84,7 @@ const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
     return (
         <Dialog
             open={open}
-            onClose={onClose}
+            onClose={close}
             fullWidth
             maxWidth="xs"
             PaperProps={{ component: 'form', onSubmit: handleSubmit }}
@@ -97,7 +104,7 @@ const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
                         <TextField
                             select
                             label={t('classes.assignments.setLabel')}
-                            value={studysetUUID}
+                            value={chosen ? studysetUUID : ''}
                             onChange={(e) => chooseSet(e.target.value)}
                             disabled={!loaded}
                             fullWidth
@@ -135,7 +142,7 @@ const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
                 )}
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>{t('buttons.cancel')}</Button>
+                <Button onClick={close}>{t('buttons.cancel')}</Button>
                 <Button
                     type="submit"
                     variant="contained"

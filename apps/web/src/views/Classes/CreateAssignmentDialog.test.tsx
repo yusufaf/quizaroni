@@ -117,6 +117,35 @@ describe('CreateAssignmentDialog', () => {
         });
     });
 
+    it('starts empty again after Cancel', () => {
+        const { rerender } = renderDialog();
+        choose('Cells');
+        fireEvent.click(screen.getByRole('button', { name: 'buttons.cancel' }));
+        expect(mocks.onClose).toHaveBeenCalled();
+        // The parent keeps the dialog mounted while it is closed.
+        rerender(
+            <CreateAssignmentDialog
+                open={false}
+                onClose={mocks.onClose}
+                classId="c1"
+            />
+        );
+        rerender(
+            <CreateAssignmentDialog open onClose={mocks.onClose} classId="c1" />
+        );
+        expect(titleField().value).toBe('');
+    });
+
+    it('drops a chosen set that is no longer shared', () => {
+        const { rerender } = renderDialog();
+        choose('Cells');
+        mocks.sets = { ...mocks.sets, data: [set(B, 'Organs')] };
+        rerender(
+            <CreateAssignmentDialog open onClose={mocks.onClose} classId="c1" />
+        );
+        expect((submit() as HTMLButtonElement).disabled).toBe(true);
+    });
+
     it('needs a set before it can submit', () => {
         renderDialog();
         expect((submit() as HTMLButtonElement).disabled).toBe(true);
