@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { z } from 'zod';
 import { useSession } from 'shared/auth/session/SessionProvider';
 import {
+    ClassAssignmentResponseSchema,
+    ClassAssignmentsResponseSchema,
     ClassesResponseSchema,
     ClassInvitesResponseSchema,
     ClassMembersResponseSchema,
@@ -55,6 +57,14 @@ export type JoinSettingsInput = {
 export type ClassSetSummary = z.infer<
     typeof ClassSetsResponseSchema
 >['sets'][number];
+export type ClassAssignment = z.infer<
+    typeof ClassAssignmentsResponseSchema
+>['assignments'][number];
+export type CreateAssignmentInput = {
+    studysetUUID: string;
+    title: string;
+    dueAt: string | null;
+};
 
 // A prefix: every class query is cached per account.
 const CLASSES_KEY = ['classes'];
@@ -64,6 +74,13 @@ const classKey = (userId: string | null, classId: string) => [
     userId,
     'class',
     classId,
+];
+
+// A prefix for the class tab and the Due list, refreshed together.
+const assignmentsKey = (userId: string | null) => [
+    ...CLASSES_KEY,
+    userId,
+    'assignments',
 ];
 
 const invitesKey = (userId: string | null, classId: string) => [
@@ -263,8 +280,13 @@ export const useAddClassSets = (classId: string) => {
                 reThrow: true,
             }).sets;
         },
-        onSuccess: (sets) =>
-            queryClient.setQueryData(classSetsKey(userId, classId), sets),
+        onSuccess: (sets) => {
+            queryClient.setQueryData(classSetsKey(userId, classId), sets);
+            // Re-sharing a set brings back its assignments.
+            void queryClient.invalidateQueries({
+                queryKey: assignmentsKey(userId),
+            });
+        },
     });
 };
 
@@ -277,10 +299,90 @@ export const useRemoveClassSet = (classId: string) => {
                 `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/sets/${encodeURIComponent(studysetUUID)}`,
                 { ...(await getCommonPostRequestProps()), method: 'DELETE' }
             ),
-        onSuccess: () =>
-            queryClient.invalidateQueries({
+        onSuccess: () => {
+            void queryClient.invalidateQueries({
                 queryKey: classSetsKey(userId, classId),
-            }),
+            });
+            // Unsharing a set hides its assignments.
+            void queryClient.invalidateQueries({
+                queryKey: assignmentsKey(userId),
+            });
+        },
+    });
+};
+
+// Assignments in every class where the user is a student. Due dates move
+// past while the page is open, so it refetches whenever it mounts.
+export const useDueAssignments = () => {
+    const { isAuthenticated, user } = useSession();
+    const enabled = useClassesEnabled();
+    return useQuery({
+        queryKey: [...assignmentsKey(user?.id ?? null), 'due'],
+        queryFn: async () =>
+            (
+                await get(
+                    `${BASE_API_URL}/classes/assignments/due`,
+                    ClassAssignmentsResponseSchema,
+                    'DueAssignments'
+                )
+            ).assignments,
+        enabled: isAuthenticated && enabled,
+        staleTime: 0,
+    });
+};
+
+// Like useClassSets, mounted only under a loaded class.
+export const useClassAssignments = (classId: string) => {
+    const userId = useUserId();
+    return useQuery({
+        queryKey: [...assignmentsKey(userId), 'class', classId],
+        queryFn: async () =>
+            (
+                await get(
+                    `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/assignments`,
+                    ClassAssignmentsResponseSchema,
+                    'ClassAssignments'
+                )
+            ).assignments,
+    });
+};
+
+export const useCreateAssignment = (classId: string) => {
+    const queryClient = useQueryClient();
+    const userId = useUserId();
+    return useMutation({
+        mutationFn: async (input: CreateAssignmentInput) => {
+            const data = await fetchJson(
+                `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/assignments`,
+                {
+                    ...(await getCommonPostRequestProps()),
+                    body: JSON.stringify(input),
+                }
+            );
+            return validate({
+                schema: ClassAssignmentResponseSchema,
+                data,
+                type: 'response',
+                context: 'CreateAssignment',
+                reThrow: true,
+            }).assignment;
+        },
+        onSuccess: () =>
+            queryClient.invalidateQueries({ queryKey: assignmentsKey(userId) }),
+    });
+};
+
+export const useDeleteAssignment = (classId: string) => {
+    const queryClient = useQueryClient();
+    const userId = useUserId();
+    return useMutation({
+        mutationFn: async (assignmentId: string) =>
+            fetchJson(
+                `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/assignments/${encodeURIComponent(assignmentId)}`,
+                { ...(await getCommonPostRequestProps()), method: 'DELETE' }
+            ),
+        onSuccess: () =>
+            queryClient.invalidateQueries({ queryKey: assignmentsKey(userId) }),
     });
 };
 
