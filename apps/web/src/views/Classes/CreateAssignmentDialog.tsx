@@ -67,7 +67,9 @@ const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
-        if (!valid || create.isPending) return;
+        // The form stays filled while the dialog fades out; it must not
+        // submit again then.
+        if (!open || !valid || create.isPending) return;
         try {
             await create.mutateAsync({
                 studysetUUID,
@@ -143,11 +145,13 @@ const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
                 )}
             </DialogContent>
             <DialogActions>
-                <Button onClick={close}>{t('buttons.cancel')}</Button>
+                <Button onClick={close} disabled={create.isPending}>
+                    {t('buttons.cancel')}
+                </Button>
                 <Button
                     type="submit"
                     variant="contained"
-                    disabled={!loaded || !valid || create.isPending}
+                    disabled={!open || !loaded || !valid || create.isPending}
                 >
                     {t('classes.assignments.create')}
                 </Button>

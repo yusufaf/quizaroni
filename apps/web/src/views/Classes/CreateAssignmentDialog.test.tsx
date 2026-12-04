@@ -152,6 +152,25 @@ describe('CreateAssignmentDialog', () => {
         expect((submit() as HTMLButtonElement).disabled).toBe(true);
     });
 
+    it('cannot submit again while closing after a create', async () => {
+        const { rerender } = renderDialog();
+        choose('Cells');
+        fireEvent.click(submit());
+        await waitFor(() => expect(mocks.onClose).toHaveBeenCalled());
+        rerender(
+            <CreateAssignmentDialog
+                open={false}
+                onClose={mocks.onClose}
+                classId="c1"
+            />
+        );
+        const stale = screen.queryByRole('button', {
+            name: 'classes.assignments.create',
+        });
+        if (stale) fireEvent.submit(stale.closest('form')!);
+        expect(mocks.create).toHaveBeenCalledTimes(1);
+    });
+
     it('needs a set before it can submit', () => {
         renderDialog();
         expect((submit() as HTMLButtonElement).disabled).toBe(true);
