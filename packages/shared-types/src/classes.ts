@@ -24,5 +24,7 @@ export const JOIN_EXPIRY_DAYS_MAX = 365;
 export const CLASS_INVITE_USES_MAX = 1000;
 export const CLASS_INVITES_MAX = 50;
 
+export const ASSIGNMENT_TITLE_MAX = 200;
+
 // randomBytes(32) in base64url.
 export const INVITE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
