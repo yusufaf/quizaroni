@@ -74,6 +74,7 @@ let routeParams: { studysetId: string; mode: string } = {
     studysetId: SET_A,
     mode: 'flashcards',
 };
+let routeSearch = new URLSearchParams();
 let dueByStudyset: Record<string, string[]> = {};
 
 vi.mock('react-i18next', () => ({
@@ -82,6 +83,7 @@ vi.mock('react-i18next', () => ({
 vi.mock('react-router-dom', () => ({
     useNavigate: () => vi.fn(),
     useParams: () => routeParams,
+    useSearchParams: () => [routeSearch, vi.fn()],
     Navigate: () => null,
     Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
     NavLink: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
@@ -130,6 +132,7 @@ describe('StudyMode session switching', () => {
         cleanup();
         useStudySessionStore.setState({ activeSession: null });
         dueByStudyset = {};
+        routeSearch = new URLSearchParams();
     });
 
     it('opening set B while a set A flashcards session is active shows set B', async () => {
@@ -559,5 +562,65 @@ describe('StudyMode pending timers (#243)', () => {
             vi.advanceTimersByTime(1000);
         });
         expect(totalSessions()).toBe(sessionsBefore + 1);
+    });
+});
+
+describe('StudyMode assignment sessions', () => {
+    const ASSIGNMENT = '33333333-3333-4333-8333-333333333333';
+    const open = (mode: string, search = '') => {
+        routeParams = { studysetId: SET_A, mode };
+        routeSearch = new URLSearchParams(search);
+        return render(ui());
+    };
+    const active = () => useStudySessionStore.getState().activeSession;
+
+    beforeEach(() => {
+        cleanup();
+        useStudySessionStore.setState({ activeSession: null });
+        dueByStudyset = {};
+    });
+
+    it.each(['flashcards', 'multiple-choice', 'matching', 'type-write'])(
+        '%s opened from an assignment tags the session',
+        async (mode) => {
+            open(mode, `assignment=${ASSIGNMENT}`);
+            await waitFor(() => expect(active()?.mode).toBe(mode));
+            expect(active()?.assignmentId).toBe(ASSIGNMENT);
+        }
+    );
+
+    it('ignores an assignment param that is not a UUID', async () => {
+        open('flashcards', 'assignment=junk');
+        await waitFor(() => expect(active()).not.toBeNull());
+        expect(active()?.assignmentId).toBeUndefined();
+    });
+
+    it('an assignment never resumes a personal session, or the reverse', async () => {
+        const personal = open('flashcards');
+        await screen.findByText('Alpha one');
+        const personalSession = active();
+        expect(personalSession?.assignmentId).toBeUndefined();
+        personal.unmount();
+
+        const tagged = open('flashcards', `assignment=${ASSIGNMENT}`);
+        await waitFor(() => expect(active()?.assignmentId).toBe(ASSIGNMENT));
+        expect(active()?.startTime).toBeDefined();
+        expect(active()).not.toBe(personalSession);
+        tagged.unmount();
+
+        open('flashcards');
+        await waitFor(() => expect(active()?.assignmentId).toBeUndefined());
+    });
+
+    it('the session result carries the assignment ID', async () => {
+        open('flashcards', `assignment=${ASSIGNMENT}`);
+        await waitFor(() => expect(active()?.assignmentId).toBe(ASSIGNMENT));
+        let result: ReturnType<
+            ReturnType<typeof useStudySessionStore.getState>['endSession']
+        > = null;
+        act(() => {
+            result = useStudySessionStore.getState().endSession();
+        });
+        expect(result).toMatchObject({ assignmentId: ASSIGNMENT });
     });
 });

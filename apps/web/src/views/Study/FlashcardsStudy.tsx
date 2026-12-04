@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
     Box,
     Button,
@@ -48,7 +48,11 @@ import {
     GRADE_QUALITY,
     type Grade,
 } from 'shared/utilities/srs';
-import type { CardProgress, StudySessionResult } from 'shared/types';
+import type {
+    CardProgress,
+    StudySessionResult,
+    StudySessionState,
+} from 'shared/types';
 import { resolveSwipe, SWIPE_DISTANCE_THRESHOLD } from './swipeGesture';
 import useHaptics from 'shared/hooks/useHaptics';
 import useTimeout from 'shared/hooks/useTimeout';
@@ -57,9 +61,14 @@ import { useStudyableSet } from 'state/local/hooks/useClassStudyset';
 type Props = {
     studysetId: string;
     reviewMode?: boolean;
+    assignmentId?: string;
 };
 
-const FlashcardsStudy = ({ studysetId, reviewMode = false }: Props) => {
+const FlashcardsStudy = ({
+    studysetId,
+    reviewMode = false,
+    assignmentId,
+}: Props) => {
     const { t } = useTranslation('study');
     const navigate = useNavigate();
     const theme = useTheme();
@@ -70,7 +79,7 @@ const FlashcardsStudy = ({ studysetId, reviewMode = false }: Props) => {
 
     const {
         activeSession: storedSession,
-        startSession,
+        startSession: startStoredSession,
         endSession,
         updateCurrentCard,
         recordAnswer,
@@ -78,10 +87,21 @@ const FlashcardsStudy = ({ studysetId, reviewMode = false }: Props) => {
         incrementScore,
         updateStreak,
     } = useStudySessionStore();
+    // Every session this view starts carries the assignment tag, if any.
+    const startSession = useCallback(
+        (config: Partial<StudySessionState>) =>
+            startStoredSession({ ...config, assignmentId }),
+        [startStoredSession, assignmentId]
+    );
     const sessionMode = reviewMode
         ? STUDY_MODES.REVIEW
         : STUDY_MODES.FLASHCARDS;
-    const activeSession = isSessionFor(storedSession, studysetId, sessionMode)
+    const activeSession = isSessionFor(
+        storedSession,
+        studysetId,
+        sessionMode,
+        assignmentId
+    )
         ? storedSession
         : null;
 

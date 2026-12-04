@@ -44,9 +44,12 @@ type StudySessionStore = {
 export const isSessionFor = (
     session: StudySessionState | null,
     studysetUUID: string,
-    mode: StudyMode
+    mode: StudyMode,
+    assignmentId?: string
 ): session is StudySessionState =>
-    session?.studysetUUID === studysetUUID && session.mode === mode;
+    session?.studysetUUID === studysetUUID &&
+    session.mode === mode &&
+    session.assignmentId === assignmentId;
 
 export const useStudySessionStore = create<StudySessionStore>()(
     persist(
@@ -103,6 +106,9 @@ export const useStudySessionStore = create<StudySessionStore>()(
                     streak: session.maxStreak,
                     completedAt: endTime.toISOString(),
                     achievements: [],
+                    ...(session.assignmentId
+                        ? { assignmentId: session.assignmentId }
+                        : {}),
                 };
 
                 const statistics = get().statistics;
