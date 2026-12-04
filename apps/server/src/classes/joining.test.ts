@@ -1,0 +1,179 @@
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import type { ClassRole } from '@quizaroni/shared-types';
+import { eq } from 'drizzle-orm';
+import { closeDatabase, type Db, openMemoryDatabase } from '../db';
+import { classroom, classroomMember, user } from '../db/schema';
+import { findClassByCode } from './classes';
+import { regenerateJoinCode, setJoinSettings } from './joining';
+
+const T0 = new Date('2026-12-01T10:00:00.000Z');
+const T1 = new Date('2026-12-01T11:00:00.000Z');
+const DAY_MS = 86_400_000;
+
+let sqlite: ReturnType<typeof openMemoryDatabase>['sqlite'];
+let db: Db;
+
+beforeEach(() => {
+    ({ sqlite, db } = openMemoryDatabase());
+    for (const id of ['owner', 'co', 'student', 'outsider']) {
+        db.insert(user)
+            .values({
+                id,
+                name: id,
+                email: `${id}@example.com`,
+                createdAt: T0,
+                updatedAt: T0,
+            })
+            .run();
+    }
+    addClass('c1', 'AAAAAAAA');
+    addMember('c1', 'owner', 'owner');
+    addMember('c1', 'co', 'co_teacher');
+    addMember('c1', 'student', 'student');
+});
+afterEach(() => {
+    closeDatabase(sqlite);
+});
+
+function addClass(id: string, joinCode: string): void {
+    db.insert(classroom)
+        .values({ id, name: id, joinCode, createdAt: T0 })
+        .run();
+}
+
+function addMember(classId: string, userId: string, role: ClassRole): void {
+    db.insert(classroomMember)
+        .values({ classroomId: classId, userId, role, joinedAt: T0 })
+        .run();
+}
+
+function row(id = 'c1') {
+    return db.select().from(classroom).where(eq(classroom.id, id)).get()!;
+}
+
+const fixedCodes = (...codes: string[]) => {
+    let i = 0;
+    return () => codes[Math.min(i++, codes.length - 1)]!;
+};
+
+describe('regenerateJoinCode', () => {
+    test('replaces the code so the old one finds nothing', () => {
+        expect(
+            regenerateJoinCode(db, 'c1', 'owner', fixedCodes('BBBBBBBB'))
+        ).toBe('ok');
+        expect(findClassByCode(db, 'AAAAAAAA')).toBeNull();
+        expect(findClassByCode(db, 'BBBBBBBB')?.id).toBe('c1');
+    });
+
+    test('retries a taken code', () => {
+        addClass('c2', 'BBBBBBBB');
+        expect(
+            regenerateJoinCode(
+                db,
+                'c1',
+                'owner',
+                fixedCodes('BBBBBBBB', 'CCCCCCCC')
+            )
+        ).toBe('ok');
+        expect(row().joinCode).toBe('CCCCCCCC');
+    });
+
+    test('never keeps the current code', () => {
+        expect(
+            regenerateJoinCode(
+                db,
+                'c1',
+                'owner',
+                fixedCodes('AAAAAAAA', 'BBBBBBBB')
+            )
+        ).toBe('ok');
+        expect(row().joinCode).toBe('BBBBBBBB');
+        expect(findClassByCode(db, 'AAAAAAAA')).toBeNull();
+    });
+
+    test("keeps the code's on/off state and expiry", () => {
+        setJoinSettings(
+            db,
+            'c1',
+            'owner',
+            { enabled: false, expiresInDays: 7 },
+            T0
+        );
+        const before = row();
+        regenerateJoinCode(db, 'c1', 'owner', fixedCodes('BBBBBBBB'));
+        expect(row()).toMatchObject({
+            joinCode: 'BBBBBBBB',
+            joinCodeDisabledAt: before.joinCodeDisabledAt,
+            joinCodeExpiresAt: before.joinCodeExpiresAt,
+        });
+    });
+});
+
+describe('join controls', () => {
+    test('a co-teacher may regenerate and change settings', () => {
+        expect(regenerateJoinCode(db, 'c1', 'co', fixedCodes('BBBBBBBB'))).toBe(
+            'ok'
+        );
+        expect(setJoinSettings(db, 'c1', 'co', { enabled: false }, T0)).toBe(
+            'ok'
+        );
+        expect(row().joinCodeDisabledAt).toEqual(T0);
+    });
+
+    test('students and non-members are refused', () => {
+        expect(
+            regenerateJoinCode(db, 'c1', 'student', fixedCodes('BBBBBBBB'))
+        ).toBe('forbidden');
+        expect(
+            setJoinSettings(db, 'c1', 'student', { enabled: false }, T0)
+        ).toBe('forbidden');
+        expect(
+            regenerateJoinCode(db, 'c1', 'outsider', fixedCodes('BBBBBBBB'))
+        ).toBe('not_member');
+        expect(
+            setJoinSettings(db, 'c1', 'outsider', { enabled: false }, T0)
+        ).toBe('not_member');
+        expect(row()).toMatchObject({
+            joinCode: 'AAAAAAAA',
+            joinCodeDisabledAt: null,
+        });
+    });
+});
+
+describe('setJoinSettings', () => {
+    test('turns the code off and on', () => {
+        setJoinSettings(db, 'c1', 'owner', { enabled: false }, T0);
+        expect(findClassByCode(db, 'AAAAAAAA', T1)).toBeNull();
+        // Turning it off again keeps the first time.
+        setJoinSettings(db, 'c1', 'owner', { enabled: false }, T1);
+        expect(row().joinCodeDisabledAt).toEqual(T0);
+        setJoinSettings(db, 'c1', 'owner', { enabled: true }, T1);
+        expect(row().joinCodeDisabledAt).toBeNull();
+        expect(findClassByCode(db, 'AAAAAAAA', T1)?.id).toBe('c1');
+    });
+
+    test('sets an expiry from now and clears it', () => {
+        setJoinSettings(db, 'c1', 'owner', { expiresInDays: 7 }, T0);
+        expect(row().joinCodeExpiresAt).toEqual(
+            new Date(T0.getTime() + 7 * DAY_MS)
+        );
+        setJoinSettings(db, 'c1', 'owner', { expiresInDays: null }, T1);
+        expect(row().joinCodeExpiresAt).toBeNull();
+    });
+
+    test('leaves omitted fields alone', () => {
+        setJoinSettings(
+            db,
+            'c1',
+            'owner',
+            { enabled: false, expiresInDays: 1 },
+            T0
+        );
+        setJoinSettings(db, 'c1', 'owner', { expiresInDays: 30 }, T1);
+        expect(row().joinCodeDisabledAt).toEqual(T0);
+        setJoinSettings(db, 'c1', 'owner', { enabled: true }, T1);
+        expect(row().joinCodeExpiresAt).toEqual(
+            new Date(T1.getTime() + 30 * DAY_MS)
+        );
+    });
+});

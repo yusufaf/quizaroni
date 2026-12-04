@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { createClassInvite } from '../classes/class-invites';
 import { createClass, joinClass } from '../classes/classes';
 import { closeDatabase, type Db, openMemoryDatabase } from '../db';
 import {
     account,
     classroom,
+    classroomInvite,
     classroomMember,
     mailOutbox,
     registrationInvite,
@@ -416,5 +418,51 @@ describe('deleteAccountData and classes', () => {
                 .from(classroomMember)
                 .all()
         ).toEqual([{ userId: 'alice', role: 'owner' }]);
+    });
+
+    test("deleting an owner deletes their class's invites", () => {
+        addUser('alice');
+        const cls = createClass(db, 'alice', 'Alice class', T0);
+        createClassInvite(
+            db,
+            cls.id,
+            'alice',
+            { role: 'student', expiresInDays: null, maxUses: null },
+            T0
+        );
+
+        expect(deleteAccountData(db, 'alice').status).toBe('deleted');
+
+        expect(db.select().from(classroomInvite).all()).toEqual([]);
+    });
+
+    test("deleting an invite's creator keeps the invite", () => {
+        addUser('alice');
+        addUser('carol');
+        const cls = createClass(db, 'alice', 'Alice class', T0);
+        db.insert(classroomMember)
+            .values({
+                classroomId: cls.id,
+                userId: 'carol',
+                role: 'co_teacher',
+                joinedAt: T0,
+            })
+            .run();
+        createClassInvite(
+            db,
+            cls.id,
+            'carol',
+            { role: 'student', expiresInDays: null, maxUses: null },
+            T0
+        );
+
+        expect(deleteAccountData(db, 'carol').status).toBe('deleted');
+
+        expect(
+            db
+                .select({ createdBy: classroomInvite.createdBy })
+                .from(classroomInvite)
+                .all()
+        ).toEqual([{ createdBy: null }]);
     });
 });
