@@ -93,8 +93,10 @@ const AppRoutes = () => {
                     banner (#139); Explore branches on auth itself. */}
                 <Route path="/explore" element={<Explore />} />
 
-                {/* A class join link: shows the class before sign-up. */}
+                {/* Class join and invite links: show the class before
+                    sign-up. */}
                 <Route path="/join/:code" element={<JoinClass />} />
+                <Route path="/join/invite/:token" element={<JoinClass />} />
 
                 {/* Protected Routes */}
                 {protectedRoutes.map(({ path, element }) => (

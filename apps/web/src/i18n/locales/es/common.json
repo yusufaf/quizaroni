@@ -1049,7 +1049,11 @@
             "backToClasses": "Volver a clases",
             "tooMany": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
             "loadFailed": "No se pudo cargar esta clase.",
-            "failed": "No se pudo unir a la clase. Inténtalo de nuevo."
+            "failed": "No se pudo unir a la clase. Inténtalo de nuevo.",
+            "inviteInvalid": "Este enlace de invitación no es válido. Puede que haya caducado, se haya agotado o se haya revocado.",
+            "tooManyAnonymous": "Hubo demasiados intentos desde tu red, así que ahora no podemos mostrar esta clase. Inicia sesión o regístrate y lo intentaremos de nuevo.",
+            "notTeacher": "Solo los docentes aprobados pueden unirse como codocentes. Primero solicita acceso de docente desde tu perfil.",
+            "coTeacherInvite": "Te invitan a dar esta clase como codocente."
         }
     },
     "classSet": {

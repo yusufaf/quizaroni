@@ -1049,7 +1049,11 @@
             "backToClasses": "Back to classes",
             "tooMany": "Too many tries. Wait a few minutes, then try again.",
             "loadFailed": "Couldn't load this class.",
-            "failed": "Couldn't join the class. Try again."
+            "failed": "Couldn't join the class. Try again.",
+            "inviteInvalid": "This invite link isn't valid. It may have expired, been used up or been revoked.",
+            "tooManyAnonymous": "Too many attempts from your network, so we can't show this class right now. Sign in or sign up and we'll try again.",
+            "notTeacher": "Only approved teachers can join as co-teachers. Ask for teacher access from your profile first.",
+            "coTeacherInvite": "You're invited to teach this class as a co-teacher."
         }
     },
     "classSet": {

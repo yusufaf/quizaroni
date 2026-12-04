@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
     preview: { isPending: true, isError: false } as Query,
     join: vi.fn(),
     joinError: null as unknown,
+    previewSource: undefined as unknown,
 }));
 
 vi.mock('react-i18next', () => ({
@@ -59,7 +60,10 @@ vi.mock('state/api/teacherAPI', () => ({
 }));
 
 vi.mock('state/api/classesAPI', () => ({
-    useJoinPreview: () => mocks.preview,
+    useJoinPreview: (source: unknown) => {
+        mocks.previewSource = source;
+        return mocks.preview;
+    },
     useJoinClass: () => ({
         mutateAsync: mocks.join,
         isPending: false,
@@ -95,19 +99,26 @@ const Where = () => {
     );
 };
 
-const renderPage = (state?: unknown, code = 'ABCDEFGH') =>
+const TOKEN = 'A'.repeat(43);
+
+const renderAt = (pathname: string, state?: unknown) =>
     render(
         <StrictMode>
-            <MemoryRouter
-                initialEntries={[{ pathname: `/join/${code}`, state }]}
-            >
+            <MemoryRouter initialEntries={[{ pathname, state }]}>
                 <Routes>
                     <Route path="/join/:code" element={<JoinClass />} />
+                    <Route path="/join/invite/:token" element={<JoinClass />} />
                     <Route path="*" element={<Where />} />
                 </Routes>
             </MemoryRouter>
         </StrictMode>
     );
+
+const renderPage = (state?: unknown, code = 'ABCDEFGH') =>
+    renderAt(`/join/${code}`, state);
+
+const renderInvite = (state?: unknown, token = TOKEN) =>
+    renderAt(`/join/invite/${token}`, state);
 
 describe('JoinClass', () => {
     it('offers sign-up and log-in that come back to join', () => {
@@ -161,6 +172,7 @@ describe('JoinClass', () => {
     });
 
     it('says when there were too many tries', () => {
+        mocks.authenticated = true;
         mocks.preview = failed(429);
         renderPage();
         expect(screen.getByRole('alert').textContent).toBe(
@@ -191,7 +203,10 @@ describe('JoinClass', () => {
                 '/classes/c1|null'
             )
         );
-        expect(mocks.join).toHaveBeenCalledWith('ABCDEFGH');
+        expect(mocks.join).toHaveBeenCalledWith({
+            kind: 'code',
+            code: 'ABCDEFGH',
+        });
     });
 
     it('joins once by itself after signing up from the join page', async () => {
@@ -211,5 +226,102 @@ describe('JoinClass', () => {
         mocks.preview = done(PREVIEW);
         renderPage();
         expect(mocks.join).not.toHaveBeenCalled();
+    });
+
+    it('offers sign-in when anonymous previews are rate-limited', () => {
+        mocks.preview = failed(429);
+        renderPage();
+        expect(screen.getByRole('alert').textContent).toBe(
+            'classes.join.tooManyAnonymous'
+        );
+        fireEvent.click(
+            screen.getByRole('link', { name: 'classes.join.logIn' })
+        );
+        expect(screen.getByTestId('where').textContent).toBe(
+            '/login|{"from":"/join/ABCDEFGH","joinClass":true}'
+        );
+    });
+});
+
+describe('JoinClass from an invite link', () => {
+    it('previews an invite link and joins with it', async () => {
+        mocks.authenticated = true;
+        mocks.preview = done({ ...PREVIEW, role: 'student' });
+        renderInvite();
+        expect(mocks.previewSource).toEqual({ kind: 'invite', token: TOKEN });
+        fireEvent.click(
+            screen.getByRole('button', { name: 'classes.join.submit' })
+        );
+        await waitFor(() =>
+            expect(screen.getByTestId('where').textContent).toBe(
+                '/classes/c1|null'
+            )
+        );
+        expect(mocks.join).toHaveBeenCalledWith({
+            kind: 'invite',
+            token: TOKEN,
+        });
+    });
+
+    it('says the invite is co-teaching', () => {
+        mocks.preview = done({ ...PREVIEW, role: 'co_teacher' });
+        renderInvite();
+        expect(screen.getByText('classes.join.coTeacherInvite')).toBeTruthy();
+    });
+
+    it('offers the join to a student opening a co-teacher invite', () => {
+        mocks.authenticated = true;
+        mocks.preview = done({ ...PREVIEW, role: 'co_teacher', classId: null });
+        renderInvite();
+        expect(
+            screen.getByRole('button', { name: 'classes.join.submit' })
+        ).toBeTruthy();
+        expect(screen.queryByText('classes.join.alreadyMember')).toBeNull();
+    });
+
+    it('tells a signed-in user an invite is not valid', () => {
+        mocks.authenticated = true;
+        mocks.preview = failed(404);
+        renderInvite();
+        expect(screen.getByText('classes.join.inviteInvalid')).toBeTruthy();
+    });
+
+    it('tells a signed-in user a malformed invite link is not valid', () => {
+        mocks.authenticated = true;
+        renderInvite(undefined, 'short');
+        expect(mocks.previewSource).toBeNull();
+        expect(screen.getByText('classes.join.inviteInvalid')).toBeTruthy();
+    });
+
+    it('is a not-found page for an anonymous visitor with a bad invite', () => {
+        mocks.preview = failed(404);
+        renderInvite();
+        expect(screen.getByText('notFound.title')).toBeTruthy();
+    });
+
+    it("tells a non-teacher they can't join as a co-teacher", () => {
+        mocks.authenticated = true;
+        mocks.preview = done({ ...PREVIEW, role: 'co_teacher' });
+        mocks.joinError = new HttpError(409, 'x');
+        renderInvite();
+        expect(screen.getByRole('alert').textContent).toBe(
+            'classes.join.notTeacher'
+        );
+    });
+
+    it('joins once by itself after signing up from an invite link', async () => {
+        mocks.authenticated = true;
+        mocks.preview = done({ ...PREVIEW, role: 'student' });
+        renderInvite({ joinClass: true });
+        await waitFor(() =>
+            expect(screen.getByTestId('where').textContent).toBe(
+                '/classes/c1|null'
+            )
+        );
+        expect(mocks.join).toHaveBeenCalledTimes(1);
+        expect(mocks.join).toHaveBeenCalledWith({
+            kind: 'invite',
+            token: TOKEN,
+        });
     });
 });

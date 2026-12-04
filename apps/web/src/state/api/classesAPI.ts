@@ -9,6 +9,7 @@ import {
     ClassSetsResponseSchema,
     ClassStudysetResponseSchema,
     CreateClassInviteResponseSchema,
+    InvitePreviewResponseSchema,
     JoinClassResponseSchema,
     JoinPreviewResponseSchema,
 } from 'shared/schemas';
@@ -31,7 +32,13 @@ export type ClassDetail = z.infer<typeof ClassResponseSchema>['class'];
 export type ClassMember = z.infer<
     typeof ClassMembersResponseSchema
 >['members'][number];
-export type JoinPreview = z.infer<typeof JoinPreviewResponseSchema>;
+// An invite preview also says which role the invite gives.
+export type JoinPreview = z.infer<typeof JoinPreviewResponseSchema> & {
+    role?: z.infer<typeof InvitePreviewResponseSchema>['role'];
+};
+export type JoinSource =
+    | { kind: 'code'; code: string }
+    | { kind: 'invite'; token: string };
 export type ClassInvite = z.infer<
     typeof ClassInvitesResponseSchema
 >['invites'][number];
@@ -156,18 +163,35 @@ export const useCreateClass = () => {
     });
 };
 
-// Every miss counts against the join limits, so never refetch on its own.
-export const useJoinPreview = (code: string | null) => {
+// Every code miss counts against the join limits, so never refetch on its
+// own. Invite links don't count, but a used-up one stays used up.
+export const useJoinPreview = (source: JoinSource | null) => {
     const userId = useUserId();
     return useQuery({
-        queryKey: [...CLASSES_KEY, userId, 'join', code],
-        queryFn: () =>
-            get(
-                `${BASE_API_URL}/classes/join/${encodeURIComponent(code ?? '')}`,
-                JoinPreviewResponseSchema,
-                'JoinPreview'
-            ),
-        enabled: code !== null,
+        queryKey: [
+            ...CLASSES_KEY,
+            userId,
+            'join',
+            source?.kind ?? null,
+            source === null
+                ? null
+                : source.kind === 'code'
+                  ? source.code
+                  : source.token,
+        ],
+        queryFn: (): Promise<JoinPreview> =>
+            source?.kind === 'invite'
+                ? get(
+                      `${BASE_API_URL}/classes/join/invite/${encodeURIComponent(source.token)}`,
+                      InvitePreviewResponseSchema,
+                      'InvitePreview'
+                  )
+                : get(
+                      `${BASE_API_URL}/classes/join/${encodeURIComponent(source?.code ?? '')}`,
+                      JoinPreviewResponseSchema,
+                      'JoinPreview'
+                  ),
+        enabled: source !== null,
         retry: false,
         refetchOnWindowFocus: false,
         staleTime: Infinity,
@@ -177,9 +201,11 @@ export const useJoinPreview = (code: string | null) => {
 export const useJoinClass = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async (code: string) => {
+        mutationFn: async (source: JoinSource) => {
             const data = await fetchJson(
-                `${BASE_API_URL}/classes/join/${encodeURIComponent(code)}`,
+                source.kind === 'code'
+                    ? `${BASE_API_URL}/classes/join/${encodeURIComponent(source.code)}`
+                    : `${BASE_API_URL}/classes/join/invite/${encodeURIComponent(source.token)}`,
                 { ...(await getCommonPostRequestProps()), body: '{}' }
             );
             return validate({
