@@ -167,7 +167,9 @@ describe('CreateAssignmentDialog', () => {
         const stale = screen.queryByRole('button', {
             name: 'classes.assignments.create',
         });
-        if (stale) fireEvent.submit(stale.closest('form')!);
+        // Still on screen while fading out.
+        expect(stale).not.toBeNull();
+        fireEvent.submit(stale!.closest('form')!);
         expect(mocks.create).toHaveBeenCalledTimes(1);
     });
 
