@@ -53,7 +53,9 @@ vi.mock('react-router-dom', () => ({
     Link: ({ to, children }: { to: string; children: React.ReactNode }) => (
         <a href={to}>{children}</a>
     ),
-    NavLink: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+    NavLink: ({ children }: { children: React.ReactNode }) => (
+        <a href="/">{children}</a>
+    ),
 }));
 vi.mock('state/local/hooks/useClassStudyset', () => ({
     useStudyableSet: () => studyable,

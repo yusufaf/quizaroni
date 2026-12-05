@@ -87,8 +87,12 @@ vi.mock('react-router-dom', () => ({
     useParams: () => routeParams,
     useSearchParams: () => [routeSearch, vi.fn()],
     Navigate: () => null,
-    Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
-    NavLink: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+    Link: ({ children }: { children: React.ReactNode }) => (
+        <a href="/">{children}</a>
+    ),
+    NavLink: ({ children }: { children: React.ReactNode }) => (
+        <a href="/">{children}</a>
+    ),
 }));
 vi.mock('state/local/hooks/useClassStudyset', () => ({
     useStudyableSet: (studysetUUID: string) => ({

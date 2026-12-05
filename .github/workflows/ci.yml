@@ -25,6 +25,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Typecheck
         run: pnpm typecheck
+      # Oxlint through Vite+, including the jsx-a11y rules in vite.config.ts.
+      - name: Lint
+        run: pnpm exec vp lint
       - name: Lint i18n
         run: pnpm lint:i18n
       - name: Test
