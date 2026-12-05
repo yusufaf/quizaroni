@@ -195,8 +195,9 @@ const FlashcardsStudy = ({
                 // getDueForStudyset already returns ascending by nextReview.
                 if (!cancelled) setDueCardUUIDs(due.map((p) => p.cardUUID));
             } catch (error) {
+                if (cancelled) return;
                 console.error('Could not load the due cards', error);
-                if (!cancelled) setDueFailed(true);
+                setDueFailed(true);
             }
         })();
         return () => {
