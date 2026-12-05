@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.8.0](https://github.com/yusufaf/quizaroni/compare/v0.7.0...v0.8.0) (2026-12-05)
+
+
+### Features
+
+* add class assignments with due dates ([#485](https://github.com/yusufaf/quizaroni/issues/485)) ([151dd68](https://github.com/yusufaf/quizaroni/commit/151dd68322f07dd8f465014aa1043efa1c5ef2b9))
+* add class join controls and invite links ([#481](https://github.com/yusufaf/quizaroni/issues/481)) ([5b57c77](https://github.com/yusufaf/quizaroni/commit/5b57c77a946d26848bde868e768517e33d922764))
+* add teacher role and approvals behind QZ_CLASSES ([#471](https://github.com/yusufaf/quizaroni/issues/471)) ([b4b5916](https://github.com/yusufaf/quizaroni/commit/b4b5916e1130384b5a1c4a7c48f0221d315181f5))
+* create classes and join them by code, link or QR ([#473](https://github.com/yusufaf/quizaroni/issues/473)) ([5d2f2e1](https://github.com/yusufaf/quizaroni/commit/5d2f2e1c0f212bcff68a4ee86716d0fa94e7aadb))
+* manage class members: promote, remove, transfer and leave ([#480](https://github.com/yusufaf/quizaroni/issues/480)) ([ae72178](https://github.com/yusufaf/quizaroni/commit/ae721780dcceb305f30c3d3cc01978ea5214b347))
+* share study sets with a class for read-only study ([#478](https://github.com/yusufaf/quizaroni/issues/478)) ([328b609](https://github.com/yusufaf/quizaroni/commit/328b609a693e94aab8608b589a4b3c68f417a511))
+* sync assignment answers and show per-student progress ([#487](https://github.com/yusufaf/quizaroni/issues/487)) ([08d931f](https://github.com/yusufaf/quizaroni/commit/08d931fad8d0e6b776c85bedd52e15f8f40ef823))
+
+
+### Bug Fixes
+
+* **web:** cancel pending study timer when restarting session in place ([#246](https://github.com/yusufaf/quizaroni/issues/246)) ([#469](https://github.com/yusufaf/quizaroni/issues/469)) ([be2ebf1](https://github.com/yusufaf/quizaroni/commit/be2ebf177d9362d35f2cdd2b433d0aa161055e7c))
+* **web:** give each blank card added in bulk its own cardUUID ([#463](https://github.com/yusufaf/quizaroni/issues/463)) ([7fd1d0f](https://github.com/yusufaf/quizaroni/commit/7fd1d0f142bc6b5e3fc32f9bf893a0bfae1a596e)), closes [#382](https://github.com/yusufaf/quizaroni/issues/382)
+* **web:** keep invite tokens and join codes out of analytics ([#488](https://github.com/yusufaf/quizaroni/issues/488)) ([9a9ebaf](https://github.com/yusufaf/quizaroni/commit/9a9ebaf58f223229b68648181fcfd7d618b581a9))
+* **web:** memoize preset avatar URLs in ProfilePictureDialog ([#422](https://github.com/yusufaf/quizaroni/issues/422)) ([#466](https://github.com/yusufaf/quizaroni/issues/466)) ([54cee34](https://github.com/yusufaf/quizaroni/commit/54cee3414c5473d90d1efa7d436b22fc2e2ca9ec))
+
+
+### Performance Improvements
+
+* **web:** re-render only the edited card when typing in the set editor ([#464](https://github.com/yusufaf/quizaroni/issues/464)) ([a8e7148](https://github.com/yusufaf/quizaroni/commit/a8e71484d62c25786cd578b1632175b6a142b616)), closes [#415](https://github.com/yusufaf/quizaroni/issues/415)
+* **web:** split StyledDataGrid out of HomeStyles ([#470](https://github.com/yusufaf/quizaroni/issues/470)) ([c8d9fca](https://github.com/yusufaf/quizaroni/commit/c8d9fca6f0a984f7e1c6556656f554e472ba0e13))
+
 ## [0.7.0](https://github.com/yusufaf/quizaroni/compare/v0.6.4...v0.7.0) (2026-11-29)
 
 
