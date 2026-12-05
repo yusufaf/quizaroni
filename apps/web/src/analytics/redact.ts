@@ -54,10 +54,11 @@ export function redactUrl(value: string): string {
         }
     }
     if (!changed) return value;
-    // The tracker sends same-origin referrers without the origin.
-    return value.startsWith('/') && !value.startsWith('//')
-        ? url.pathname + url.search + url.hash
-        : url.href;
+    // The tracker sends same-origin referrers without the origin; keep any
+    // input that had no scheme free of the placeholder base.
+    return /^[a-z][a-z\d+.-]*:/i.test(value)
+        ? url.href
+        : url.pathname + url.search + url.hash;
 }
 
 export type UmamiPayload = { url?: string; referrer?: string } & Record<

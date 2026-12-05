@@ -28,6 +28,16 @@ describe('redactUrl: secret query params', () => {
     });
 });
 
+describe('redactUrl: inputs without an origin never gain one', () => {
+    test.each([
+        ['join/ABC', '/join'],
+        ['?invite=T', '/'],
+        ['//h/join/ABC', '/join'],
+    ])('%s -> %s', (input, expected) => {
+        expect(redactUrl(input)).toBe(expected);
+    });
+});
+
 describe('redactUrl: everything else is returned as is', () => {
     test.each([
         'https://h/explore?q=a%20b+c',
