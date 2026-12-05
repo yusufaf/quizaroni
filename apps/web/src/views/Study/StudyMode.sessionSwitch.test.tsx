@@ -948,4 +948,21 @@ describe('StudyMode resuming after the set changes (#244)', () => {
         expect(await screen.findByText('Alpha two')).toBeTruthy();
         expect(active()?.cards.map((c) => c.cardUUID)).toEqual(['a2']);
     });
+
+    it('review: a due list that fails to load shows an error, not a spinner', async () => {
+        dueByStudyset = { [SET_A]: ['a1'] };
+        const first = open('review');
+        await screen.findByText('Alpha one');
+        first.unmount();
+
+        vi.mocked(
+            cardProgressRepository
+        ).getDueForStudyset.mockRejectedValueOnce(new Error('blocked'));
+        open('review');
+
+        expect(
+            await screen.findByText('unavailable.failed.title')
+        ).toBeTruthy();
+        expect(screen.queryByText('Alpha one')).toBeNull();
+    });
 });

@@ -58,7 +58,7 @@ import type {
 import { resolveSwipe, SWIPE_DISTANCE_THRESHOLD } from './swipeGesture';
 import useHaptics from 'shared/hooks/useHaptics';
 import useTimeout from 'shared/hooks/useTimeout';
-import { StudyLoading } from './shared/StudyLoadState';
+import { StudyLoading, StudyUnavailable } from './shared/StudyLoadState';
 
 type Props = {
     studysetId: string;
@@ -119,6 +119,7 @@ const FlashcardsStudy = ({
     const lightboxCooldownRef = useRef(false);
 
     const [dueCardUUIDs, setDueCardUUIDs] = useState<string[] | null>(null);
+    const [dueFailed, setDueFailed] = useState(false);
     const [cardProgress, setCardProgress] = useState<CardProgress | null>(null);
 
     // Swipe gesture state (Issue #26). dragX/dragY drive the card's position
@@ -186,11 +187,16 @@ const FlashcardsStudy = ({
             return;
         }
         let cancelled = false;
+        setDueFailed(false);
         void (async () => {
-            const due =
-                await cardProgressRepository.getDueForStudyset(studysetId);
-            // getDueForStudyset already returns ascending by nextReview.
-            if (!cancelled) setDueCardUUIDs(due.map((p) => p.cardUUID));
+            try {
+                const due =
+                    await cardProgressRepository.getDueForStudyset(studysetId);
+                // getDueForStudyset already returns ascending by nextReview.
+                if (!cancelled) setDueCardUUIDs(due.map((p) => p.cardUUID));
+            } catch {
+                if (!cancelled) setDueFailed(true);
+            }
         })();
         return () => {
             cancelled = true;
@@ -277,7 +283,11 @@ const FlashcardsStudy = ({
     // A resumed review session waits for the due list (#244): until then it
     // may still hold deleted cards or old text, so don't show or grade it.
     if (reviewMode && sessionCards === undefined) {
-        return <StudyLoading />;
+        return dueFailed ? (
+            <StudyUnavailable reason="failed" studysetId={studysetId} />
+        ) : (
+            <StudyLoading />
+        );
     }
 
     // Review mode with nothing due: show a caught-up state instead of a session.
