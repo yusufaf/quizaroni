@@ -4,9 +4,12 @@ import {
     asc,
     desc,
     eq,
+    exists,
     gte,
     inArray,
+    isNotNull,
     isNull,
+    notExists,
     or,
     type SQL,
     sql,
@@ -17,7 +20,9 @@ import {
     classroomAssignment,
     classroomMember,
     classroomStudyset,
+    studyAttempt,
     studyset,
+    studySession,
 } from '../db/schema';
 import { canManage, memberRole } from './classes';
 
@@ -39,6 +44,7 @@ export type ClassAssignmentView = {
     dueAt: string | null;
     createdAt: string;
     createdByViewer: boolean;
+    completedByViewer: boolean;
 };
 
 type AssignmentRow = {
@@ -51,6 +57,7 @@ type AssignmentRow = {
     dueAt: Date | null;
     createdAt: Date;
     createdBy: string | null;
+    completedByViewer: boolean;
 };
 
 function toView(row: AssignmentRow, viewerId: string): ClassAssignmentView {
@@ -64,6 +71,7 @@ function toView(row: AssignmentRow, viewerId: string): ClassAssignmentView {
         dueAt: row.dueAt?.toISOString() ?? null,
         createdAt: row.createdAt.toISOString(),
         createdByViewer: row.createdBy === viewerId,
+        completedByViewer: row.completedByViewer,
     };
 }
 
@@ -134,6 +142,7 @@ export function createAssignment(
                     classId,
                     className: cls.name,
                     setTitle: set.title,
+                    completedByViewer: false,
                 },
                 userId
             );
@@ -142,8 +151,33 @@ export function createAssignment(
     );
 }
 
+// A finished session of the user on the assignment row in scope: completed
+// and with at least one answer, so skipping to the end doesn't count.
+function finishedByUser(db: Reader, userId: string) {
+    return db
+        .select({ one: sql`1` })
+        .from(studySession)
+        .where(
+            and(
+                eq(studySession.assignmentId, classroomAssignment.id),
+                eq(studySession.userId, userId),
+                isNotNull(studySession.completedAt),
+                exists(
+                    db
+                        .select({ one: sql`1` })
+                        .from(studyAttempt)
+                        .where(eq(studyAttempt.sessionId, studySession.id))
+                )
+            )
+        );
+}
+
 // Only assignments whose set is still shared with the class are listed.
-function selectAssignments(db: Reader, where: SQL | undefined) {
+function selectAssignments(
+    db: Reader,
+    viewerId: string,
+    where: SQL | undefined
+) {
     return db
         .select({
             id: classroomAssignment.id,
@@ -155,6 +189,9 @@ function selectAssignments(db: Reader, where: SQL | undefined) {
             dueAt: classroomAssignment.dueAt,
             createdAt: classroomAssignment.createdAt,
             createdBy: classroomAssignment.createdBy,
+            completedByViewer: sql<boolean>`${exists(
+                finishedByUser(db, viewerId)
+            )}`.mapWith(Boolean),
         })
         .from(classroomAssignment)
         .innerJoin(classroom, eq(classroom.id, classroomAssignment.classroomId))
@@ -194,6 +231,7 @@ export function listClassAssignments(
 ): ClassAssignmentView[] {
     return selectAssignments(
         db,
+        viewerId,
         and(
             eq(classroomAssignment.classroomId, classId),
             or(
@@ -204,8 +242,28 @@ export function listClassAssignments(
     ).map((row) => toView(row, viewerId));
 }
 
+// One assignment of the class for its managers, whatever the set's
+// visibility. The caller checks the role.
+export function getAssignmentView(
+    db: Reader,
+    classId: string,
+    assignmentId: string,
+    viewerId: string
+): ClassAssignmentView | null {
+    const row = selectAssignments(
+        db,
+        viewerId,
+        and(
+            eq(classroomAssignment.classroomId, classId),
+            eq(classroomAssignment.id, assignmentId)
+        )
+    )[0];
+    return row ? toView(row, viewerId) : null;
+}
+
 // The Due list: assignments in classes where the user is a student, without
-// due date, upcoming, or overdue by at most DUE_LIST_OVERDUE_DAYS.
+// due date, upcoming, or overdue by at most DUE_LIST_OVERDUE_DAYS, that the
+// user hasn't finished.
 export function listDueAssignments(
     db: Reader,
     userId: string,
@@ -214,7 +272,9 @@ export function listDueAssignments(
     const oldest = new Date(now.getTime() - DUE_LIST_OVERDUE_DAYS * DAY_MS);
     return selectAssignments(
         db,
+        userId,
         and(
+            notExists(finishedByUser(db, userId)),
             inArray(
                 classroomAssignment.classroomId,
                 db

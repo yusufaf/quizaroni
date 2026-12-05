@@ -125,6 +125,15 @@ vi.mock('state/local/sync/gamificationSync', () => ({
     pushGamificationToServer: vi.fn(async () => null),
     mergeGamificationFromUser: vi.fn((local) => local),
 }));
+// Assignment sessions queue answers in Dexie and upload them (#278).
+vi.mock('state/local/answerQueue', () => ({
+    enqueueAnswer: vi.fn(() => Promise.resolve()),
+    completeAnswerSession: vi.fn(() => Promise.resolve()),
+}));
+vi.mock('state/local/sync/answerSync', () => ({
+    flushPendingAnswers: vi.fn(() => Promise.resolve()),
+    syncPendingAnswers: vi.fn(() => Promise.resolve()),
+}));
 vi.mock('shared/utilities/confetti', () => ({ fireConfetti: vi.fn() }));
 
 describe('StudyMode session switching', () => {

@@ -6,7 +6,9 @@ import {
     classroomAssignment,
     classroomMember,
     classroomStudyset,
+    studyAttempt,
     studyset,
+    studySession,
     user,
 } from '../db/schema';
 import { deleteAccountData } from '../users/delete-account';
@@ -333,6 +335,91 @@ describe('listDueAssignments', () => {
             .where(eq(classroom.id, 'cls'))
             .run();
         expect(listDueAssignments(db, 'student', NOW)).toEqual([]);
+    });
+});
+
+describe('completion by the viewer', () => {
+    let sessionCounter = 0;
+
+    function study(
+        assignmentId: string,
+        userId: string,
+        opts: { completed: boolean; answers: number }
+    ): void {
+        const id = `00000000-0000-4000-8000-${(++sessionCounter).toString(16).padStart(12, '0')}`;
+        db.insert(studySession)
+            .values({
+                id,
+                userId,
+                assignmentId,
+                studysetUUID: A,
+                mode: 'flashcards',
+                totalCards: 1,
+                startedAt: T1,
+                completedAt: opts.completed ? T1 : null,
+                receivedAt: T1,
+            })
+            .run();
+        for (let i = 0; i < opts.answers; i++) {
+            db.insert(studyAttempt)
+                .values({
+                    id: `${id}-${i}`,
+                    sessionId: id,
+                    userId,
+                    cardUUID: 'c1',
+                    prompt: 'p',
+                    correct: true,
+                    answeredAt: T1,
+                    receivedAt: T1,
+                })
+                .run();
+        }
+    }
+
+    const listed = (viewer: string) => listClassAssignments(db, 'cls', viewer);
+
+    test('a finished assignment leaves the Due list and reads as completed', () => {
+        const a = assign('cls', 'teacher', A, 'Quiz');
+        study(a.id, 'student', { completed: true, answers: 1 });
+        expect(listDueAssignments(db, 'student', NOW)).toEqual([]);
+        expect(listed('student')).toMatchObject([
+            { id: a.id, completedByViewer: true },
+        ]);
+        expect(listed('teacher')).toMatchObject([
+            { id: a.id, completedByViewer: false },
+        ]);
+    });
+
+    test('skipping to the end or stopping halfway leaves it due', () => {
+        const skipped = assign('cls', 'teacher', A, 'Skipped');
+        const halfway = assign('cls', 'teacher', B, 'Halfway');
+        study(skipped.id, 'student', { completed: true, answers: 0 });
+        study(halfway.id, 'student', { completed: false, answers: 2 });
+        expect(titles(listDueAssignments(db, 'student', NOW)).sort()).toEqual([
+            'Halfway',
+            'Skipped',
+        ]);
+        expect(listed('student').map((a) => a.completedByViewer)).toEqual([
+            false,
+            false,
+        ]);
+    });
+
+    test("another student's finished session doesn't count", () => {
+        addMember('cls', 'other', 'student');
+        const a = assign('cls', 'teacher', A, 'Quiz');
+        study(a.id, 'other', { completed: true, answers: 1 });
+        expect(titles(listDueAssignments(db, 'student', NOW))).toEqual([
+            'Quiz',
+        ]);
+        expect(listed('student')[0]?.completedByViewer).toBe(false);
+        expect(listed('other')[0]?.completedByViewer).toBe(true);
+    });
+
+    test('a new assignment is not completed', () => {
+        expect(assign('cls', 'teacher', A, 'Quiz').completedByViewer).toBe(
+            false
+        );
     });
 });
 

@@ -19,6 +19,14 @@ export const readAssignmentParam = (
 export const isOverdue = (dueAt: string | null, now = Date.now()): boolean =>
     dueAt !== null && Date.parse(dueAt) < now;
 
+// Locale-neutral units, like the '<1d' interval label in flashcards.
+export const formatStudyTime = (seconds: number): string => {
+    if (seconds < 60) return '<1m';
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m`;
+    return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+};
+
 export const formatDue = (dueAt: string): string =>
     new Date(dueAt).toLocaleString(dateLocale(), {
         dateStyle: 'medium',

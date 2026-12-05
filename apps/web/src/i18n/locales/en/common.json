@@ -933,7 +933,26 @@
             "overdue": "Overdue",
             "start": "Start",
             "delete": "Delete {{title}}",
-            "deleteFailed": "Couldn't delete the assignment. Try again."
+            "deleteFailed": "Couldn't delete the assignment. Try again.",
+            "completed": "Completed",
+            "viewProgress": "View progress",
+            "progress": {
+                "back": "Back to class",
+                "tableLabel": "Student progress",
+                "student": "Student",
+                "statusHeader": "Status",
+                "accuracy": "Best accuracy",
+                "time": "Time",
+                "lateHeader": "Late",
+                "late": "Late",
+                "noStudents": "No students in this class yet.",
+                "loadFailed": "Couldn't load progress for this assignment.",
+                "status": {
+                    "notStarted": "Not started",
+                    "inProgress": "In progress",
+                    "completed": "Completed"
+                }
+            }
         },
         "people": {
             "tab": "People",

@@ -10,6 +10,7 @@ const defaultApiClient: SyncOptions["apiClient"] = {
   createStudyset: syncApiClient.createStudyset,
   deleteStudyset: syncApiClient.deleteStudyset,
   updateUserMetadata: syncApiClient.updateUserMetadata,
+  uploadAnswers: syncApiClient.uploadAnswers,
 };
 
 interface GlobalSyncInitializerProps {

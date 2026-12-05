@@ -340,3 +340,57 @@ export const classroomAssignment = sqliteTable(
         index('classroom_assignment_classroom_idx').on(t.classroomId, t.dueAt),
     ]
 );
+
+// One study session a student ran, uploaded from the device. The id is the
+// client's, so re-sending it is idempotent.
+export const studySession = sqliteTable(
+    'study_session',
+    {
+        id: text('id').primaryKey(),
+        userId: text('user_id')
+            .notNull()
+            .references(() => user.id, { onDelete: 'cascade' }),
+        // Nullable for opt-in personal study later; assignment sync requires it.
+        assignmentId: text('assignment_id').references(
+            () => classroomAssignment.id,
+            { onDelete: 'cascade' }
+        ),
+        studysetUUID: text('studyset_uuid')
+            .notNull()
+            .references(() => studyset.studysetUUID, { onDelete: 'cascade' }),
+        mode: text('mode').notNull(),
+        totalCards: integer('total_cards').notNull(),
+        startedAt: integer('started_at', { mode: 'timestamp_ms' }).notNull(),
+        completedAt: integer('completed_at', { mode: 'timestamp_ms' }),
+        receivedAt: integer('received_at', { mode: 'timestamp_ms' }).notNull(),
+    },
+    (t) => [
+        index('study_session_assignment_idx').on(t.assignmentId, t.userId),
+        index('study_session_user_idx').on(t.userId),
+        index('study_session_studyset_idx').on(t.studysetUUID),
+    ]
+);
+
+// One answer. prompt is the card's term when the answer arrived, so a card
+// deleted later still reads in results.
+export const studyAttempt = sqliteTable(
+    'study_attempt',
+    {
+        id: text('id').primaryKey(),
+        sessionId: text('session_id')
+            .notNull()
+            .references(() => studySession.id, { onDelete: 'cascade' }),
+        userId: text('user_id')
+            .notNull()
+            .references(() => user.id, { onDelete: 'cascade' }),
+        cardUUID: text('card_uuid').notNull(),
+        prompt: text('prompt').notNull(),
+        correct: integer('correct', { mode: 'boolean' }).notNull(),
+        answeredAt: integer('answered_at', { mode: 'timestamp_ms' }).notNull(),
+        receivedAt: integer('received_at', { mode: 'timestamp_ms' }).notNull(),
+    },
+    (t) => [
+        index('study_attempt_session_idx').on(t.sessionId, t.answeredAt),
+        index('study_attempt_user_idx').on(t.userId),
+    ]
+);

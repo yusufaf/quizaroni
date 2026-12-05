@@ -50,6 +50,7 @@ const assignment = (over: Record<string, unknown> = {}) => ({
     dueAt: null,
     createdAt: '2026-12-01T10:00:00.000Z',
     createdByViewer: false,
+    completedByViewer: false,
     ...over,
 });
 
@@ -144,6 +145,43 @@ describe('ClassAssignments', () => {
         expect(
             deleteButtons().map((b) => (b as HTMLButtonElement).disabled)
         ).toEqual([true, true]);
+    });
+
+    it('a completed assignment shows Completed instead of Overdue', () => {
+        mocks.assignments = [
+            assignment({
+                dueAt: '2020-01-01T00:00:00.000Z',
+                completedByViewer: true,
+            }),
+            assignment({ id: 'a2', dueAt: '2020-01-01T00:00:00.000Z' }),
+        ];
+        renderAs('student');
+        expect(
+            screen.getAllByText('classes.assignments.completed')
+        ).toHaveLength(1);
+        expect(screen.getAllByText('classes.assignments.overdue')).toHaveLength(
+            1
+        );
+    });
+
+    it("managers link to each assignment's progress", () => {
+        mocks.assignments = [assignment()];
+        renderAs('co_teacher');
+        expect(
+            screen
+                .getByRole('link', { name: 'classes.assignments.viewProgress' })
+                .getAttribute('href')
+        ).toBe('/classes/c1/assignments/a1');
+    });
+
+    it('students get no progress link', () => {
+        mocks.assignments = [assignment()];
+        renderAs('student');
+        expect(
+            screen.queryByRole('link', {
+                name: 'classes.assignments.viewProgress',
+            })
+        ).toBeNull();
     });
 
     it('says when there are none', () => {

@@ -6,7 +6,10 @@ import {
     Stack,
     Typography,
 } from '@mui/material';
-import { DeleteOutline as DeleteIcon } from '@mui/icons-material';
+import {
+    CheckCircleOutline as CheckCircleOutlineIcon,
+    DeleteOutline as DeleteIcon,
+} from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
 import {
@@ -21,6 +24,8 @@ type Props = {
     // The Due list spans classes, so it names each one.
     showClass: boolean;
     canStart: boolean;
+    // A manager's link to the per-student results.
+    progressTo?: string;
     onDelete?: () => void;
     deleting?: boolean;
 };
@@ -29,11 +34,14 @@ const AssignmentItem = ({
     assignment,
     showClass,
     canStart,
+    progressTo,
     onDelete,
     deleting = false,
 }: Props) => {
     const { t } = useTranslation();
-    const overdue = isOverdue(assignment.dueAt);
+    // Finished work isn't overdue from the student's side.
+    const completed = assignment.completedByViewer;
+    const overdue = !completed && isOverdue(assignment.dueAt);
     return (
         <ListItem
             disableGutters
@@ -82,6 +90,14 @@ const AssignmentItem = ({
                                     : t('classes.assignments.noDueDate')
                             }
                         />
+                        {completed && (
+                            <Chip
+                                size="small"
+                                color="success"
+                                icon={<CheckCircleOutlineIcon />}
+                                label={t('classes.assignments.completed')}
+                            />
+                        )}
                         {overdue && (
                             <Chip
                                 size="small"
@@ -91,6 +107,15 @@ const AssignmentItem = ({
                         )}
                     </Stack>
                 </Stack>
+                {progressTo && (
+                    <Button
+                        variant="outlined"
+                        component={RouterLink}
+                        to={progressTo}
+                    >
+                        {t('classes.assignments.viewProgress')}
+                    </Button>
+                )}
                 {canStart && (
                     <Button
                         variant="contained"

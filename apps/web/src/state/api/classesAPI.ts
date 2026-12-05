@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { z } from 'zod';
 import { useSession } from 'shared/auth/session/SessionProvider';
 import {
+    AssignmentProgressResponseSchema,
     ClassAssignmentResponseSchema,
     ClassAssignmentsResponseSchema,
     ClassesResponseSchema,
@@ -60,6 +61,9 @@ export type ClassSetSummary = z.infer<
 export type ClassAssignment = z.infer<
     typeof ClassAssignmentsResponseSchema
 >['assignments'][number];
+export type StudentProgress = z.infer<
+    typeof AssignmentProgressResponseSchema
+>['students'][number];
 export type CreateAssignmentInput = {
     studysetUUID: string;
     title: string;
@@ -344,6 +348,33 @@ export const useClassAssignments = (classId: string) => {
                     'ClassAssignments'
                 )
             ).assignments,
+    });
+};
+
+// A class manager's per-student results. 403/404 aren't retried, so the page
+// shows NotFound at once.
+export const useAssignmentProgress = (
+    classId: string,
+    assignmentId: string
+) => {
+    const userId = useUserId();
+    const enabled = useClassesEnabled();
+    return useQuery({
+        queryKey: [
+            ...assignmentsKey(userId),
+            'progress',
+            classId,
+            assignmentId,
+        ],
+        queryFn: () =>
+            get(
+                `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/assignments/${encodeURIComponent(assignmentId)}/progress`,
+                AssignmentProgressResponseSchema,
+                'AssignmentProgress'
+            ),
+        enabled,
+        staleTime: 0,
+        retry: false,
     });
 };
 

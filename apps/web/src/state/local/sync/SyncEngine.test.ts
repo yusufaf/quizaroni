@@ -128,6 +128,66 @@ describe('SyncEngine', () => {
         expect(api.updateUserMetadata).not.toHaveBeenCalled();
     });
 
+    describe('assignment answers (#278)', () => {
+        const queueAnswer = async () => {
+            const db = getDatabase();
+            await db.answerSessions.put({
+                id: 's1',
+                userId: 'user-1',
+                assignmentId: 'a1',
+                studysetUUID: 'set-1',
+                mode: 'flashcards',
+                totalCards: 1,
+                startedAt: '2026-06-05T12:00:00.000Z',
+                completedAt: null,
+                _updatedAt: 1,
+            });
+            await db.answerAttempts.put({
+                id: 'attempt-1',
+                sessionId: 's1',
+                userId: 'user-1',
+                cardUUID: 'c1',
+                correct: true,
+                answeredAt: '2026-06-05T12:00:10.000Z',
+                prompt: 'Term',
+                _createdAt: 1,
+            });
+        };
+
+        it('uploads queued answers and counts them as pending until then', async () => {
+            await claimLocalData('user-1');
+            await queueAnswer();
+            const uploadAnswers = vi.fn(async () => ({
+                sessions: { accepted: ['s1'], rejected: [] },
+                attempts: { accepted: ['attempt-1'], rejected: [] },
+            }));
+            const engine = new SyncEngine({
+                apiClient: { ...fakeApi(), uploadAnswers },
+            });
+
+            await engine.forceSync();
+
+            expect(uploadAnswers).toHaveBeenCalledOnce();
+            expect(await hasPendingSync()).toBe(false);
+            expect(engine.getState()).toMatchObject({
+                status: 'idle',
+                pendingCount: 0,
+            });
+        });
+
+        it('without an upload client the answers stay queued', async () => {
+            await claimLocalData('user-1');
+            await queueAnswer();
+            const engine = new SyncEngine({ apiClient: fakeApi() });
+
+            await engine.forceSync();
+
+            expect(await hasPendingSync()).toBe(true);
+            // The session header and its answer.
+            expect(engine.getState().pendingCount).toBe(2);
+        });
+    });
+
     describe('queued deletes', () => {
         it('deletes a synced set once and leaves nothing pending (#296)', async () => {
             await claimLocalData('user-1');

@@ -1,4 +1,6 @@
 import {
+    ANSWER_BATCH_ATTEMPTS_MAX,
+    ANSWER_BATCH_SESSIONS_MAX,
     ASSIGNMENT_TITLE_MAX,
     CLASS_INVITE_USES_MAX,
     CLASS_NAME_MAX,
@@ -61,6 +63,7 @@ import {
     memberRole,
 } from './classes';
 import { regenerateJoinCode, setJoinSettings } from './joining';
+import { assignmentProgress, recordAnswers } from './progress';
 import {
     leaveClass,
     removeMember,
@@ -69,6 +72,8 @@ import {
 } from './members';
 
 const BODY_LIMIT_BYTES = 16 * 1024;
+// A full answer batch: 200 attempts with prompts, plus 50 session headers.
+const SYNC_BODY_LIMIT_BYTES = 512 * 1024;
 const WINDOW_MS = 15 * 60_000;
 // IP keys are attacker-chosen. Per-key limits hold only while the distinct
 // missing keys in one window fit in the map; this covers a whole IPv6 /48.
@@ -112,6 +117,13 @@ const CreateAssignmentSchema = z.strictObject({
     studysetUUID: z.string(),
     title: z.string(),
     dueAt: z.iso.datetime().nullable(),
+});
+// Rows are checked one by one in recordAnswers, so one bad row is reported
+// back instead of failing the batch.
+const AnswerBatchSchema = z.strictObject({
+    sessions: z.array(z.unknown()).max(ANSWER_BATCH_SESSIONS_MAX),
+    attempts: z.array(z.unknown()).max(ANSWER_BATCH_ATTEMPTS_MAX),
+    sentAt: z.iso.datetime({ offset: true }).optional(),
 });
 
 // Shared by the member routes: how each refusal reads over HTTP.
@@ -313,6 +325,27 @@ export function classRoutes(deps: {
     // Assignments in the caller's classes where they are a student.
     routes.get('/assignments/due', requireSession(auth), (c) =>
         c.json({ assignments: listDueAssignments(db, c.get('userId')) })
+    );
+
+    // Answers from assignment sessions, queued on the device. Idempotent.
+    routes.post(
+        '/assignments/sync',
+        requireSession(auth),
+        bodyLimit({
+            maxSize: SYNC_BODY_LIMIT_BYTES,
+            onError: (c) => c.json({ message: 'Payload too large' }, 413),
+        }),
+        async (c) => {
+            const body = await readJsonBody(c);
+            const parsed =
+                body === INVALID_JSON
+                    ? null
+                    : AnswerBatchSchema.safeParse(body);
+            if (!parsed?.success) {
+                return c.json({ message: 'Invalid request' }, 400);
+            }
+            return c.json(recordAnswers(db, c.get('userId'), parsed.data));
+        }
     );
 
     // Non-members get 404, which doesn't confirm the class exists.
@@ -632,6 +665,21 @@ export function classRoutes(deps: {
                 c.req.param('assignmentId')
             );
             return memberResult(c, result === 'deleted' ? 'ok' : result);
+        }
+    );
+
+    routes.get(
+        '/:classId/assignments/:assignmentId/progress',
+        requireSession(auth),
+        (c) => {
+            const result = assignmentProgress(
+                db,
+                c.req.param('classId'),
+                c.get('userId'),
+                c.req.param('assignmentId')
+            );
+            if (typeof result === 'string') return memberResult(c, result);
+            return c.json(result);
         }
     );
 

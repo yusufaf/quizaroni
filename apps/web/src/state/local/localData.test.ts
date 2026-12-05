@@ -41,6 +41,37 @@ import {
 import { cardProgressRepository } from './repositories';
 import { gamificationRepository } from './repositories/GamificationRepository';
 import { pushGamificationToServer } from './sync/gamificationSync';
+import { syncPendingAnswers } from './sync/answerSync';
+
+vi.mock('./sync/answerSync', () => ({
+    syncPendingAnswers: vi.fn(() => Promise.resolve()),
+    flushPendingAnswers: vi.fn(() => Promise.resolve()),
+}));
+
+const queueAnswer = async (userId: string) => {
+    const db = getDatabase();
+    await db.answerSessions.put({
+        id: 'session-1',
+        userId,
+        assignmentId: 'assignment-1',
+        studysetUUID: 'set-1',
+        mode: 'flashcards',
+        totalCards: 1,
+        startedAt: '2026-06-05T12:00:00.000Z',
+        completedAt: null,
+        _updatedAt: 1,
+    });
+    await db.answerAttempts.put({
+        id: 'attempt-1',
+        sessionId: 'session-1',
+        userId,
+        cardUUID: 'card-1',
+        correct: true,
+        answeredAt: '2026-06-05T12:00:10.000Z',
+        prompt: 'Term',
+        _createdAt: 1,
+    });
+};
 
 const A_CUSTOM: CustomAchievement = {
     id: 'A-CUSTOM',
@@ -372,6 +403,30 @@ describe('local data ownership', () => {
         } as unknown as LocalStudyset);
 
         expect(await hasUnsyncedLocalChanges({ timeoutMs: 2000 })).toBe(true);
+    });
+
+    it('a queued assignment answer counts as unsynced until sign-out clears it', async () => {
+        await claimLocalData('user-A');
+        await queueAnswer('user-A');
+
+        expect(await hasUnsyncedLocalChanges({ timeoutMs: 2000 })).toBe(true);
+
+        await clearLocalData();
+        expect(await getDatabase().answerSessions.count()).toBe(0);
+        expect(await getDatabase().answerAttempts.count()).toBe(0);
+    });
+
+    it('a failed gamification push still lets the answers upload', async () => {
+        await claimLocalData('user-A');
+        vi.mocked(syncPendingAnswers).mockClear();
+        vi.spyOn(
+            useGamificationStore.getState(),
+            'retryPendingSync'
+        ).mockRejectedValueOnce(new Error('offline'));
+
+        await hasUnsyncedLocalChanges({ timeoutMs: 2000 });
+
+        expect(syncPendingAnswers).toHaveBeenCalledOnce();
     });
 });
 
