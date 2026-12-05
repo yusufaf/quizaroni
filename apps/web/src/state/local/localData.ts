@@ -5,6 +5,7 @@ import {
 import { useStudySessionStore } from 'state/stores/studySession';
 import { getDatabase, hasFailedSync, hasPendingSync } from './db';
 import { FILES_CACHE_NAME } from './pwa/cacheNames';
+import { syncPendingAnswers } from './sync/answerSync';
 import {
     handleOwnerStorageEvent,
     markStoredOwnerSignedOut,
@@ -89,10 +90,14 @@ export async function claimLocalData(userUUID: string): Promise<boolean> {
 export async function hasUnsyncedLocalChanges({
     timeoutMs = 3000,
 }: { timeoutMs?: number } = {}): Promise<boolean> {
-    const flush = (async () => {
-        await settleGamificationSync();
-        await useGamificationStore.getState().retryPendingSync();
-    })();
+    // Side by side, so one failing doesn't skip the other.
+    const flush = Promise.allSettled([
+        (async () => {
+            await settleGamificationSync();
+            await useGamificationStore.getState().retryPendingSync();
+        })(),
+        syncPendingAnswers(),
+    ]);
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     const settled = await Promise.race([

@@ -3,8 +3,10 @@ import {
     fetchJson,
     getCommonPostRequestProps,
 } from 'state/api/apiClient';
+import type { AnswerBatch, AnswerBatchResult } from '@quizaroni/shared-types';
 import { validate } from 'shared/validation';
 import {
+    AnswerBatchResultSchema,
     BaseResponseSchema,
     CreateStudysetResponseSchema,
     GetAllStudysetsResponseSchema,
@@ -116,6 +118,26 @@ export const syncApiClient = {
             data,
             type: 'response',
             context: 'SyncUpdateUserMetadata',
+        });
+    },
+
+    /**
+     * Upload queued assignment answers. Idempotent: rows carry client ids.
+     */
+    async uploadAnswers(batch: AnswerBatch): Promise<AnswerBatchResult> {
+        const data = await fetchJson(
+            `${BASE_API_URL}/classes/assignments/sync`,
+            {
+                ...(await getCommonPostRequestProps()),
+                body: JSON.stringify(batch),
+            }
+        );
+        return validate({
+            schema: AnswerBatchResultSchema,
+            data,
+            type: 'response',
+            context: 'SyncUploadAnswers',
+            reThrow: true,
         });
     },
 };

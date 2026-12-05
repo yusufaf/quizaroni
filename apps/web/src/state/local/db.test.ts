@@ -139,7 +139,7 @@ describe('Dexie v5 FSRS migration', () => {
         await seedV4();
         const db = getDatabase();
         await db.open();
-        expect(db.verno).toBe(7);
+        expect(db.verno).toBe(8);
 
         const c1 = await db.cardProgress.get('c1');
         const c2 = await db.cardProgress.get('c2');
@@ -171,10 +171,10 @@ describe('Dexie v5 FSRS migration', () => {
         expect(due.map((p) => p.cardUUID)).toEqual(['c1']);
     });
 
-    it('opens a fresh install at v7', async () => {
+    it('opens a fresh install at v8', async () => {
         const db = getDatabase();
         await db.open();
-        expect(db.verno).toBe(7);
+        expect(db.verno).toBe(8);
         expect(await db.cardProgress.count()).toBe(0);
 
         const row = {
@@ -196,7 +196,7 @@ describe('Dexie v6 local-day streak migration', () => {
             await seedV5('2026-01-01', Date.parse('2026-01-01T23:00:00Z'));
             const db = getDatabase();
             await db.open();
-            expect(db.verno).toBe(7);
+            expect(db.verno).toBe(8);
             expect(await db.gamification.get(GAMIFICATION_DB_ID)).toMatchObject(
                 { lastStudyDate: '2026-01-02', currentStreak: 4 }
             );
@@ -234,12 +234,41 @@ describe('Dexie v7 class sets', () => {
         await seedV6('2026-01-01');
         const db = getDatabase();
         await db.open();
-        expect(db.verno).toBe(7);
+        expect(db.verno).toBe(8);
         expect(
             (await db.gamification.get(GAMIFICATION_DB_ID))?.lastStudyDate
         ).toBe('2026-01-01');
         expect(await db.studysets.get('s1')).toMatchObject({ userUUID: 'u1' });
         expect(await db.classSets.count()).toBe(0);
         expect(await db.classSetOverlays.count()).toBe(0);
+    });
+});
+
+describe('Dexie v8 answer queue', () => {
+    it('adds empty answer tables and keeps v7 rows', async () => {
+        const v7 = new Dexie('quizaroni_v1');
+        v7.version(7).stores({
+            studysets:
+                'studysetUUID, userUUID, _syncStatus, _lastModified, labels, lastViewed',
+            users: 'userUUID, _syncStatus, _lastModified',
+            sessions: 'sessionUUID, studysetUUID, completedAt, _syncStatus',
+            cardProgress:
+                'cardUUID, studysetUUID, nextReview, _syncStatus, [studysetUUID+nextReview]',
+            gamification: 'id',
+            customAchievements: 'id, unlockedAt',
+            aiChatHistory: 'studysetUUID, updatedAt',
+            classSets: 'studysetUUID, _cachedAt',
+            classSetOverlays: '[userUUID+studysetUUID], userUUID',
+            syncQueue: '++id, entityType, entityId, createdAt',
+        });
+        await v7.table('classSets').put({ studysetUUID: 's1', _cachedAt: 1 });
+        v7.close();
+
+        const db = getDatabase();
+        await db.open();
+        expect(db.verno).toBe(8);
+        expect(await db.classSets.get('s1')).toMatchObject({ _cachedAt: 1 });
+        expect(await db.answerSessions.count()).toBe(0);
+        expect(await db.answerAttempts.count()).toBe(0);
     });
 });

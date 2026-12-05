@@ -1,5 +1,9 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import type {
+    AnswerAttemptInput,
+    AnswerSessionInput,
+} from '@quizaroni/shared-types';
+import type {
     Note,
     Studyset,
     User,
@@ -68,6 +72,11 @@ export interface ClassSetOverlay {
     updatedAt: number;
 }
 
+// Assignment answers waiting for upload (#278), in the wire shape. A row is
+// deleted once the server has it, so any row left is unsent.
+export type LocalAnswerSession = AnswerSessionInput & { _updatedAt: number };
+export type LocalAnswerAttempt = AnswerAttemptInput & { _createdAt: number };
+
 // Database tables interface
 interface QuizaroniDatabase extends Dexie {
     studysets: EntityTable<LocalStudyset, 'studysetUUID'>;
@@ -79,6 +88,8 @@ interface QuizaroniDatabase extends Dexie {
     aiChatHistory: EntityTable<LocalAIChatHistory, 'studysetUUID'>;
     classSets: EntityTable<LocalClassSet, 'studysetUUID'>;
     classSetOverlays: Table<ClassSetOverlay, [string, string]>;
+    answerSessions: EntityTable<LocalAnswerSession, 'id'>;
+    answerAttempts: EntityTable<LocalAnswerAttempt, 'id'>;
     syncQueue: EntityTable<
         {
             id: number;
@@ -94,7 +105,7 @@ interface QuizaroniDatabase extends Dexie {
 }
 
 const DB_NAME = 'quizaroni_v1';
-const DB_VERSION = 7;
+const DB_VERSION = 8;
 
 let dbInstance: QuizaroniDatabase | null = null;
 
@@ -190,6 +201,22 @@ export function getDatabase(): QuizaroniDatabase {
         );
 
     // v7: class sets and the per-user overlay (#273).
+    db.version(7).stores({
+        studysets:
+            'studysetUUID, userUUID, _syncStatus, _lastModified, labels, lastViewed',
+        users: 'userUUID, _syncStatus, _lastModified',
+        sessions: 'sessionUUID, studysetUUID, completedAt, _syncStatus',
+        cardProgress:
+            'cardUUID, studysetUUID, nextReview, _syncStatus, [studysetUUID+nextReview]',
+        gamification: 'id',
+        customAchievements: 'id, unlockedAt',
+        aiChatHistory: 'studysetUUID, updatedAt',
+        classSets: 'studysetUUID, _cachedAt',
+        classSetOverlays: '[userUUID+studysetUUID], userUUID',
+        syncQueue: '++id, entityType, entityId, createdAt',
+    });
+
+    // v8: assignment answer queue (#278).
     db.version(DB_VERSION).stores({
         studysets:
             'studysetUUID, userUUID, _syncStatus, _lastModified, labels, lastViewed',
@@ -202,6 +229,8 @@ export function getDatabase(): QuizaroniDatabase {
         aiChatHistory: 'studysetUUID, updatedAt',
         classSets: 'studysetUUID, _cachedAt',
         classSetOverlays: '[userUUID+studysetUUID], userUUID',
+        answerSessions: 'id, userId',
+        answerAttempts: 'id, sessionId, userId, _createdAt',
         syncQueue: '++id, entityType, entityId, createdAt',
     });
 
@@ -330,10 +359,12 @@ export function stripLocalMetadata(localStudyset: LocalStudyset): Studyset {
 // Utility: Check if any data needs sync
 export async function hasPendingSync(): Promise<boolean> {
     const db = getDatabase();
-    const [pendingStudysets, pendingUsers, queueCount] = await Promise.all([
+    const counts = await Promise.all([
         db.studysets.where('_syncStatus').equals('pending').count(),
         db.users.where('_syncStatus').equals('pending').count(),
         db.syncQueue.count(),
+        db.answerSessions.count(),
+        db.answerAttempts.count(),
     ]);
-    return pendingStudysets > 0 || pendingUsers > 0 || queueCount > 0;
+    return counts.some((n) => n > 0);
 }

@@ -160,6 +160,8 @@ export type StudySessionState = {
     settings: StudySessionSettings;
     // Set when the session was started from a class assignment.
     assignmentId?: UUID;
+    // Made at start, so queued answers can name their session (#278).
+    sessionId?: UUID;
 };
 
 export type StudyAnswer = {

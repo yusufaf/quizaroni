@@ -14,6 +14,8 @@ import {
     reviewCard,
 } from 'shared/utilities/srs';
 import { cardProgressRepository } from 'state/local/repositories';
+import { completeAnswerSession, enqueueAnswer } from 'state/local/answerQueue';
+import { flushPendingAnswers } from 'state/local/sync/answerSync';
 import { useGamificationStore } from './gamification';
 import { randomUUID } from 'shared/utilities/uuid';
 
@@ -73,6 +75,7 @@ export const useStudySessionStore = create<StudySessionStore>()(
                         streak: 0,
                         maxStreak: 0,
                         startTime: new Date().toISOString(),
+                        sessionId: randomUUID(),
                         ...config,
                     } as StudySessionState,
                 }),
@@ -94,8 +97,15 @@ export const useStudySessionStore = create<StudySessionStore>()(
                         ? (correctAnswers / session.answers.length) * 100
                         : 0;
 
+                // Assignment answers go to the teacher (#278).
+                if (session.assignmentId) {
+                    void completeAnswerSession(session, endTime).then(
+                        flushPendingAnswers
+                    );
+                }
+
                 let result: StudySessionResult = {
-                    sessionUUID: randomUUID(),
+                    sessionUUID: session.sessionId ?? randomUUID(),
                     studysetUUID: session.studysetUUID,
                     mode: session.mode,
                     totalCards: session.cards.length,
@@ -139,7 +149,9 @@ export const useStudySessionStore = create<StudySessionStore>()(
                         : null,
                 })),
 
-            recordAnswer: (answer) =>
+            recordAnswer: (answer) => {
+                const session = get().activeSession;
+                if (session?.assignmentId) void enqueueAnswer(session, answer);
                 set((state) => ({
                     activeSession: state.activeSession
                         ? {
@@ -147,7 +159,8 @@ export const useStudySessionStore = create<StudySessionStore>()(
                               answers: [...state.activeSession.answers, answer],
                           }
                         : null,
-                })),
+                }));
+            },
 
             incrementScore: (points) =>
                 set((state) => ({

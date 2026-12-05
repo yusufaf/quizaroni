@@ -656,6 +656,29 @@ export const ClassAssignmentSchema = z.object({
     createdByViewer: z.boolean(),
 });
 
+const AnswerRowResultsSchema = z.object({
+    accepted: z.array(z.string()),
+    rejected: z.array(
+        z.object({
+            id: z.string(),
+            reason: z.enum([
+                'invalid',
+                'wrong_user',
+                'no_assignment',
+                'not_student',
+                'set_mismatch',
+                'unknown_session',
+                'too_many',
+            ]),
+        })
+    ),
+});
+
+export const AnswerBatchResultSchema = z.object({
+    sessions: AnswerRowResultsSchema,
+    attempts: AnswerRowResultsSchema,
+});
+
 export const ClassAssignmentsResponseSchema = z.object({
     assignments: z.array(ClassAssignmentSchema),
 });

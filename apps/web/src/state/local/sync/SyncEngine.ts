@@ -1,4 +1,8 @@
-import { pickClientEditableUserMetadata } from '@quizaroni/shared-types';
+import {
+    type AnswerBatch,
+    type AnswerBatchResult,
+    pickClientEditableUserMetadata,
+} from '@quizaroni/shared-types';
 import {
     getDatabase,
     hasPendingSync,
@@ -7,6 +11,7 @@ import {
 } from '../db';
 import { isClaimCurrent } from '../owner';
 import { studysetRepository, userRepository } from '../repositories';
+import { syncPendingAnswers } from './answerSync';
 import type { Studyset, UUID } from 'shared/types';
 import { isHttpStatus, isRetryableSyncError } from 'state/api/apiClient';
 
@@ -39,6 +44,7 @@ export interface SyncOptions {
         updateUserMetadata: (
             updates: Record<string, unknown>
         ) => Promise<unknown>;
+        uploadAnswers?: (batch: AnswerBatch) => Promise<AnswerBatchResult>;
     } | null;
     // Polling interval in ms (default: 30000 = 30s)
     pollInterval: number;
@@ -142,6 +148,7 @@ export class SyncEngine {
             () => this.processSyncQueue(errors),
             () => this.syncPendingStudysets(errors),
             () => this.syncPendingUsers(errors),
+            () => this.syncPendingAnswers(),
             () => this.updatePendingCount(),
         ];
         for (const phase of phases) {
@@ -196,14 +203,15 @@ export class SyncEngine {
 
     private async updatePendingCount(): Promise<void> {
         const db = getDatabase();
-        const [studysets, users, queue, failed] = await Promise.all([
+        const [studysets, users, queue, answers, failed] = await Promise.all([
             db.studysets.where('_syncStatus').equals('pending').count(),
             db.users.where('_syncStatus').equals('pending').count(),
             db.syncQueue.count(),
+            db.answerAttempts.count(),
             db.studysets.where('_syncStatus').equals('failed').count(),
         ]);
         this.setState({
-            pendingCount: studysets + users + queue,
+            pendingCount: studysets + users + queue + answers,
             failedCount: failed,
         });
     }
@@ -378,6 +386,12 @@ export class SyncEngine {
     }
 
     // Sync pending user changes
+    // A failure rejects, so the pass records it; the rows stay queued.
+    private async syncPendingAnswers(): Promise<void> {
+        const upload = this.options.apiClient?.uploadAnswers;
+        if (upload) await syncPendingAnswers(upload);
+    }
+
     private async syncPendingUsers(errors: unknown[]): Promise<void> {
         const pending = await userRepository.getPendingChanges();
         if (pending.length === 0) return;
