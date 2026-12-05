@@ -36,6 +36,7 @@ import { STUDY_MODES, DEFAULT_USER_RESPONSE } from 'shared/constants';
 import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
+import { useLastSessionSettings } from './shared/useLastSessionSettings';
 import { BasePage } from 'styles/AppStyles';
 import ImageGallery from 'components/ImageGallery/ImageGallery';
 import { useTranslation } from 'react-i18next';
@@ -104,6 +105,7 @@ const FlashcardsStudy = ({
     )
         ? storedSession
         : null;
+    const lastSettings = useLastSessionSettings(activeSession);
 
     const [flipped, setFlipped] = useState(false);
     const [showRating, setShowRating] = useState(false);
@@ -162,14 +164,7 @@ const FlashcardsStudy = ({
                 studysetUUID: studysetId,
                 mode: sessionMode,
                 cards: sessionCards,
-                settings: {
-                    shuffleCards: false,
-                    timedMode: false,
-                    audioEnabled: false,
-                    autoAdvance: true,
-                    difficulty: 'medium',
-                    hideImages: false,
-                },
+                settings: lastSettings.current,
             });
         }
     }, [
@@ -537,14 +532,7 @@ const FlashcardsStudy = ({
             studysetUUID: studysetId,
             mode: sessionMode,
             cards: sessionCards ?? [],
-            settings: {
-                shuffleCards: false,
-                timedMode: false,
-                audioEnabled: false,
-                autoAdvance: true,
-                difficulty: 'medium',
-                hideImages: false,
-            },
+            settings: lastSettings.current,
         });
         resetCardFace();
     };
