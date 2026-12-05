@@ -204,6 +204,24 @@ export function listClassAssignments(
     ).map((row) => toView(row, viewerId));
 }
 
+// One assignment of the class for its managers, whatever the set's
+// visibility. The caller checks the role.
+export function getAssignmentView(
+    db: Reader,
+    classId: string,
+    assignmentId: string,
+    viewerId: string
+): ClassAssignmentView | null {
+    const row = selectAssignments(
+        db,
+        and(
+            eq(classroomAssignment.classroomId, classId),
+            eq(classroomAssignment.id, assignmentId)
+        )
+    )[0];
+    return row ? toView(row, viewerId) : null;
+}
+
 // The Due list: assignments in classes where the user is a student, without
 // due date, upcoming, or overdue by at most DUE_LIST_OVERDUE_DAYS.
 export function listDueAssignments(

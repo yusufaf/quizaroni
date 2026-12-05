@@ -1,0 +1,889 @@
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
+import { closeDatabase, type Db, openMemoryDatabase } from '../db';
+import {
+    classroom,
+    classroomAssignment,
+    classroomMember,
+    classroomStudyset,
+    studyAttempt,
+    studyset,
+    studySession,
+    user,
+} from '../db/schema';
+import { deleteAccountData } from '../users/delete-account';
+import { createAssignment } from './assignments';
+import {
+    ATTEMPTS_PER_ASSIGNMENT_MAX,
+    activeSeconds,
+    assignmentProgress,
+    batchSkewMs,
+    recordAnswers,
+    SESSIONS_PER_ASSIGNMENT_MAX,
+    type ScoredAttempt,
+    sessionAccuracy,
+    type StudentProgressView,
+} from './progress';
+import {
+    ATTEMPT_PROMPT_MAX,
+    type AnswerAttemptInput,
+    type AnswerSessionInput,
+    type ClassRole,
+} from '@quizaroni/shared-types';
+
+const T0 = new Date('2026-11-10T10:00:00.000Z');
+const DUE = new Date('2026-11-13T10:00:00.000Z');
+const NOW = new Date('2026-11-20T10:00:00.000Z');
+const SEC = 1000;
+const MIN = 60 * SEC;
+
+const SET_A = '00000000-0000-4000-8000-00000000000a';
+const SET_B = '00000000-0000-4000-8000-00000000000b';
+const C1 = '00000000-0000-4000-8000-0000000000c1';
+const C2 = '00000000-0000-4000-8000-0000000000c2';
+const C3 = '00000000-0000-4000-8000-0000000000c3';
+const C4 = '00000000-0000-4000-8000-0000000000c4';
+
+let sqlite: ReturnType<typeof openMemoryDatabase>['sqlite'];
+let db: Db;
+let assignmentId: string;
+let counter = 0;
+
+// A fresh lowercase v4 UUID with a readable, increasing tail.
+const uid = () =>
+    `00000000-0000-4000-8000-${(++counter).toString(16).padStart(12, '0')}`;
+const at = (ms: number) => new Date(T0.getTime() + ms);
+const iso = (ms: number) => at(ms).toISOString();
+
+function addUser(id: string): void {
+    db.insert(user)
+        .values({
+            id,
+            name: id,
+            email: `${id}@example.com`,
+            createdAt: T0,
+            updatedAt: T0,
+        })
+        .run();
+}
+
+function addSet(id: string, ownerId: string): void {
+    db.insert(studyset)
+        .values({
+            studysetUUID: id,
+            ownerId,
+            username: ownerId,
+            title: 'Set',
+            description: '',
+            favorited: false,
+            cards: [C1, C2, C3, C4].map((cardUUID, i) => ({
+                cardUUID,
+                term: `  Term   ${i + 1} `,
+                definition: `Def ${i + 1}`,
+            })),
+            categories: [],
+            labels: [],
+            metadata: {},
+            lastViewed: T0,
+            createdAt: T0,
+            updatedAt: T0,
+        })
+        .run();
+}
+
+function addMember(classId: string, userId: string, role: ClassRole): void {
+    db.insert(classroomMember)
+        .values({ classroomId: classId, userId, role, joinedAt: T0 })
+        .run();
+}
+
+function addClass(id: string, ownerId: string): void {
+    db.insert(classroom)
+        .values({
+            id,
+            name: `Class ${id}`,
+            joinCode: id.toUpperCase().padEnd(8, 'X'),
+            createdAt: T0,
+        })
+        .run();
+    addMember(id, ownerId, 'owner');
+}
+
+function share(classId: string, studysetUUID: string): void {
+    db.insert(classroomStudyset)
+        .values({ classroomId: classId, studysetUUID, addedAt: T0 })
+        .run();
+}
+
+function assign(classId: string, dueAt: Date | null = DUE): string {
+    const result = createAssignment(
+        db,
+        classId,
+        'teacher',
+        { studysetUUID: SET_A, title: 'Quiz', dueAt },
+        T0
+    );
+    if (typeof result === 'string') throw new Error(result);
+    return result.id;
+}
+
+function session(
+    userId: string,
+    over: Partial<AnswerSessionInput> = {}
+): AnswerSessionInput {
+    return {
+        id: uid(),
+        userId,
+        assignmentId,
+        studysetUUID: SET_A,
+        mode: 'flashcards',
+        totalCards: 4,
+        startedAt: iso(0),
+        completedAt: null,
+        ...over,
+    };
+}
+
+function attempt(
+    s: AnswerSessionInput,
+    over: Partial<AnswerAttemptInput> = {}
+): AnswerAttemptInput {
+    return {
+        id: uid(),
+        sessionId: s.id,
+        userId: s.userId,
+        cardUUID: C1,
+        correct: true,
+        answeredAt: iso(10 * SEC),
+        prompt: 'client prompt',
+        ...over,
+    };
+}
+
+// Seeds rows straight into the tables, for progress numbers.
+function seedSession(
+    userId: string,
+    opts: { startedAt: number; completedAt?: number; totalCards?: number }
+): string {
+    const id = uid();
+    db.insert(studySession)
+        .values({
+            id,
+            userId,
+            assignmentId,
+            studysetUUID: SET_A,
+            mode: 'flashcards',
+            totalCards: opts.totalCards ?? 4,
+            startedAt: at(opts.startedAt),
+            completedAt:
+                opts.completedAt === undefined ? null : at(opts.completedAt),
+            receivedAt: NOW,
+        })
+        .run();
+    return id;
+}
+
+function seedAttempt(
+    sessionId: string,
+    userId: string,
+    cardUUID: string,
+    correct: boolean,
+    answeredAt: number
+): void {
+    db.insert(studyAttempt)
+        .values({
+            id: uid(),
+            sessionId,
+            userId,
+            cardUUID,
+            prompt: 'p',
+            correct,
+            answeredAt: at(answeredAt),
+            receivedAt: NOW,
+        })
+        .run();
+}
+
+const sessionRows = () => db.select().from(studySession).all();
+const attemptRows = () => db.select().from(studyAttempt).all();
+
+function progressOf(now = NOW): StudentProgressView[] {
+    const result = assignmentProgress(db, 'cls', 'teacher', assignmentId, now);
+    if (typeof result === 'string') throw new Error(result);
+    return result.students;
+}
+
+const byName = (students: StudentProgressView[], name: string) => {
+    const found = students.find((s) => s.name === name);
+    if (!found) throw new Error(`no ${name}`);
+    return found;
+};
+
+beforeEach(() => {
+    counter = 0;
+    ({ sqlite, db } = openMemoryDatabase());
+    for (const id of ['teacher', 'co', 'alice', 'bob', 'outsider']) {
+        addUser(id);
+    }
+    addSet(SET_A, 'teacher');
+    addSet(SET_B, 'teacher');
+    addClass('cls', 'teacher');
+    addMember('cls', 'co', 'co_teacher');
+    addMember('cls', 'alice', 'student');
+    addMember('cls', 'bob', 'student');
+    share('cls', SET_A);
+    share('cls', SET_B);
+    assignmentId = assign('cls');
+});
+
+afterEach(() => {
+    closeDatabase(sqlite);
+});
+
+describe('activeSeconds', () => {
+    test('sums gaps under the cap', () => {
+        expect(
+            activeSeconds(at(0), [at(10 * SEC), at(40 * SEC)], at(60 * SEC))
+        ).toBe(60);
+    });
+
+    test('a long idle gap counts at most 5 minutes', () => {
+        expect(
+            activeSeconds(at(0), [at(10 * SEC), at(2 * 60 * MIN)], null)
+        ).toBe(10 + 5 * 60);
+    });
+
+    test('no answers and no completion is 0', () => {
+        expect(activeSeconds(at(0), [], null)).toBe(0);
+    });
+
+    test('sorts unsorted input', () => {
+        expect(
+            activeSeconds(at(0), [at(40 * SEC), at(10 * SEC)], at(50 * SEC))
+        ).toBe(50);
+    });
+});
+
+describe('sessionAccuracy', () => {
+    const scored = (
+        cardUUID: string,
+        correct: boolean,
+        ms: number,
+        id = uid()
+    ): ScoredAttempt => ({ id, cardUUID, correct, answeredAt: at(ms) });
+
+    test('first answers over total cards', () => {
+        expect(
+            sessionAccuracy(4, [
+                scored(C1, true, 1),
+                scored(C2, true, 2),
+                scored(C3, true, 3),
+                scored(C4, false, 4),
+            ])
+        ).toBe(75);
+    });
+
+    test('skipped cards count as missed', () => {
+        expect(sessionAccuracy(4, [scored(C1, true, 1)])).toBe(25);
+    });
+
+    test('a re-rated card counts its first answer, in any row order', () => {
+        const rows = [
+            scored(C1, false, 1),
+            scored(C1, true, 2),
+            scored(C2, true, 3),
+            scored(C3, true, 4),
+            scored(C4, true, 5),
+        ];
+        expect(sessionAccuracy(4, rows)).toBe(75);
+        expect(sessionAccuracy(4, [...rows].reverse())).toBe(75);
+    });
+
+    test('a tie on answeredAt goes to the smaller id', () => {
+        const low = '00000000-0000-4000-8000-000000000001';
+        const high = '00000000-0000-4000-8000-000000000002';
+        expect(
+            sessionAccuracy(1, [
+                scored(C1, true, 5, high),
+                scored(C1, false, 5, low),
+            ])
+        ).toBe(0);
+    });
+
+    test('a header with too few cards never pushes the score past 100', () => {
+        expect(
+            sessionAccuracy(0, [scored(C1, true, 1), scored(C2, true, 2)])
+        ).toBe(100);
+        expect(
+            sessionAccuracy(2, [
+                scored(C1, true, 1),
+                scored(C2, true, 2),
+                scored(C3, true, 3),
+            ])
+        ).toBe(100);
+    });
+
+    test('no answers is null', () => {
+        expect(sessionAccuracy(4, [])).toBeNull();
+    });
+});
+
+describe('batchSkewMs', () => {
+    test('0 when every time is in the past', () => {
+        expect(batchSkewMs([iso(0), iso(MIN)], at(2 * MIN))).toBe(0);
+    });
+
+    test('how far the latest time is ahead of now', () => {
+        expect(batchSkewMs([iso(0), iso(12 * MIN)], at(2 * MIN))).toBe(
+            10 * MIN
+        );
+    });
+});
+
+describe('recordAnswers', () => {
+    test('stores a session and its answers with the stored term as prompt', () => {
+        const s = session('alice');
+        const a1 = attempt(s, { cardUUID: C1, prompt: 'spoofed' });
+        const a2 = attempt(s, {
+            cardUUID: 'gone-card',
+            prompt: 'x'.repeat(ATTEMPT_PROMPT_MAX + 50),
+        });
+        const result = recordAnswers(
+            db,
+            'alice',
+            { sessions: [s], attempts: [a1, a2] },
+            NOW
+        );
+        expect(result).toEqual({
+            sessions: { accepted: [s.id], rejected: [] },
+            attempts: { accepted: [a1.id, a2.id], rejected: [] },
+        });
+        const stored = attemptRows();
+        expect(stored.find((r) => r.id === a1.id)?.prompt).toBe('Term 1');
+        const fallback = stored.find((r) => r.id === a2.id)?.prompt ?? '';
+        expect(Array.from(fallback)).toHaveLength(ATTEMPT_PROMPT_MAX);
+        expect(fallback.endsWith('…')).toBe(true);
+        expect(sessionRows()[0]?.receivedAt).toEqual(NOW);
+    });
+
+    test('the same batch twice stores each row once', () => {
+        const s = session('alice');
+        const batch = {
+            sessions: [s],
+            attempts: [attempt(s), attempt(s, { cardUUID: C2 })],
+        };
+        const first = recordAnswers(db, 'alice', batch, NOW);
+        const second = recordAnswers(db, 'alice', batch, NOW);
+        expect(second).toEqual(first);
+        expect(second.attempts.accepted).toHaveLength(2);
+        expect(sessionRows()).toHaveLength(1);
+        expect(attemptRows()).toHaveLength(2);
+    });
+
+    test('completion arrives later and is never cleared', () => {
+        const s = session('alice');
+        recordAnswers(db, 'alice', { sessions: [s], attempts: [] }, NOW);
+        expect(sessionRows()[0]?.completedAt).toBeNull();
+        recordAnswers(
+            db,
+            'alice',
+            { sessions: [{ ...s, completedAt: iso(MIN) }], attempts: [] },
+            NOW
+        );
+        expect(sessionRows()[0]?.completedAt).toEqual(at(MIN));
+        recordAnswers(db, 'alice', { sessions: [s], attempts: [] }, NOW);
+        expect(sessionRows()[0]?.completedAt).toEqual(at(MIN));
+    });
+
+    test('a batch ahead of the clock moves back as a whole', () => {
+        const now = at(5 * MIN);
+        const s = session('alice', {
+            startedAt: iso(14 * MIN),
+            completedAt: iso(15 * MIN),
+        });
+        recordAnswers(db, 'alice', { sessions: [s], attempts: [] }, now);
+        const row = sessionRows()[0];
+        expect(row?.completedAt).toEqual(now);
+        expect(row?.startedAt).toEqual(at(4 * MIN));
+    });
+
+    test('a fast device clock keeps answer order and gaps', () => {
+        // The whole session runs 10 minutes ahead of the server.
+        const ahead = 10 * MIN;
+        const now = at(2 * MIN);
+        const s = session('alice', {
+            startedAt: iso(ahead),
+            completedAt: iso(ahead + 150 * SEC),
+        });
+        const answers = [
+            [C1, false],
+            [C1, true],
+            [C2, true],
+            [C3, true],
+            [C4, true],
+        ] as const;
+        const attempts = answers.map(([cardUUID, correct], i) =>
+            attempt(s, {
+                cardUUID,
+                correct,
+                answeredAt: iso(ahead + SEC + i * 30 * SEC),
+            })
+        );
+        recordAnswers(db, 'alice', { sessions: [s], attempts }, now);
+
+        const times = attemptRows()
+            .map((r) => r.answeredAt.getTime())
+            .sort((x, y) => x - y);
+        expect(times.slice(1).map((t, i) => t - (times[i] ?? 0))).toEqual([
+            30 * SEC,
+            30 * SEC,
+            30 * SEC,
+            30 * SEC,
+        ]);
+        expect(sessionRows()[0]?.completedAt).toEqual(now);
+
+        const alice = byName(progressOf(now), 'alice');
+        expect(alice.bestAccuracy).toBe(75);
+        expect(alice.timeSpentSeconds).toBe(150);
+    });
+
+    describe('rejects', () => {
+        test("a session for another user's id", () => {
+            const s = session('bob');
+            const result = recordAnswers(
+                db,
+                'alice',
+                { sessions: [s], attempts: [] },
+                NOW
+            );
+            expect(result.sessions.rejected).toEqual([
+                { id: s.id, reason: 'wrong_user' },
+            ]);
+            expect(sessionRows()).toHaveLength(0);
+        });
+
+        test("an attempt carrying another user's id", () => {
+            const s = session('alice');
+            recordAnswers(db, 'alice', { sessions: [s], attempts: [] }, NOW);
+            const a = attempt(s, { userId: 'bob' });
+            const result = recordAnswers(
+                db,
+                'alice',
+                { sessions: [], attempts: [a] },
+                NOW
+            );
+            expect(result.attempts.rejected).toEqual([
+                { id: a.id, reason: 'wrong_user' },
+            ]);
+        });
+
+        test("an attempt on another user's session", () => {
+            const s = session('alice');
+            recordAnswers(db, 'alice', { sessions: [s], attempts: [] }, NOW);
+            const a = attempt(s, { userId: 'bob' });
+            const result = recordAnswers(
+                db,
+                'bob',
+                { sessions: [], attempts: [a] },
+                NOW
+            );
+            expect(result.attempts.rejected).toEqual([
+                { id: a.id, reason: 'wrong_user' },
+            ]);
+            expect(attemptRows()).toHaveLength(0);
+        });
+
+        test('an attempt on an unknown session', () => {
+            const s = session('alice');
+            const a = attempt(s);
+            const result = recordAnswers(
+                db,
+                'alice',
+                { sessions: [], attempts: [a] },
+                NOW
+            );
+            expect(result.attempts.rejected).toEqual([
+                { id: a.id, reason: 'unknown_session' },
+            ]);
+        });
+
+        test('a session for a deleted assignment', () => {
+            const s = session('alice');
+            db.delete(classroomAssignment)
+                .where(eq(classroomAssignment.id, assignmentId))
+                .run();
+            const result = recordAnswers(
+                db,
+                'alice',
+                { sessions: [s], attempts: [] },
+                NOW
+            );
+            expect(result.sessions.rejected).toEqual([
+                { id: s.id, reason: 'no_assignment' },
+            ]);
+        });
+
+        test('a session from a teacher or an outsider', () => {
+            for (const who of ['teacher', 'outsider']) {
+                const s = session(who);
+                const result = recordAnswers(
+                    db,
+                    who,
+                    { sessions: [s], attempts: [] },
+                    NOW
+                );
+                expect(result.sessions.rejected).toEqual([
+                    { id: s.id, reason: 'not_student' },
+                ]);
+            }
+        });
+
+        test("a session on a set that isn't the assignment's", () => {
+            const s = session('alice', { studysetUUID: SET_B });
+            const result = recordAnswers(
+                db,
+                'alice',
+                { sessions: [s], attempts: [] },
+                NOW
+            );
+            expect(result.sessions.rejected).toEqual([
+                { id: s.id, reason: 'set_mismatch' },
+            ]);
+        });
+
+        test('a reused attempt id from another user leaves the original alone', () => {
+            const sa = session('alice');
+            const a = attempt(sa, { correct: true });
+            recordAnswers(db, 'alice', { sessions: [sa], attempts: [a] }, NOW);
+            const sb = session('bob');
+            const reused = { ...attempt(sb, { correct: false }), id: a.id };
+            const result = recordAnswers(
+                db,
+                'bob',
+                { sessions: [sb], attempts: [reused] },
+                NOW
+            );
+            expect(result.attempts.rejected).toEqual([
+                { id: a.id, reason: 'wrong_user' },
+            ]);
+            const stored = attemptRows().find((r) => r.id === a.id);
+            expect(stored?.userId).toBe('alice');
+            expect(stored?.correct).toBe(true);
+        });
+
+        test('rows that fail validation', () => {
+            const s = { ...session('alice'), mode: 'speedrun' };
+            const okSession = session('alice');
+            const a = attempt(okSession, { answeredAt: 'yesterday' });
+            const result = recordAnswers(
+                db,
+                'alice',
+                {
+                    sessions: [s, okSession, { id: 'not-a-uuid' }, 42],
+                    attempts: [a],
+                },
+                NOW
+            );
+            expect(result.sessions).toEqual({
+                accepted: [okSession.id],
+                rejected: [{ id: s.id, reason: 'invalid' }],
+            });
+            expect(result.attempts.rejected).toEqual([
+                { id: a.id, reason: 'invalid' },
+            ]);
+        });
+    });
+
+    describe('caps per student per assignment', () => {
+        test('attempts: a new one is refused, a resend is accepted', () => {
+            const s1 = seedSession('alice', { startedAt: 0 });
+            const s2 = seedSession('alice', { startedAt: 0 });
+            const half = ATTEMPTS_PER_ASSIGNMENT_MAX / 2;
+            const rows = Array.from(
+                { length: ATTEMPTS_PER_ASSIGNMENT_MAX },
+                (_, i) => ({
+                    id: `${i.toString(16).padStart(8, '0')}-0000-4000-8000-000000000000`,
+                    sessionId: i < half ? s1 : s2,
+                    userId: 'alice',
+                    cardUUID: C1,
+                    prompt: 'p',
+                    correct: true,
+                    answeredAt: at(i),
+                    receivedAt: NOW,
+                })
+            );
+            for (let i = 0; i < rows.length; i += 500) {
+                db.insert(studyAttempt)
+                    .values(rows.slice(i, i + 500))
+                    .run();
+            }
+            const header = {
+                ...session('alice'),
+                id: s2,
+            };
+            const fresh = attempt(header);
+            const resend = {
+                id: rows[0]?.id ?? '',
+                sessionId: s1,
+                userId: 'alice',
+                cardUUID: C1,
+                correct: true,
+                answeredAt: iso(0),
+                prompt: 'p',
+            };
+            const result = recordAnswers(
+                db,
+                'alice',
+                { sessions: [], attempts: [fresh, resend] },
+                NOW
+            );
+            expect(result.attempts).toEqual({
+                accepted: [resend.id],
+                rejected: [{ id: fresh.id, reason: 'too_many' }],
+            });
+
+            // Bob's count is his own.
+            const sb = session('bob');
+            const bobResult = recordAnswers(
+                db,
+                'bob',
+                { sessions: [sb], attempts: [attempt(sb)] },
+                NOW
+            );
+            expect(bobResult.attempts.rejected).toEqual([]);
+        });
+
+        test('sessions: a new one is refused, completing one is accepted', () => {
+            const ids = Array.from(
+                { length: SESSIONS_PER_ASSIGNMENT_MAX },
+                () => uid()
+            );
+            db.insert(studySession)
+                .values(
+                    ids.map((id) => ({
+                        id,
+                        userId: 'alice',
+                        assignmentId,
+                        studysetUUID: SET_A,
+                        mode: 'flashcards',
+                        totalCards: 4,
+                        startedAt: T0,
+                        completedAt: null,
+                        receivedAt: NOW,
+                    }))
+                )
+                .run();
+            const fresh = session('alice');
+            const existing = {
+                ...session('alice'),
+                id: ids[0] ?? '',
+                completedAt: iso(MIN),
+            };
+            const result = recordAnswers(
+                db,
+                'alice',
+                { sessions: [fresh, existing], attempts: [] },
+                NOW
+            );
+            expect(result.sessions).toEqual({
+                accepted: [existing.id],
+                rejected: [{ id: fresh.id, reason: 'too_many' }],
+            });
+        });
+    });
+});
+
+describe('assignmentProgress', () => {
+    function seedAll() {
+        for (const id of ['carol', 'dave', 'erin', 'frank', 'gina', 'left']) {
+            addUser(id);
+            addMember('cls', id, 'student');
+        }
+
+        // alice: two finished sessions before due. 2/4, then 3/4 by first
+        // answers (C1 wrong, then re-rated right).
+        const a1 = seedSession('alice', {
+            startedAt: 0,
+            completedAt: 50 * SEC,
+        });
+        seedAttempt(a1, 'alice', C1, true, 10 * SEC);
+        seedAttempt(a1, 'alice', C2, false, 20 * SEC);
+        seedAttempt(a1, 'alice', C3, true, 30 * SEC);
+        seedAttempt(a1, 'alice', C4, false, 40 * SEC);
+        const a2 = seedSession('alice', {
+            startedAt: 60 * MIN,
+            completedAt: 60 * MIN + 60 * SEC,
+        });
+        seedAttempt(a2, 'alice', C1, false, 60 * MIN + 10 * SEC);
+        seedAttempt(a2, 'alice', C1, true, 60 * MIN + 20 * SEC);
+        seedAttempt(a2, 'alice', C2, true, 60 * MIN + 30 * SEC);
+        seedAttempt(a2, 'alice', C3, true, 60 * MIN + 40 * SEC);
+        seedAttempt(a2, 'alice', C4, true, 60 * MIN + 50 * SEC);
+
+        // bob: finished after due, 1/2.
+        const b = seedSession('bob', {
+            startedAt: 4 * 24 * 60 * MIN,
+            completedAt: 4 * 24 * 60 * MIN + 30 * SEC,
+            totalCards: 2,
+        });
+        seedAttempt(b, 'bob', C1, true, 4 * 24 * 60 * MIN + 10 * SEC);
+        seedAttempt(b, 'bob', C2, false, 4 * 24 * 60 * MIN + 20 * SEC);
+
+        // carol: started, never finished.
+        const c = seedSession('carol', { startedAt: 0 });
+        seedAttempt(c, 'carol', C1, true, 10 * SEC);
+
+        // erin: skipped to the end without answering.
+        seedSession('erin', { startedAt: 0, completedAt: 30 * SEC });
+
+        // frank: answered one card of four, right.
+        const f = seedSession('frank', {
+            startedAt: 0,
+            completedAt: 20 * SEC,
+        });
+        seedAttempt(f, 'frank', C1, true, 10 * SEC);
+
+        // gina: one finished session with one wrong answer, and a perfect
+        // session she never finished.
+        const g1 = seedSession('gina', {
+            startedAt: 0,
+            completedAt: 20 * SEC,
+        });
+        seedAttempt(g1, 'gina', C1, false, 10 * SEC);
+        const g2 = seedSession('gina', { startedAt: 60 * SEC });
+        for (const [i, card] of [C1, C2, C3, C4].entries()) {
+            seedAttempt(g2, 'gina', card, true, 60 * SEC + (i + 1) * SEC);
+        }
+
+        // left: finished, then left the class.
+        const l = seedSession('left', { startedAt: 0, completedAt: 20 * SEC });
+        seedAttempt(l, 'left', C1, true, 10 * SEC);
+        db.delete(classroomMember)
+            .where(eq(classroomMember.userId, 'left'))
+            .run();
+    }
+
+    test('numbers match the seeded data', () => {
+        seedAll();
+        const students = progressOf();
+        expect(students.map((s) => s.name)).toEqual([
+            'alice',
+            'bob',
+            'carol',
+            'dave',
+            'erin',
+            'frank',
+            'gina',
+        ]);
+
+        expect(byName(students, 'alice')).toEqual({
+            userId: 'alice',
+            name: 'alice',
+            status: 'completed',
+            bestAccuracy: 75,
+            timeSpentSeconds: 50 + 60,
+            late: false,
+            completedAt: at(50 * SEC).toISOString(),
+            lastActivityAt: at(60 * MIN + 60 * SEC).toISOString(),
+        });
+        expect(byName(students, 'bob')).toMatchObject({
+            status: 'completed',
+            bestAccuracy: 50,
+            timeSpentSeconds: 30,
+            late: true,
+        });
+        expect(byName(students, 'carol')).toMatchObject({
+            status: 'in_progress',
+            bestAccuracy: null,
+            timeSpentSeconds: 10,
+            late: true,
+            completedAt: null,
+        });
+        expect(byName(students, 'dave')).toEqual({
+            userId: 'dave',
+            name: 'dave',
+            status: 'not_started',
+            bestAccuracy: null,
+            timeSpentSeconds: 0,
+            late: true,
+            completedAt: null,
+            lastActivityAt: null,
+        });
+        expect(byName(students, 'erin')).toMatchObject({
+            status: 'in_progress',
+            bestAccuracy: null,
+            completedAt: null,
+            late: true,
+        });
+        expect(byName(students, 'frank')).toMatchObject({
+            status: 'completed',
+            bestAccuracy: 25,
+            late: false,
+        });
+        expect(byName(students, 'gina')).toMatchObject({
+            status: 'completed',
+            bestAccuracy: 0,
+        });
+    });
+
+    test('before the due date nobody unfinished is late', () => {
+        seedAll();
+        const students = progressOf(at(60 * 60 * MIN));
+        expect(byName(students, 'dave').late).toBe(false);
+        expect(byName(students, 'carol').late).toBe(false);
+    });
+
+    test('an undated assignment is never late', () => {
+        assignmentId = assign('cls', null);
+        const b = seedSession('bob', { startedAt: 0, completedAt: 20 * SEC });
+        seedAttempt(b, 'bob', C1, true, 10 * SEC);
+        expect(progressOf().every((s) => !s.late)).toBe(true);
+    });
+
+    test('returns the assignment', () => {
+        const result = assignmentProgress(db, 'cls', 'co', assignmentId, NOW);
+        if (typeof result === 'string') throw new Error(result);
+        expect(result.assignment).toMatchObject({
+            id: assignmentId,
+            title: 'Quiz',
+            classId: 'cls',
+        });
+    });
+
+    test('only managers of the class see it', () => {
+        expect(assignmentProgress(db, 'cls', 'alice', assignmentId, NOW)).toBe(
+            'forbidden'
+        );
+        expect(
+            assignmentProgress(db, 'cls', 'outsider', assignmentId, NOW)
+        ).toBe('not_member');
+        addClass('other', 'outsider');
+        share('other', SET_A);
+        expect(
+            assignmentProgress(db, 'other', 'outsider', assignmentId, NOW)
+        ).toBe('no_target');
+    });
+});
+
+describe('cascades', () => {
+    function seedOne(): void {
+        const s = seedSession('alice', { startedAt: 0, completedAt: SEC });
+        seedAttempt(s, 'alice', C1, true, 500);
+    }
+
+    test('deleting the assignment removes its sessions and answers', () => {
+        seedOne();
+        db.delete(classroomAssignment)
+            .where(eq(classroomAssignment.id, assignmentId))
+            .run();
+        expect(sessionRows()).toHaveLength(0);
+        expect(attemptRows()).toHaveLength(0);
+    });
+
+    test("deleting the student's account removes theirs", () => {
+        seedOne();
+        expect(deleteAccountData(db, 'alice').status).toBe('deleted');
+        expect(sessionRows()).toHaveLength(0);
+        expect(attemptRows()).toHaveLength(0);
+    });
+});
