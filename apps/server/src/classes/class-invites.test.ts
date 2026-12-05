@@ -98,6 +98,13 @@ function invite(
     return created;
 }
 
+function archive(id = 'c1'): void {
+    db.update(classroom)
+        .set({ archivedAt: T0 })
+        .where(eq(classroom.id, id))
+        .run();
+}
+
 function usesOf(id: string): number {
     return db
         .select({ uses: classroomInvite.uses })
@@ -306,6 +313,24 @@ describe('joinByInvite', () => {
         });
         expect(joinByInvite(db, token, 'b', T1)).toBe('not_found');
         expect(memberRole(db, 'c1', 'b')).toBeNull();
+    });
+
+    test('an archived class takes no one and spends no use', () => {
+        const { invite: view, token } = invite({ maxUses: 5 });
+        archive();
+        expect(findInviteTarget(db, token, T1)).toBeNull();
+        expect(joinByInvite(db, token, 'a', T1)).toBe('not_found');
+        expect(memberRole(db, 'c1', 'a')).toBeNull();
+        expect(usesOf(view.id)).toBe(0);
+    });
+
+    test('an archived class promotes no one', () => {
+        approveTeacher('student');
+        const { invite: view, token } = invite({ role: 'co_teacher' });
+        archive();
+        expect(joinByInvite(db, token, 'student', T1)).toBe('not_found');
+        expect(memberRole(db, 'c1', 'student')).toBe('student');
+        expect(usesOf(view.id)).toBe(0);
     });
 });
 
