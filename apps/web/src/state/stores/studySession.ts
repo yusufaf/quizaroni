@@ -18,6 +18,7 @@ import { completeAnswerSession, enqueueAnswer } from 'state/local/answerQueue';
 import { flushPendingAnswers } from 'state/local/sync/answerSync';
 import { useGamificationStore } from './gamification';
 import { randomUUID } from 'shared/utilities/uuid';
+import { shuffle } from 'shared/utilities/shuffle';
 
 type StudySessionStore = {
     // Active session
@@ -27,7 +28,7 @@ type StudySessionStore = {
     statistics: StudyStatistics;
 
     // Actions
-    startSession: (config: Partial<StudySessionState>) => void;
+    startSession: (config: Partial<StudySessionState>) => StudySessionState;
     endSession: () => StudySessionResult | null;
     updateCurrentCard: (index: number) => void;
     recordAnswer: (answer: StudyAnswer) => void;
@@ -66,19 +67,23 @@ export const useStudySessionStore = create<StudySessionStore>()(
                 progressByStudyset: new Map(),
             },
 
-            startSession: (config) =>
-                set({
-                    activeSession: {
-                        currentCardIndex: 0,
-                        answers: [],
-                        score: 0,
-                        streak: 0,
-                        maxStreak: 0,
-                        startTime: new Date().toISOString(),
-                        sessionId: randomUUID(),
-                        ...config,
-                    } as StudySessionState,
-                }),
+            startSession: (config) => {
+                const session = {
+                    currentCardIndex: 0,
+                    answers: [],
+                    score: 0,
+                    streak: 0,
+                    maxStreak: 0,
+                    startTime: new Date().toISOString(),
+                    sessionId: randomUUID(),
+                    ...config,
+                    ...(config.settings?.shuffleCards && config.cards
+                        ? { cards: shuffle(config.cards) }
+                        : {}),
+                } as StudySessionState;
+                set({ activeSession: session });
+                return session;
+            },
 
             endSession: () => {
                 const session = get().activeSession;

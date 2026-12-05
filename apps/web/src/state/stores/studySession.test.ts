@@ -9,6 +9,7 @@ import {
     vi,
 } from 'vite-plus/test';
 import type { Card, StudyAnswer } from 'shared/types';
+import { DEFAULT_STUDY_SETTINGS } from 'shared/constants';
 import { getDatabase } from 'state/local/db';
 import { setClaimedOwner } from 'state/local/owner';
 import { flushPendingAnswers } from 'state/local/sync/answerSync';
@@ -66,6 +67,51 @@ const queued = async () => {
         })
     );
 };
+
+describe('startSession card order (#393)', () => {
+    const startWith = (shuffleCards: boolean) =>
+        useStudySessionStore.getState().startSession({
+            studysetUUID: 'set-1',
+            mode: 'flashcards',
+            cards: CARDS,
+            settings: { ...DEFAULT_STUDY_SETTINGS, shuffleCards },
+        });
+    const order = () =>
+        useStudySessionStore
+            .getState()
+            .activeSession?.cards.map((c) => c.cardUUID);
+
+    beforeEach(() => {
+        vi.spyOn(Math, 'random').mockReturnValue(0);
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+        useStudySessionStore.getState().resetSession();
+    });
+
+    it('shuffles the cards when shuffleCards is on', () => {
+        startWith(true);
+        expect(order()).toEqual(['c2', 'c1']);
+        expect(CARDS.map((c) => c.cardUUID)).toEqual(['c1', 'c2']);
+    });
+
+    it('keeps set order when shuffleCards is off', () => {
+        startWith(false);
+        expect(order()).toEqual(['c1', 'c2']);
+    });
+
+    it('keeps set order when no settings are given', () => {
+        start();
+        expect(order()).toEqual(['c1', 'c2']);
+    });
+
+    it('returns the session it starts', () => {
+        expect(startWith(true)).toBe(
+            useStudySessionStore.getState().activeSession
+        );
+    });
+});
 
 describe('study session answer queue', () => {
     beforeEach(() => {

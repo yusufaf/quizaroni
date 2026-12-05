@@ -3,6 +3,7 @@ import type {
     ConfirmDialogProps,
     NotificationPreferences,
     SortDirection,
+    StudySessionSettings,
     User,
 } from 'shared/types';
 import { randomUUID } from '../utilities/uuid';
@@ -114,6 +115,15 @@ export const STUDY_MODES = {
     TYPE_WRITE: 'type-write',
     REVIEW: 'review',
 } as const;
+
+export const DEFAULT_STUDY_SETTINGS: StudySessionSettings = {
+    shuffleCards: false,
+    timedMode: false,
+    audioEnabled: false,
+    autoAdvance: true,
+    difficulty: 'medium',
+    hideImages: false,
+};
 
 export const STUDY_MODE_CONFIG = {
     [STUDY_MODES.FLASHCARDS]: {
