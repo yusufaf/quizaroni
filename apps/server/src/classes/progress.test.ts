@@ -548,6 +548,33 @@ describe('recordAnswers', () => {
             ]);
         });
 
+        test('an attempt on a session without an assignment', () => {
+            const id = uid();
+            db.insert(studySession)
+                .values({
+                    id,
+                    userId: 'alice',
+                    assignmentId: null,
+                    studysetUUID: SET_A,
+                    mode: 'flashcards',
+                    totalCards: 4,
+                    startedAt: T0,
+                    completedAt: null,
+                    receivedAt: NOW,
+                })
+                .run();
+            const a = attempt({ ...session('alice'), id });
+            const result = recordAnswers(
+                db,
+                'alice',
+                { sessions: [], attempts: [a] },
+                NOW
+            );
+            expect(result.attempts.rejected).toEqual([
+                { id: a.id, reason: 'no_assignment' },
+            ]);
+        });
+
         test('an attempt on an unknown session', () => {
             const s = session('alice');
             const a = attempt(s);
