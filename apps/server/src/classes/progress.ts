@@ -391,12 +391,12 @@ export function recordAnswers(
                     continue;
                 }
                 const { assignmentId, classId } = owner;
+                if (assignmentId === null || classId === null) {
+                    reject(into, a.id, 'no_assignment');
+                    continue;
+                }
                 // Still a student of the class, as when the session began.
-                if (
-                    assignmentId === null ||
-                    classId === null ||
-                    !isStudent(classId)
-                ) {
+                if (!isStudent(classId)) {
                     reject(into, a.id, 'not_student');
                     continue;
                 }
