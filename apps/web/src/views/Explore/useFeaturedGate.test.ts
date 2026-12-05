@@ -6,7 +6,6 @@ import { useFeaturedGate, type FeaturedQueryState } from './useFeaturedGate';
 const pending: FeaturedQueryState = {
     isSuccess: false,
     isError: false,
-    failureCount: 0,
 };
 
 const renderGate = (featured: FeaturedQueryState, searching: boolean) =>
@@ -31,10 +30,10 @@ describe('useFeaturedGate', () => {
         expect(result.current).toBe(true);
     });
 
-    it('opens on the first failed attempt, without waiting out the retries', () => {
+    it('opens when Featured fails', () => {
         const { result, rerender } = renderGate(pending, false);
         rerender({
-            featured: { ...pending, failureCount: 1 },
+            featured: { ...pending, isError: true },
             searching: false,
         });
         expect(result.current).toBe(true);

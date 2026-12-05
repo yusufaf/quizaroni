@@ -339,7 +339,10 @@ describe('Explore', () => {
             expect(item.getAttribute('aria-hidden')).toBe('true')
         );
         expect(screen.queryByRole('article')).toBeNull();
-        expect(screen.getByRole('status').textContent).toBe('forYou.loading');
+        // The public feed's placeholder has its own status alongside it.
+        expect(
+            screen.getAllByRole('status').map((status) => status.textContent)
+        ).toEqual(['forYou.loading', 'community.loading']);
     });
 
     it('falls back to the untitled label for a blank title', async () => {

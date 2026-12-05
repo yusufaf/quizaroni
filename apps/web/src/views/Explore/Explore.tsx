@@ -8,6 +8,7 @@ import { QUERY_PARAMS } from 'shared/constants';
 import { exploreFeedOptions, useFeaturedSets } from 'state/api/exploreAPI';
 import { HomeContainer, HomePage, HomePaper } from 'views/Home/HomeStyles';
 import CommunitySection from './CommunitySection';
+import { VisuallyHidden } from './ExploreStyles';
 import ExploreSearchField from './ExploreSearchField';
 import FeaturedSection from './FeaturedSection';
 import PersonalSection from './PersonalSection';
@@ -16,22 +17,25 @@ import SignUpBanner from './SignUpBanner';
 import { parseSubjectParam } from './subjectFilter';
 import { useFeaturedGate } from './useFeaturedGate';
 
-// Holds the Featured and Community slot until Featured settles. Hidden from
-// assistive tech: Community announces its own loading once it mounts.
-const FeedPlaceholder = () => (
-    <Box aria-hidden sx={{ mt: 5 }}>
-        <Skeleton variant="text" width="40%" height={40} />
-        <Skeleton
-            variant="rounded"
-            height={480}
-            sx={{
-                mt: 2,
-                borderRadius: '0.75rem',
-                '@media (prefers-reduced-motion: reduce)': {
-                    animation: 'none',
-                },
-            }}
-        />
+// Holds the Featured and Community slot until Featured settles. The
+// skeletons are hidden from assistive tech; the status says what's loading.
+const FeedPlaceholder = ({ label }: { label: string }) => (
+    <Box sx={{ mt: 5 }}>
+        <VisuallyHidden role="status">{label}</VisuallyHidden>
+        <Box aria-hidden>
+            <Skeleton variant="text" width="40%" height={40} />
+            <Skeleton
+                variant="rounded"
+                height={480}
+                sx={{
+                    mt: 2,
+                    borderRadius: '0.75rem',
+                    '@media (prefers-reduced-motion: reduce)': {
+                        animation: 'none',
+                    },
+                }}
+            />
+        </Box>
     </Box>
 );
 
@@ -94,7 +98,7 @@ const Explore = () => {
                             </Box>
                         </>
                     ) : (
-                        <FeedPlaceholder />
+                        <FeedPlaceholder label={t('community.loading')} />
                     )}
                 </HomeContainer>
             </HomePaper>

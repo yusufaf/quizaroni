@@ -53,15 +53,20 @@ test('/explore keeps its layout while Featured loads', async ({ page }) => {
         }).observe({ type: 'layout-shift', buffered: true });
     });
 
-    await page.route('**/api/public/explore?*', (route) => {
+    // Counted, so a route that stops matching fails the test instead of
+    // letting both replies arrive before the first paint.
+    const hits = { feed: 0, featured: 0 };
+    await page.route(/\/public\/explore(\?|$)/, (route) => {
         const url = new URL(route.request().url());
         if (url.searchParams.has('featured')) {
+            hits.featured += 1;
             return fulfillLater(route, FEATURED_DELAY_MS, {
                 items: [1, 2, 3, 4].map(summary),
                 nextCursor: null,
                 featured: true,
             });
         }
+        hits.feed += 1;
         return fulfillLater(route, FEED_DELAY_MS, {
             items: Array.from({ length: 12 }, (_, i) => summary(100 + i)),
             nextCursor: null,
@@ -93,6 +98,8 @@ test('/explore keeps its layout while Featured loads', async ({ page }) => {
             })
     );
 
+    expect(hits.featured, 'Featured request not staged').toBeGreaterThan(0);
+    expect(hits.feed, 'feed request not staged').toBeGreaterThan(0);
     console.log(`/explore CLS: ${cls.cls.toFixed(4)}`);
     expect(cls.supported, 'layout-shift entries are not supported').toBe(true);
     expect(cls.cls).toBeLessThan(0.1);

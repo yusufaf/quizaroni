@@ -81,13 +81,18 @@ export const useExploreFeed = (filters: ExploreFeedFilters = {}) =>
 export const featuredSetsUrl = (): string =>
     `${BASE_API_URL}/public/explore?featured=1`;
 
-/** The curated Featured row above the Community feed (#141). */
+/**
+ * The curated Featured row above the Community feed (#141). Not retried:
+ * Explore holds the feed until this settles, and a retry that succeeded
+ * later would land the row above a painted feed and shift it (#495).
+ */
 export const useFeaturedSets = ({
     enabled = true,
 }: { enabled?: boolean } = {}) =>
     useQuery({
         queryKey: ['explore-featured'],
         enabled,
+        retry: false,
         queryFn: async ({ signal }) =>
             validate({
                 schema: ExploreFeedResponseSchema,
