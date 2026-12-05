@@ -27,7 +27,7 @@ jobs:
         run: pnpm typecheck
       # Oxlint through Vite+, including the jsx-a11y rules in vite.config.ts.
       - name: Lint
-        run: pnpm exec vp lint
+        run: pnpm lint
       - name: Lint i18n
         run: pnpm lint:i18n
       - name: Test
