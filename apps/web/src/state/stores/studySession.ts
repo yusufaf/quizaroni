@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type {
+    Card,
     StudySessionState,
     StudyAnswer,
     StudySessionResult,
@@ -35,6 +36,8 @@ type StudySessionStore = {
     incrementScore: (points: number) => void;
     updateStreak: (correct: boolean) => void;
     resetSession: () => void;
+    // Checks a resumed session against the set's current cards (#244).
+    resumeSession: (setCards: Card[], expectedCards?: Card[]) => void;
 
     // Progress management (FSRS algorithm)
     updateCardProgress: (cardUUID: string, quality: number) => void;
@@ -53,6 +56,57 @@ export const isSessionFor = (
     session?.studysetUUID === studysetUUID &&
     session.mode === mode &&
     session.assignmentId === assignmentId;
+
+const sameCard = (a: Card, b: Card) =>
+    a === b || JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Brings a resumed session in line with the cards it would start with now
+ * (#244). Returns the session itself when nothing changed, a copy with fresh
+ * card content when only content changed, and null when the cards changed,
+ * so the caller starts a new session.
+ *
+ * `expectedCards` is what a new session would hold: the set's cards, or in
+ * review the cards due today. Answered cards are left out on both sides:
+ * grading a card in review moves its next review out, so it leaves the due
+ * list by design. Unanswered cards that are no longer due, and cards that
+ * became due, restart the session.
+ */
+export const reconcileSessionCards = (
+    session: StudySessionState,
+    setCards: Card[],
+    expectedCards: Card[] = setCards
+): StudySessionState | null => {
+    const current = new Map(setCards.map((c) => [c.cardUUID, c]));
+    if (session.cards.some((c) => !current.has(c.cardUUID))) return null;
+
+    const answered = new Set(session.answers.map((a) => a.cardUUID));
+    const pending = new Set(
+        session.cards
+            .map((c) => c.cardUUID)
+            .filter((uuid) => !answered.has(uuid))
+    );
+    const expected = new Set(
+        expectedCards
+            .map((c) => c.cardUUID)
+            .filter((uuid) => !answered.has(uuid))
+    );
+    if (
+        pending.size !== expected.size ||
+        [...pending].some((uuid) => !expected.has(uuid))
+    ) {
+        return null;
+    }
+
+    let changed = false;
+    const cards = session.cards.map((c) => {
+        const fresh = current.get(c.cardUUID)!;
+        if (sameCard(c, fresh)) return c;
+        changed = true;
+        return fresh;
+    });
+    return changed ? { ...session, cards } : session;
+};
 
 export const useStudySessionStore = create<StudySessionStore>()(
     persist(
@@ -196,6 +250,17 @@ export const useStudySessionStore = create<StudySessionStore>()(
                 }),
 
             resetSession: () => set({ activeSession: null }),
+
+            resumeSession: (setCards, expectedCards) => {
+                const session = get().activeSession;
+                if (!session) return;
+                const next = reconcileSessionCards(
+                    session,
+                    setCards,
+                    expectedCards
+                );
+                if (next !== session) set({ activeSession: next });
+            },
 
             // FSRS spaced repetition — pure math in shared/utilities/srs,
             // persisted to Dexie via cardProgressRepository (local-first).
