@@ -110,6 +110,7 @@ export function createClassInvite(
     | { invite: ClassInviteView; token: string }
     | 'not_member'
     | 'forbidden'
+    | 'archived'
     | 'too_many' {
     return db.transaction(
         (tx) => {
@@ -118,6 +119,12 @@ export function createClassInvite(
             if (!canManage(actor) || !canInvite(actor, o.role)) {
                 return 'forbidden';
             }
+            const cls = tx
+                .select({ archivedAt: classroom.archivedAt })
+                .from(classroom)
+                .where(eq(classroom.id, classId))
+                .get();
+            if (cls?.archivedAt != null) return 'archived';
             tx.delete(classroomInvite)
                 .where(
                     and(

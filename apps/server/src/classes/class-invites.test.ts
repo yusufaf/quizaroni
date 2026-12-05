@@ -164,6 +164,21 @@ describe('createClassInvite', () => {
         );
     });
 
+    test('refuses an archived class', () => {
+        invite();
+        archive();
+        expect(createClassInvite(db, 'c1', 'owner', STUDENT, T0)).toBe(
+            'archived'
+        );
+        expect(listClassInvites(db, 'c1', T0)).toHaveLength(1);
+        expect(createClassInvite(db, 'c1', 'student', STUDENT, T0)).toBe(
+            'forbidden'
+        );
+        expect(createClassInvite(db, 'c1', 'a', STUDENT, T0)).toBe(
+            'not_member'
+        );
+    });
+
     test('refuses past 50 live invites after pruning expired and used-up ones', () => {
         const expired = invite({ expiresInDays: 1 });
         const usedUp = invite({ maxUses: 1 });
@@ -357,6 +372,13 @@ describe('revokeClassInvite', () => {
             'no_target'
         );
         expect(listClassInvites(db, 'c2', T1)).toHaveLength(1);
+    });
+
+    test('still revokes on an archived class', () => {
+        const { invite: view } = invite();
+        archive();
+        expect(revokeClassInvite(db, 'c1', 'owner', view.id)).toBe('ok');
+        expect(listClassInvites(db, 'c1', T1)).toHaveLength(0);
     });
 });
 
