@@ -617,17 +617,20 @@ describe('StudyMode shuffle setting (#393)', () => {
         await waitFor(() => expect(session()?.mode).toBe(mode));
     };
 
-    it.each(['flashcards', 'review', 'multiple-choice', 'matching', 'type-write'])(
-        '%s: saving with Shuffle on starts a shuffled session',
-        async (mode) => {
-            await renderMode(mode);
-            saveSettings(true);
+    it.each([
+        'flashcards',
+        'review',
+        'multiple-choice',
+        'matching',
+        'type-write',
+    ])('%s: saving with Shuffle on starts a shuffled session', async (mode) => {
+        await renderMode(mode);
+        saveSettings(true);
 
-            expect(session()?.mode).toBe(mode);
-            expect(session()?.settings.shuffleCards).toBe(true);
-            expect(order()).toEqual(SHUFFLED);
-        }
-    );
+        expect(session()?.mode).toBe(mode);
+        expect(session()?.settings.shuffleCards).toBe(true);
+        expect(order()).toEqual(SHUFFLED);
+    });
 
     it('matching: the shuffled session reorders the term tiles', async () => {
         await renderMode('matching');
