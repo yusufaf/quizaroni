@@ -55,6 +55,9 @@ jobs:
           grep -F 'data-website-id="883ce165-bace-46c2-93df-994219b0f916"' apps/web/dist/index.html
           grep -F 'src="/q/s.js"' apps/web/dist/index.html
           grep -F 'data-host-url="/q"' apps/web/dist/index.html
+          grep -F 'data-before-send="quizaroniUmamiBeforeSend"' apps/web/dist/index.html
+          grep -F 'window["quizaroniUmamiBeforeSend"]=function(){return false}' apps/web/dist/index.html
+          grep -rqF --include='*.js' quizaroniUmamiBeforeSend apps/web/dist/assets
       # A throwaway admin completes setup on boot; without one, / redirects to
       # the server-rendered /setup page, which has no Umami tag.
       - name: Smoke-test the image

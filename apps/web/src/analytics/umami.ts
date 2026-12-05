@@ -1,10 +1,12 @@
 import type { HtmlTagDescriptor, Plugin } from 'vite-plus';
+import { UMAMI_BEFORE_SEND } from './redact';
 
 /**
  * The Umami <script> tag for this build's env, or null when analytics is off.
  * The hosted image sets the VITE_UMAMI_* values in
  * .github/workflows/hosted-image.yml; the stock build leaves them unset, so
- * its index.html has no tag.
+ * its index.html has no tag. Its data-before-send hook is stubbed by
+ * umamiHookStubTag and installed by installRedaction.ts.
  */
 export function umamiScriptTag(
     env: Record<string, string | undefined>
@@ -31,9 +33,22 @@ export function umamiScriptTag(
             // Vite renders an undefined attr as "undefined", so leave it out.
             ...(hostUrl ? { 'data-host-url': hostUrl } : {}),
             'data-website-id': id,
+            'data-before-send': UMAMI_BEFORE_SEND,
         },
     };
 }
+
+/**
+ * Sets the before-send hook to cancel every send until the app entry replaces
+ * it. The tracker sends the raw URL when the hook is missing, so a page whose
+ * app failed to load would otherwise leak tokens in it (#484). Inline scripts
+ * run at parse time, before the deferred tracker.
+ */
+export const umamiHookStubTag: HtmlTagDescriptor = {
+    tag: 'script',
+    injectTo: 'head',
+    children: `window[${JSON.stringify(UMAMI_BEFORE_SEND)}]=function(){return false};`,
+};
 
 /** Adds the Umami tag to index.html when this build's env configures it. */
 export function umamiPlugin(): Plugin {
@@ -46,6 +61,6 @@ export function umamiPlugin(): Plugin {
         configResolved(config) {
             tag = umamiScriptTag(config.env);
         },
-        transformIndexHtml: () => (tag ? [tag] : []),
+        transformIndexHtml: () => (tag ? [umamiHookStubTag, tag] : []),
     };
 }
