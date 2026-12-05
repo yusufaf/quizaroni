@@ -27,6 +27,7 @@ import {
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { BoldTypography, SpacedFlexContainer } from 'styles/AppStyles';
 import { randomUUID } from 'shared/utilities/uuid';
+import { shuffle } from 'shared/utilities/shuffle';
 
 const CombineSets = () => {
     const { id: baseSetUUID = '' } = useParams();
@@ -107,10 +108,7 @@ const CombineSets = () => {
             });
 
             if (shuffleCards) {
-                for (let i = allCards.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [allCards[i], allCards[j]] = [allCards[j], allCards[i]];
-                }
+                allCards = shuffle(allCards);
             }
 
             const cleanedCards = allCards.map((c) => {
