@@ -654,6 +654,24 @@ export const ClassAssignmentSchema = z.object({
     dueAt: TimestampSchema.nullable(),
     createdAt: TimestampSchema,
     createdByViewer: z.boolean(),
+    // Defaults so a cached response from before #278 still parses.
+    completedByViewer: z.boolean().default(false),
+});
+
+export const StudentProgressSchema = z.object({
+    userId: z.string(),
+    name: z.string(),
+    status: z.enum(['not_started', 'in_progress', 'completed']),
+    bestAccuracy: z.number().nullable(),
+    timeSpentSeconds: z.number(),
+    late: z.boolean(),
+    completedAt: TimestampSchema.nullable(),
+    lastActivityAt: TimestampSchema.nullable(),
+});
+
+export const AssignmentProgressResponseSchema = z.object({
+    assignment: ClassAssignmentSchema,
+    students: z.array(StudentProgressSchema),
 });
 
 const AnswerRowResultsSchema = z.object({

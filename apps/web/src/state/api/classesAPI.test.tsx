@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import {
     type ClassDetail,
     useAddClassSets,
+    useAssignmentProgress,
     useCreateAssignment,
     useCreateClassInvite,
     useDeleteAssignment,
@@ -16,6 +17,11 @@ import {
 
 vi.mock('shared/auth/session/SessionProvider', () => ({
     useSession: () => ({ user: { id: 'u1' }, isAuthenticated: true }),
+}));
+
+vi.mock('./teacherAPI', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('./teacherAPI')>()),
+    useClassesEnabled: () => true,
 }));
 
 const respond = (status: number, body: unknown) =>
@@ -141,6 +147,7 @@ const ASSIGNMENT = {
     dueAt: null,
     createdAt: '2026-12-01T10:00:00.000Z',
     createdByViewer: true,
+    completedByViewer: false,
 };
 
 // Every assignments query (the class tab and the Due list) shares this prefix.
@@ -201,5 +208,45 @@ describe('assignments', () => {
         expect(removeSpy).toHaveBeenCalledWith({
             queryKey: ASSIGNMENTS_PREFIX,
         });
+    });
+
+    it('reads an assignment without completedByViewer as not completed', async () => {
+        const { completedByViewer: _, ...older } = ASSIGNMENT;
+        vi.stubGlobal(
+            'fetch',
+            vi
+                .fn()
+                .mockResolvedValue(
+                    respond(200, { assignment: older, students: [] })
+                )
+        );
+        const { result } = renderWith(() => useAssignmentProgress('c1', 'a1'));
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data?.assignment.completedByViewer).toBe(false);
+    });
+
+    it('loads per-student progress', async () => {
+        const student = {
+            userId: 's1',
+            name: 'Ada',
+            status: 'completed',
+            bestAccuracy: 75,
+            timeSpentSeconds: 120,
+            late: false,
+            completedAt: '2026-12-02T10:00:00.000Z',
+            lastActivityAt: '2026-12-02T10:00:00.000Z',
+        };
+        const fetch = vi
+            .fn()
+            .mockResolvedValue(
+                respond(200, { assignment: ASSIGNMENT, students: [student] })
+            );
+        vi.stubGlobal('fetch', fetch);
+        const { result } = renderWith(() => useAssignmentProgress('c1', 'a1'));
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(fetch.mock.calls[0]![0]).toBe(
+            '/api/classes/c1/assignments/a1/progress'
+        );
+        expect(result.current.data?.students).toEqual([student]);
     });
 });

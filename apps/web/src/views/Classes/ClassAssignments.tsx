@@ -62,6 +62,11 @@ const ClassAssignments = ({ classId, viewerRole }: Props) => {
                             assignment={a}
                             showClass={false}
                             canStart={isStudent}
+                            progressTo={
+                                isStudent
+                                    ? undefined
+                                    : `/classes/${classId}/assignments/${a.id}`
+                            }
                             onDelete={
                                 !isStudent &&
                                 (viewerRole === 'owner' || a.createdByViewer)

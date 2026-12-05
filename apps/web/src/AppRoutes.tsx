@@ -26,6 +26,9 @@ const PublicStudySet = lazy(
 const Admin = lazy(() => import('views/Admin/Admin'));
 const Classes = lazy(() => import('views/Classes/Classes'));
 const ClassPage = lazy(() => import('views/Classes/ClassPage'));
+const AssignmentProgress = lazy(
+    () => import('views/Classes/AssignmentProgress')
+);
 const JoinClass = lazy(() => import('views/Join/JoinClass'));
 
 type RequireAuthProps = {
@@ -58,6 +61,10 @@ const AppRoutes = () => {
         { path: '/admin', element: <Admin /> },
         { path: '/classes', element: <Classes /> },
         { path: '/classes/:classId', element: <ClassPage /> },
+        {
+            path: '/classes/:classId/assignments/:assignmentId',
+            element: <AssignmentProgress />,
+        },
     ];
 
     return (

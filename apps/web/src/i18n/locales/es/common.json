@@ -933,7 +933,26 @@
             "overdue": "Atrasada",
             "start": "Empezar",
             "delete": "Eliminar {{title}}",
-            "deleteFailed": "No se pudo eliminar la tarea. Inténtalo de nuevo."
+            "deleteFailed": "No se pudo eliminar la tarea. Inténtalo de nuevo.",
+            "completed": "Completada",
+            "viewProgress": "Ver progreso",
+            "progress": {
+                "back": "Volver a la clase",
+                "tableLabel": "Progreso de los estudiantes",
+                "student": "Estudiante",
+                "statusHeader": "Estado",
+                "accuracy": "Mejor precisión",
+                "time": "Tiempo",
+                "lateHeader": "Tarde",
+                "late": "Tarde",
+                "noStudents": "Aún no hay estudiantes en esta clase.",
+                "loadFailed": "No se pudo cargar el progreso de esta tarea.",
+                "status": {
+                    "notStarted": "Sin empezar",
+                    "inProgress": "En curso",
+                    "completed": "Completada"
+                }
+            }
         },
         "people": {
             "tab": "Personas",
