@@ -932,8 +932,8 @@ describe('StudyMode resuming after the set changes (#244)', () => {
 
         let release!: () => void;
         vi.mocked(
-            cardProgressRepository.getDueForStudyset
-        ).mockImplementationOnce(
+            cardProgressRepository
+        ).getDueForStudyset.mockImplementationOnce(
             () =>
                 new Promise((resolve) => {
                     release = () => resolve([{ cardUUID: 'a2' }] as never);
