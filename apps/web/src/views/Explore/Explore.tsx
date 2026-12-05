@@ -1,9 +1,11 @@
-import { Box, Typography } from '@mui/material';
+import { Box, Skeleton, Typography } from '@mui/material';
+import { usePrefetchInfiniteQuery } from '@tanstack/react-query';
 import { useAuth } from 'shared/auth/useAuth';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { QUERY_PARAMS } from 'shared/constants';
+import { exploreFeedOptions, useFeaturedSets } from 'state/api/exploreAPI';
 import { HomeContainer, HomePage, HomePaper } from 'views/Home/HomeStyles';
 import CommunitySection from './CommunitySection';
 import ExploreSearchField from './ExploreSearchField';
@@ -11,6 +13,27 @@ import FeaturedSection from './FeaturedSection';
 import PersonalSection from './PersonalSection';
 import { activeQuery } from './searchQuery';
 import SignUpBanner from './SignUpBanner';
+import { parseSubjectParam } from './subjectFilter';
+import { useFeaturedGate } from './useFeaturedGate';
+
+// Holds the Featured and Community slot until Featured settles. Hidden from
+// assistive tech: Community announces its own loading once it mounts.
+const FeedPlaceholder = () => (
+    <Box aria-hidden sx={{ mt: 5 }}>
+        <Skeleton variant="text" width="40%" height={40} />
+        <Skeleton
+            variant="rounded"
+            height={480}
+            sx={{
+                mt: 2,
+                borderRadius: '0.75rem',
+                '@media (prefers-reduced-motion: reduce)': {
+                    animation: 'none',
+                },
+            }}
+        />
+    </Box>
+);
 
 const Explore = () => {
     const { t } = useTranslation('explore');
@@ -19,8 +42,18 @@ const Explore = () => {
     const [searchParams] = useSearchParams();
     // While searching, the results sit right under the field: For you and
     // Featured step aside (#137).
-    const searching =
-        activeQuery(searchParams.get(QUERY_PARAMS.EXPLORE_QUERY)) !== '';
+    const query = activeQuery(searchParams.get(QUERY_PARAMS.EXPLORE_QUERY));
+    const searching = query !== '';
+    const subject = parseSubjectParam(
+        searchParams.get(QUERY_PARAMS.EXPLORE_SUBJECT)
+    );
+    // Community mounts only once the gate opens, so its first page is
+    // fetched here, alongside Featured rather than after it.
+    usePrefetchInfiniteQuery(exploreFeedOptions({ subject, q: query }));
+    const featuredReady = useFeaturedGate(
+        useFeaturedSets({ enabled: !searching }),
+        searching
+    );
 
     return (
         <HomePage>
@@ -53,10 +86,16 @@ const Explore = () => {
                     {/* Below the empty-library state and the banner too: a
                         new user can still browse public sets. Featured
                         renders nothing until it has sets. */}
-                    {!searching && <FeaturedSection />}
-                    <Box sx={{ mt: 5 }}>
-                        <CommunitySection />
-                    </Box>
+                    {featuredReady ? (
+                        <>
+                            {!searching && <FeaturedSection />}
+                            <Box sx={{ mt: 5 }}>
+                                <CommunitySection />
+                            </Box>
+                        </>
+                    ) : (
+                        <FeedPlaceholder />
+                    )}
                 </HomeContainer>
             </HomePaper>
         </HomePage>
