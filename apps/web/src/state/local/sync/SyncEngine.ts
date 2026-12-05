@@ -203,15 +203,17 @@ export class SyncEngine {
 
     private async updatePendingCount(): Promise<void> {
         const db = getDatabase();
-        const [studysets, users, queue, answers, failed] = await Promise.all([
-            db.studysets.where('_syncStatus').equals('pending').count(),
-            db.users.where('_syncStatus').equals('pending').count(),
-            db.syncQueue.count(),
-            db.answerAttempts.count(),
-            db.studysets.where('_syncStatus').equals('failed').count(),
-        ]);
+        const [studysets, users, queue, headers, answers, failed] =
+            await Promise.all([
+                db.studysets.where('_syncStatus').equals('pending').count(),
+                db.users.where('_syncStatus').equals('pending').count(),
+                db.syncQueue.count(),
+                db.answerSessions.count(),
+                db.answerAttempts.count(),
+                db.studysets.where('_syncStatus').equals('failed').count(),
+            ]);
         this.setState({
-            pendingCount: studysets + users + queue + answers,
+            pendingCount: studysets + users + queue + headers + answers,
             failedCount: failed,
         });
     }

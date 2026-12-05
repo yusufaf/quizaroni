@@ -104,7 +104,8 @@ async function run(upload: Upload): Promise<void> {
     let completed = false;
     try {
         for (;;) {
-            // Another account's leftovers can never be sent.
+            // Another account's leftovers, and answers whose session row is
+            // gone, can never be sent.
             await db.transaction(
                 'rw',
                 [db.answerSessions, db.answerAttempts],
@@ -112,8 +113,13 @@ async function run(upload: Upload): Promise<void> {
                     await db.answerSessions
                         .filter((s) => s.userId !== owner)
                         .delete();
+                    const ids = new Set(
+                        await db.answerSessions.toCollection().primaryKeys()
+                    );
                     await db.answerAttempts
-                        .filter((a) => a.userId !== owner)
+                        .filter(
+                            (a) => a.userId !== owner || !ids.has(a.sessionId)
+                        )
                         .delete();
                 }
             );
@@ -128,7 +134,10 @@ async function run(upload: Upload): Promise<void> {
 
             let result: AnswerBatchResult;
             try {
-                result = await upload(batch);
+                result = await upload({
+                    ...batch,
+                    sentAt: new Date().toISOString(),
+                });
             } catch (error) {
                 if (isHttpStatus(error, 404)) return;
                 throw error;

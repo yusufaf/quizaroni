@@ -447,6 +447,43 @@ describe('recordAnswers', () => {
         expect(alice.timeSpentSeconds).toBe(150);
     });
 
+    test('sentAt moves every batch from a fast device back the same', () => {
+        // The device runs 10 minutes fast; its first batch holds only older
+        // answers, so without sentAt it wouldn't move at all.
+        const ahead = 10 * MIN;
+        const now = at(20 * MIN);
+        const sentAt = iso(20 * MIN + ahead);
+        const s = session('alice', { startedAt: iso(ahead) });
+        const early = attempt(s, { answeredAt: iso(ahead + MIN) });
+        recordAnswers(
+            db,
+            'alice',
+            { sessions: [s], attempts: [early], sentAt },
+            now
+        );
+        const late = attempt(s, {
+            cardUUID: C2,
+            answeredAt: iso(ahead + 19 * MIN),
+        });
+        recordAnswers(
+            db,
+            'alice',
+            {
+                sessions: [{ ...s, completedAt: iso(ahead + 20 * MIN) }],
+                attempts: [late],
+                sentAt,
+            },
+            now
+        );
+        const byId = new Map(attemptRows().map((r) => [r.id, r.answeredAt]));
+        expect(byId.get(early.id)).toEqual(at(MIN));
+        expect(byId.get(late.id)).toEqual(at(19 * MIN));
+        expect(sessionRows()[0]).toMatchObject({
+            startedAt: at(0),
+            completedAt: at(20 * MIN),
+        });
+    });
+
     describe('rejects', () => {
         test("a session for another user's id", () => {
             const s = session('bob');
@@ -491,6 +528,24 @@ describe('recordAnswers', () => {
                 { id: a.id, reason: 'wrong_user' },
             ]);
             expect(attemptRows()).toHaveLength(0);
+        });
+
+        test('an attempt after the student left the class', () => {
+            const s = session('alice');
+            recordAnswers(db, 'alice', { sessions: [s], attempts: [] }, NOW);
+            db.delete(classroomMember)
+                .where(eq(classroomMember.userId, 'alice'))
+                .run();
+            const a = attempt(s);
+            const result = recordAnswers(
+                db,
+                'alice',
+                { sessions: [], attempts: [a] },
+                NOW
+            );
+            expect(result.attempts.rejected).toEqual([
+                { id: a.id, reason: 'not_student' },
+            ]);
         });
 
         test('an attempt on an unknown session', () => {

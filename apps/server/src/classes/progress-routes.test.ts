@@ -145,6 +145,7 @@ describe('assignment answer sync', () => {
         const result = await syncOk(ctx.h, ctx.student1.cookie, {
             sessions: [s],
             attempts: [a1],
+            sentAt: ago(0),
         });
         expect(result).toEqual({
             sessions: { accepted: [s.id], rejected: [] },

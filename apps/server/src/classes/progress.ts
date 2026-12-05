@@ -165,13 +165,16 @@ function cardTerms(cards: unknown): Map<string, string> {
 export function recordAnswers(
     db: Db,
     userId: string,
-    batch: { sessions: unknown[]; attempts: unknown[] },
+    batch: { sessions: unknown[]; attempts: unknown[]; sentAt?: string },
     now = new Date()
 ): AnswerBatchResult {
     const sessions = parseRows<SessionInput>(batch.sessions, SessionRow);
     const attempts = parseRows<AttemptInput>(batch.attempts, AttemptRow);
+    // sentAt is the device's clock at upload, so every batch from one
+    // device moves back by the same amount.
     const skew = batchSkewMs(
         [
+            ...(batch.sentAt ? [batch.sentAt] : []),
             ...sessions.ok.flatMap((s) =>
                 s.completedAt ? [s.startedAt, s.completedAt] : [s.startedAt]
             ),
@@ -315,6 +318,16 @@ export function recordAnswers(
                 into.accepted.push(s.id);
             }
 
+            const studentIn = new Map<string, boolean>();
+            const isStudent = (classId: string) => {
+                let ok = studentIn.get(classId);
+                if (ok === undefined) {
+                    ok = memberRole(tx, classId, userId) === 'student';
+                    studentIn.set(classId, ok);
+                }
+                return ok;
+            };
+
             const termsBySet = new Map<string, Map<string, string>>();
             const termsOf = (studysetUUID: string) => {
                 let terms = termsBySet.get(studysetUUID);
@@ -360,8 +373,13 @@ export function recordAnswers(
                         userId: studySession.userId,
                         assignmentId: studySession.assignmentId,
                         studysetUUID: studySession.studysetUUID,
+                        classId: classroomAssignment.classroomId,
                     })
                     .from(studySession)
+                    .leftJoin(
+                        classroomAssignment,
+                        eq(classroomAssignment.id, studySession.assignmentId)
+                    )
                     .where(eq(studySession.id, a.sessionId))
                     .get();
                 if (!owner) {
@@ -372,11 +390,17 @@ export function recordAnswers(
                     reject(into, a.id, 'wrong_user');
                     continue;
                 }
-                const assignmentId = owner.assignmentId;
+                const { assignmentId, classId } = owner;
+                // Still a student of the class, as when the session began.
                 if (
-                    assignmentId !== null &&
-                    attemptCount(assignmentId) >= ATTEMPTS_PER_ASSIGNMENT_MAX
+                    assignmentId === null ||
+                    classId === null ||
+                    !isStudent(classId)
                 ) {
+                    reject(into, a.id, 'not_student');
+                    continue;
+                }
+                if (attemptCount(assignmentId) >= ATTEMPTS_PER_ASSIGNMENT_MAX) {
                     reject(into, a.id, 'too_many');
                     continue;
                 }
@@ -398,12 +422,7 @@ export function recordAnswers(
                     })
                     .onConflictDoNothing()
                     .run();
-                if (assignmentId !== null) {
-                    attemptCounts.set(
-                        assignmentId,
-                        attemptCount(assignmentId) + 1
-                    );
-                }
+                attemptCounts.set(assignmentId, attemptCount(assignmentId) + 1);
                 into.accepted.push(a.id);
             }
             return result;

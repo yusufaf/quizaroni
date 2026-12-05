@@ -183,7 +183,8 @@ describe('SyncEngine', () => {
             await engine.forceSync();
 
             expect(await hasPendingSync()).toBe(true);
-            expect(engine.getState().pendingCount).toBe(1);
+            // The session header and its answer.
+            expect(engine.getState().pendingCount).toBe(2);
         });
     });
 

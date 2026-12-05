@@ -248,7 +248,16 @@ describe('syncPendingAnswers', () => {
                 }),
             ],
             attempts: [],
+            sentAt: expect.any(String),
         });
+        expect(await remaining()).toEqual({ sessions: 0, attempts: 0 });
+    });
+
+    it('drops answers whose session row is gone', async () => {
+        await seed([header('s1')], [attempt('s1'), attempt('lost')]);
+        const server = fakeServer();
+        await syncPendingAnswers(server.upload);
+        expect([...server.stored.keys()]).toEqual(['attempt-1']);
         expect(await remaining()).toEqual({ sessions: 0, attempts: 0 });
     });
 

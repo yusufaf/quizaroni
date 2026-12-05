@@ -60,6 +60,9 @@ export type AnswerAttemptInput = {
 export type AnswerBatch = {
     sessions: AnswerSessionInput[];
     attempts: AnswerAttemptInput[];
+    // The device's clock at upload, so the server can correct a fast clock
+    // the same way for every batch.
+    sentAt?: string;
 };
 
 export type AnswerRejectReason =

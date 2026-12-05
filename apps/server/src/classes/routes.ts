@@ -123,6 +123,7 @@ const CreateAssignmentSchema = z.strictObject({
 const AnswerBatchSchema = z.strictObject({
     sessions: z.array(z.unknown()).max(ANSWER_BATCH_SESSIONS_MAX),
     attempts: z.array(z.unknown()).max(ANSWER_BATCH_ATTEMPTS_MAX),
+    sentAt: z.iso.datetime({ offset: true }).optional(),
 });
 
 // Shared by the member routes: how each refusal reads over HTTP.
