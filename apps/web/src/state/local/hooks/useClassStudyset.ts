@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'shared/auth/session/SessionProvider';
 import type { Studyset } from 'shared/types';
+import { isHttpStatus } from 'state/api/apiClient';
 import { fetchClassStudyset } from 'state/api/classesAPI';
 import { useGetStudyset } from 'state/api/studysetsAPI';
 import { useTeacherStatus } from 'state/api/teacherAPI';
@@ -83,22 +84,32 @@ export function pickClassSet(
     return fresh ?? cached ?? undefined;
 }
 
+export type StudyableSetFailure = 'notFound' | 'failed';
+
 export type StudyableSet = {
     data?: { studyset: Studyset };
     isLoading: boolean;
     source: 'owned' | 'class' | null;
+    failure?: StudyableSetFailure;
 };
+
+const failureOf = (error: unknown): StudyableSetFailure =>
+    isHttpStatus(error, 404) ? 'notFound' : 'failed';
 
 // What a study mode reads: a cached class set first (so an offline reload
 // doesn't wait on a failing fetch), else the caller's own set, else, when
-// classes are on, the class read.
+// classes are on, the class read. With no set, `failure` says why.
 export function useStudyableSet(studysetUUID: string): StudyableSet {
     const probe = useCachedClassSet(studysetUUID);
     const cached = probe.data ?? null;
     // isLoading, not isPending: a disabled probe (no session) never settles.
+    // networkMode 'always': offline, the owned read must fail, not pause.
     const owned = useGetStudyset(
         { studysetUUID },
-        { enabled: !probe.isLoading && cached === null }
+        {
+            enabled: !probe.isLoading && cached === null,
+            networkMode: 'always',
+        }
     );
     const teacher = useTeacherStatus();
     const classesOn = teacher.data?.enabled === true;
@@ -111,9 +122,19 @@ export function useStudyableSet(studysetUUID: string): StudyableSet {
 
     if (cached !== null) {
         const set = pickClassSet(fresh.data, cached);
-        return set
-            ? { data: { studyset: set }, isLoading: false, source: 'class' }
-            : { isLoading: fresh.isPending, source: null };
+        if (set) {
+            return {
+                data: { studyset: set },
+                isLoading: false,
+                source: 'class',
+            };
+        }
+        // Only a revoke gets here. Its cache refetch is still running, and
+        // reporting notFound now would flip back to loading once the owned
+        // read starts.
+        return probe.isFetching
+            ? { isLoading: true, source: null }
+            : { isLoading: false, source: null, failure: 'notFound' };
     }
 
     if (owned.data) {
@@ -122,7 +143,13 @@ export function useStudyableSet(studysetUUID: string): StudyableSet {
     if (!owned.isError) return { isLoading: owned.isPending, source: null };
     // isLoading, not isPending: a status query paused offline stays pending.
     if (teacher.isLoading) return { isLoading: true, source: null };
-    if (!classesOn) return { isLoading: false, source: null };
+    if (!classesOn) {
+        return {
+            isLoading: false,
+            source: null,
+            failure: failureOf(owned.error),
+        };
+    }
     if (fresh.data) {
         return {
             data: { studyset: fresh.data },
@@ -130,7 +157,13 @@ export function useStudyableSet(studysetUUID: string): StudyableSet {
             source: 'class',
         };
     }
-    return { isLoading: fresh.isPending, source: null };
+    if (fresh.isPending) return { isLoading: true, source: null };
+    // A class-read 404 defers to the owned read's verdict.
+    return {
+        isLoading: false,
+        source: null,
+        failure: fresh.isError ? 'failed' : failureOf(owned.error),
+    };
 }
 
 export function useClassSetOverlay(studysetUUID: string) {

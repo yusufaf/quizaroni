@@ -90,6 +90,21 @@
     },
     "addCardsToUnlock": "Agrega tarjetas para desbloquear este modo",
     "loading": "Cargando...",
+    "unavailable": {
+        "notFound": {
+            "title": "Este set de estudio no está disponible",
+            "body": "Puede que se haya eliminado o que ya no tengas acceso."
+        },
+        "failed": {
+            "title": "No se pudo cargar este set de estudio",
+            "body": "Revisa tu conexión y vuelve a intentarlo desde el set."
+        },
+        "empty": {
+            "title": "Este set aún no tiene tarjetas",
+            "body": "Agrega algunas tarjetas para empezar a estudiar."
+        },
+        "home": "Volver al inicio"
+    },
     "typeWriteStudy": {
         "typeDefinitionBelow": "Escribe la definición abajo:",
         "answerPlaceholder": "Escribe tu respuesta...",

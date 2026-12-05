@@ -57,24 +57,24 @@ import type {
 import { resolveSwipe, SWIPE_DISTANCE_THRESHOLD } from './swipeGesture';
 import useHaptics from 'shared/hooks/useHaptics';
 import useTimeout from 'shared/hooks/useTimeout';
-import { useStudyableSet } from 'state/local/hooks/useClassStudyset';
+import { StudyLoading } from './shared/StudyLoadState';
 
 type Props = {
     studysetId: string;
+    studyset: Studyset;
     reviewMode?: boolean;
     assignmentId?: string;
 };
 
 const FlashcardsStudy = ({
     studysetId,
+    studyset,
     reviewMode = false,
     assignmentId,
 }: Props) => {
     const { t } = useTranslation('study');
     const navigate = useNavigate();
     const theme = useTheme();
-    const { data: studysetResponse, isLoading } = useStudyableSet(studysetId);
-    const studyset = studysetResponse?.studyset ?? ({} as Studyset);
     const { data: userData = DEFAULT_USER_RESPONSE } = useGetUser();
     const ttsVoice = userData.user?.metadata?.ttsVoice;
 
@@ -272,7 +272,7 @@ const FlashcardsStudy = ({
     ]);
 
     // Review mode with nothing due: show a caught-up state instead of a session.
-    if (reviewMode && dueCardUUIDs !== null && dueCardUUIDs.length === 0) {
+    if (reviewMode && sessionCards !== undefined && sessionCards.length === 0) {
         return (
             <BasePage
                 sx={{
@@ -302,16 +302,11 @@ const FlashcardsStudy = ({
     }
 
     if (
-        isLoading ||
         !activeSession ||
         !activeSession.cards ||
         activeSession.cards.length === 0
     ) {
-        return (
-            <BasePage>
-                <Typography>Loading...</Typography>
-            </BasePage>
-        );
+        return <StudyLoading />;
     }
 
     const currentCard = activeSession.cards[activeSession.currentCardIndex];
@@ -320,11 +315,7 @@ const FlashcardsStudy = ({
     const isFirstCard = activeSession.currentCardIndex === 0;
 
     if (!currentCard) {
-        return (
-            <BasePage>
-                <Typography>Loading...</Typography>
-            </BasePage>
-        );
+        return <StudyLoading />;
     }
 
     const playAudio = (text: string) => {

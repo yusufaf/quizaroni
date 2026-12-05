@@ -90,6 +90,21 @@
     },
     "addCardsToUnlock": "Add cards to unlock this mode",
     "loading": "Loading...",
+    "unavailable": {
+        "notFound": {
+            "title": "This study set isn't available",
+            "body": "It may have been deleted, or you no longer have access to it."
+        },
+        "failed": {
+            "title": "Couldn't load this study set",
+            "body": "Check your connection, then try again from the set."
+        },
+        "empty": {
+            "title": "This set has no cards yet",
+            "body": "Add some cards to start studying."
+        },
+        "home": "Back to home"
+    },
     "typeWriteStudy": {
         "typeDefinitionBelow": "Type the definition below:",
         "answerPlaceholder": "Enter your answer...",

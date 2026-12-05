@@ -27,10 +27,11 @@ import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import useHaptics from 'shared/hooks/useHaptics';
 import useTimeout from 'shared/hooks/useTimeout';
 import { useTranslation } from 'react-i18next';
-import { useStudyableSet } from 'state/local/hooks/useClassStudyset';
+import { StudyLoading } from './shared/StudyLoadState';
 
 type Props = {
     studysetId: string;
+    studyset: Studyset;
     assignmentId?: string;
 };
 
@@ -42,10 +43,8 @@ type MatchCard = {
     matched: boolean;
 };
 
-const MatchingStudy = ({ studysetId, assignmentId }: Props) => {
+const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     const { t } = useTranslation('study');
-    const { data: studysetResponse, isLoading } = useStudyableSet(studysetId);
-    const studyset = studysetResponse?.studyset ?? ({} as Studyset);
 
     const {
         activeSession: storedSession,
@@ -339,25 +338,16 @@ const MatchingStudy = ({ studysetId, assignmentId }: Props) => {
         termCards.length > 0 ? (matchedPairs.size / termCards.length) * 100 : 0;
 
     if (
-        isLoading ||
         !activeSession ||
         !activeSession.cards ||
         activeSession.cards.length === 0
     ) {
-        return (
-            <BasePage>
-                <Typography>{t('loading')}</Typography>
-            </BasePage>
-        );
+        return <StudyLoading />;
     }
 
     // Don't render if cards haven't been initialized yet
     if (termCards.length === 0 || definitionCards.length === 0) {
-        return (
-            <BasePage>
-                <Typography>{t('loading')}</Typography>
-            </BasePage>
-        );
+        return <StudyLoading />;
     }
 
     return (

@@ -27,17 +27,16 @@ import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import { stringSimilarity } from 'shared/utilities/stringSimilarity';
 import useHaptics from 'shared/hooks/useHaptics';
 import useTimeout from 'shared/hooks/useTimeout';
-import { useStudyableSet } from 'state/local/hooks/useClassStudyset';
+import { StudyLoading } from './shared/StudyLoadState';
 
 type Props = {
     studysetId: string;
+    studyset: Studyset;
     assignmentId?: string;
 };
 
-const TypeWriteStudy = ({ studysetId, assignmentId }: Props) => {
+const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     const { t } = useTranslation('study');
-    const { data: studysetResponse, isLoading } = useStudyableSet(studysetId);
-    const studyset = studysetResponse?.studyset ?? ({} as Studyset);
 
     const {
         activeSession: storedSession,
@@ -275,17 +274,12 @@ const TypeWriteStudy = ({ studysetId, assignmentId }: Props) => {
     // `currentCard` is included deliberately: the session is persisted, so a
     // restored `currentCardIndex` can point past the end of a shortened deck.
     if (
-        isLoading ||
         !activeSession ||
         !activeSession.cards ||
         activeSession.cards.length === 0 ||
         !currentCard
     ) {
-        return (
-            <BasePage>
-                <Typography>{t('loading')}</Typography>
-            </BasePage>
-        );
+        return <StudyLoading />;
     }
 
     const correctAnswer = currentCard.definition;

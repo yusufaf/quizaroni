@@ -73,8 +73,7 @@
     "hardcoded: Profile": 1
   },
   "src/views/Study/FlashcardsStudy.tsx": {
-    "hardcoded: Click to flip": 1,
-    "hardcoded: Loading...": 2
+    "hardcoded: Click to flip": 1
   },
   "src/views/Study/shared/StudyHeader.tsx": {
     "hardcoded: 🔥": 1

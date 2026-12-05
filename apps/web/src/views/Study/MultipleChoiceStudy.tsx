@@ -30,10 +30,11 @@ import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import useHaptics from 'shared/hooks/useHaptics';
 import useTimeout from 'shared/hooks/useTimeout';
 import { useTranslation } from 'react-i18next';
-import { useStudyableSet } from 'state/local/hooks/useClassStudyset';
+import { StudyLoading } from './shared/StudyLoadState';
 
 type Props = {
     studysetId: string;
+    studyset: Studyset;
     assignmentId?: string;
 };
 
@@ -44,10 +45,8 @@ type QuizOption = {
     placeholderNumber?: number;
 };
 
-const MultipleChoiceStudy = ({ studysetId, assignmentId }: Props) => {
+const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     const { t } = useTranslation('study');
-    const { data: studysetResponse, isLoading } = useStudyableSet(studysetId);
-    const studyset = studysetResponse?.studyset ?? ({} as Studyset);
 
     const {
         activeSession: storedSession,
@@ -332,17 +331,12 @@ const MultipleChoiceStudy = ({ studysetId, assignmentId }: Props) => {
     // `currentCard` is included deliberately: the session is persisted, so a
     // restored `currentCardIndex` can point past the end of a shortened deck.
     if (
-        isLoading ||
         !activeSession ||
         !activeSession.cards ||
         activeSession.cards.length === 0 ||
         !currentCard
     ) {
-        return (
-            <BasePage>
-                <Typography>{t('loading')}</Typography>
-            </BasePage>
-        );
+        return <StudyLoading />;
     }
 
     const correctIndex = quizOptions.findIndex((opt) => opt.isCorrect);
