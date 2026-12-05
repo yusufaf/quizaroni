@@ -51,6 +51,13 @@ function row(id = 'c1') {
     return db.select().from(classroom).where(eq(classroom.id, id)).get()!;
 }
 
+function archive(id = 'c1'): void {
+    db.update(classroom)
+        .set({ archivedAt: T0 })
+        .where(eq(classroom.id, id))
+        .run();
+}
+
 const fixedCodes = (...codes: string[]) => {
     let i = 0;
     return () => codes[Math.min(i++, codes.length - 1)]!;
@@ -175,5 +182,95 @@ describe('setJoinSettings', () => {
         expect(row().joinCodeExpiresAt).toEqual(
             new Date(T1.getTime() + 30 * DAY_MS)
         );
+    });
+});
+
+describe('on an archived class', () => {
+    test('regenerateJoinCode is refused and keeps the code', () => {
+        archive();
+        expect(
+            regenerateJoinCode(db, 'c1', 'owner', fixedCodes('BBBBBBBB'))
+        ).toBe('archived');
+        expect(row().joinCode).toBe('AAAAAAAA');
+    });
+
+    test('the code can be turned off but not on', () => {
+        archive();
+        expect(setJoinSettings(db, 'c1', 'owner', { enabled: false }, T0)).toBe(
+            'ok'
+        );
+        expect(row().joinCodeDisabledAt).toEqual(T0);
+        expect(setJoinSettings(db, 'c1', 'owner', { enabled: true }, T1)).toBe(
+            'archived'
+        );
+        expect(row().joinCodeDisabledAt).toEqual(T0);
+        expect(setJoinSettings(db, 'c1', 'owner', { enabled: false }, T1)).toBe(
+            'ok'
+        );
+        expect(row().joinCodeDisabledAt).toEqual(T0);
+    });
+
+    test('an expiry can only move earlier', () => {
+        setJoinSettings(db, 'c1', 'owner', { expiresInDays: 7 }, T0);
+        const expiry = new Date(T0.getTime() + 7 * DAY_MS);
+        archive();
+        expect(
+            setJoinSettings(db, 'c1', 'owner', { expiresInDays: 30 }, T1)
+        ).toBe('archived');
+        expect(
+            setJoinSettings(db, 'c1', 'owner', { expiresInDays: null }, T1)
+        ).toBe('archived');
+        expect(row().joinCodeExpiresAt).toEqual(expiry);
+        expect(
+            setJoinSettings(db, 'c1', 'owner', { expiresInDays: 1 }, T1)
+        ).toBe('ok');
+        expect(row().joinCodeExpiresAt).toEqual(
+            new Date(T1.getTime() + DAY_MS)
+        );
+    });
+
+    test('a code with no expiry can be given one', () => {
+        archive();
+        expect(
+            setJoinSettings(db, 'c1', 'owner', { expiresInDays: 7 }, T0)
+        ).toBe('ok');
+        expect(row().joinCodeExpiresAt).toEqual(
+            new Date(T0.getTime() + 7 * DAY_MS)
+        );
+    });
+
+    test('a request that widens anything changes nothing', () => {
+        setJoinSettings(db, 'c1', 'owner', { expiresInDays: 7 }, T0);
+        const expiry = new Date(T0.getTime() + 7 * DAY_MS);
+        archive();
+        expect(
+            setJoinSettings(
+                db,
+                'c1',
+                'owner',
+                { enabled: false, expiresInDays: null },
+                T1
+            )
+        ).toBe('archived');
+        expect(row()).toMatchObject({
+            joinCodeDisabledAt: null,
+            joinCodeExpiresAt: expiry,
+        });
+    });
+
+    test('role checks come first', () => {
+        archive();
+        expect(
+            regenerateJoinCode(db, 'c1', 'student', fixedCodes('BBBBBBBB'))
+        ).toBe('forbidden');
+        expect(
+            setJoinSettings(db, 'c1', 'student', { enabled: true }, T0)
+        ).toBe('forbidden');
+        expect(
+            regenerateJoinCode(db, 'c1', 'outsider', fixedCodes('BBBBBBBB'))
+        ).toBe('not_member');
+        expect(
+            setJoinSettings(db, 'c1', 'outsider', { enabled: true }, T0)
+        ).toBe('not_member');
     });
 });

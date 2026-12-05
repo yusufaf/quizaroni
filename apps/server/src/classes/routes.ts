@@ -62,7 +62,11 @@ import {
     listMembers,
     memberRole,
 } from './classes';
-import { regenerateJoinCode, setJoinSettings } from './joining';
+import {
+    type ControlResult,
+    regenerateJoinCode,
+    setJoinSettings,
+} from './joining';
 import { assignmentProgress, recordAnswers } from './progress';
 import {
     leaveClass,
@@ -528,7 +532,7 @@ export function classRoutes(deps: {
     // Answers with the class, so the page shows the new code and settings.
     const classResult = (
         c: Context<SessionEnv>,
-        result: 'ok' | 'not_member' | 'forbidden'
+        result: ControlResult
     ) => {
         if (result !== 'ok') return memberResult(c, result);
         const detail = getClassFor(
