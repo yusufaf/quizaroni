@@ -101,7 +101,8 @@ describe('study session answer queue', () => {
             }),
         ]);
         expect(attempts).toHaveLength(2);
-        expect(attempts[0]).toMatchObject({
+        // Rows come back in random-UUID key order.
+        expect(attempts.find((a) => a.cardUUID === 'c1')).toMatchObject({
             sessionId,
             userId: 'u1',
             cardUUID: 'c1',
