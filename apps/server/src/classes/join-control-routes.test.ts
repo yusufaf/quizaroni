@@ -5,6 +5,7 @@ import { classroom, classroomInvite } from '../db/schema';
 import {
     addCoTeacher,
     apiDelete,
+    archiveClass,
     createClassAs,
     createInviteAs,
     joinAs,
@@ -459,6 +460,133 @@ describe('who controls joining', () => {
             expect(
                 (await createInvite(h, owner.cookie, classId, body)).status
             ).toBe(400);
+        }
+    });
+});
+
+describe('an archived class', () => {
+    const usesOf = (harness: RouteHarness, id: string) =>
+        harness.db
+            .select({ uses: classroomInvite.uses })
+            .from(classroomInvite)
+            .where(eq(classroomInvite.id, id))
+            .get()!.uses;
+
+    test('refuses joins by code and invite like a wrong code', async () => {
+        const { h, admin, owner, classId, stranger } = await setup();
+        const t = await teacherOf(h, admin);
+        await joinAs(h, t.cookie, classId);
+        const st = await createInviteAs(
+            h,
+            owner.cookie,
+            classId,
+            STUDENT_INVITE
+        );
+        const co = await createInviteAs(h, owner.cookie, classId, {
+            role: 'co_teacher',
+            expiresInDays: 7,
+            maxUses: null,
+        });
+        const code = codeOf(h, classId);
+        archiveClass(h, classId);
+        const notFound = { message: 'Not found' };
+        expect((await previewCode(h, code)).status).toBe(404);
+        const byCode = await joinCode(h, code, stranger.cookie);
+        expect(byCode.status).toBe(404);
+        expect(await byCode.json()).toEqual(notFound);
+        expect((await previewInvite(h, st.token)).status).toBe(404);
+        const byInvite = await joinInvite(h, st.token, stranger.cookie);
+        expect(byInvite.status).toBe(404);
+        expect(await byInvite.json()).toEqual(notFound);
+        expect(
+            (await previewInvite(h, co.token, { cookie: t.cookie })).status
+        ).toBe(404);
+        const promote = await joinInvite(h, co.token, t.cookie);
+        expect(promote.status).toBe(404);
+        expect(await promote.json()).toEqual(notFound);
+        expect(
+            await roleOf(h, owner.cookie, classId, userIdOf(h, stranger.email))
+        ).toBeUndefined();
+        expect(await roleOf(h, owner.cookie, classId, t.id)).toBe('student');
+        expect(usesOf(h, st.id)).toBe(0);
+        expect(usesOf(h, co.id)).toBe(0);
+    });
+
+    test("an archived class's code counts as a miss", async () => {
+        const { h, admin, classId, stranger } = await setup();
+        const other = await teacherOf(h, admin);
+        const live = codeOf(h, await createClassAs(h, other.cookie, 'Art'));
+        const archived = codeOf(h, classId);
+        archiveClass(h, classId);
+        for (let i = 0; i < JOIN_LIMITS.user.max; i++) {
+            expect((await joinCode(h, archived, stranger.cookie)).status).toBe(
+                404
+            );
+        }
+        expect((await joinCode(h, live, stranger.cookie)).status).toBe(429);
+    });
+
+    test('join controls only narrow', async () => {
+        const { h, owner, classId } = await setup();
+        const { id } = await createInviteAs(
+            h,
+            owner.cookie,
+            classId,
+            STUDENT_INVITE
+        );
+        archiveClass(h, classId);
+        const refused = await regenerate(h, owner.cookie, classId);
+        expect(refused.status).toBe(409);
+        expect(await refused.json()).toEqual({ message: 'Class is archived' });
+        const change = async (body: unknown) =>
+            (await settings(h, owner.cookie, classId, body)).status;
+        expect(await change({ enabled: false })).toBe(200);
+        expect(await change({ enabled: true })).toBe(409);
+        expect(await change({ expiresInDays: 7 })).toBe(200);
+        expect(await change({ expiresInDays: 30 })).toBe(409);
+        expect(await change({ expiresInDays: null })).toBe(409);
+        expect(
+            (await createInvite(h, owner.cookie, classId, STUDENT_INVITE))
+                .status
+        ).toBe(409);
+        expect(
+            (
+                await apiDelete(h, `${base(classId)}/invites/${id}`, {
+                    cookie: owner.cookie,
+                })
+            ).status
+        ).toBe(200);
+        expect(
+            (
+                await apiGet(h, `${base(classId)}/invites`, {
+                    cookie: owner.cookie,
+                })
+            ).status
+        ).toBe(200);
+    });
+
+    test('students get 403 and non-members 404 on an archived class', async () => {
+        const { h, owner, classId, student, stranger } = await setup();
+        const { id } = await createInviteAs(
+            h,
+            owner.cookie,
+            classId,
+            STUDENT_INVITE
+        );
+        archiveClass(h, classId);
+        const calls = (cookie: string) =>
+            Promise.all([
+                regenerate(h, cookie, classId),
+                settings(h, cookie, classId, { enabled: true }),
+                apiGet(h, `${base(classId)}/invites`, { cookie }),
+                createInvite(h, cookie, classId, STUDENT_INVITE),
+                apiDelete(h, `${base(classId)}/invites/${id}`, { cookie }),
+            ]);
+        for (const res of await calls(student.cookie)) {
+            expect(res.status).toBe(403);
+        }
+        for (const res of await calls(stranger.cookie)) {
+            expect(res.status).toBe(404);
         }
     });
 });

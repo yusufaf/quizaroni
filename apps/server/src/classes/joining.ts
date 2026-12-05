@@ -16,7 +16,24 @@ export type JoinSettings = {
     expiresInDays?: number | null;
 };
 
-type ControlResult = 'ok' | 'not_member' | 'forbidden';
+export type ControlResult = 'ok' | 'not_member' | 'forbidden' | 'archived';
+
+type ClassChanges = Partial<typeof classroom.$inferInsert>;
+
+// On an archived class a change may only narrow who can join.
+function widensJoining(
+    current: { disabledAt: Date | null; expiresAt: Date | null },
+    changes: ClassChanges
+): boolean {
+    if (changes.joinCodeDisabledAt === null && current.disabledAt !== null) {
+        return true;
+    }
+    if (!('joinCodeExpiresAt' in changes) || current.expiresAt === null) {
+        return false;
+    }
+    const next = changes.joinCodeExpiresAt;
+    return next == null || next > current.expiresAt;
+}
 
 // Swaps the code only: whether it is on, and when it expires, stay as they
 // were.
@@ -33,10 +50,14 @@ export function regenerateJoinCode(
                 if (role === null) return 'not_member';
                 if (!canControlJoining(role)) return 'forbidden';
                 const current = tx
-                    .select({ joinCode: classroom.joinCode })
+                    .select({
+                        joinCode: classroom.joinCode,
+                        archivedAt: classroom.archivedAt,
+                    })
                     .from(classroom)
                     .where(eq(classroom.id, classId))
                     .get();
+                if (current?.archivedAt != null) return 'archived';
                 if (current?.joinCode === joinCode) throw new SameCodeError();
                 tx.update(classroom)
                     .set({ joinCode })
@@ -63,11 +84,15 @@ export function setJoinSettings(
             if (role === null) return 'not_member';
             if (!canControlJoining(role)) return 'forbidden';
             const current = tx
-                .select({ disabledAt: classroom.joinCodeDisabledAt })
+                .select({
+                    disabledAt: classroom.joinCodeDisabledAt,
+                    expiresAt: classroom.joinCodeExpiresAt,
+                    archivedAt: classroom.archivedAt,
+                })
                 .from(classroom)
                 .where(eq(classroom.id, classId))
                 .get();
-            const changes: Partial<typeof classroom.$inferInsert> = {};
+            const changes: ClassChanges = {};
             if (settings.enabled === true) changes.joinCodeDisabledAt = null;
             if (settings.enabled === false && !current?.disabledAt) {
                 changes.joinCodeDisabledAt = now;
@@ -78,6 +103,12 @@ export function setJoinSettings(
                 changes.joinCodeExpiresAt = new Date(
                     now.getTime() + settings.expiresInDays * DAY_MS
                 );
+            }
+            if (
+                current?.archivedAt != null &&
+                widensJoining(current, changes)
+            ) {
+                return 'archived';
             }
             if (Object.keys(changes).length > 0) {
                 tx.update(classroom)
