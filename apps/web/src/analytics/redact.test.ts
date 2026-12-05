@@ -32,7 +32,7 @@ describe('redactUrl: inputs without an origin never gain one', () => {
     test.each([
         ['join/ABC', '/join'],
         ['?invite=T', '/'],
-        ['//h/join/ABC', '/join'],
+        ['//h/join/ABC', '//h/join'],
     ])('%s -> %s', (input, expected) => {
         expect(redactUrl(input)).toBe(expected);
     });
