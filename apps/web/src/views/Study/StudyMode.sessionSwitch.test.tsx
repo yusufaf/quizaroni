@@ -958,11 +958,14 @@ describe('StudyMode resuming after the set changes (#244)', () => {
         vi.mocked(
             cardProgressRepository
         ).getDueForStudyset.mockRejectedValueOnce(new Error('blocked'));
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
         open('review');
 
         expect(
             await screen.findByText('unavailable.failed.title')
         ).toBeTruthy();
         expect(screen.queryByText('Alpha one')).toBeNull();
+        expect(logged).toHaveBeenCalled();
+        logged.mockRestore();
     });
 });

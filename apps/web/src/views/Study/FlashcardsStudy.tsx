@@ -194,7 +194,8 @@ const FlashcardsStudy = ({
                     await cardProgressRepository.getDueForStudyset(studysetId);
                 // getDueForStudyset already returns ascending by nextReview.
                 if (!cancelled) setDueCardUUIDs(due.map((p) => p.cardUUID));
-            } catch {
+            } catch (error) {
+                console.error('Could not load the due cards', error);
                 if (!cancelled) setDueFailed(true);
             }
         })();
