@@ -1,3 +1,5 @@
+// Replaces the fail-closed Umami hook stub from index.html (see analytics/umami.ts).
+import './analytics/installRedaction';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { SessionProvider } from './shared/auth/session/SessionProvider';
