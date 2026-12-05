@@ -229,6 +229,19 @@ describe('on an archived class', () => {
         );
     });
 
+    test('an expiring code can still be turned off', () => {
+        setJoinSettings(db, 'c1', 'owner', { expiresInDays: 7 }, T0);
+        const expiry = new Date(T0.getTime() + 7 * DAY_MS);
+        archive();
+        expect(setJoinSettings(db, 'c1', 'owner', { enabled: false }, T1)).toBe(
+            'ok'
+        );
+        expect(row()).toMatchObject({
+            joinCodeDisabledAt: T1,
+            joinCodeExpiresAt: expiry,
+        });
+    });
+
     test('a code with no expiry can be given one', () => {
         archive();
         expect(
