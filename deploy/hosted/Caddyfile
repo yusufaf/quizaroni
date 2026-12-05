@@ -2,11 +2,14 @@
 	encode zstd gzip
 
 	# Umami, proxied same-origin so ad blockers see first-party requests,
-	# under /q since the server owns /api (#270).
+	# under /q since the server owns /api (#270). Referer is dropped because
+	# the page URL in it can carry invite, join and reset tokens (#484).
 	@umami path /q/s.js /q/api/e
 	handle @umami {
 		uri strip_prefix /q
-		reverse_proxy https://analytics.yusufaf.dev
+		reverse_proxy https://analytics.yusufaf.dev {
+			header_up -Referer
+		}
 	}
 
 	handle {
