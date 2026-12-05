@@ -217,7 +217,8 @@ export function listMembers(
     }));
 }
 
-// A code that is off or expired finds nothing, exactly like a wrong one.
+// A code that is off, expired or on an archived class finds nothing, exactly
+// like a wrong one.
 export function findClassByCode(
     db: Reader,
     code: string,
@@ -242,6 +243,7 @@ export function findClassByCode(
             and(
                 eq(classroom.joinCode, code),
                 isNull(classroom.joinCodeDisabledAt),
+                isNull(classroom.archivedAt),
                 or(
                     isNull(classroom.joinCodeExpiresAt),
                     gt(classroom.joinCodeExpiresAt, now)
