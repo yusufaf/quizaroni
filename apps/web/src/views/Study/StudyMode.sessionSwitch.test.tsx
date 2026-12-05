@@ -17,6 +17,7 @@ import {
 } from '@testing-library/react';
 import { useStudySessionStore } from 'state/stores/studySession';
 import { DEFAULT_STUDY_SETTINGS } from 'shared/constants';
+import { cardProgressRepository } from 'state/local/repositories';
 import StudyMode from './StudyMode';
 import { ShortcutProvider } from 'shared/keyboard/ShortcutRegistry';
 import { useGlobalKeyListener } from 'shared/keyboard/useGlobalKeyListener';
@@ -921,5 +922,30 @@ describe('StudyMode resuming after the set changes (#244)', () => {
 
         expect(await screen.findByText('review.caughtUp')).toBeTruthy();
         await waitFor(() => expect(active()).toBeNull());
+    });
+
+    it('review: a resumed session stays hidden until the due list loads', async () => {
+        dueByStudyset = { [SET_A]: ['a1', 'a2'] };
+        const first = open('review');
+        await screen.findByText('Alpha one');
+        first.unmount();
+
+        let release!: () => void;
+        vi.mocked(
+            cardProgressRepository.getDueForStudyset
+        ).mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    release = () => resolve([{ cardUUID: 'a2' }] as never);
+                })
+        );
+        open('review');
+
+        expect(screen.getByLabelText('loading')).toBeTruthy();
+        expect(screen.queryByText('Alpha one')).toBeNull();
+
+        await act(async () => release());
+        expect(await screen.findByText('Alpha two')).toBeTruthy();
+        expect(active()?.cards.map((c) => c.cardUUID)).toEqual(['a2']);
     });
 });

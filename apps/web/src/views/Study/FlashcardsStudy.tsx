@@ -274,6 +274,12 @@ const FlashcardsStudy = ({
         },
     ]);
 
+    // A resumed review session waits for the due list (#244): until then it
+    // may still hold deleted cards or old text, so don't show or grade it.
+    if (reviewMode && sessionCards === undefined) {
+        return <StudyLoading />;
+    }
+
     // Review mode with nothing due: show a caught-up state instead of a session.
     if (reviewMode && sessionCards !== undefined && sessionCards.length === 0) {
         return (

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useStudySessionStore } from 'state/stores/studySession';
 import type { Card, StudySessionState } from 'shared/types';
 
@@ -6,6 +6,8 @@ import type { Card, StudySessionState } from 'shared/types';
 // started with. Once this visit's cards are known, bring it in line (#244):
 // fresh content in place, or no session so the view starts a new one.
 // Runs once per mount; the ref also absorbs StrictMode's second effect run.
+// Layout effect: study routes render in a transition (React Router 7's
+// BrowserRouter), so a passive effect would paint the stale snapshot first.
 export const useResumeCheck = (
     session: StudySessionState | null,
     setCards: Card[],
@@ -13,7 +15,7 @@ export const useResumeCheck = (
 ) => {
     const resumeSession = useStudySessionStore((s) => s.resumeSession);
     const checked = useRef(false);
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (checked.current || !sessionCards) return;
         checked.current = true;
         if (session) resumeSession(setCards, sessionCards);
