@@ -1,4 +1,4 @@
-import { useState, useEffect, KeyboardEvent } from 'react';
+import { useState, useEffect, useCallback, KeyboardEvent } from 'react';
 import {
     Box,
     Card,
@@ -15,7 +15,7 @@ import { alpha } from '@mui/material/styles';
 import { Lightbulb } from '@mui/icons-material';
 import { motion } from 'framer-motion';
 import { isSessionFor, useStudySessionStore } from 'state/stores/studySession';
-import { Studyset, StudySessionResult } from 'shared/types';
+import { Studyset, StudySessionResult, StudySessionState } from 'shared/types';
 import { STUDY_MODES, SCORING } from 'shared/constants';
 import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
@@ -30,16 +30,17 @@ import { useStudyableSet } from 'state/local/hooks/useClassStudyset';
 
 type Props = {
     studysetId: string;
+    assignmentId?: string;
 };
 
-const TypeWriteStudy = ({ studysetId }: Props) => {
+const TypeWriteStudy = ({ studysetId, assignmentId }: Props) => {
     const { t } = useTranslation('study');
     const { data: studysetResponse, isLoading } = useStudyableSet(studysetId);
     const studyset = studysetResponse?.studyset ?? ({} as Studyset);
 
     const {
         activeSession: storedSession,
-        startSession,
+        startSession: startStoredSession,
         endSession,
         updateCurrentCard,
         recordAnswer,
@@ -47,10 +48,17 @@ const TypeWriteStudy = ({ studysetId }: Props) => {
         incrementScore,
         updateStreak,
     } = useStudySessionStore();
+    // Every session this view starts carries the assignment tag, if any.
+    const startSession = useCallback(
+        (config: Partial<StudySessionState>) =>
+            startStoredSession({ ...config, assignmentId }),
+        [startStoredSession, assignmentId]
+    );
     const activeSession = isSessionFor(
         storedSession,
         studysetId,
-        STUDY_MODES.TYPE_WRITE
+        STUDY_MODES.TYPE_WRITE,
+        assignmentId
     )
         ? storedSession
         : null;

@@ -54,6 +54,12 @@ vi.mock('./ClassSets', () => ({
     ),
 }));
 
+vi.mock('./ClassAssignments', () => ({
+    default: ({ viewerRole }: { viewerRole: string }) => (
+        <p>assignments:{viewerRole}</p>
+    ),
+}));
+
 vi.mock('./People', () => ({
     default: ({ viewerRole }: { viewerRole: string }) => (
         <p>people:{viewerRole}</p>
@@ -162,6 +168,17 @@ describe('ClassPage', () => {
         mocks.detail = done({ ...CLASS, role: 'student', joinCode: null });
         renderPage();
         expect(screen.getByText('sets:student')).toBeTruthy();
+    });
+
+    it('the Assignments tab passes the viewer’s role', () => {
+        mocks.detail = done({ ...CLASS, role: 'student', joinCode: null });
+        renderPage();
+        expect(screen.queryByText(/assignments:/)).toBeNull();
+        fireEvent.click(
+            screen.getByRole('tab', { name: 'classes.assignments.tab' })
+        );
+        expect(screen.getByText('assignments:student')).toBeTruthy();
+        expect(screen.queryByText(/sets:/)).toBeNull();
     });
 
     it('the People tab shows the member list', () => {

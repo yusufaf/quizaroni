@@ -158,6 +158,8 @@ export type StudySessionState = {
     streak: number;
     maxStreak: number;
     settings: StudySessionSettings;
+    // Set when the session was started from a class assignment.
+    assignmentId?: UUID;
 };
 
 export type StudyAnswer = {
@@ -191,6 +193,7 @@ export type StudySessionResult = {
     streak: number;
     completedAt: Timestamp;
     achievements: string[];
+    assignmentId?: UUID;
 };
 
 export type SrsState = 'New' | 'Learning' | 'Review' | 'Relearning';

@@ -644,6 +644,26 @@ export const ClassSetsResponseSchema = z.object({
     sets: z.array(ClassSetSummarySchema),
 });
 
+export const ClassAssignmentSchema = z.object({
+    id: z.string(),
+    classId: z.string(),
+    className: z.string(),
+    studysetUUID: UUIDSchema,
+    setTitle: z.string(),
+    title: z.string(),
+    dueAt: TimestampSchema.nullable(),
+    createdAt: TimestampSchema,
+    createdByViewer: z.boolean(),
+});
+
+export const ClassAssignmentsResponseSchema = z.object({
+    assignments: z.array(ClassAssignmentSchema),
+});
+
+export const ClassAssignmentResponseSchema = z.object({
+    assignment: ClassAssignmentSchema,
+});
+
 // A class member's read-only view of a teacher's set.
 export const ClassStudysetResponseSchema = z.object({
     studyset: StudysetSchema,

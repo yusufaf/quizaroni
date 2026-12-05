@@ -1,0 +1,274 @@
+import { randomUUID } from 'node:crypto';
+import {
+    and,
+    asc,
+    desc,
+    eq,
+    gte,
+    inArray,
+    isNull,
+    or,
+    type SQL,
+    sql,
+} from 'drizzle-orm';
+import type { Db } from '../db';
+import {
+    classroom,
+    classroomAssignment,
+    classroomMember,
+    classroomStudyset,
+    studyset,
+} from '../db/schema';
+import { canManage, memberRole } from './classes';
+
+export const ASSIGNMENTS_PER_CLASS_MAX = 500;
+// How long an overdue assignment stays on a student's Due list.
+export const DUE_LIST_OVERDUE_DAYS = 7;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+type Reader = Pick<Db, 'select'>;
+
+export type ClassAssignmentView = {
+    id: string;
+    classId: string;
+    className: string;
+    studysetUUID: string;
+    setTitle: string;
+    title: string;
+    dueAt: string | null;
+    createdAt: string;
+    createdByViewer: boolean;
+};
+
+type AssignmentRow = {
+    id: string;
+    classId: string;
+    className: string;
+    studysetUUID: string;
+    setTitle: string;
+    title: string;
+    dueAt: Date | null;
+    createdAt: Date;
+    createdBy: string | null;
+};
+
+function toView(row: AssignmentRow, viewerId: string): ClassAssignmentView {
+    return {
+        id: row.id,
+        classId: row.classId,
+        className: row.className,
+        studysetUUID: row.studysetUUID,
+        setTitle: row.setTitle,
+        title: row.title,
+        dueAt: row.dueAt?.toISOString() ?? null,
+        createdAt: row.createdAt.toISOString(),
+        createdByViewer: row.createdBy === viewerId,
+    };
+}
+
+export function createAssignment(
+    db: Db,
+    classId: string,
+    userId: string,
+    input: { studysetUUID: string; title: string; dueAt: Date | null },
+    now = new Date()
+):
+    | ClassAssignmentView
+    | 'not_member'
+    | 'forbidden'
+    | 'archived'
+    | 'not_shared'
+    | 'too_many' {
+    return db.transaction(
+        (tx) => {
+            const cls = tx
+                .select({
+                    name: classroom.name,
+                    archivedAt: classroom.archivedAt,
+                })
+                .from(classroom)
+                .where(eq(classroom.id, classId))
+                .get();
+            if (!cls) return 'not_member';
+            const role = memberRole(tx, classId, userId);
+            if (role === null) return 'not_member';
+            if (!canManage(role)) return 'forbidden';
+            if (cls.archivedAt !== null) return 'archived';
+            // A hidden set reaches no student, so assigning it is refused too.
+            const set = tx
+                .select({ title: studyset.title })
+                .from(classroomStudyset)
+                .innerJoin(
+                    studyset,
+                    eq(studyset.studysetUUID, classroomStudyset.studysetUUID)
+                )
+                .where(
+                    and(
+                        eq(classroomStudyset.classroomId, classId),
+                        eq(classroomStudyset.studysetUUID, input.studysetUUID),
+                        isNull(studyset.hiddenAt)
+                    )
+                )
+                .get();
+            if (!set) return 'not_shared';
+            const count = tx
+                .select({ n: sql<number>`count(*)` })
+                .from(classroomAssignment)
+                .where(eq(classroomAssignment.classroomId, classId))
+                .get();
+            if ((count?.n ?? 0) >= ASSIGNMENTS_PER_CLASS_MAX) return 'too_many';
+            const row = {
+                id: randomUUID(),
+                classroomId: classId,
+                studysetUUID: input.studysetUUID,
+                title: input.title.trim(),
+                dueAt: input.dueAt,
+                createdBy: userId,
+                createdAt: now,
+            };
+            tx.insert(classroomAssignment).values(row).run();
+            return toView(
+                {
+                    ...row,
+                    classId,
+                    className: cls.name,
+                    setTitle: set.title,
+                },
+                userId
+            );
+        },
+        { behavior: 'immediate' }
+    );
+}
+
+// Only assignments whose set is still shared with the class are listed.
+function selectAssignments(db: Reader, where: SQL | undefined) {
+    return db
+        .select({
+            id: classroomAssignment.id,
+            classId: classroomAssignment.classroomId,
+            className: classroom.name,
+            studysetUUID: classroomAssignment.studysetUUID,
+            setTitle: studyset.title,
+            title: classroomAssignment.title,
+            dueAt: classroomAssignment.dueAt,
+            createdAt: classroomAssignment.createdAt,
+            createdBy: classroomAssignment.createdBy,
+        })
+        .from(classroomAssignment)
+        .innerJoin(classroom, eq(classroom.id, classroomAssignment.classroomId))
+        .innerJoin(
+            classroomStudyset,
+            and(
+                eq(
+                    classroomStudyset.classroomId,
+                    classroomAssignment.classroomId
+                ),
+                eq(
+                    classroomStudyset.studysetUUID,
+                    classroomAssignment.studysetUUID
+                )
+            )
+        )
+        .innerJoin(
+            studyset,
+            eq(studyset.studysetUUID, classroomAssignment.studysetUUID)
+        )
+        .where(where)
+        .orderBy(
+            sql`${classroomAssignment.dueAt} is null`,
+            asc(classroomAssignment.dueAt),
+            desc(classroomAssignment.createdAt),
+            asc(classroomAssignment.id)
+        )
+        .all();
+}
+
+// A hidden set or an archived class shows only to the set's owner, the same
+// rule as listClassSets. The caller checks membership.
+export function listClassAssignments(
+    db: Reader,
+    classId: string,
+    viewerId: string
+): ClassAssignmentView[] {
+    return selectAssignments(
+        db,
+        and(
+            eq(classroomAssignment.classroomId, classId),
+            or(
+                eq(studyset.ownerId, viewerId),
+                and(isNull(studyset.hiddenAt), isNull(classroom.archivedAt))
+            )
+        )
+    ).map((row) => toView(row, viewerId));
+}
+
+// The Due list: assignments in classes where the user is a student, without
+// due date, upcoming, or overdue by at most DUE_LIST_OVERDUE_DAYS.
+export function listDueAssignments(
+    db: Reader,
+    userId: string,
+    now = new Date()
+): ClassAssignmentView[] {
+    const oldest = new Date(now.getTime() - DUE_LIST_OVERDUE_DAYS * DAY_MS);
+    return selectAssignments(
+        db,
+        and(
+            inArray(
+                classroomAssignment.classroomId,
+                db
+                    .select({ id: classroomMember.classroomId })
+                    .from(classroomMember)
+                    .where(
+                        and(
+                            eq(classroomMember.userId, userId),
+                            eq(classroomMember.role, 'student')
+                        )
+                    )
+            ),
+            isNull(studyset.hiddenAt),
+            isNull(classroom.archivedAt),
+            or(
+                isNull(classroomAssignment.dueAt),
+                gte(classroomAssignment.dueAt, oldest)
+            )
+        )
+    ).map((row) => toView(row, userId));
+}
+
+// The owner deletes any assignment; a co-teacher only the ones they created,
+// like removing a shared set.
+export function deleteAssignment(
+    db: Db,
+    classId: string,
+    actorId: string,
+    assignmentId: string
+): 'deleted' | 'not_member' | 'forbidden' | 'no_target' {
+    return db.transaction(
+        (tx) => {
+            const role = memberRole(tx, classId, actorId);
+            if (role === null) return 'not_member';
+            if (!canManage(role)) return 'forbidden';
+            const row = tx
+                .select({ createdBy: classroomAssignment.createdBy })
+                .from(classroomAssignment)
+                .where(
+                    and(
+                        eq(classroomAssignment.id, assignmentId),
+                        eq(classroomAssignment.classroomId, classId)
+                    )
+                )
+                .get();
+            if (!row) return 'no_target';
+            if (role !== 'owner' && row.createdBy !== actorId) {
+                return 'forbidden';
+            }
+            tx.delete(classroomAssignment)
+                .where(eq(classroomAssignment.id, assignmentId))
+                .run();
+            return 'deleted';
+        },
+        { behavior: 'immediate' }
+    );
+}

@@ -14,7 +14,12 @@ import {
 import { CheckCircle, Cancel } from '@mui/icons-material';
 import { motion, AnimatePresence } from 'framer-motion';
 import { isSessionFor, useStudySessionStore } from 'state/stores/studySession';
-import { Card as CardType, Studyset, StudySessionResult } from 'shared/types';
+import {
+    Card as CardType,
+    Studyset,
+    StudySessionResult,
+    StudySessionState,
+} from 'shared/types';
 import { STUDY_MODES, SCORING } from 'shared/constants';
 import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
@@ -28,6 +33,7 @@ import { useStudyableSet } from 'state/local/hooks/useClassStudyset';
 
 type Props = {
     studysetId: string;
+    assignmentId?: string;
 };
 
 type QuizOption = {
@@ -37,14 +43,14 @@ type QuizOption = {
     placeholderNumber?: number;
 };
 
-const MultipleChoiceStudy = ({ studysetId }: Props) => {
+const MultipleChoiceStudy = ({ studysetId, assignmentId }: Props) => {
     const { t } = useTranslation('study');
     const { data: studysetResponse, isLoading } = useStudyableSet(studysetId);
     const studyset = studysetResponse?.studyset ?? ({} as Studyset);
 
     const {
         activeSession: storedSession,
-        startSession,
+        startSession: startStoredSession,
         endSession,
         updateCurrentCard,
         recordAnswer,
@@ -52,10 +58,17 @@ const MultipleChoiceStudy = ({ studysetId }: Props) => {
         incrementScore,
         updateStreak,
     } = useStudySessionStore();
+    // Every session this view starts carries the assignment tag, if any.
+    const startSession = useCallback(
+        (config: Partial<StudySessionState>) =>
+            startStoredSession({ ...config, assignmentId }),
+        [startStoredSession, assignmentId]
+    );
     const activeSession = isSessionFor(
         storedSession,
         studysetId,
-        STUDY_MODES.MULTIPLE_CHOICE
+        STUDY_MODES.MULTIPLE_CHOICE,
+        assignmentId
     )
         ? storedSession
         : null;

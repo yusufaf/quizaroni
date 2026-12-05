@@ -1,4 +1,5 @@
 import {
+    ASSIGNMENT_TITLE_MAX,
     CLASS_INVITE_USES_MAX,
     CLASS_NAME_MAX,
     JOIN_EXPIRY_DAYS_MAX,
@@ -29,6 +30,12 @@ import {
     MAX_BATCH_STUDYSETS,
     parseStudysetUUIDList,
 } from '../studysets/updates';
+import {
+    createAssignment,
+    deleteAssignment,
+    listClassAssignments,
+    listDueAssignments,
+} from './assignments';
 import {
     createClassInvite,
     findInviteTarget,
@@ -101,6 +108,11 @@ const CreateInviteSchema = z.strictObject({
     expiresInDays: Days.nullable(),
     maxUses: z.number().int().min(1).max(CLASS_INVITE_USES_MAX).nullable(),
 });
+const CreateAssignmentSchema = z.strictObject({
+    studysetUUID: z.string(),
+    title: z.string(),
+    dueAt: z.iso.datetime().nullable(),
+});
 
 // Shared by the member routes: how each refusal reads over HTTP.
 const MEMBER_ERRORS = {
@@ -112,6 +124,9 @@ const MEMBER_ERRORS = {
     not_co_teacher: [409, 'Only a co-teacher can become the owner'],
     not_teacher: [409, 'Only approved teachers can be co-teachers'],
     too_many: [409, 'Too many active invites'],
+    archived: [409, 'Class is archived'],
+    not_shared: [404, 'Study set not found'],
+    too_many_assignments: [409, 'Too many assignments'],
 } as const;
 
 type Lookup =
@@ -294,6 +309,11 @@ export function classRoutes(deps: {
         if (!row) return c.json({ message: 'Not found' }, 404);
         return c.json({ studyset: toClassView(row) });
     });
+
+    // Assignments in the caller's classes where they are a student.
+    routes.get('/assignments/due', requireSession(auth), (c) =>
+        c.json({ assignments: listDueAssignments(db, c.get('userId')) })
+    );
 
     // Non-members get 404, which doesn't confirm the class exists.
     routes.get('/:classId', requireSession(auth), (c) => {
@@ -553,6 +573,66 @@ export function classRoutes(deps: {
                 c.req.param('inviteId')
             )
         )
+    );
+
+    routes.get('/:classId/assignments', requireSession(auth), (c) => {
+        const classId = c.req.param('classId');
+        const userId = c.get('userId');
+        if (memberRole(db, classId, userId) === null) {
+            return c.json({ message: 'Not found' }, 404);
+        }
+        return c.json({
+            assignments: listClassAssignments(db, classId, userId),
+        });
+    });
+
+    routes.post(
+        '/:classId/assignments',
+        requireSession(auth),
+        memberBodyLimit,
+        async (c) => {
+            const body = await readBody(c, CreateAssignmentSchema);
+            const title = body?.title.trim() ?? '';
+            if (
+                body === null ||
+                !isStudysetUUID(body.studysetUUID) ||
+                title.length === 0 ||
+                title.length > ASSIGNMENT_TITLE_MAX
+            ) {
+                return c.json({ message: 'Invalid request' }, 400);
+            }
+            const result = createAssignment(
+                db,
+                c.req.param('classId'),
+                c.get('userId'),
+                {
+                    studysetUUID: body.studysetUUID,
+                    title,
+                    dueAt: body.dueAt ? new Date(body.dueAt) : null,
+                }
+            );
+            if (typeof result === 'string') {
+                return memberResult(
+                    c,
+                    result === 'too_many' ? 'too_many_assignments' : result
+                );
+            }
+            return c.json({ assignment: result }, 201);
+        }
+    );
+
+    routes.delete(
+        '/:classId/assignments/:assignmentId',
+        requireSession(auth),
+        (c) => {
+            const result = deleteAssignment(
+                db,
+                c.req.param('classId'),
+                c.get('userId'),
+                c.req.param('assignmentId')
+            );
+            return memberResult(c, result === 'deleted' ? 'ok' : result);
+        }
     );
 
     // Takes no input; membership is the session's user.

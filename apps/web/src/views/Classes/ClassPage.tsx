@@ -24,6 +24,7 @@ import { isHttpStatus } from 'state/api/apiClient';
 import { useClass, useLeaveClass } from 'state/api/classesAPI';
 import { useTeacherStatus } from 'state/api/teacherAPI';
 import NotFound from 'views/NotFound/NotFound';
+import ClassAssignments from './ClassAssignments';
 import ClassSets from './ClassSets';
 import ClassInvites from './ClassInvites';
 import InvitePanel from './InvitePanel';
@@ -111,6 +112,11 @@ const ClassPage = () => {
                             aria-controls="class-tabpanel-sets"
                         />
                         <Tab
+                            label={t('classes.assignments.tab')}
+                            id="class-tab-assignments"
+                            aria-controls="class-tabpanel-assignments"
+                        />
+                        <Tab
                             label={t('classes.people.tab')}
                             id="class-tab-people"
                             aria-controls="class-tabpanel-people"
@@ -129,12 +135,26 @@ const ClassPage = () => {
                     </Box>
                     <Box
                         role="tabpanel"
-                        id="class-tabpanel-people"
-                        aria-labelledby="class-tab-people"
+                        id="class-tabpanel-assignments"
+                        aria-labelledby="class-tab-assignments"
                         hidden={tab !== 1}
                         sx={{ pt: 2 }}
                     >
                         {tab === 1 && (
+                            <ClassAssignments
+                                classId={cls.id}
+                                viewerRole={cls.role}
+                            />
+                        )}
+                    </Box>
+                    <Box
+                        role="tabpanel"
+                        id="class-tabpanel-people"
+                        aria-labelledby="class-tab-people"
+                        hidden={tab !== 2}
+                        sx={{ pt: 2 }}
+                    >
+                        {tab === 2 && (
                             <People
                                 classId={cls.id}
                                 viewerRole={cls.role}

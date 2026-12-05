@@ -316,3 +316,27 @@ export const classroomStudyset = sqliteTable(
         index('classroom_studyset_studyset_idx').on(t.studysetUUID),
     ]
 );
+
+// A set a class's teachers assigned. Listed only while the set is still
+// shared with the class; unsharing hides it and re-sharing brings it back.
+export const classroomAssignment = sqliteTable(
+    'classroom_assignment',
+    {
+        id: text('id').primaryKey(),
+        classroomId: text('classroom_id')
+            .notNull()
+            .references(() => classroom.id, { onDelete: 'cascade' }),
+        studysetUUID: text('studyset_uuid')
+            .notNull()
+            .references(() => studyset.studysetUUID, { onDelete: 'cascade' }),
+        title: text('title').notNull(),
+        dueAt: integer('due_at', { mode: 'timestamp_ms' }),
+        createdBy: text('created_by').references(() => user.id, {
+            onDelete: 'set null',
+        }),
+        createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    },
+    (t) => [
+        index('classroom_assignment_classroom_idx').on(t.classroomId, t.dueAt),
+    ]
+);

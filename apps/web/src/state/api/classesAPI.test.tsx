@@ -5,9 +5,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import {
     type ClassDetail,
+    useAddClassSets,
+    useCreateAssignment,
     useCreateClassInvite,
+    useDeleteAssignment,
     useLeaveClass,
     useRegenerateJoinCode,
+    useRemoveClassSet,
 } from './classesAPI';
 
 vi.mock('shared/auth/session/SessionProvider', () => ({
@@ -123,6 +127,79 @@ describe('join controls', () => {
             role: 'student',
             expiresInDays: null,
             maxUses: null,
+        });
+    });
+});
+
+const ASSIGNMENT = {
+    id: 'a1',
+    classId: 'c1',
+    className: 'Biology',
+    studysetUUID: '11111111-1111-4111-8111-111111111111',
+    setTitle: 'Cells',
+    title: 'Quiz',
+    dueAt: null,
+    createdAt: '2026-12-01T10:00:00.000Z',
+    createdByViewer: true,
+};
+
+// Every assignments query (the class tab and the Due list) shares this prefix.
+const ASSIGNMENTS_PREFIX = ['classes', 'u1', 'assignments'];
+
+const invalidated = (client: QueryClient) =>
+    vi.spyOn(client, 'invalidateQueries');
+
+describe('assignments', () => {
+    it('creating posts the assignment and refreshes assignment lists', async () => {
+        const fetch = vi
+            .fn()
+            .mockResolvedValue(respond(201, { assignment: ASSIGNMENT }));
+        vi.stubGlobal('fetch', fetch);
+        const { client, result } = renderWith(() => useCreateAssignment('c1'));
+        const spy = invalidated(client);
+        const input = {
+            studysetUUID: ASSIGNMENT.studysetUUID,
+            title: 'Quiz',
+            dueAt: '2026-12-10T17:00:00.000Z',
+        };
+        act(() => result.current.mutate(input));
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data).toEqual(ASSIGNMENT);
+        expect(fetch.mock.calls[0]![0]).toBe('/api/classes/c1/assignments');
+        expect(JSON.parse(fetch.mock.calls[0]![1].body)).toEqual(input);
+        expect(spy).toHaveBeenCalledWith({ queryKey: ASSIGNMENTS_PREFIX });
+    });
+
+    it('deleting sends DELETE and refreshes assignment lists', async () => {
+        const fetch = vi.fn().mockResolvedValue(respond(200, { ok: true }));
+        vi.stubGlobal('fetch', fetch);
+        const { client, result } = renderWith(() => useDeleteAssignment('c1'));
+        const spy = invalidated(client);
+        act(() => result.current.mutate('a1'));
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(fetch.mock.calls[0]![0]).toBe('/api/classes/c1/assignments/a1');
+        expect(fetch.mock.calls[0]![1].method).toBe('DELETE');
+        expect(spy).toHaveBeenCalledWith({ queryKey: ASSIGNMENTS_PREFIX });
+    });
+
+    it('sharing or unsharing a set refreshes assignment lists', async () => {
+        vi.stubGlobal(
+            'fetch',
+            // A Response body reads once; each call gets its own.
+            vi.fn(async () => respond(200, { sets: [], removed: true }))
+        );
+        const add = renderWith(() => useAddClassSets('c1'));
+        const addSpy = invalidated(add.client);
+        act(() => add.result.current.mutate([ASSIGNMENT.studysetUUID]));
+        await waitFor(() => expect(add.result.current.isSuccess).toBe(true));
+        expect(addSpy).toHaveBeenCalledWith({ queryKey: ASSIGNMENTS_PREFIX });
+
+        const remove = renderWith(() => useRemoveClassSet('c1'));
+        const removeSpy = invalidated(remove.client);
+        act(() => remove.result.current.mutate(ASSIGNMENT.studysetUUID));
+        await waitFor(() => expect(remove.result.current.isSuccess).toBe(true));
+        expect(removeSpy).toHaveBeenCalledWith({
+            queryKey: ASSIGNMENTS_PREFIX,
         });
     });
 });
