@@ -6,6 +6,7 @@ import {
     describe,
     expect,
     it,
+    onTestFinished,
     vi,
 } from 'vite-plus/test';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -16,10 +17,12 @@ import {
 } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import type { Studyset } from 'shared/types';
+import { HttpError } from 'state/api/apiClient';
 import { resetDatabase } from '../db';
 import { classSetRepository } from '../repositories/ClassSetRepository';
 import {
     pickClassSet,
+    type StudyableSet,
     useClassSetOverlay,
     useClassSetOverlayActions,
     useClassStudyset,
@@ -61,14 +64,20 @@ const studyset = (userUUID = 'teacher', title = 'Cells'): Studyset =>
         createdAt: '2026-11-01T00:00:00.000Z',
     }) as unknown as Studyset;
 
-type Owned = { data?: unknown; isError: boolean; isPending: boolean };
+type Owned = {
+    data?: unknown;
+    error?: unknown;
+    isError: boolean;
+    isPending: boolean;
+};
 const ownedState = (o: Partial<Owned> = {}): Owned => ({
     data: undefined,
     isError: false,
     isPending: false,
     ...o,
 });
-const owned404 = () => ownedState({ isError: true });
+const owned404 = () =>
+    ownedState({ isError: true, error: new HttpError(404, 'Not found') });
 
 let client: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -246,9 +255,116 @@ describe('useStudyableSet', () => {
         });
         const { result } = renderHook(() => useStudyableSet(SET), { wrapper });
         await waitFor(() =>
-            expect(result.current).toEqual({ isLoading: false, source: null })
+            expect(result.current).toEqual({
+                isLoading: false,
+                source: null,
+                failure: 'notFound',
+            })
         );
         expect(mocks.fetchClassStudyset).not.toHaveBeenCalled();
+    });
+
+    it('reports a failure when the owned read fails and classes are off', async () => {
+        mocks.useGetStudyset.mockReturnValue(
+            ownedState({ isError: true, error: new HttpError(500, 'boom') })
+        );
+        mocks.useTeacherStatus.mockReturnValue({
+            data: { enabled: false },
+            isLoading: false,
+        });
+        const { result } = renderHook(() => useStudyableSet(SET), { wrapper });
+        await waitFor(() =>
+            expect(result.current).toEqual({
+                isLoading: false,
+                source: null,
+                failure: 'failed',
+            })
+        );
+    });
+
+    it('reports not found when the owned and class reads both 404', async () => {
+        mocks.useGetStudyset.mockReturnValue(owned404());
+        mocks.fetchClassStudyset.mockResolvedValue(null);
+        const { result } = renderHook(() => useStudyableSet(SET), { wrapper });
+        await waitFor(() =>
+            expect(result.current).toEqual({
+                isLoading: false,
+                source: null,
+                failure: 'notFound',
+            })
+        );
+    });
+
+    it('reports a failure when the class read fails with nothing cached', async () => {
+        mocks.useGetStudyset.mockReturnValue(owned404());
+        mocks.fetchClassStudyset.mockRejectedValue(new TypeError('offline'));
+        const { result } = renderHook(() => useStudyableSet(SET), { wrapper });
+        await waitFor(() =>
+            expect(result.current).toEqual({
+                isLoading: false,
+                source: null,
+                failure: 'failed',
+            })
+        );
+    });
+
+    it('reports not found once a cached class set is revoked', async () => {
+        await classSetRepository.put(studyset());
+        mocks.fetchClassStudyset.mockResolvedValue(null);
+        // Slow the cache refetch after the revoke, as real IndexedDB can be,
+        // so a render lands between the class read's null and the refetch.
+        const get = classSetRepository.get.bind(classSetRepository);
+        let reads = 0;
+        const slowGet = vi
+            .spyOn(classSetRepository, 'get')
+            .mockImplementation(async (id) => {
+                if (reads++ > 0) await new Promise((r) => setTimeout(r, 50));
+                return get(id);
+            });
+        onTestFinished(() => slowGet.mockRestore());
+        const history: StudyableSet[] = [];
+        const { result, rerender } = renderHook(
+            () => {
+                const r = useStudyableSet(SET);
+                history.push(r);
+                return r;
+            },
+            { wrapper }
+        );
+        await waitFor(() =>
+            expect(history.some((r) => r.source === 'class')).toBe(true)
+        );
+        await waitFor(() =>
+            expect(
+                history
+                    .slice(history.findIndex((r) => r.source === 'class'))
+                    .some((r) => r.source === null && r.isLoading)
+            ).toBe(true)
+        );
+
+        mocks.useGetStudyset.mockReturnValue(owned404());
+        rerender();
+        await waitFor(() =>
+            expect(result.current).toEqual({
+                isLoading: false,
+                source: null,
+                failure: 'notFound',
+            })
+        );
+        const firstNotFound = history.findIndex(
+            (r) => r.failure === 'notFound'
+        );
+        expect(history.slice(firstNotFound).some((r) => r.isLoading)).toBe(
+            false
+        );
+    });
+
+    it('asks for the owned set even while offline', () => {
+        renderHook(() => useStudyableSet(SET), { wrapper });
+        expect(mocks.useGetStudyset).toHaveBeenCalledWith(
+            { studysetUUID: SET },
+            expect.objectContaining({ networkMode: 'always' })
+        );
     });
 });
 
