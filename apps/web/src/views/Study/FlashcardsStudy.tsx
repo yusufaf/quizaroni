@@ -37,6 +37,7 @@ import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
+import { useResumeCheck } from './shared/useResumeCheck';
 import { BasePage } from 'styles/AppStyles';
 import ImageGallery from 'components/ImageGallery/ImageGallery';
 import { useTranslation } from 'react-i18next';
@@ -175,6 +176,8 @@ const FlashcardsStudy = ({
         reviewMode,
         dueCardUUIDs,
     ]);
+
+    useResumeCheck(activeSession, studyset.cards, sessionCards);
 
     // In review mode, resolve which cards are due before starting the session.
     useEffect(() => {

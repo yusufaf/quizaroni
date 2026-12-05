@@ -25,6 +25,7 @@ import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
+import { useResumeCheck } from './shared/useResumeCheck';
 import { BasePage } from 'styles/AppStyles';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import useHaptics from 'shared/hooks/useHaptics';
@@ -101,6 +102,8 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         }
     }, [studyset?.cards, studysetId, activeSession]);
 
+    useResumeCheck(activeSession, studyset.cards, studyset.cards);
+
     const currentCard = activeSession?.cards[activeSession.currentCardIndex];
 
     const resetAnswerState = () => {
@@ -117,7 +120,7 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
             setQuizOptions(options);
             resetAnswerState();
         }
-    }, [currentCard, activeSession?.currentCardIndex]);
+    }, [currentCard, activeSession?.currentCardIndex, activeSession?.cards]);
 
     // Timer
     useEffect(() => {
