@@ -113,7 +113,9 @@ describe('StudyMode load states (#396)', () => {
     it('shows a progress bar while the set loads', () => {
         studyable = { isLoading: true, source: null };
         open('flashcards');
-        expect(screen.getByRole('progressbar', { name: 'loading' })).toBeTruthy();
+        expect(
+            screen.getByRole('progressbar', { name: 'loading' })
+        ).toBeTruthy();
         expect(screen.queryByText('loading')).toBeNull();
     });
 
@@ -158,7 +160,10 @@ describe('StudyMode load states (#396)', () => {
     });
 
     it('review with only deleted cards due shows caught up', async () => {
-        studyable = withCards([card('a1', 'Alpha one'), card('a2', 'Alpha two')]);
+        studyable = withCards([
+            card('a1', 'Alpha one'),
+            card('a2', 'Alpha two'),
+        ]);
         due = ['gone'];
         open('review');
         expect(await screen.findByText('review.caughtUp')).toBeTruthy();

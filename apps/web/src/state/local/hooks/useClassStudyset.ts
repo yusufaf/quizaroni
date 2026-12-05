@@ -123,7 +123,11 @@ export function useStudyableSet(studysetUUID: string): StudyableSet {
     if (cached !== null) {
         const set = pickClassSet(fresh.data, cached);
         if (set) {
-            return { data: { studyset: set }, isLoading: false, source: 'class' };
+            return {
+                data: { studyset: set },
+                isLoading: false,
+                source: 'class',
+            };
         }
         // Only a revoke gets here. Its cache refetch is still running, and
         // reporting notFound now would flip back to loading once the owned
@@ -140,7 +144,11 @@ export function useStudyableSet(studysetUUID: string): StudyableSet {
     // isLoading, not isPending: a status query paused offline stays pending.
     if (teacher.isLoading) return { isLoading: true, source: null };
     if (!classesOn) {
-        return { isLoading: false, source: null, failure: failureOf(owned.error) };
+        return {
+            isLoading: false,
+            source: null,
+            failure: failureOf(owned.error),
+        };
     }
     if (fresh.data) {
         return {

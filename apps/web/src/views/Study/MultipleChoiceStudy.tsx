@@ -336,9 +336,7 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         activeSession.cards.length === 0 ||
         !currentCard
     ) {
-        return (
-            <StudyLoading />
-        );
+        return <StudyLoading />;
     }
 
     const correctIndex = quizOptions.findIndex((opt) => opt.isCorrect);

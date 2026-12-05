@@ -306,9 +306,7 @@ const FlashcardsStudy = ({
         !activeSession.cards ||
         activeSession.cards.length === 0
     ) {
-        return (
-            <StudyLoading />
-        );
+        return <StudyLoading />;
     }
 
     const currentCard = activeSession.cards[activeSession.currentCardIndex];
@@ -317,9 +315,7 @@ const FlashcardsStudy = ({
     const isFirstCard = activeSession.currentCardIndex === 0;
 
     if (!currentCard) {
-        return (
-            <StudyLoading />
-        );
+        return <StudyLoading />;
     }
 
     const playAudio = (text: string) => {

@@ -342,16 +342,12 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         !activeSession.cards ||
         activeSession.cards.length === 0
     ) {
-        return (
-            <StudyLoading />
-        );
+        return <StudyLoading />;
     }
 
     // Don't render if cards haven't been initialized yet
     if (termCards.length === 0 || definitionCards.length === 0) {
-        return (
-            <StudyLoading />
-        );
+        return <StudyLoading />;
     }
 
     return (

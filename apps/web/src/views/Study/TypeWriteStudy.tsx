@@ -279,9 +279,7 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         activeSession.cards.length === 0 ||
         !currentCard
     ) {
-        return (
-            <StudyLoading />
-        );
+        return <StudyLoading />;
     }
 
     const correctAnswer = currentCard.definition;
