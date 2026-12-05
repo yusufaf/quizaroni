@@ -22,6 +22,7 @@ import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
+import { useResumeCheck } from './shared/useResumeCheck';
 import { BasePage } from 'styles/AppStyles';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import useHaptics from 'shared/hooks/useHaptics';
@@ -98,13 +99,15 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         }
     }, [studyset?.cards, studysetId, activeSession]);
 
+    useResumeCheck(activeSession, studyset.cards, studyset.cards);
+
     // Initialize cards when session is ready
     useEffect(() => {
         const cards = activeSession?.cards;
         if (cards?.length) {
             initializeCards(cards);
         }
-    }, [activeSession?.cards?.length]);
+    }, [activeSession?.cards]);
 
     // Timer
     useEffect(() => {

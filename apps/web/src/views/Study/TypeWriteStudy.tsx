@@ -21,6 +21,7 @@ import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
+import { useResumeCheck } from './shared/useResumeCheck';
 import { BasePage } from 'styles/AppStyles';
 import { useTranslation } from 'react-i18next';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
@@ -91,6 +92,8 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
             });
         }
     }, [studyset?.cards, studysetId, activeSession]);
+
+    useResumeCheck(activeSession, studyset.cards, studyset.cards);
 
     const currentCard = activeSession?.cards[activeSession.currentCardIndex];
 

@@ -8,12 +8,12 @@ import {
     it,
     vi,
 } from 'vite-plus/test';
-import type { Card, StudyAnswer } from 'shared/types';
+import type { Card, StudyAnswer, StudySessionState } from 'shared/types';
 import { DEFAULT_STUDY_SETTINGS } from 'shared/constants';
 import { getDatabase } from 'state/local/db';
 import { setClaimedOwner } from 'state/local/owner';
 import { flushPendingAnswers } from 'state/local/sync/answerSync';
-import { useStudySessionStore } from './studySession';
+import { reconcileSessionCards, useStudySessionStore } from './studySession';
 
 vi.mock('state/local/sync/answerSync', () => ({
     flushPendingAnswers: vi.fn(() => Promise.resolve()),
@@ -197,5 +197,110 @@ describe('study session answer queue', () => {
 
         expect(await queued()).toEqual({ sessions: [], attempts: [] });
         warn.mockRestore();
+    });
+});
+
+describe('reconcileSessionCards (#244)', () => {
+    const C1 = card('c1', 'First');
+    const C2 = card('c2', 'Second');
+    const C3 = card('c3', 'Third');
+
+    const session = (
+        cards: Card[],
+        overrides: Partial<StudySessionState> = {}
+    ): StudySessionState => ({
+        sessionId: 'session-1',
+        studysetUUID: 'set-1',
+        mode: 'flashcards',
+        cards,
+        currentCardIndex: 0,
+        answers: [],
+        score: 0,
+        streak: 0,
+        maxStreak: 0,
+        startTime: '2026-12-05T00:00:00.000Z',
+        settings: DEFAULT_STUDY_SETTINGS,
+        ...overrides,
+    });
+
+    afterEach(() => {
+        useStudySessionStore.getState().resetSession();
+    });
+
+    it('returns the same session when the set is unchanged', () => {
+        const s = session([C1, C2]);
+        expect(reconcileSessionCards(s, [C1, C2])).toBe(s);
+    });
+
+    it('returns the same session for equal cards with new references', () => {
+        const s = session([C1, C2]);
+        expect(reconcileSessionCards(s, structuredClone([C1, C2]))).toBe(s);
+    });
+
+    it('refreshes changed card content and keeps order, index and answers', () => {
+        const s = session([C2, C1], {
+            currentCardIndex: 1,
+            answers: [answer('c2')],
+        });
+        const renamed = card('c1', 'First edited');
+
+        const next = reconcileSessionCards(s, [renamed, C2]);
+
+        expect(next).not.toBe(s);
+        expect(next?.cards.map((c) => c.term)).toEqual([
+            'Second',
+            'First edited',
+        ]);
+        expect(next?.cards[0]).toBe(C2);
+        expect(next?.currentCardIndex).toBe(1);
+        expect(next?.answers).toBe(s.answers);
+        expect(next?.sessionId).toBe('session-1');
+    });
+
+    it('returns null when a session card was deleted from the set', () => {
+        expect(reconcileSessionCards(session([C1, C2, C3]), [C1, C2])).toBe(
+            null
+        );
+    });
+
+    it('returns null when the set gained a card', () => {
+        expect(reconcileSessionCards(session([C1, C2]), [C1, C2, C3])).toBe(
+            null
+        );
+    });
+
+    it('review: answered cards that are no longer due keep the session', () => {
+        const s = session([C1, C2], { answers: [answer('c1')] });
+        expect(reconcileSessionCards(s, [C1, C2, C3], [C2])).toBe(s);
+    });
+
+    it('review: an unanswered card that is no longer due restarts', () => {
+        expect(
+            reconcileSessionCards(session([C1, C2]), [C1, C2, C3], [C1])
+        ).toBe(null);
+    });
+
+    it('review: a newly due card restarts', () => {
+        expect(
+            reconcileSessionCards(session([C1]), [C1, C2, C3], [C1, C2])
+        ).toBe(null);
+    });
+
+    it('resumeSession clears a stale session and refreshes a changed one', () => {
+        const store = useStudySessionStore.getState();
+        store.startSession({
+            studysetUUID: 'set-1',
+            mode: 'flashcards',
+            cards: [C1, C2],
+        });
+        const { sessionId } = useStudySessionStore.getState().activeSession!;
+
+        store.resumeSession([card('c1', 'First edited'), C2]);
+        const refreshed = useStudySessionStore.getState().activeSession;
+        expect(refreshed?.cards[0]?.term).toBe('First edited');
+        expect(refreshed?.sessionId).toBe(sessionId);
+
+        store.resumeSession([C1]);
+        expect(useStudySessionStore.getState().activeSession).toBe(null);
     });
 });

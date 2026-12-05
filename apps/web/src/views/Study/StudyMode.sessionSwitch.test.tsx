@@ -17,6 +17,7 @@ import {
 } from '@testing-library/react';
 import { useStudySessionStore } from 'state/stores/studySession';
 import { DEFAULT_STUDY_SETTINGS } from 'shared/constants';
+import { cardProgressRepository } from 'state/local/repositories';
 import StudyMode from './StudyMode';
 import { ShortcutProvider } from 'shared/keyboard/ShortcutRegistry';
 import { useGlobalKeyListener } from 'shared/keyboard/useGlobalKeyListener';
@@ -772,5 +773,202 @@ describe('StudyMode assignment sessions', () => {
             result = useStudySessionStore.getState().endSession();
         });
         expect(result).toMatchObject({ assignmentId: ASSIGNMENT });
+    });
+});
+
+describe('StudyMode resuming after the set changes (#244)', () => {
+    const original = sets[SET_A];
+    const editSetA = (cards: ReturnType<typeof card>[]) => {
+        sets[SET_A] = { ...sets[SET_A], cards };
+    };
+    const open = (mode: string) => {
+        routeParams = { studysetId: SET_A, mode };
+        return render(ui());
+    };
+    const active = () => useStudySessionStore.getState().activeSession;
+
+    beforeEach(() => {
+        cleanup();
+        useStudySessionStore.setState({ activeSession: null });
+        dueByStudyset = {};
+        routeSearch = new URLSearchParams();
+    });
+
+    afterEach(() => {
+        sets[SET_A] = original;
+    });
+
+    it('flashcards: deleting and renaming cards between visits starts a new session', async () => {
+        const first = open('flashcards');
+        await screen.findByText('Alpha one');
+        act(() => useStudySessionStore.getState().updateCurrentCard(1));
+        await screen.findByText('Alpha two');
+        const { sessionId } = active()!;
+        first.unmount();
+
+        editSetA([card('a1', 'Alpha one edited'), card('a2', 'Alpha two')]);
+        open('flashcards');
+
+        expect(await screen.findByText('Alpha one edited')).toBeTruthy();
+        expect(active()?.cards.map((c) => c.cardUUID)).toEqual(['a1', 'a2']);
+        expect(active()?.sessionId).not.toBe(sessionId);
+        expect(active()?.currentCardIndex).toBe(0);
+    });
+
+    it('flashcards: a content-only edit resumes at the same card with the new text', async () => {
+        const first = open('flashcards');
+        await screen.findByText('Alpha one');
+        act(() => useStudySessionStore.getState().updateCurrentCard(1));
+        await screen.findByText('Alpha two');
+        const { sessionId } = active()!;
+        first.unmount();
+
+        const [a1, , a3] = original.cards;
+        editSetA([a1, card('a2', 'Alpha two edited'), a3]);
+        open('flashcards');
+
+        expect(await screen.findByText('Alpha two edited')).toBeTruthy();
+        expect(active()?.sessionId).toBe(sessionId);
+        expect(active()?.currentCardIndex).toBe(1);
+    });
+
+    it.each(['multiple-choice', 'type-write', 'matching'])(
+        '%s: a content-only edit shows the new term on resume',
+        async (mode) => {
+            const first = open(mode);
+            await waitFor(() => expect(active()?.mode).toBe(mode));
+            const { sessionId } = active()!;
+            first.unmount();
+
+            const [, a2, a3] = original.cards;
+            editSetA([card('a1', 'Alpha one edited'), a2, a3]);
+            open(mode);
+
+            expect(await screen.findByText('Alpha one edited')).toBeTruthy();
+            expect(active()?.sessionId).toBe(sessionId);
+            expect(screen.queryByText('Alpha one')).toBeNull();
+        }
+    );
+
+    it('multiple-choice: an edited distractor shows its new definition on resume', async () => {
+        const first = open('multiple-choice');
+        await screen.findByText('Alpha two def');
+        const { sessionId } = active()!;
+        first.unmount();
+
+        const [a1, , a3] = original.cards;
+        editSetA([
+            a1,
+            { ...card('a2', 'Alpha two'), definition: 'Alpha two edited def' },
+            a3,
+        ]);
+        open('multiple-choice');
+
+        expect(await screen.findByText('Alpha two edited def')).toBeTruthy();
+        expect(screen.queryByText('Alpha two def')).toBeNull();
+        expect(active()?.sessionId).toBe(sessionId);
+    });
+
+    it('review: a card that is no longer due is dropped on resume', async () => {
+        dueByStudyset = { [SET_A]: ['a1', 'a2'] };
+        const first = open('review');
+        await screen.findByText('Alpha one');
+        const { sessionId } = active()!;
+        first.unmount();
+
+        dueByStudyset = { [SET_A]: ['a2'] };
+        open('review');
+
+        expect(await screen.findByText('Alpha two')).toBeTruthy();
+        await waitFor(() =>
+            expect(active()?.cards.map((c) => c.cardUUID)).toEqual(['a2'])
+        );
+        expect(active()?.sessionId).not.toBe(sessionId);
+    });
+
+    it('review: cards graded this session stay resumed after they stop being due', async () => {
+        dueByStudyset = { [SET_A]: ['a1', 'a2'] };
+        const first = open('review');
+        await screen.findByText('Alpha one');
+        act(() => {
+            const store = useStudySessionStore.getState();
+            store.recordAnswer({
+                cardUUID: 'a1',
+                correct: true,
+                timeSpent: 1,
+                hintsUsed: 0,
+            });
+            store.updateCurrentCard(1);
+        });
+        const { sessionId } = active()!;
+        first.unmount();
+
+        dueByStudyset = { [SET_A]: ['a2'] };
+        open('review');
+
+        expect(await screen.findByText('Alpha two')).toBeTruthy();
+        expect(active()?.sessionId).toBe(sessionId);
+        expect(active()?.currentCardIndex).toBe(1);
+    });
+
+    it('review: nothing due any more clears the resumed session', async () => {
+        dueByStudyset = { [SET_A]: ['a1'] };
+        const first = open('review');
+        await screen.findByText('Alpha one');
+        first.unmount();
+
+        dueByStudyset = { [SET_A]: [] };
+        open('review');
+
+        expect(await screen.findByText('review.caughtUp')).toBeTruthy();
+        await waitFor(() => expect(active()).toBeNull());
+    });
+
+    it('review: a resumed session stays hidden until the due list loads', async () => {
+        dueByStudyset = { [SET_A]: ['a1', 'a2'] };
+        const first = open('review');
+        await screen.findByText('Alpha one');
+        first.unmount();
+
+        let release!: () => void;
+        vi.mocked(
+            cardProgressRepository
+        ).getDueForStudyset.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    release = () => resolve([{ cardUUID: 'a2' }] as never);
+                })
+        );
+        open('review');
+
+        expect(screen.getByLabelText('loading')).toBeTruthy();
+        expect(screen.queryByText('Alpha one')).toBeNull();
+
+        await act(async () => release());
+        expect(await screen.findByText('Alpha two')).toBeTruthy();
+        expect(active()?.cards.map((c) => c.cardUUID)).toEqual(['a2']);
+    });
+
+    it('review: a due list that fails to load shows an error, not a spinner', async () => {
+        dueByStudyset = { [SET_A]: ['a1'] };
+        const first = open('review');
+        await screen.findByText('Alpha one');
+        first.unmount();
+
+        vi.mocked(
+            cardProgressRepository
+        ).getDueForStudyset.mockRejectedValueOnce(new Error('blocked'));
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            open('review');
+
+            expect(
+                await screen.findByText('unavailable.failed.title')
+            ).toBeTruthy();
+            expect(screen.queryByText('Alpha one')).toBeNull();
+            expect(logged).toHaveBeenCalled();
+        } finally {
+            logged.mockRestore();
+        }
     });
 });

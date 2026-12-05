@@ -37,6 +37,7 @@ import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
+import { useResumeCheck } from './shared/useResumeCheck';
 import { BasePage } from 'styles/AppStyles';
 import ImageGallery from 'components/ImageGallery/ImageGallery';
 import { useTranslation } from 'react-i18next';
@@ -57,7 +58,7 @@ import type {
 import { resolveSwipe, SWIPE_DISTANCE_THRESHOLD } from './swipeGesture';
 import useHaptics from 'shared/hooks/useHaptics';
 import useTimeout from 'shared/hooks/useTimeout';
-import { StudyLoading } from './shared/StudyLoadState';
+import { StudyLoading, StudyUnavailable } from './shared/StudyLoadState';
 
 type Props = {
     studysetId: string;
@@ -118,6 +119,7 @@ const FlashcardsStudy = ({
     const lightboxCooldownRef = useRef(false);
 
     const [dueCardUUIDs, setDueCardUUIDs] = useState<string[] | null>(null);
+    const [dueFailed, setDueFailed] = useState(false);
     const [cardProgress, setCardProgress] = useState<CardProgress | null>(null);
 
     // Swipe gesture state (Issue #26). dragX/dragY drive the card's position
@@ -176,6 +178,8 @@ const FlashcardsStudy = ({
         dueCardUUIDs,
     ]);
 
+    useResumeCheck(activeSession, studyset.cards, sessionCards);
+
     // In review mode, resolve which cards are due before starting the session.
     useEffect(() => {
         if (!reviewMode) {
@@ -183,11 +187,18 @@ const FlashcardsStudy = ({
             return;
         }
         let cancelled = false;
+        setDueFailed(false);
         void (async () => {
-            const due =
-                await cardProgressRepository.getDueForStudyset(studysetId);
-            // getDueForStudyset already returns ascending by nextReview.
-            if (!cancelled) setDueCardUUIDs(due.map((p) => p.cardUUID));
+            try {
+                const due =
+                    await cardProgressRepository.getDueForStudyset(studysetId);
+                // getDueForStudyset already returns ascending by nextReview.
+                if (!cancelled) setDueCardUUIDs(due.map((p) => p.cardUUID));
+            } catch (error) {
+                if (cancelled) return;
+                console.error('Could not load the due cards', error);
+                setDueFailed(true);
+            }
         })();
         return () => {
             cancelled = true;
@@ -270,6 +281,16 @@ const FlashcardsStudy = ({
             when: () => !showResults,
         },
     ]);
+
+    // A resumed review session waits for the due list (#244): until then it
+    // may still hold deleted cards or old text, so don't show or grade it.
+    if (reviewMode && sessionCards === undefined) {
+        return dueFailed ? (
+            <StudyUnavailable reason="failed" studysetId={studysetId} />
+        ) : (
+            <StudyLoading />
+        );
+    }
 
     // Review mode with nothing due: show a caught-up state instead of a session.
     if (reviewMode && sessionCards !== undefined && sessionCards.length === 0) {
