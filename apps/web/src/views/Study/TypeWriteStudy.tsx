@@ -20,6 +20,7 @@ import { STUDY_MODES, SCORING } from 'shared/constants';
 import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
+import { useLastSessionSettings } from './shared/useLastSessionSettings';
 import { BasePage } from 'styles/AppStyles';
 import { useTranslation } from 'react-i18next';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
@@ -62,6 +63,7 @@ const TypeWriteStudy = ({ studysetId, assignmentId }: Props) => {
     )
         ? storedSession
         : null;
+    const lastSettings = useLastSessionSettings(activeSession);
 
     const { light: hapticLight, sessionComplete: hapticSessionComplete } =
         useHaptics();
@@ -86,14 +88,7 @@ const TypeWriteStudy = ({ studysetId, assignmentId }: Props) => {
                 studysetUUID: studysetId,
                 mode: STUDY_MODES.TYPE_WRITE,
                 cards: studyset.cards,
-                settings: {
-                    shuffleCards: false,
-                    timedMode: false,
-                    audioEnabled: false,
-                    autoAdvance: true,
-                    difficulty: 'medium',
-                    hideImages: false,
-                },
+                settings: lastSettings.current,
             });
         }
     }, [studyset?.cards, studysetId, activeSession]);
@@ -273,14 +268,7 @@ const TypeWriteStudy = ({ studysetId, assignmentId }: Props) => {
             studysetUUID: studysetId,
             mode: STUDY_MODES.TYPE_WRITE,
             cards: studyset.cards,
-            settings: {
-                shuffleCards: false,
-                timedMode: false,
-                audioEnabled: false,
-                autoAdvance: true,
-                difficulty: 'medium',
-                hideImages: false,
-            },
+            settings: lastSettings.current,
         });
     };
 

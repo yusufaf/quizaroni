@@ -21,6 +21,7 @@ import { STUDY_MODES, SCORING } from 'shared/constants';
 import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
+import { useLastSessionSettings } from './shared/useLastSessionSettings';
 import { BasePage } from 'styles/AppStyles';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import useHaptics from 'shared/hooks/useHaptics';
@@ -68,6 +69,7 @@ const MatchingStudy = ({ studysetId, assignmentId }: Props) => {
     )
         ? storedSession
         : null;
+    const lastSettings = useLastSessionSettings(activeSession);
 
     const { light: hapticLight, sessionComplete: hapticSessionComplete } =
         useHaptics();
@@ -92,14 +94,7 @@ const MatchingStudy = ({ studysetId, assignmentId }: Props) => {
                 studysetUUID: studysetId,
                 mode: STUDY_MODES.MATCHING,
                 cards: studyset.cards,
-                settings: {
-                    shuffleCards: false,
-                    timedMode: false,
-                    audioEnabled: false,
-                    autoAdvance: true,
-                    difficulty: 'medium',
-                    hideImages: false,
-                },
+                settings: lastSettings.current,
             });
         }
     }, [studyset?.cards, studysetId, activeSession]);
@@ -280,7 +275,9 @@ const MatchingStudy = ({ studysetId, assignmentId }: Props) => {
     ]);
 
     // Restarting in place keeps cards.length unchanged, so the
-    // initialize-cards effect won't re-run; reset the board by hand.
+    // initialize-cards effect won't re-run; reset the board by hand. The
+    // caller re-initialises the tiles from the new session's (possibly
+    // shuffled) cards.
     const resetBoard = () => {
         cancelAdvance();
         setMatchedPairs(new Set());
@@ -288,7 +285,6 @@ const MatchingStudy = ({ studysetId, assignmentId }: Props) => {
         setTimeElapsed(0);
         setIncorrectAttempts(0);
         setHighlightIndex(0);
-        initializeCards(studyset.cards);
     };
 
     const handleAudioToggle = () => {
@@ -298,41 +294,37 @@ const MatchingStudy = ({ studysetId, assignmentId }: Props) => {
             ...activeSession.settings,
             audioEnabled: !activeSession.settings.audioEnabled,
         };
-        startSession({
+        const session = startSession({
             studysetUUID: studysetId,
             mode: STUDY_MODES.MATCHING,
             cards: studyset.cards,
             settings: newSettings,
         });
+        initializeCards(session.cards);
     };
 
     const handleSettingsSave = (newSettings) => {
         resetBoard();
-        startSession({
+        const session = startSession({
             studysetUUID: studysetId,
             mode: STUDY_MODES.MATCHING,
             cards: studyset.cards,
             settings: newSettings,
         });
+        initializeCards(session.cards);
     };
 
     const handleStudyAgain = () => {
         resetBoard();
         setShowResults(false);
         setSessionResult(null);
-        startSession({
+        const session = startSession({
             studysetUUID: studysetId,
             mode: STUDY_MODES.MATCHING,
             cards: studyset.cards,
-            settings: {
-                shuffleCards: false,
-                timedMode: false,
-                audioEnabled: false,
-                autoAdvance: true,
-                difficulty: 'medium',
-                hideImages: false,
-            },
+            settings: lastSettings.current,
         });
+        initializeCards(session.cards);
     };
 
     const getTimerColor = () => {

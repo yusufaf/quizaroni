@@ -16,6 +16,7 @@ import {
     fireEvent,
 } from '@testing-library/react';
 import { useStudySessionStore } from 'state/stores/studySession';
+import { DEFAULT_STUDY_SETTINGS } from 'shared/constants';
 import StudyMode from './StudyMode';
 import { ShortcutProvider } from 'shared/keyboard/ShortcutRegistry';
 import { useGlobalKeyListener } from 'shared/keyboard/useGlobalKeyListener';
@@ -571,6 +572,146 @@ describe('StudyMode pending timers (#243)', () => {
             vi.advanceTimersByTime(1000);
         });
         expect(totalSessions()).toBe(sessionsBefore + 1);
+    });
+});
+
+describe('StudyMode shuffle setting (#393)', () => {
+    // With Math.random fixed at 0, Fisher-Yates turns [a1, a2, a3] into
+    // [a2, a3, a1].
+    const SHUFFLED = ['a2', 'a3', 'a1'];
+
+    beforeEach(() => {
+        cleanup();
+        useStudySessionStore.setState({ activeSession: null });
+        dueByStudyset = { [SET_A]: ['a1', 'a2', 'a3'] };
+        routeSearch = new URLSearchParams();
+        vi.spyOn(Math, 'random').mockReturnValue(0);
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    const session = () => useStudySessionStore.getState().activeSession;
+    const order = () => session()?.cards.map((c) => c.cardUUID);
+    const termTiles = () =>
+        screen
+            .getAllByText(/^Alpha (one|two|three)$/)
+            .map((e) => e.textContent);
+
+    const saveSettings = (toggleShuffle: boolean) => {
+        fireEvent.click(
+            screen.getAllByRole('button', { name: 'header.settings' })[0]!
+        );
+        if (toggleShuffle) {
+            fireEvent.click(screen.getByLabelText('settings.shuffleCards'));
+        }
+        fireEvent.click(
+            screen.getByRole('button', { name: 'settings.saveSettings' })
+        );
+    };
+
+    const renderMode = async (mode: string) => {
+        routeParams = { studysetId: SET_A, mode };
+        render(ui());
+        await waitFor(() => expect(session()?.mode).toBe(mode));
+    };
+
+    it.each([
+        'flashcards',
+        'review',
+        'multiple-choice',
+        'matching',
+        'type-write',
+    ])('%s: saving with Shuffle on starts a shuffled session', async (mode) => {
+        await renderMode(mode);
+        saveSettings(true);
+
+        expect(session()?.mode).toBe(mode);
+        expect(session()?.settings.shuffleCards).toBe(true);
+        expect(order()).toEqual(SHUFFLED);
+    });
+
+    it('matching: the shuffled session reorders the term tiles', async () => {
+        await renderMode('matching');
+        expect(termTiles()).toEqual(['Alpha one', 'Alpha two', 'Alpha three']);
+
+        saveSettings(true);
+
+        expect(termTiles()).toEqual(['Alpha two', 'Alpha three', 'Alpha one']);
+    });
+
+    it('saving with Shuffle off keeps set order', async () => {
+        await renderMode('flashcards');
+        saveSettings(false);
+
+        expect(session()?.settings.shuffleCards).toBe(false);
+        expect(order()).toEqual(['a1', 'a2', 'a3']);
+    });
+
+    describe('Study again (fake timers)', () => {
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        const startShuffledOn = (mode: string, currentCardIndex: number) => {
+            useStudySessionStore.getState().startSession({
+                studysetUUID: SET_A,
+                mode,
+                cards: sets[SET_A].cards,
+                settings: { ...DEFAULT_STUDY_SETTINGS, shuffleCards: true },
+                currentCardIndex,
+            } as any);
+            routeParams = { studysetId: SET_A, mode };
+        };
+
+        it('multiple-choice: Study again keeps Shuffle on', () => {
+            startShuffledOn('multiple-choice', 2);
+            expect(order()).toEqual(SHUFFLED);
+            render(ui());
+
+            fireEvent.click(screen.getByText('Alpha one def'));
+            fireEvent.click(
+                screen.getByRole('button', { name: 'actions.submitAnswer' })
+            );
+            act(() => {
+                vi.advanceTimersByTime(2000);
+            });
+            fireEvent.click(
+                screen.getByRole('button', { name: 'results.studyAgain' })
+            );
+
+            expect(session()?.settings.shuffleCards).toBe(true);
+            expect(order()).toEqual(SHUFFLED);
+            expect(session()?.currentCardIndex).toBe(0);
+        });
+
+        it('matching: Study again keeps Shuffle on and the shuffled tile order', () => {
+            startShuffledOn('matching', 0);
+            render(ui());
+            for (const term of ['Alpha one', 'Alpha two', 'Alpha three']) {
+                fireEvent.click(screen.getByText(term));
+                fireEvent.click(screen.getByText(`${term} def`));
+            }
+            act(() => {
+                vi.advanceTimersByTime(1000);
+            });
+            fireEvent.click(
+                screen.getByRole('button', { name: 'results.studyAgain' })
+            );
+
+            expect(session()?.settings.shuffleCards).toBe(true);
+            expect(order()).toEqual(SHUFFLED);
+            expect(termTiles()).toEqual([
+                'Alpha two',
+                'Alpha three',
+                'Alpha one',
+            ]);
+        });
     });
 });
 
