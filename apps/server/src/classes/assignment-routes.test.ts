@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { ASSIGNMENT_TITLE_MAX } from '@quizaroni/shared-types';
+import { studyAttempt, studySession } from '../db/schema';
 import {
     apiDelete,
     archiveClass,
     createClassAs,
     joinAs,
     teacherOf,
+    userIdOf,
 } from '../testing/classes';
 import {
     ADMIN_EMAIL,
@@ -207,6 +209,65 @@ describe('class assignments', () => {
             })
         );
         expect(listed.assignments).toEqual([]);
+    });
+
+    test('a finished assignment leaves Due and reads as completed', async () => {
+        const { h, teacher, student, classId, a } = await setup();
+        const created = await create(h, teacher.cookie, classId, {
+            studysetUUID: a,
+            title: 'Quiz',
+            dueAt: null,
+        });
+        const { assignment } = (await created.json()) as {
+            assignment: AssignmentJson;
+        };
+        const studentId = userIdOf(h, student.email);
+        const now = new Date();
+        const sessionId = '00000000-0000-4000-8000-000000000001';
+        h.db
+            .insert(studySession)
+            .values({
+                id: sessionId,
+                userId: studentId,
+                assignmentId: assignment.id,
+                studysetUUID: a,
+                mode: 'flashcards',
+                totalCards: 1,
+                startedAt: now,
+                completedAt: now,
+                receivedAt: now,
+            })
+            .run();
+        h.db
+            .insert(studyAttempt)
+            .values({
+                id: '00000000-0000-4000-8000-000000000002',
+                sessionId,
+                userId: studentId,
+                cardUUID: 'c1',
+                prompt: 'p',
+                correct: true,
+                answeredAt: now,
+                receivedAt: now,
+            })
+            .run();
+
+        const due = await okJson<{ assignments: AssignmentJson[] }>(
+            apiGet(h, '/api/classes/assignments/due', {
+                cookie: student.cookie,
+            })
+        );
+        expect(due.assignments).toEqual([]);
+        const listed = await okJson<{
+            assignments: { id: string; completedByViewer: unknown }[];
+        }>(
+            apiGet(h, `/api/classes/${classId}/assignments`, {
+                cookie: student.cookie,
+            })
+        );
+        expect(listed.assignments).toMatchObject([
+            { id: assignment.id, completedByViewer: true },
+        ]);
     });
 
     test('every assignment route is 404 with classes off', async () => {
