@@ -226,8 +226,18 @@ test.describe('signed in', () => {
         );
     });
 
+    test('no Tab stop on the set page is hidden behind a fixed element', async ({
+        page,
+    }) => {
+        // The bottom nav is fixed on narrow screens.
+        await page.setViewportSize({ width: 412, height: 823 });
+        await openSet(page, setId);
+        expect(ariaOf((await tabWalk(page)).filter((s) => s.hidden))).toEqual(
+            []
+        );
+    });
+
     test('every Tab stop shows where focus is', async ({ page }) => {
-        test.fail(true, '#503: the default themes draw no focus outline');
         await openHome(page);
         const home = (await tabWalk(page)).filter((s) => !s.indicated);
         await openSet(page, setId);

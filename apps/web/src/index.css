@@ -23,6 +23,11 @@
     }
 }
 
+/* Focus scrolling stops above the fixed mobile bottom nav (WCAG 2.4.11). */
+html {
+    scroll-padding-bottom: var(--bottom-nav-offset);
+}
+
 body {
     margin: 0;
     padding: 0;
