@@ -8,7 +8,10 @@ import CreateSet from './CreateSet';
 const muiTheme = createTheme();
 
 vi.mock('react-i18next', () => ({
-    useTranslation: () => ({ t: (k: string) => k }),
+    useTranslation: () => ({
+        t: (k: string, o?: { number?: number }) =>
+            o?.number === undefined ? k : `${k}:${o.number}`,
+    }),
 }));
 
 vi.mock('react-router-dom', () => ({
@@ -203,5 +206,38 @@ describe('CreateSet card editor', () => {
         );
         expect(keyWarnings).toEqual([]);
         consoleError.mockRestore();
+    });
+
+    it('hints both copies of a duplicate and renumbers after a delete', async () => {
+        renderCreateSet();
+        const definitions = () =>
+            screen.getAllByPlaceholderText('create.enterDefinition');
+        fireEvent.change(
+            screen.getAllByPlaceholderText('create.enterTerm')[2] as Element,
+            { target: { value: 'Term A' } }
+        );
+        fireEvent.change(definitions()[2] as Element, {
+            target: { value: 'definition a' },
+        });
+
+        expect(
+            await screen.findByText('create.duplicateOfCard:3')
+        ).toBeTruthy();
+        expect(screen.getByText('create.duplicateOfCard:1')).toBeTruthy();
+
+        fireEvent.click(
+            screen.getAllByLabelText('create.deleteCard')[1] as Element
+        );
+        expect(
+            await screen.findByText('create.duplicateOfCard:2')
+        ).toBeTruthy();
+        expect(screen.getByText('create.duplicateOfCard:1')).toBeTruthy();
+
+        fireEvent.change(definitions()[1] as Element, {
+            target: { value: 'something else' },
+        });
+        await act(async () => undefined);
+        expect(screen.queryByText(/create\.duplicateOfCard/)).toBeNull();
+        expect(screen.getAllByText(/create\.sameTermAsCard/)).toHaveLength(2);
     });
 });

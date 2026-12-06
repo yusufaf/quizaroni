@@ -3,6 +3,7 @@ import useBrowserTitle from 'hooks/useBrowserTitle';
 import {
     ChangeEvent,
     useCallback,
+    useDeferredValue,
     useEffect,
     useMemo,
     useRef,
@@ -29,6 +30,7 @@ import {
     generateEmptyCards,
     sameIds,
 } from 'shared/utilities/createUtils';
+import { findEditorDuplicates } from 'shared/utilities/duplicateCards';
 import { Create } from '@mui/icons-material';
 import NamedColorsDialog from 'components/NamedColorsDialog/NamedColorsDialog';
 import { Card, Studyset } from 'shared/types';
@@ -258,6 +260,15 @@ const CreateSet = (props: Props) => {
     );
     const getActionsStack = useCallback(() => actionsStackRef.current, []);
 
+    // Deferred so typing stays responsive on large sets; hints are keyed by
+    // cardUUID and numbered from the current array at render time, so a drag
+    // or delete never points a stale hint at the wrong card.
+    const deferredCards = useDeferredValue(createdSetCards);
+    const duplicateHints = useMemo(
+        () => findEditorDuplicates(deferredCards),
+        [deferredCards]
+    );
+
     /**
      * Render the JSX for all the card inputs.
      * Re-computed when the "createdSetCards" array changes; every prop except
@@ -266,22 +277,33 @@ const CreateSet = (props: Props) => {
      */
     const cardInputs = useMemo(() => {
         const lastIndex = createdSetCards.length - 1;
-        return createdSetCards.map((card, index) => (
-            <NewCardInput
-                key={card.cardUUID}
-                card={card}
-                getActionsStack={getActionsStack}
-                getCreatedSetCards={getCreatedSetCards}
-                index={index}
-                isLast={index === lastIndex}
-                onColorChange={onColorChange}
-                setActionsStack={setActionsStack}
-                setCreatedSetCards={setCreatedSetCards}
-                updateCardValue={updateCardValue}
-            />
-        ));
+        const positions = new Map(
+            createdSetCards.map((card, index) => [card.cardUUID, index])
+        );
+        return createdSetCards.map((card, index) => {
+            const hint = duplicateHints.get(card.cardUUID);
+            const matchPosition = hint && positions.get(hint.matchUUID);
+            const hasHint = hint !== undefined && matchPosition !== undefined;
+            return (
+                <NewCardInput
+                    key={card.cardUUID}
+                    card={card}
+                    duplicateKind={hasHint ? hint.kind : undefined}
+                    duplicateOfNumber={hasHint ? matchPosition + 1 : undefined}
+                    getActionsStack={getActionsStack}
+                    getCreatedSetCards={getCreatedSetCards}
+                    index={index}
+                    isLast={index === lastIndex}
+                    onColorChange={onColorChange}
+                    setActionsStack={setActionsStack}
+                    setCreatedSetCards={setCreatedSetCards}
+                    updateCardValue={updateCardValue}
+                />
+            );
+        });
     }, [
         createdSetCards,
+        duplicateHints,
         getActionsStack,
         getCreatedSetCards,
         onColorChange,
