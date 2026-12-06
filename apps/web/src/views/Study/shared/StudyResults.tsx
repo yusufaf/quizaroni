@@ -23,9 +23,17 @@ type Props = {
     result: StudySessionResult | null;
     onClose: () => void;
     onStudyAgain: () => void;
+    // Offered only when the result has missed cards (#427).
+    onRetryMissed?: () => void;
 };
 
-const StudyResults = ({ open, result, onClose, onStudyAgain }: Props) => {
+const StudyResults = ({
+    open,
+    result,
+    onClose,
+    onStudyAgain,
+    onRetryMissed,
+}: Props) => {
     const { t } = useTranslation(['study', 'profile']);
     const getAchievementById = useGamificationStore(
         (s) => s.getAchievementById
@@ -75,6 +83,7 @@ const StudyResults = ({ open, result, onClose, onStudyAgain }: Props) => {
         streak,
         achievements,
     } = result;
+    const missedCount = result.missedCardUUIDs?.length ?? 0;
 
     const getPerformanceMessage = () => {
         if (accuracy >= 95) return t('results.outstanding');
@@ -313,6 +322,15 @@ const StudyResults = ({ open, result, onClose, onStudyAgain }: Props) => {
                 <Button onClick={onClose} variant="outlined" size="large">
                     {t('results.backToSet')}
                 </Button>
+                {onRetryMissed && missedCount > 0 && (
+                    <Button
+                        onClick={onRetryMissed}
+                        variant="outlined"
+                        size="large"
+                    >
+                        {t('results.studyMissed', { count: missedCount })}
+                    </Button>
+                )}
                 <Button onClick={onStudyAgain} variant="contained" size="large">
                     {t('results.studyAgain')}
                 </Button>

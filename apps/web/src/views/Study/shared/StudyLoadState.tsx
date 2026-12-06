@@ -13,7 +13,13 @@ export const StudyLoading = () => {
     );
 };
 
-export type StudyUnavailableReason = StudyableSetFailure | 'empty';
+// noStarred / noCategory: the set has cards, but none in the chosen subset
+// (#424).
+export type StudyUnavailableReason =
+    | StudyableSetFailure
+    | 'empty'
+    | 'noStarred'
+    | 'noCategory';
 
 type StudyUnavailableProps = {
     reason: StudyUnavailableReason;

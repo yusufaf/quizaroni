@@ -37,7 +37,10 @@ import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
+import { useChangeSettings } from './shared/useChangeSettings';
+import { getSides } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
+import { pickCards } from 'shared/utilities/studyCardFilter';
 import { BasePage } from 'styles/AppStyles';
 import ImageGallery from 'components/ImageGallery/ImageGallery';
 import { useTranslation } from 'react-i18next';
@@ -51,8 +54,10 @@ import {
     type Grade,
 } from 'shared/utilities/srs';
 import type {
+    Card as CardType,
     CardProgress,
     StudySessionResult,
+    StudySessionSettings,
     StudySessionState,
 } from 'shared/types';
 import { resolveSwipe, SWIPE_DISTANCE_THRESHOLD } from './swipeGesture';
@@ -63,6 +68,9 @@ import { StudyLoading, StudyUnavailable } from './shared/StudyLoadState';
 type Props = {
     studysetId: string;
     studyset: Studyset;
+    // The set's cards this session studies (#424), and their filter's key.
+    cards: CardType[];
+    cardFilter: string;
     reviewMode?: boolean;
     assignmentId?: string;
 };
@@ -70,6 +78,8 @@ type Props = {
 const FlashcardsStudy = ({
     studysetId,
     studyset,
+    cards,
+    cardFilter,
     reviewMode = false,
     assignmentId,
 }: Props) => {
@@ -92,8 +102,8 @@ const FlashcardsStudy = ({
     // Every session this view starts carries the assignment tag, if any.
     const startSession = useCallback(
         (config: Partial<StudySessionState>) =>
-            startStoredSession({ ...config, assignmentId }),
-        [startStoredSession, assignmentId]
+            startStoredSession({ ...config, assignmentId, cardFilter }),
+        [startStoredSession, assignmentId, cardFilter]
     );
     const sessionMode = reviewMode
         ? STUDY_MODES.REVIEW
@@ -102,11 +112,13 @@ const FlashcardsStudy = ({
         storedSession,
         studysetId,
         sessionMode,
-        assignmentId
+        assignmentId,
+        cardFilter
     )
         ? storedSession
         : null;
-    const lastSettings = useLastSessionSettings(activeSession);
+    const lastSettings = useLastSessionSettings(sessionMode, activeSession);
+    const changeSettings = useChangeSettings(sessionMode, cards);
 
     const [flipped, setFlipped] = useState(false);
     const [showRating, setShowRating] = useState(false);
@@ -144,16 +156,15 @@ const FlashcardsStudy = ({
         useHaptics();
     const { schedule: scheduleAdvance, clear: cancelAdvance } = useTimeout();
 
+    // Review studies the due cards within the subset, in set order.
     const sessionCards = useMemo(
         () =>
             reviewMode
                 ? dueCardUUIDs === null
                     ? undefined
-                    : studyset?.cards?.filter((c) =>
-                          dueCardUUIDs.includes(c.cardUUID)
-                      )
-                : studyset?.cards,
-        [reviewMode, dueCardUUIDs, studyset?.cards]
+                    : cards.filter((c) => dueCardUUIDs.includes(c.cardUUID))
+                : cards,
+        [reviewMode, dueCardUUIDs, cards]
     );
 
     // Initialize session
@@ -178,7 +189,16 @@ const FlashcardsStudy = ({
         dueCardUUIDs,
     ]);
 
-    useResumeCheck(activeSession, studyset.cards, sessionCards);
+    // A retry session is checked against its own cards: in review they are
+    // usually no longer due, since grading moved them out (#427).
+    const expectedCards = useMemo(
+        () =>
+            activeSession?.retryCardUUIDs
+                ? pickCards(cards, activeSession.retryCardUUIDs)
+                : sessionCards,
+        [activeSession?.retryCardUUIDs, cards, sessionCards]
+    );
+    useResumeCheck(activeSession, studyset.cards, expectedCards);
 
     // In review mode, resolve which cards are due before starting the session.
     useEffect(() => {
@@ -209,13 +229,19 @@ const FlashcardsStudy = ({
         if (activeSession?.settings?.audioEnabled && flipped && !hasRated) {
             const currentCard =
                 activeSession?.cards?.[activeSession.currentCardIndex];
-            if (currentCard?.definition) {
-                playAudio(currentCard.definition);
+            if (currentCard) {
+                const { answer } = getSides(
+                    currentCard,
+                    activeSession.settings.answerWith,
+                    activeSession.sessionId ?? ''
+                );
+                if (answer) playAudio(answer);
             }
         }
     }, [
         flipped,
         activeSession?.settings?.audioEnabled,
+        activeSession?.settings?.answerWith,
         activeSession?.cards,
         activeSession?.currentCardIndex,
         hasRated,
@@ -282,9 +308,60 @@ const FlashcardsStudy = ({
         },
     ]);
 
+    // Plain functions, declared before the early returns so the results-only
+    // page below can use them.
+    const resetCardFace = () => {
+        setFlipped(false);
+        setShowRating(false);
+        setHasRated(false);
+        dragX.set(0);
+        dragY.set(0);
+    };
+
+    const handleStudyAgain = () => {
+        cancelAdvance();
+        setShowResults(false);
+        setSessionResult(null);
+        // Review with nothing due: show the caught-up page instead.
+        if (!sessionCards?.length) return;
+        startSession({
+            studysetUUID: studysetId,
+            mode: sessionMode,
+            cards: sessionCards,
+            settings: lastSettings.current,
+        });
+        resetCardFace();
+    };
+
+    // Studies just the cards missed in the session that ended (#427), due or
+    // not.
+    const handleRetryMissed = () => {
+        const retry = pickCards(cards, sessionResult?.missedCardUUIDs ?? []);
+        if (!retry.length) {
+            handleStudyAgain();
+            return;
+        }
+        cancelAdvance();
+        setShowResults(false);
+        setSessionResult(null);
+        startSession({
+            studysetUUID: studysetId,
+            mode: sessionMode,
+            cards: retry,
+            retryCardUUIDs: retry.map((c) => c.cardUUID),
+            settings: lastSettings.current,
+        });
+        resetCardFace();
+    };
+
+    // Assignment accuracy is per session, so no partial retries.
+    const onRetryMissed = assignmentId ? undefined : handleRetryMissed;
+    const inRetry = !!activeSession?.retryCardUUIDs;
+
     // A resumed review session waits for the due list (#244): until then it
-    // may still hold deleted cards or old text, so don't show or grade it.
-    if (reviewMode && sessionCards === undefined) {
+    // may still hold deleted cards or old text, so don't show or grade it. A
+    // retry doesn't depend on the due list.
+    if (reviewMode && sessionCards === undefined && !inRetry) {
         return dueFailed ? (
             <StudyUnavailable reason="failed" studysetId={studysetId} />
         ) : (
@@ -293,7 +370,7 @@ const FlashcardsStudy = ({
     }
 
     // Review mode with nothing due: show a caught-up state instead of a session.
-    if (reviewMode && sessionCards !== undefined && sessionCards.length === 0) {
+    if (reviewMode && sessionCards?.length === 0 && !inRetry && !showResults) {
         return (
             <BasePage
                 sx={{
@@ -322,6 +399,22 @@ const FlashcardsStudy = ({
         );
     }
 
+    // A review retry that ends with nothing due has no session to start
+    // behind its results, so show them on their own.
+    if (reviewMode && showResults && !activeSession && !sessionCards?.length) {
+        return (
+            <BasePage>
+                <StudyResults
+                    open
+                    result={sessionResult}
+                    onClose={() => setShowResults(false)}
+                    onStudyAgain={handleStudyAgain}
+                    onRetryMissed={onRetryMissed}
+                />
+            </BasePage>
+        );
+    }
+
     if (
         !activeSession ||
         !activeSession.cards ||
@@ -338,6 +431,12 @@ const FlashcardsStudy = ({
     if (!currentCard) {
         return <StudyLoading />;
     }
+
+    const sides = getSides(
+        currentCard,
+        activeSession.settings.answerWith,
+        activeSession.sessionId ?? ''
+    );
 
     const playAudio = (text: string) => {
         if (window.speechSynthesis && text) {
@@ -501,52 +600,24 @@ const FlashcardsStudy = ({
         '4': 'easy',
     };
 
-    const resetCardFace = () => {
-        setFlipped(false);
-        setShowRating(false);
-        setHasRated(false);
-        dragX.set(0);
-        dragY.set(0);
-    };
-
     const handleAudioToggle = () => {
         if (!activeSession) return;
-        cancelAdvance();
-        resetCardFace();
-        const newSettings = {
+        changeSettings({
             ...activeSession.settings,
             audioEnabled: !activeSession.settings.audioEnabled,
-        };
-        startSession({
-            studysetUUID: studysetId,
-            mode: sessionMode,
-            cards: sessionCards ?? [],
-            settings: newSettings,
         });
     };
 
-    const handleSettingsSave = (newSettings) => {
-        cancelAdvance();
-        resetCardFace();
-        startSession({
-            studysetUUID: studysetId,
-            mode: sessionMode,
-            cards: sessionCards ?? [],
-            settings: newSettings,
-        });
-    };
-
-    const handleStudyAgain = () => {
-        cancelAdvance();
-        setShowResults(false);
-        setSessionResult(null);
-        startSession({
-            studysetUUID: studysetId,
-            mode: sessionMode,
-            cards: sessionCards ?? [],
-            settings: lastSettings.current,
-        });
-        resetCardFace();
+    const handleSettingsSave = (newSettings: StudySessionSettings) => {
+        // A flipped card would show the new answer side already revealed.
+        if (
+            newSettings.answerWith !== activeSession.settings.answerWith &&
+            flipped &&
+            !hasRated
+        ) {
+            resetCardFace();
+        }
+        changeSettings(newSettings);
     };
 
     return (
@@ -709,7 +780,7 @@ const FlashcardsStudy = ({
                                 onDragEnd={handleDragEnd}
                                 onClick={handleCardClick}
                             >
-                                {/* Front of card (Term) */}
+                                {/* Front of card (the prompt) */}
                                 <Card
                                     elevation={8}
                                     sx={{
@@ -739,7 +810,7 @@ const FlashcardsStudy = ({
                                                 wordBreak: 'break-word',
                                             }}
                                         >
-                                            {currentCard.term}
+                                            {sides.prompt}
                                         </Typography>
                                         {!activeSession.settings.hideImages && (
                                             <ImageGallery
@@ -747,7 +818,7 @@ const FlashcardsStudy = ({
                                                     currentCard.files?.filter(
                                                         (f) =>
                                                             f.association ===
-                                                            'term'
+                                                            sides.promptSide
                                                     ) || []
                                                 }
                                                 maxHeight="20vh"
@@ -770,7 +841,7 @@ const FlashcardsStudy = ({
                                     </Typography>
                                 </Card>
 
-                                {/* Back of card (Definition) */}
+                                {/* Back of card (the answer) */}
                                 <Card
                                     elevation={8}
                                     sx={{
@@ -805,7 +876,7 @@ const FlashcardsStudy = ({
                                                 wordBreak: 'break-word',
                                             }}
                                         >
-                                            {currentCard.definition}
+                                            {sides.answer}
                                         </Typography>
                                         {!activeSession.settings.hideImages && (
                                             <ImageGallery
@@ -813,7 +884,7 @@ const FlashcardsStudy = ({
                                                     currentCard.files?.filter(
                                                         (f) =>
                                                             f.association ===
-                                                            'definition'
+                                                            sides.answerSide
                                                     ) || []
                                                 }
                                                 maxHeight="20vh"
@@ -969,6 +1040,7 @@ const FlashcardsStudy = ({
                 result={sessionResult}
                 onClose={() => setShowResults(false)}
                 onStudyAgain={handleStudyAgain}
+                onRetryMissed={onRetryMissed}
             />
 
             <SettingsDialog

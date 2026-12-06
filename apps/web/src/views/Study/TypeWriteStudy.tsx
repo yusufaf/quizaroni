@@ -1,4 +1,10 @@
-import { useState, useEffect, useCallback, KeyboardEvent } from 'react';
+import {
+    useState,
+    useEffect,
+    useCallback,
+    useMemo,
+    KeyboardEvent,
+} from 'react';
 import {
     Box,
     Card,
@@ -15,13 +21,22 @@ import { alpha } from '@mui/material/styles';
 import { Lightbulb } from '@mui/icons-material';
 import { motion } from 'framer-motion';
 import { isSessionFor, useStudySessionStore } from 'state/stores/studySession';
-import { Studyset, StudySessionResult, StudySessionState } from 'shared/types';
+import {
+    Card as CardType,
+    Studyset,
+    StudySessionResult,
+    StudySessionState,
+} from 'shared/types';
 import { STUDY_MODES, SCORING } from 'shared/constants';
 import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
+import { useChangeSettings } from './shared/useChangeSettings';
+import { useFrozenAnswerSide } from './shared/useFrozenAnswerSide';
+import { sidesFor } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
+import { pickCards } from 'shared/utilities/studyCardFilter';
 import { BasePage } from 'styles/AppStyles';
 import { useTranslation } from 'react-i18next';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
@@ -33,10 +48,19 @@ import { StudyLoading } from './shared/StudyLoadState';
 type Props = {
     studysetId: string;
     studyset: Studyset;
+    // The set's cards this session studies (#424), and their filter's key.
+    cards: CardType[];
+    cardFilter: string;
     assignmentId?: string;
 };
 
-const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
+const TypeWriteStudy = ({
+    studysetId,
+    studyset,
+    cards,
+    cardFilter,
+    assignmentId,
+}: Props) => {
     const { t } = useTranslation('study');
 
     const {
@@ -52,18 +76,23 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     // Every session this view starts carries the assignment tag, if any.
     const startSession = useCallback(
         (config: Partial<StudySessionState>) =>
-            startStoredSession({ ...config, assignmentId }),
-        [startStoredSession, assignmentId]
+            startStoredSession({ ...config, assignmentId, cardFilter }),
+        [startStoredSession, assignmentId, cardFilter]
     );
     const activeSession = isSessionFor(
         storedSession,
         studysetId,
         STUDY_MODES.TYPE_WRITE,
-        assignmentId
+        assignmentId,
+        cardFilter
     )
         ? storedSession
         : null;
-    const lastSettings = useLastSessionSettings(activeSession);
+    const lastSettings = useLastSessionSettings(
+        STUDY_MODES.TYPE_WRITE,
+        activeSession
+    );
+    const changeSettings = useChangeSettings(STUDY_MODES.TYPE_WRITE, cards);
 
     const { light: hapticLight, sessionComplete: hapticSessionComplete } =
         useHaptics();
@@ -83,19 +112,30 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
     // Initialize session
     useEffect(() => {
-        if (studyset?.cards?.length > 0 && !activeSession) {
+        if (cards.length > 0 && !activeSession) {
             startSession({
                 studysetUUID: studysetId,
                 mode: STUDY_MODES.TYPE_WRITE,
-                cards: studyset.cards,
+                cards,
                 settings: lastSettings.current,
             });
         }
-    }, [studyset?.cards, studysetId, activeSession]);
+    }, [cards, studysetId, activeSession]);
 
-    useResumeCheck(activeSession, studyset.cards, studyset.cards);
+    // A retry session is checked against its own cards, not the subset.
+    const expectedCards = useMemo(
+        () =>
+            activeSession?.retryCardUUIDs
+                ? pickCards(cards, activeSession.retryCardUUIDs)
+                : cards,
+        [activeSession?.retryCardUUIDs, cards]
+    );
+    useResumeCheck(activeSession, studyset.cards, expectedCards);
 
     const currentCard = activeSession?.cards[activeSession.currentCardIndex];
+    // A settings change keeps the key, so an answered card keeps its
+    // feedback; the next card or session changes it.
+    const { cardKey, side } = useFrozenAnswerSide(activeSession, currentCard);
 
     const resetAnswerState = () => {
         setUserAnswer('');
@@ -105,12 +145,12 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         setAnswerStartTime(Date.now());
     };
 
-    // Reset state when card changes
+    // Reset state when the card changes
     useEffect(() => {
-        if (currentCard) {
+        if (cardKey) {
             resetAnswerState();
         }
-    }, [currentCard]);
+    }, [cardKey]);
 
     const checkAnswer = (
         answer: string,
@@ -143,11 +183,8 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         hapticLight();
 
         const difficulty = activeSession.settings.difficulty || 'medium';
-        const correct = checkAnswer(
-            userAnswer,
-            currentCard.definition,
-            difficulty
-        );
+        const { answer } = sidesFor(currentCard, side);
+        const correct = checkAnswer(userAnswer, answer, difficulty);
 
         setIsCorrect(correct);
         setShowFeedback(true);
@@ -170,9 +207,7 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         } else {
             quality = 1;
             setFeedbackMessage(
-                t('typeWriteStudy.feedbackIncorrect', {
-                    answer: currentCard.definition,
-                })
+                t('typeWriteStudy.feedbackIncorrect', { answer })
             );
             updateStreak(false);
         }
@@ -236,28 +271,9 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
     const handleAudioToggle = () => {
         if (!activeSession) return;
-        cancelAdvance();
-        resetAnswerState();
-        const newSettings = {
+        changeSettings({
             ...activeSession.settings,
             audioEnabled: !activeSession.settings.audioEnabled,
-        };
-        startSession({
-            studysetUUID: studysetId,
-            mode: STUDY_MODES.TYPE_WRITE,
-            cards: studyset.cards,
-            settings: newSettings,
-        });
-    };
-
-    const handleSettingsSave = (newSettings) => {
-        cancelAdvance();
-        resetAnswerState();
-        startSession({
-            studysetUUID: studysetId,
-            mode: STUDY_MODES.TYPE_WRITE,
-            cards: studyset.cards,
-            settings: newSettings,
         });
     };
 
@@ -269,7 +285,27 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         startSession({
             studysetUUID: studysetId,
             mode: STUDY_MODES.TYPE_WRITE,
-            cards: studyset.cards,
+            cards,
+            settings: lastSettings.current,
+        });
+    };
+
+    // Studies just the cards missed in the session that ended (#427).
+    const handleRetryMissed = () => {
+        const retry = pickCards(cards, sessionResult?.missedCardUUIDs ?? []);
+        if (!retry.length) {
+            handleStudyAgain();
+            return;
+        }
+        cancelAdvance();
+        resetAnswerState();
+        setShowResults(false);
+        setSessionResult(null);
+        startSession({
+            studysetUUID: studysetId,
+            mode: STUDY_MODES.TYPE_WRITE,
+            cards: retry,
+            retryCardUUIDs: retry.map((c) => c.cardUUID),
             settings: lastSettings.current,
         });
     };
@@ -285,7 +321,8 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         return <StudyLoading />;
     }
 
-    const correctAnswer = currentCard.definition;
+    const sides = sidesFor(currentCard, side);
+    const correctAnswer = sides.answer;
 
     return (
         <BasePage
@@ -352,7 +389,7 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                                     textAlign: 'center',
                                 }}
                             >
-                                {currentCard.term}
+                                {sides.prompt}
                             </Typography>
 
                             <Typography
@@ -360,7 +397,9 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                                 color="text.secondary"
                                 sx={{ mb: '1rem', textAlign: 'center' }}
                             >
-                                {t('typeWriteStudy.typeDefinitionBelow')}
+                                {sides.answerSide === 'term'
+                                    ? t('typeWriteStudy.typeTermBelow')
+                                    : t('typeWriteStudy.typeDefinitionBelow')}
                             </Typography>
 
                             {/* Answer Input */}
@@ -533,13 +572,15 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                 result={sessionResult}
                 onClose={() => setShowResults(false)}
                 onStudyAgain={handleStudyAgain}
+                // Assignment accuracy is per session, so no partial retries.
+                onRetryMissed={assignmentId ? undefined : handleRetryMissed}
             />
 
             <SettingsDialog
                 open={showSettings}
                 settings={activeSession.settings}
                 onClose={() => setShowSettings(false)}
-                onSave={handleSettingsSave}
+                onSave={changeSettings}
             />
         </BasePage>
     );

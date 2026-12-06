@@ -162,6 +162,11 @@ export type StudySessionState = {
     assignmentId?: UUID;
     // Made at start, so queued answers can name their session (#278).
     sessionId?: UUID;
+    // Which of the set's cards it studies (#424): 'all', 'starred' or
+    // 'category:<name>'. Older sessions have none, meaning all.
+    cardFilter?: string;
+    // Set when the session retries the cards missed in the last one (#427).
+    retryCardUUIDs?: UUID[];
 };
 
 export type StudyAnswer = {
@@ -173,6 +178,11 @@ export type StudyAnswer = {
     selectedOption?: number;
 };
 
+// Which side of a card the student answers with (#426); the other side is
+// the prompt. Mixed picks a side per card.
+export type AnswerWith = 'definition' | 'term' | 'mixed';
+export type CardSide = 'term' | 'definition';
+
 export type StudySessionSettings = {
     shuffleCards: boolean;
     timedMode: boolean;
@@ -181,6 +191,7 @@ export type StudySessionSettings = {
     autoAdvance: boolean;
     difficulty: 'easy' | 'medium' | 'hard';
     hideImages: boolean;
+    answerWith: AnswerWith;
 };
 
 export type StudySessionResult = {
@@ -196,6 +207,8 @@ export type StudySessionResult = {
     completedAt: Timestamp;
     achievements: string[];
     assignmentId?: UUID;
+    // Cards whose first answer was wrong, in the order they were answered.
+    missedCardUUIDs?: UUID[];
 };
 
 export type SrsState = 'New' | 'Learning' | 'Review' | 'Relearning';

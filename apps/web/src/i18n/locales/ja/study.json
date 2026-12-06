@@ -91,6 +91,7 @@
     "loading": "読み込み中...",
     "typeWriteStudy": {
         "typeDefinitionBelow": "下に定義を入力してください:",
+        "typeTermBelow": "下に用語を入力してください:",
         "answerPlaceholder": "答えを入力...",
         "useHint": "ヒントを使う（残り{{remaining}}回）",
         "hintPenaltySuffix": "({{points}} pt)",
@@ -116,6 +117,7 @@
         "bestStreak": "最高連続正解",
         "newAchievements": "🎉 新しい実績を解除しました！",
         "backToSet": "学習セットに戻る",
+        "studyMissed_other": "間違えた{{count}}枚を学習する",
         "studyAgain": "もう一度学習する"
     },
     "header": {
@@ -131,7 +133,9 @@
         "time": "時間: {{time}}",
         "matched": "一致: {{matched}}/{{total}}",
         "terms": "用語",
-        "definitions": "定義"
+        "definitions": "定義",
+        "questions": "問題",
+        "answers": "答え"
     },
     "multipleChoice": {
         "correctFeedback": "✓ 正解！よくできました！",
@@ -141,6 +145,10 @@
     "settings": {
         "title": "学習設定",
         "cardSection": "カード設定",
+        "answerWith": "解答する側",
+        "answerWithDefinition": "定義",
+        "answerWithTerm": "用語",
+        "answerWithMixed": "ミックス",
         "shuffleCards": "カードをシャッフル",
         "autoAdvance": "自動的に次のカードへ進む",
         "hideImages": "カードの画像を非表示",
@@ -158,5 +166,19 @@
         "difficultyHardDesc": "厳密な正誤判定で、使えるヒントが少なくなります",
         "saveSettings": "設定を保存",
         "secondsShort": "{{seconds}}秒"
+    },
+    "unavailable": {
+        "noStarred": {
+            "title": "学習する重要なカードがありません",
+            "body": "カードを重要としてマークするか、セット全体を学習してください。"
+        },
+        "noCategory": {
+            "title": "このカテゴリーにカードがありません",
+            "body": "このカテゴリーにカードを追加するか、セット全体を学習してください。"
+        }
+    },
+    "scope": {
+        "starred": "学習モードでは重要なカードだけを使います。",
+        "category": "学習モードでは「{{category}}」のカードだけを使います。"
     }
 }

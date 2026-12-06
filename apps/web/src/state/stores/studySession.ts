@@ -8,6 +8,8 @@ import type {
     StudyStatistics,
     Achievement,
     StudyMode,
+    StudySessionSettings,
+    UUID,
 } from 'shared/types';
 import {
     gradeFromQuality,
@@ -36,6 +38,8 @@ type StudySessionStore = {
     incrementScore: (points: number) => void;
     updateStreak: (correct: boolean) => void;
     resetSession: () => void;
+    // Applies new settings to the running session, keeping its place (#425).
+    updateSettings: (settings: StudySessionSettings, setOrder: Card[]) => void;
     // Checks a resumed session against the set's current cards (#244).
     resumeSession: (setCards: Card[], expectedCards?: Card[]) => void;
 
@@ -51,11 +55,73 @@ export const isSessionFor = (
     session: StudySessionState | null,
     studysetUUID: string,
     mode: StudyMode,
-    assignmentId?: string
+    assignmentId?: string,
+    cardFilter = 'all'
 ): session is StudySessionState =>
     session?.studysetUUID === studysetUUID &&
     session.mode === mode &&
-    session.assignmentId === assignmentId;
+    session.assignmentId === assignmentId &&
+    (session.cardFilter ?? 'all') === cardFilter;
+
+/**
+ * Reorders the cards still ahead of the student after Shuffle is switched
+ * mid-session (#425). Cards up to the current one, and answered cards ahead
+ * of it (Flashcards can step back), keep their slots; the unanswered ones
+ * ahead are shuffled, or put back in set order when Shuffle is off.
+ */
+export const reorderUpcoming = (
+    cards: Card[],
+    currentIndex: number,
+    shuffleOn: boolean,
+    setOrder: Card[],
+    answered: ReadonlySet<UUID>,
+    random?: () => number
+): Card[] => {
+    const slots: number[] = [];
+    const upcoming: Card[] = [];
+    cards.forEach((card, index) => {
+        if (index > currentIndex && !answered.has(card.cardUUID)) {
+            slots.push(index);
+            upcoming.push(card);
+        }
+    });
+    if (upcoming.length < 2) return cards;
+
+    let reordered: Card[];
+    if (shuffleOn) {
+        reordered = shuffle(upcoming, random);
+    } else {
+        const position = new Map(setOrder.map((c, i) => [c.cardUUID, i]));
+        const rank = (c: Card) => position.get(c.cardUUID) ?? Infinity;
+        // Array.prototype.sort is stable, so cards missing from the set
+        // order keep their relative order at the end.
+        reordered = [...upcoming].sort((a, b) => {
+            const diff = rank(a) - rank(b);
+            return Number.isNaN(diff) ? 0 : diff;
+        });
+    }
+
+    const next = [...cards];
+    slots.forEach((slot, i) => {
+        next[slot] = reordered[i]!;
+    });
+    return next;
+};
+
+/**
+ * The cards missed in a session (#427): those whose first answer was wrong,
+ * the same rule the server scores accuracy by. A wrong answer after a right
+ * one doesn't count, a right one after a wrong one doesn't clear it.
+ */
+export const missedCardUUIDs = (answers: StudyAnswer[]): UUID[] => {
+    const first = new Map<UUID, boolean>();
+    for (const answer of answers) {
+        if (!first.has(answer.cardUUID)) {
+            first.set(answer.cardUUID, answer.correct);
+        }
+    }
+    return [...first].filter(([, correct]) => !correct).map(([uuid]) => uuid);
+};
 
 const sameCard = (a: Card, b: Card) =>
     a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -178,6 +244,7 @@ export const useStudySessionStore = create<StudySessionStore>()(
                     ...(session.assignmentId
                         ? { assignmentId: session.assignmentId }
                         : {}),
+                    missedCardUUIDs: missedCardUUIDs(session.answers),
                 };
 
                 const statistics = get().statistics;
@@ -250,6 +317,22 @@ export const useStudySessionStore = create<StudySessionStore>()(
                 }),
 
             resetSession: () => set({ activeSession: null }),
+
+            updateSettings: (settings, setOrder) => {
+                const session = get().activeSession;
+                if (!session) return;
+                const cards =
+                    settings.shuffleCards === session.settings.shuffleCards
+                        ? session.cards
+                        : reorderUpcoming(
+                              session.cards,
+                              session.currentCardIndex,
+                              settings.shuffleCards,
+                              setOrder,
+                              new Set(session.answers.map((a) => a.cardUUID))
+                          );
+                set({ activeSession: { ...session, settings, cards } });
+            },
 
             resumeSession: (setCards, expectedCards) => {
                 const session = get().activeSession;

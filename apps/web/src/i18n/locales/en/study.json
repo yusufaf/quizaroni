@@ -103,10 +103,19 @@
             "title": "This set has no cards yet",
             "body": "Add some cards to start studying."
         },
+        "noStarred": {
+            "title": "No important cards to study",
+            "body": "Star some cards as important, or study the whole set."
+        },
+        "noCategory": {
+            "title": "No cards in this category",
+            "body": "Add cards to this category, or study the whole set."
+        },
         "home": "Back to home"
     },
     "typeWriteStudy": {
         "typeDefinitionBelow": "Type the definition below:",
+        "typeTermBelow": "Type the term below:",
         "answerPlaceholder": "Enter your answer...",
         "useHint": "Use Hint ({{remaining}} remaining)",
         "hintPenaltySuffix": "({{points}} pts)",
@@ -132,6 +141,8 @@
         "bestStreak": "Best Streak",
         "newAchievements": "🎉 New Achievements Unlocked!",
         "backToSet": "Back to Set",
+        "studyMissed_one": "Study {{count}} missed card",
+        "studyMissed_other": "Study {{count}} missed cards",
         "studyAgain": "Study Again"
     },
     "header": {
@@ -147,7 +158,9 @@
         "time": "Time: {{time}}",
         "matched": "Matched: {{matched}}/{{total}}",
         "terms": "Terms",
-        "definitions": "Definitions"
+        "definitions": "Definitions",
+        "questions": "Questions",
+        "answers": "Answers"
     },
     "multipleChoice": {
         "correctFeedback": "✓ Correct! Great job!",
@@ -157,6 +170,10 @@
     "settings": {
         "title": "Study Settings",
         "cardSection": "Card Settings",
+        "answerWith": "Answer with",
+        "answerWithDefinition": "Definition",
+        "answerWithTerm": "Term",
+        "answerWithMixed": "Mixed",
         "shuffleCards": "Shuffle Cards",
         "autoAdvance": "Auto-Advance to Next Card",
         "hideImages": "Hide Card Images",
@@ -174,5 +191,9 @@
         "difficultyHardDesc": "Strict answer matching, fewer hints available",
         "saveSettings": "Save Settings",
         "secondsShort": "{{seconds}}s"
+    },
+    "scope": {
+        "starred": "Study modes use only your important cards.",
+        "category": "Study modes use only cards in \"{{category}}\"."
     }
 }
