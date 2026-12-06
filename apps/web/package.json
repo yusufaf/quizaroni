@@ -63,6 +63,7 @@
         "zustand": "^5.0.15"
     },
     "devDependencies": {
+        "@axe-core/playwright": "^4.14.1",
         "@commitlint/cli": "^20.5.3",
         "@commitlint/config-conventional": "^20.5.3",
         "@emotion/cache": "^11.14.0",

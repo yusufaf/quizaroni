@@ -1,0 +1,324 @@
+{
+    "classes": {
+        "color-contrast": {
+            "max": 2,
+            "issue": "#454"
+        },
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        },
+        "landmark-one-main": {
+            "max": 1,
+            "issue": "#499"
+        },
+        "region": {
+            "max": 2,
+            "issue": "#499"
+        }
+    },
+    "create": {
+        "color-contrast": {
+            "max": 4,
+            "issue": "#454"
+        },
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        },
+        "page-has-heading-one": {
+            "max": 1,
+            "issue": "#500"
+        }
+    },
+    "explore-320": {
+        "color-contrast": {
+            "max": 1,
+            "issue": "#454"
+        }
+    },
+    "explore": {
+        "color-contrast": {
+            "max": 2,
+            "issue": "#454"
+        },
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        }
+    },
+    "flashcards-flipped": {
+        "aria-progressbar-name": {
+            "max": 1,
+            "issue": "#501"
+        },
+        "color-contrast": {
+            "max": 1,
+            "issue": "#454"
+        },
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        },
+        "page-has-heading-one": {
+            "max": 1,
+            "issue": "#500"
+        },
+        "region": {
+            "max": 1,
+            "issue": "#499"
+        }
+    },
+    "flashcards": {
+        "aria-progressbar-name": {
+            "max": 1,
+            "issue": "#501"
+        },
+        "color-contrast": {
+            "max": 1,
+            "issue": "#454"
+        },
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        },
+        "page-has-heading-one": {
+            "max": 1,
+            "issue": "#500"
+        }
+    },
+    "home": {
+        "button-name": {
+            "max": 1,
+            "issue": "#405"
+        },
+        "color-contrast": {
+            "max": 2,
+            "issue": "#454"
+        },
+        "label-content-name-mismatch": {
+            "max": 3,
+            "issue": "#514"
+        },
+        "page-has-heading-one": {
+            "max": 1,
+            "issue": "#500"
+        }
+    },
+    "landing-320": {
+        "color-contrast": {
+            "max": 1,
+            "issue": "#454"
+        },
+        "landmark-one-main": {
+            "max": 1,
+            "issue": "#499"
+        },
+        "region": {
+            "max": 16,
+            "issue": "#499"
+        }
+    },
+    "landing": {
+        "color-contrast": {
+            "max": 2,
+            "issue": "#454"
+        },
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        },
+        "landmark-one-main": {
+            "max": 1,
+            "issue": "#499"
+        },
+        "region": {
+            "max": 16,
+            "issue": "#499"
+        }
+    },
+    "login": {
+        "color-contrast": {
+            "max": 4,
+            "issue": "#454"
+        },
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        },
+        "landmark-one-main": {
+            "max": 1,
+            "issue": "#499"
+        },
+        "region": {
+            "max": 8,
+            "issue": "#499"
+        }
+    },
+    "matching": {
+        "aria-progressbar-name": {
+            "max": 2,
+            "issue": "#501"
+        },
+        "color-contrast": {
+            "max": 1,
+            "issue": "#454"
+        },
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        },
+        "page-has-heading-one": {
+            "max": 1,
+            "issue": "#500"
+        }
+    },
+    "multiple-choice": {
+        "aria-progressbar-name": {
+            "max": 1,
+            "issue": "#501"
+        },
+        "color-contrast": {
+            "max": 1,
+            "issue": "#454"
+        },
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        },
+        "page-has-heading-one": {
+            "max": 1,
+            "issue": "#500"
+        }
+    },
+    "not-found": {
+        "color-contrast": {
+            "max": 1,
+            "issue": "#454"
+        },
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        },
+        "landmark-one-main": {
+            "max": 1,
+            "issue": "#499"
+        },
+        "region": {
+            "max": 1,
+            "issue": "#499"
+        }
+    },
+    "profile-accessibility": {
+        "color-contrast": {
+            "max": 1,
+            "issue": "#454"
+        },
+        "heading-order": {
+            "max": 1,
+            "issue": "#500"
+        },
+        "label": {
+            "max": 1,
+            "issue": "#502"
+        },
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        },
+        "page-has-heading-one": {
+            "max": 1,
+            "issue": "#500"
+        }
+    },
+    "public-set-320": {
+        "color-contrast": {
+            "max": 2,
+            "issue": "#454"
+        },
+        "heading-order": {
+            "max": 1,
+            "issue": "#500"
+        },
+        "landmark-one-main": {
+            "max": 1,
+            "issue": "#499"
+        },
+        "region": {
+            "max": 5,
+            "issue": "#499"
+        }
+    },
+    "public-set": {
+        "color-contrast": {
+            "max": 2,
+            "issue": "#454"
+        },
+        "heading-order": {
+            "max": 1,
+            "issue": "#500"
+        },
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        },
+        "landmark-one-main": {
+            "max": 1,
+            "issue": "#499"
+        },
+        "region": {
+            "max": 5,
+            "issue": "#499"
+        }
+    },
+    "set": {
+        "color-contrast": {
+            "max": 9,
+            "issue": "#454"
+        },
+        "heading-order": {
+            "max": 1,
+            "issue": "#500"
+        },
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        },
+        "page-has-heading-one": {
+            "max": 1,
+            "issue": "#500"
+        },
+        "tabindex": {
+            "max": 3,
+            "issue": "#400"
+        }
+    },
+    "shortcut-help": {
+        "color-contrast": {
+            "max": 2,
+            "issue": "#454"
+        },
+        "heading-order": {
+            "max": 1,
+            "issue": "#500"
+        }
+    },
+    "signup": {
+        "color-contrast": {
+            "max": 3,
+            "issue": "#454"
+        },
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        },
+        "landmark-one-main": {
+            "max": 1,
+            "issue": "#499"
+        },
+        "region": {
+            "max": 12,
+            "issue": "#499"
+        }
+    }
+}
