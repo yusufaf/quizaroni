@@ -28,7 +28,7 @@ const BINARY = process.env.QZ_BINARY
 const MIGRATIONS = resolve(import.meta.dir, '../drizzle');
 const LISTENING = /listening on (http:\/\/\S+) \(public URL (\S+)\)/;
 // Printed after the listening line, sometimes in a later chunk.
-const DATA_DIRECTORY = /Data directory: .*\n/;
+const DATA_DIRECTORY = /Data directory: .*\r?\n/;
 const QZ_VARS = [
     'QZ_PORT',
     'QZ_DATA_DIR',
@@ -429,6 +429,7 @@ describe.skipIf(!BINARY)('standalone binary', () => {
         try {
             const server = run(['--open-browser', 'false']);
             try {
+                await server.waitFor(LISTENING);
                 await server.waitFor(DATA_DIRECTORY);
                 expect(server.output()).toContain(
                     `Data directory: ${portable}`
