@@ -9,6 +9,7 @@ import {
     type TestInfo,
 } from '@playwright/test';
 import baseline from './a11y-baseline.json' with { type: 'json' };
+import { post, signInOrSignUp } from './account';
 import { compareToBaseline, type BaselineEntry } from './a11yBaseline';
 
 // axe on the rendered pages, against WCAG 2.2 AA plus best practices
@@ -28,6 +29,7 @@ const TAGS = [
 const RESULTS_DIR = new URL('../test-results/a11y/', import.meta.url);
 
 const TERMS = ['Proton', 'Neutron', 'Electron', 'Isotope'];
+const SET_TITLE = 'Axe atoms';
 
 // Waits for loading to finish and for finite animations to end, so contrast
 // isn't read mid-fade. framer-motion animates on requestAnimationFrame rather
@@ -88,10 +90,9 @@ async function scan(
     const entry = (baseline as Record<string, BaselineEntry>)[state];
     const { regressions, stale } = compareToBaseline(violations, entry);
     for (const s of stale) {
-        testInfo.annotations.push({
-            type: 'a11y-stale',
-            description: `${state}: ${s.rule} is down to ${s.count} of ${s.max} (${s.issue}); lower the baseline`,
-        });
+        const description = `${state}: ${s.rule} is down to ${s.count} of ${s.max} (${s.issue}); lower the baseline`;
+        testInfo.annotations.push({ type: 'a11y-stale', description });
+        console.warn(description);
     }
     if (RECORD) return;
     const detail = regressions
@@ -109,40 +110,15 @@ async function scan(
     ).toEqual([]);
 }
 
-async function signUp(page: Page) {
-    await page.goto('/signUp');
-    await page.locator('#signup-name').fill('Axe Tester');
-    await page.locator('#signup-email').fill(`axe-${randomUUID()}@example.com`);
-    await page.locator('#signup-password').fill('axe-smoke-pw-1');
-    await page.locator('#signup-confirm').fill('axe-smoke-pw-1');
-    await page.getByRole('button', { name: 'Create account' }).click();
-    await page.waitForURL('/');
-}
-
-async function post(page: Page, path: string, body: unknown) {
-    return page.evaluate(
-        async ([p, b]) => {
-            const r = await fetch(`/api/${p}`, {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(b),
-            });
-            if (!r.ok) throw new Error(`${p} ${r.status}`);
-            return r.json();
-        },
-        [path, body] as const
-    );
-}
-
 // Four cards of the same length, enough to publish and for multiple choice.
+// Published, so the signed-out states can view it too.
 async function seedSet(page: Page): Promise<string> {
     const { studyset } = await post(page, 'studysets/create-studyset', {});
     const id: string = studyset.studysetUUID;
     await post(page, 'studysets/update-studyset', {
         studysetUUID: id,
         updates: {
-            title: 'Axe atoms',
+            title: SET_TITLE,
             description: 'Particles for the accessibility scan',
             cards: TERMS.map((term) => ({
                 cardUUID: randomUUID(),
@@ -155,32 +131,50 @@ async function seedSet(page: Page): Promise<string> {
             })),
         },
     });
+    await post(page, 'studysets/publish-studyset', {
+        studysetUUID: id,
+        subject: 'science',
+    });
     return id;
 }
+
+// One account and one published set for the whole file, reused if a failed
+// test made Playwright rerun this in a new worker.
+let setId = '';
+let cookies: Cookie[] = [];
+
+test.beforeAll(async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const created = await signInOrSignUp(page, {
+        email: 'axe@example.com',
+        name: 'Axe Tester',
+    });
+    if (created) {
+        setId = await seedSet(page);
+    } else {
+        const { studysets } = await post(
+            page,
+            'studysets/get-all-studysets',
+            {}
+        );
+        setId = studysets.find(
+            (s: { title: string }) => s.title === SET_TITLE
+        ).studysetUUID;
+    }
+    cookies = await context.cookies();
+    await context.close();
+});
 
 test.use({ reducedMotion: 'reduce' });
 
 test.describe('signed out', () => {
-    let publicSetId = '';
-
-    test.beforeAll(async ({ browser }) => {
-        const context = await browser.newContext();
-        const page = await context.newPage();
-        await signUp(page);
-        publicSetId = await seedSet(page);
-        await post(page, 'studysets/publish-studyset', {
-            studysetUUID: publicSetId,
-            subject: 'science',
-        });
-        await context.close();
-    });
-
     const pages: [string, () => string][] = [
         ['landing', () => '/'],
         ['login', () => '/login'],
         ['signup', () => '/signUp'],
         ['explore', () => '/explore'],
-        ['public-set', () => `/view/${publicSetId}`],
+        ['public-set', () => `/view/${setId}`],
         ['not-found', () => '/no-such-page'],
     ];
     for (const [state, path] of pages) {
@@ -196,7 +190,7 @@ test.describe('signed out', () => {
         const narrow: [string, () => string][] = [
             ['landing-320', () => '/'],
             ['explore-320', () => '/explore'],
-            ['public-set-320', () => `/view/${publicSetId}`],
+            ['public-set-320', () => `/view/${setId}`],
         ];
         for (const [state, path] of narrow) {
             test(state, async ({ page }, testInfo) => {
@@ -225,19 +219,6 @@ test.describe('signed out', () => {
 });
 
 test.describe('signed in', () => {
-    // One account for every state: sign-up is rate limited.
-    let setId = '';
-    let cookies: Cookie[] = [];
-
-    test.beforeAll(async ({ browser }) => {
-        const context = await browser.newContext();
-        const page = await context.newPage();
-        await signUp(page);
-        setId = await seedSet(page);
-        cookies = await context.cookies();
-        await context.close();
-    });
-
     test.beforeEach(async ({ context, page }) => {
         await context.addCookies(cookies);
         await page.goto('/');
@@ -245,20 +226,20 @@ test.describe('signed in', () => {
 
     test('home', async ({ page }, testInfo) => {
         await page.reload();
-        await expect(page.getByText('Axe atoms').first()).toBeVisible();
+        await expect(page.getByText(SET_TITLE).first()).toBeVisible();
         await scan(page, testInfo, 'home');
     });
 
     test('home-dark', async ({ page }, testInfo) => {
         await page.emulateMedia({ colorScheme: 'dark' });
         await page.reload();
-        await expect(page.getByText('Axe atoms').first()).toBeVisible();
+        await expect(page.getByText(SET_TITLE).first()).toBeVisible();
         await scan(page, testInfo, 'home-dark', { rules: ['color-contrast'] });
     });
 
     test('set', async ({ page }, testInfo) => {
         await page.goto(`/view/${setId}`);
-        await expect(page.getByText('Axe atoms').first()).toBeVisible();
+        await expect(page.getByText(SET_TITLE).first()).toBeVisible();
         await scan(page, testInfo, 'set');
     });
 
@@ -304,7 +285,7 @@ test.describe('signed in', () => {
 
     test('shortcut-help', async ({ page }, testInfo) => {
         await page.reload();
-        await expect(page.getByText('Axe atoms').first()).toBeVisible();
+        await expect(page.getByText(SET_TITLE).first()).toBeVisible();
         await page.keyboard.press('?');
         await expect(page.getByRole('dialog')).toBeVisible();
         await scan(page, testInfo, 'shortcut-help');
