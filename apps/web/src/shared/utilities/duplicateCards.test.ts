@@ -48,7 +48,9 @@ describe('strictKey', () => {
     });
 
     it('matches case, surrounding space and canonically equal text', () => {
-        expect(strictKey('  Photosynthesis ')).toBe(strictKey('photosynthesis'));
+        expect(strictKey('  Photosynthesis ')).toBe(
+            strictKey('photosynthesis')
+        );
         expect(strictKey('café')).toBe(strictKey('café'));
     });
 });
@@ -120,7 +122,10 @@ describe('findImportDuplicates', () => {
 
     it('unticks the later copy of an exact duplicate within the batch', () => {
         const matches = findImportDuplicates(
-            [card('Osmosis', 'water through a membrane'), card('osmosis ', 'Water through a membrane')],
+            [
+                card('Osmosis', 'water through a membrane'),
+                card('osmosis ', 'Water through a membrane'),
+            ],
             []
         );
         expect(matches[0]).toBeNull();
@@ -137,16 +142,30 @@ describe('findImportDuplicates', () => {
             [card('bank', 'side of a river'), card('bank', 'place for money')],
             []
         );
-        expect(second).toMatchObject({ kind: 'sameTerm', source: 'batch', autoDeselect: false });
+        expect(second).toMatchObject({
+            kind: 'sameTerm',
+            source: 'batch',
+            autoDeselect: false,
+        });
     });
 
     it('only chips reversed cards (Anki "and reversed" decks)', () => {
         expect(
-            findImportDuplicates([card('dog', 'perro')], [card('perro', 'dog')])[0]
+            findImportDuplicates(
+                [card('dog', 'perro')],
+                [card('perro', 'dog')]
+            )[0]
         ).toMatchObject({ kind: 'reversed', autoDeselect: false });
         expect(
-            findImportDuplicates([card('perro', 'dog'), card('dog', 'perro')], [])[1]
-        ).toMatchObject({ kind: 'reversed', source: 'batch', autoDeselect: false });
+            findImportDuplicates(
+                [card('perro', 'dog'), card('dog', 'perro')],
+                []
+            )[1]
+        ).toMatchObject({
+            kind: 'reversed',
+            source: 'batch',
+            autoDeselect: false,
+        });
     });
 
     it('chips typo and accent variants that share a definition', () => {
@@ -167,7 +186,8 @@ describe('findImportDuplicates', () => {
             ])
         ).toEqual(['similar', 'similar', 'similar', 'similar', 'similar']);
         expect(
-            findImportDuplicates([card('cafe', 'coffee')], existing)[0]?.autoDeselect
+            findImportDuplicates([card('cafe', 'coffee')], existing)[0]
+                ?.autoDeselect
         ).toBe(false);
     });
 
@@ -199,8 +219,16 @@ describe('findImportDuplicates', () => {
     it('does not flag inflections that share a translation', () => {
         expect(
             kindsAgainst(
-                [card('niño', 'child'), card('gato', 'cat'), card('profesor', 'teacher')],
-                [card('niña', 'child'), card('gatos', 'cat'), card('profesora', 'teacher')]
+                [
+                    card('niño', 'child'),
+                    card('gato', 'cat'),
+                    card('profesor', 'teacher'),
+                ],
+                [
+                    card('niña', 'child'),
+                    card('gatos', 'cat'),
+                    card('profesora', 'teacher'),
+                ]
             )
         ).toEqual([null, null, null]);
     });
@@ -221,12 +249,18 @@ describe('findImportDuplicates', () => {
     it('skips cards with images for the new kinds', () => {
         expect(
             findImportDuplicates(
-                [withImage('Name this bone', 'femur'), withImage('Name this bone', 'femur')],
+                [
+                    withImage('Name this bone', 'femur'),
+                    withImage('Name this bone', 'femur'),
+                ],
                 []
             )
         ).toEqual([null, null]);
         expect(
-            findImportDuplicates([card('perro', 'dog')], [withImage('dog', 'perro')])
+            findImportDuplicates(
+                [card('perro', 'dog')],
+                [withImage('dog', 'perro')]
+            )
         ).toEqual([null]);
     });
 
@@ -234,7 +268,9 @@ describe('findImportDuplicates', () => {
         const existing = Array.from({ length: MAX_BUCKET_SIZE + 1 }, (_, i) =>
             card(`word${i}abc`, 'verb')
         );
-        expect(findImportDuplicates([card('word1abd', 'verb')], existing)).toEqual([null]);
+        expect(
+            findImportDuplicates([card('word1abd', 'verb')], existing)
+        ).toEqual([null]);
     });
 });
 
@@ -244,8 +280,14 @@ describe('findEditorDuplicates', () => {
         const other = card('Diffusion', 'spread of particles');
         const second = card('osmosis', 'Water through a membrane');
         const hints = findEditorDuplicates([first, other, second]);
-        expect(hints.get(first.cardUUID)).toEqual({ matchUUID: second.cardUUID, kind: 'exact' });
-        expect(hints.get(second.cardUUID)).toEqual({ matchUUID: first.cardUUID, kind: 'exact' });
+        expect(hints.get(first.cardUUID)).toEqual({
+            matchUUID: second.cardUUID,
+            kind: 'exact',
+        });
+        expect(hints.get(second.cardUUID)).toEqual({
+            matchUUID: first.cardUUID,
+            kind: 'exact',
+        });
         expect(hints.has(other.cardUUID)).toBe(false);
     });
 
@@ -270,7 +312,16 @@ describe('findEditorDuplicates', () => {
     });
 
     it('stays fast on a large vocabulary deck', () => {
-        const verbs = ['run', 'walk', 'eat', 'drink', 'read', 'write', 'speak', 'sleep'];
+        const verbs = [
+            'run',
+            'walk',
+            'eat',
+            'drink',
+            'read',
+            'write',
+            'speak',
+            'sleep',
+        ];
         const cards = Array.from({ length: 2000 }, (_, i) =>
             card(`to ${verbs[i % verbs.length]} ${i}`, `the meaning ${i}`)
         );

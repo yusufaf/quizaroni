@@ -171,9 +171,15 @@ describe('ImportCardsModal preview step', () => {
         fireEvent.click(screen.getByRole('button', { name: 'create.preview' }));
         await screen.findByRole('table');
 
-        expect(screen.getAllByText('create.previewDuplicateInBatch')).toHaveLength(1);
-        expect(screen.getAllByText('create.previewPossibleDuplicate')).toHaveLength(2);
-        expect(screen.getAllByText('create.previewReversedDuplicate')).toHaveLength(1);
+        expect(
+            screen.getAllByText('create.previewDuplicateInBatch')
+        ).toHaveLength(1);
+        expect(
+            screen.getAllByText('create.previewPossibleDuplicate')
+        ).toHaveLength(2);
+        expect(
+            screen.getAllByText('create.previewReversedDuplicate')
+        ).toHaveLength(1);
 
         fireEvent.click(
             screen.getByRole('button', { name: /create\.previewImportCount/ })

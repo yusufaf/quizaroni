@@ -197,12 +197,27 @@ export const findImportDuplicates = (
         const batchSafe = keys.hasFiles ? undefined : batchIndex;
         const result =
             match('exact', 'existing', existingIndex.findExact(keys), true) ??
-            match('sameTerm', 'existing', existingIndex.findSameTerm(keys), true) ??
+            match(
+                'sameTerm',
+                'existing',
+                existingIndex.findSameTerm(keys),
+                true
+            ) ??
             match('exact', 'batch', batchSafe?.findExact(keys), true) ??
             match('sameTerm', 'batch', batchSafe?.findSameTerm(keys), false) ??
-            match('reversed', 'existing', existingIndex.findReversed(keys), false) ??
+            match(
+                'reversed',
+                'existing',
+                existingIndex.findReversed(keys),
+                false
+            ) ??
             match('reversed', 'batch', batchSafe?.findReversed(keys), false) ??
-            match('similar', 'existing', existingIndex.findSimilar(keys), false) ??
+            match(
+                'similar',
+                'existing',
+                existingIndex.findSimilar(keys),
+                false
+            ) ??
             match('similar', 'batch', batchSafe?.findSimilar(keys), false);
 
         batchIndex.add(index, keys);
