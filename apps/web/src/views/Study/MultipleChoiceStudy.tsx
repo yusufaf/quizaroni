@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
     Box,
     Card,
@@ -16,6 +16,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { isSessionFor, useStudySessionStore } from 'state/stores/studySession';
 import {
     Card as CardType,
+    CardSide,
     Studyset,
     StudySessionResult,
     StudySessionState,
@@ -25,7 +26,11 @@ import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
+import { useChangeSettings } from './shared/useChangeSettings';
+import { useFrozenAnswerSide } from './shared/useFrozenAnswerSide';
+import { sidesFor } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
+import { pickCards } from 'shared/utilities/studyCardFilter';
 import { BasePage } from 'styles/AppStyles';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import useHaptics from 'shared/hooks/useHaptics';
@@ -36,17 +41,27 @@ import { StudyLoading } from './shared/StudyLoadState';
 type Props = {
     studysetId: string;
     studyset: Studyset;
+    // The set's cards this session studies (#424), and their filter's key.
+    cards: CardType[];
+    cardFilter: string;
     assignmentId?: string;
 };
 
 type QuizOption = {
-    text: string;
+    // Text is read from the card at render, so an edit shows on resume (#244).
+    cardUUID?: string;
     isCorrect: boolean;
     // Translated at render time so placeholders follow language changes
     placeholderNumber?: number;
 };
 
-const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
+const MultipleChoiceStudy = ({
+    studysetId,
+    studyset,
+    cards,
+    cardFilter,
+    assignmentId,
+}: Props) => {
     const { t } = useTranslation('study');
 
     const {
@@ -62,18 +77,23 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     // Every session this view starts carries the assignment tag, if any.
     const startSession = useCallback(
         (config: Partial<StudySessionState>) =>
-            startStoredSession({ ...config, assignmentId }),
-        [startStoredSession, assignmentId]
+            startStoredSession({ ...config, assignmentId, cardFilter }),
+        [startStoredSession, assignmentId, cardFilter]
     );
     const activeSession = isSessionFor(
         storedSession,
         studysetId,
         STUDY_MODES.MULTIPLE_CHOICE,
-        assignmentId
+        assignmentId,
+        cardFilter
     )
         ? storedSession
         : null;
-    const lastSettings = useLastSessionSettings(activeSession);
+    const lastSettings = useLastSessionSettings(
+        STUDY_MODES.MULTIPLE_CHOICE,
+        activeSession
+    );
+    const changeSettings = useChangeSettings(STUDY_MODES.MULTIPLE_CHOICE, cards);
 
     const { light: hapticLight, sessionComplete: hapticSessionComplete } =
         useHaptics();
@@ -92,19 +112,43 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
     // Initialize session
     useEffect(() => {
-        if (studyset?.cards?.length > 0 && !activeSession) {
+        if (cards.length > 0 && !activeSession) {
             startSession({
                 studysetUUID: studysetId,
                 mode: STUDY_MODES.MULTIPLE_CHOICE,
-                cards: studyset.cards,
+                cards,
                 settings: lastSettings.current,
             });
         }
-    }, [studyset?.cards, studysetId, activeSession]);
+    }, [cards, studysetId, activeSession]);
 
-    useResumeCheck(activeSession, studyset.cards, studyset.cards);
+    // A retry session is checked against its own cards, not the subset.
+    const expectedCards = useMemo(
+        () =>
+            activeSession?.retryCardUUIDs
+                ? pickCards(cards, activeSession.retryCardUUIDs)
+                : cards,
+        [activeSession?.retryCardUUIDs, cards]
+    );
+    useResumeCheck(activeSession, studyset.cards, expectedCards);
 
     const currentCard = activeSession?.cards[activeSession.currentCardIndex];
+    // A settings change keeps the key, so an answered card keeps its options
+    // and feedback; the next card or session changes it.
+    const { cardKey, side } = useFrozenAnswerSide(activeSession, currentCard);
+    const cardsByUUID = useMemo(
+        () =>
+            new Map(
+                [...studyset.cards, ...(activeSession?.cards ?? [])].map(
+                    (c) => [c.cardUUID, c]
+                )
+            ),
+        [studyset.cards, activeSession?.cards]
+    );
+    const optionText = (option: QuizOption) =>
+        option.cardUUID
+            ? (cardsByUUID.get(option.cardUUID)?.[side] ?? '')
+            : '';
 
     const resetAnswerState = () => {
         setSelectedOption(null);
@@ -113,14 +157,14 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         setAnswerStartTime(Date.now());
     };
 
-    // Generate quiz options when card changes
+    // Generate quiz options when the card changes
     useEffect(() => {
-        if (currentCard && activeSession) {
-            const options = generateOptions(currentCard, activeSession.cards);
+        if (cardKey && currentCard && activeSession) {
+            const options = generateOptions(currentCard, studyset.cards, side);
             setQuizOptions(options);
             resetAnswerState();
         }
-    }, [currentCard, activeSession?.currentCardIndex, activeSession?.cards]);
+    }, [cardKey]);
 
     // Timer
     useEffect(() => {
@@ -142,22 +186,33 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         return () => clearInterval(interval);
     }, [activeSession?.settings, showFeedback, currentCard]);
 
+    // Distractors come from the whole set, so a small subset or a retry
+    // still gets real ones. Repeated or empty texts are skipped before the
+    // three are picked, so no two options read the same.
     const generateOptions = (
         correctCard: CardType,
-        allCards: CardType[]
+        pool: CardType[],
+        answerSide: CardSide
     ): QuizOption[] => {
         const options: QuizOption[] = [
-            { text: correctCard.definition, isCorrect: true },
+            { cardUUID: correctCard.cardUUID, isCorrect: true },
         ];
+        const normalize = (card: CardType) =>
+            card[answerSide].trim().toLowerCase();
+        const seen = new Set([normalize(correctCard)]);
 
-        const otherCards = allCards.filter(
+        const otherCards = pool.filter(
             (card) => card.cardUUID !== correctCard.cardUUID
         );
         const shuffledOthers = [...otherCards].sort(() => Math.random() - 0.5);
 
-        for (const card of shuffledOthers.slice(0, 3)) {
+        for (const card of shuffledOthers) {
+            if (options.length === 4) break;
+            const text = normalize(card);
+            if (!text || seen.has(text)) continue;
+            seen.add(text);
             options.push({
-                text: card.definition,
+                cardUUID: card.cardUUID,
                 isCorrect: false,
             });
         }
@@ -165,7 +220,6 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         // Fill with placeholders if not enough cards
         while (options.length < 4) {
             options.push({
-                text: '',
                 isCorrect: false,
                 placeholderNumber: options.length + 1,
             });
@@ -287,28 +341,9 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
     const handleAudioToggle = () => {
         if (!activeSession) return;
-        cancelAdvance();
-        resetAnswerState();
-        const newSettings = {
+        changeSettings({
             ...activeSession.settings,
             audioEnabled: !activeSession.settings.audioEnabled,
-        };
-        startSession({
-            studysetUUID: studysetId,
-            mode: STUDY_MODES.MULTIPLE_CHOICE,
-            cards: studyset.cards,
-            settings: newSettings,
-        });
-    };
-
-    const handleSettingsSave = (newSettings) => {
-        cancelAdvance();
-        resetAnswerState();
-        startSession({
-            studysetUUID: studysetId,
-            mode: STUDY_MODES.MULTIPLE_CHOICE,
-            cards: studyset.cards,
-            settings: newSettings,
         });
     };
 
@@ -320,7 +355,27 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         startSession({
             studysetUUID: studysetId,
             mode: STUDY_MODES.MULTIPLE_CHOICE,
-            cards: studyset.cards,
+            cards,
+            settings: lastSettings.current,
+        });
+    };
+
+    // Studies just the cards missed in the session that ended (#427).
+    const handleRetryMissed = () => {
+        const retry = pickCards(cards, sessionResult?.missedCardUUIDs ?? []);
+        if (!retry.length) {
+            handleStudyAgain();
+            return;
+        }
+        cancelAdvance();
+        resetAnswerState();
+        setShowResults(false);
+        setSessionResult(null);
+        startSession({
+            studysetUUID: studysetId,
+            mode: STUDY_MODES.MULTIPLE_CHOICE,
+            cards: retry,
+            retryCardUUIDs: retry.map((c) => c.cardUUID),
             settings: lastSettings.current,
         });
     };
@@ -343,6 +398,7 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     }
 
     const correctIndex = quizOptions.findIndex((opt) => opt.isCorrect);
+    const sides = sidesFor(currentCard, side);
 
     return (
         <BasePage
@@ -419,7 +475,7 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                                 textAlign: 'center',
                             }}
                         >
-                            {currentCard.term}
+                            {sides.prompt}
                         </Typography>
 
                         {/* Feedback Alert */}
@@ -446,9 +502,7 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                                         {isCorrect
                                             ? t('multipleChoice.correctFeedback')
                                             : t('multipleChoice.incorrectFeedback', {
-                                                  answer:
-                                                      quizOptions[correctIndex]?.text ??
-                                                      '',
+                                                  answer: sides.answer,
                                               })}
                                     </Alert>
                                 </motion.div>
@@ -560,7 +614,9 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                                                                       n: option.placeholderNumber,
                                                                   },
                                                               )
-                                                            : option.text}
+                                                            : optionText(
+                                                                  option
+                                                              )}
                                                     </Typography>
                                                 }
                                                 sx={{ width: '100%', m: 0 }}
@@ -601,13 +657,15 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                 result={sessionResult}
                 onClose={() => setShowResults(false)}
                 onStudyAgain={handleStudyAgain}
+                // Assignment accuracy is per session, so no partial retries.
+                onRetryMissed={assignmentId ? undefined : handleRetryMissed}
             />
 
             <SettingsDialog
                 open={showSettings}
                 settings={activeSession.settings}
                 onClose={() => setShowSettings(false)}
-                onSave={handleSettingsSave}
+                onSave={changeSettings}
             />
         </BasePage>
     );

@@ -1,4 +1,5 @@
 import { lazy, ReactNode, Suspense } from 'react';
+import { Box } from '@mui/material';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Landing from 'views/Landing/Landing';
 import LoadingIndicator from 'shared/components/LoadingIndicator/LoadingIndicator';
@@ -46,6 +47,14 @@ const RequireAuth = ({ children, authenticated }: RequireAuthProps) => {
     );
 };
 
+// A full viewport tall while a lazy page loads, so the footer starts below
+// the fold instead of jumping down when the page mounts (layout shift).
+const RouteFallback = () => (
+    <Box sx={{ minHeight: '100dvh' }}>
+        <LoadingIndicator />
+    </Box>
+);
+
 const AppRoutes = () => {
     const { isAuthenticated: authenticated } = useAuth();
     const { pathname } = useLocation();
@@ -68,7 +77,7 @@ const AppRoutes = () => {
     ];
 
     return (
-        <Suspense fallback={<LoadingIndicator />}>
+        <Suspense fallback={<RouteFallback />}>
             <Routes>
                 {/* Public Routes */}
                 <Route

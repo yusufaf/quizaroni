@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
     Box,
     Card,
@@ -12,6 +12,7 @@ import { CheckCircle } from '@mui/icons-material';
 import { fireConfetti } from 'shared/utilities/confetti';
 import { isSessionFor, useStudySessionStore } from 'state/stores/studySession';
 import {
+    AnswerWith,
     Card as CardType,
     Studyset,
     StudySessionResult,
@@ -22,7 +23,10 @@ import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
+import { useChangeSettings } from './shared/useChangeSettings';
+import { getSides } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
+import { pickCards } from 'shared/utilities/studyCardFilter';
 import { BasePage } from 'styles/AppStyles';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import useHaptics from 'shared/hooks/useHaptics';
@@ -33,18 +37,28 @@ import { StudyLoading } from './shared/StudyLoadState';
 type Props = {
     studysetId: string;
     studyset: Studyset;
+    // The set's cards this session studies (#424), and their filter's key.
+    cards: CardType[];
+    cardFilter: string;
     assignmentId?: string;
 };
 
 type MatchCard = {
     id: string;
     text: string;
-    type: 'term' | 'definition';
+    // Left column: what is asked; right column: what answers it (#426).
+    column: 'prompt' | 'answer';
     cardUUID: string;
     matched: boolean;
 };
 
-const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
+const MatchingStudy = ({
+    studysetId,
+    studyset,
+    cards,
+    cardFilter,
+    assignmentId,
+}: Props) => {
     const { t } = useTranslation('study');
 
     const {
@@ -58,18 +72,23 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     // Every session this view starts carries the assignment tag, if any.
     const startSession = useCallback(
         (config: Partial<StudySessionState>) =>
-            startStoredSession({ ...config, assignmentId }),
-        [startStoredSession, assignmentId]
+            startStoredSession({ ...config, assignmentId, cardFilter }),
+        [startStoredSession, assignmentId, cardFilter]
     );
     const activeSession = isSessionFor(
         storedSession,
         studysetId,
         STUDY_MODES.MATCHING,
-        assignmentId
+        assignmentId,
+        cardFilter
     )
         ? storedSession
         : null;
-    const lastSettings = useLastSessionSettings(activeSession);
+    const lastSettings = useLastSessionSettings(
+        STUDY_MODES.MATCHING,
+        activeSession
+    );
+    const changeSettings = useChangeSettings(STUDY_MODES.MATCHING, cards);
 
     const { light: hapticLight, sessionComplete: hapticSessionComplete } =
         useHaptics();
@@ -89,25 +108,51 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
     // Initialize session
     useEffect(() => {
-        if (studyset?.cards?.length > 0 && !activeSession) {
+        if (cards.length > 0 && !activeSession) {
             startSession({
                 studysetUUID: studysetId,
                 mode: STUDY_MODES.MATCHING,
-                cards: studyset.cards,
+                cards,
                 settings: lastSettings.current,
             });
         }
-    }, [studyset?.cards, studysetId, activeSession]);
+    }, [cards, studysetId, activeSession]);
 
-    useResumeCheck(activeSession, studyset.cards, studyset.cards);
+    // A retry session is checked against its own cards, not the subset.
+    const expectedCards = useMemo(
+        () =>
+            activeSession?.retryCardUUIDs
+                ? pickCards(cards, activeSession.retryCardUUIDs)
+                : cards,
+        [activeSession?.retryCardUUIDs, cards]
+    );
+    useResumeCheck(activeSession, studyset.cards, expectedCards);
 
-    // Initialize cards when session is ready
+    // Builds the board from the session: a new session (Study again, or the
+    // one started behind the results) gets a fresh board even when its cards
+    // are the same array, and a settings change keeps the matched tiles.
+    // Matching records an answer only on a match, so answers are the matches.
     useEffect(() => {
-        const cards = activeSession?.cards;
-        if (cards?.length) {
-            initializeCards(cards);
+        if (activeSession?.cards.length) {
+            initializeCards(
+                activeSession.cards,
+                activeSession.settings.answerWith,
+                activeSession.sessionId ?? '',
+                new Set(activeSession.answers.map((a) => a.cardUUID))
+            );
         }
-    }, [activeSession?.cards]);
+    }, [
+        activeSession?.sessionId,
+        activeSession?.cards,
+        activeSession?.settings.answerWith,
+    ]);
+
+    // Cards picked in a wrong pair this session; their match counts as
+    // missed (#427). Wrong pairs aren't kept across a resume.
+    const missedRef = useRef(new Set<string>());
+    useEffect(() => {
+        missedRef.current = new Set();
+    }, [activeSession?.sessionId]);
 
     // Timer
     useEffect(() => {
@@ -120,25 +165,36 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         return () => clearInterval(interval);
     }, [activeSession, showResults]);
 
-    const initializeCards = (cards: CardType[]) => {
-        const terms: MatchCard[] = cards.map((card) => ({
-            id: `term-${card.cardUUID}`,
-            text: card.term,
-            type: 'term',
+    const initializeCards = (
+        cards: CardType[],
+        answerWith: AnswerWith,
+        seed: string,
+        matched: ReadonlySet<string>
+    ) => {
+        const sides = cards.map((card) => ({
+            card,
+            ...getSides(card, answerWith, seed),
+        }));
+        const terms: MatchCard[] = sides.map(({ card, prompt }) => ({
+            id: `prompt-${card.cardUUID}`,
+            text: prompt,
+            column: 'prompt',
             cardUUID: card.cardUUID,
-            matched: false,
+            matched: matched.has(card.cardUUID),
         }));
 
-        const definitions: MatchCard[] = cards.map((card) => ({
-            id: `def-${card.cardUUID}`,
-            text: card.definition,
-            type: 'definition',
+        const definitions: MatchCard[] = sides.map(({ card, answer }) => ({
+            id: `answer-${card.cardUUID}`,
+            text: answer,
+            column: 'answer',
             cardUUID: card.cardUUID,
-            matched: false,
+            matched: matched.has(card.cardUUID),
         }));
 
         setTermCards(terms);
         setDefinitionCards([...definitions].sort(() => Math.random() - 0.5));
+        setMatchedPairs(new Set(matched));
+        setSelectedCards([]);
     };
 
     const handleCardClick = (card: MatchCard) => {
@@ -157,7 +213,7 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
     const checkMatch = (card1: MatchCard, card2: MatchCard) => {
         const isMatch =
-            card1.cardUUID === card2.cardUUID && card1.type !== card2.type;
+            card1.cardUUID === card2.cardUUID && card1.column !== card2.column;
 
         if (isMatch) {
             // Correct match
@@ -189,7 +245,7 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
             // Record answer
             recordAnswer({
                 cardUUID: card1.cardUUID,
-                correct: true,
+                correct: !missedRef.current.has(card1.cardUUID),
                 timeSpent: timeElapsed,
                 hintsUsed: 0,
             });
@@ -217,7 +273,12 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
             setSelectedCards([]);
         } else {
-            // Incorrect match
+            // Incorrect match. Two tiles from the same column aren't a
+            // guess at a pair, so they don't count as a miss.
+            if (card1.column !== card2.column) {
+                missedRef.current.add(card1.cardUUID);
+                missedRef.current.add(card2.cardUUID);
+            }
             setIncorrectAttempts((prev) => prev + 1);
             setTimeout(() => {
                 setSelectedCards([]);
@@ -276,14 +337,10 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         },
     ]);
 
-    // Restarting in place keeps cards.length unchanged, so the
-    // initialize-cards effect won't re-run; reset the board by hand. The
-    // caller re-initialises the tiles from the new session's (possibly
-    // shuffled) cards.
+    // The tiles are rebuilt by the board effect when the session changes;
+    // this resets the rest of the game.
     const resetBoard = () => {
         cancelAdvance();
-        setMatchedPairs(new Set());
-        setSelectedCards([]);
         setTimeElapsed(0);
         setIncorrectAttempts(0);
         setHighlightIndex(0);
@@ -291,42 +348,41 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
     const handleAudioToggle = () => {
         if (!activeSession) return;
-        resetBoard();
-        const newSettings = {
+        changeSettings({
             ...activeSession.settings,
             audioEnabled: !activeSession.settings.audioEnabled,
-        };
-        const session = startSession({
-            studysetUUID: studysetId,
-            mode: STUDY_MODES.MATCHING,
-            cards: studyset.cards,
-            settings: newSettings,
         });
-        initializeCards(session.cards);
-    };
-
-    const handleSettingsSave = (newSettings) => {
-        resetBoard();
-        const session = startSession({
-            studysetUUID: studysetId,
-            mode: STUDY_MODES.MATCHING,
-            cards: studyset.cards,
-            settings: newSettings,
-        });
-        initializeCards(session.cards);
     };
 
     const handleStudyAgain = () => {
         resetBoard();
         setShowResults(false);
         setSessionResult(null);
-        const session = startSession({
+        startSession({
             studysetUUID: studysetId,
             mode: STUDY_MODES.MATCHING,
-            cards: studyset.cards,
+            cards,
             settings: lastSettings.current,
         });
-        initializeCards(session.cards);
+    };
+
+    // Studies just the cards missed in the session that ended (#427).
+    const handleRetryMissed = () => {
+        const retry = pickCards(cards, sessionResult?.missedCardUUIDs ?? []);
+        if (!retry.length) {
+            handleStudyAgain();
+            return;
+        }
+        resetBoard();
+        setShowResults(false);
+        setSessionResult(null);
+        startSession({
+            studysetUUID: studysetId,
+            mode: STUDY_MODES.MATCHING,
+            cards: retry,
+            retryCardUUIDs: retry.map((c) => c.cardUUID),
+            settings: lastSettings.current,
+        });
     };
 
     const getTimerColor = () => {
@@ -336,6 +392,14 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         if (avgTimePerCard < 10) return 'warning';
         return 'error';
     };
+
+    const headers = {
+        definition: ['matching.terms', 'matching.definitions'],
+        term: ['matching.definitions', 'matching.terms'],
+        mixed: ['matching.questions', 'matching.answers'],
+    } as const;
+    const [promptHeader, answerHeader] =
+        headers[activeSession?.settings.answerWith ?? 'definition'];
 
     const progress =
         termCards.length > 0 ? (matchedPairs.size / termCards.length) * 100 : 0;
@@ -440,7 +504,7 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                             mb: '0.5rem',
                         }}
                     >
-                        {t('matching.terms')}
+                        {t(promptHeader)}
                     </Typography>
                     {termCards.map((card, index) => (
                         <Grow in key={card.id} timeout={300 + index * 50}>
@@ -538,7 +602,7 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                             mb: '0.5rem',
                         }}
                     >
-                        {t('matching.definitions')}
+                        {t(answerHeader)}
                     </Typography>
                     {definitionCards.map((card, index) => (
                         <Grow in key={card.id} timeout={300 + index * 50}>
@@ -628,13 +692,15 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                 result={sessionResult}
                 onClose={() => setShowResults(false)}
                 onStudyAgain={handleStudyAgain}
+                // Assignment accuracy is per session, so no partial retries.
+                onRetryMissed={assignmentId ? undefined : handleRetryMissed}
             />
 
             <SettingsDialog
                 open={showSettings}
                 settings={activeSession.settings}
                 onClose={() => setShowSettings(false)}
-                onSave={handleSettingsSave}
+                onSave={changeSettings}
             />
         </BasePage>
     );

@@ -98,6 +98,13 @@ function invite(
     return created;
 }
 
+function archive(id = 'c1'): void {
+    db.update(classroom)
+        .set({ archivedAt: T0 })
+        .where(eq(classroom.id, id))
+        .run();
+}
+
 function usesOf(id: string): number {
     return db
         .select({ uses: classroomInvite.uses })
@@ -149,6 +156,21 @@ describe('createClassInvite', () => {
     });
 
     test('students cannot create invites', () => {
+        expect(createClassInvite(db, 'c1', 'student', STUDENT, T0)).toBe(
+            'forbidden'
+        );
+        expect(createClassInvite(db, 'c1', 'a', STUDENT, T0)).toBe(
+            'not_member'
+        );
+    });
+
+    test('refuses an archived class', () => {
+        invite();
+        archive();
+        expect(createClassInvite(db, 'c1', 'owner', STUDENT, T0)).toBe(
+            'archived'
+        );
+        expect(listClassInvites(db, 'c1', T0)).toHaveLength(1);
         expect(createClassInvite(db, 'c1', 'student', STUDENT, T0)).toBe(
             'forbidden'
         );
@@ -307,6 +329,24 @@ describe('joinByInvite', () => {
         expect(joinByInvite(db, token, 'b', T1)).toBe('not_found');
         expect(memberRole(db, 'c1', 'b')).toBeNull();
     });
+
+    test('an archived class takes no one and spends no use', () => {
+        const { invite: view, token } = invite({ maxUses: 5 });
+        archive();
+        expect(findInviteTarget(db, token, T1)).toBeNull();
+        expect(joinByInvite(db, token, 'a', T1)).toBe('not_found');
+        expect(memberRole(db, 'c1', 'a')).toBeNull();
+        expect(usesOf(view.id)).toBe(0);
+    });
+
+    test('an archived class promotes no one', () => {
+        approveTeacher('student');
+        const { invite: view, token } = invite({ role: 'co_teacher' });
+        archive();
+        expect(joinByInvite(db, token, 'student', T1)).toBe('not_found');
+        expect(memberRole(db, 'c1', 'student')).toBe('student');
+        expect(usesOf(view.id)).toBe(0);
+    });
 });
 
 describe('revokeClassInvite', () => {
@@ -332,6 +372,13 @@ describe('revokeClassInvite', () => {
             'no_target'
         );
         expect(listClassInvites(db, 'c2', T1)).toHaveLength(1);
+    });
+
+    test('still revokes on an archived class', () => {
+        const { invite: view } = invite();
+        archive();
+        expect(revokeClassInvite(db, 'c1', 'owner', view.id)).toBe('ok');
+        expect(listClassInvites(db, 'c1', T1)).toHaveLength(0);
     });
 });
 

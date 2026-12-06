@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vite-plus/test';
 import { render, screen, cleanup } from '@testing-library/react';
 import { useStudySessionStore } from 'state/stores/studySession';
+import { useStudySettingsStore } from 'state/stores/studySettings';
 import type { StudyableSet } from 'state/local/hooks/useClassStudyset';
 import StudyMode from './StudyMode';
 import { ShortcutProvider } from 'shared/keyboard/ShortcutRegistry';
@@ -109,6 +110,7 @@ describe('StudyMode load states (#396)', () => {
     beforeEach(() => {
         cleanup();
         useStudySessionStore.setState({ activeSession: null });
+        useStudySettingsStore.setState({ byMode: {} });
         due = [];
     });
 

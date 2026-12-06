@@ -92,6 +92,7 @@
     "loading": "Carregando...",
     "typeWriteStudy": {
         "typeDefinitionBelow": "Digite a definição abaixo:",
+        "typeTermBelow": "Digite o termo abaixo:",
         "answerPlaceholder": "Digite sua resposta...",
         "useHint": "Usar Dica ({{remaining}} restantes)",
         "hintPenaltySuffix": "({{points}} pts)",
@@ -117,6 +118,8 @@
         "bestStreak": "Melhor Sequência",
         "newAchievements": "🎉 Novas Conquistas Desbloqueadas!",
         "backToSet": "Voltar ao Conjunto",
+        "studyMissed_one": "Estudar {{count}} cartão errado",
+        "studyMissed_other": "Estudar {{count}} cartões errados",
         "studyAgain": "Estudar Novamente"
     },
     "header": {
@@ -132,7 +135,9 @@
         "time": "Tempo: {{time}}",
         "matched": "Combinados: {{matched}}/{{total}}",
         "terms": "Termos",
-        "definitions": "Definições"
+        "definitions": "Definições",
+        "questions": "Perguntas",
+        "answers": "Respostas"
     },
     "multipleChoice": {
         "correctFeedback": "✓ Correto! Ótimo trabalho!",
@@ -142,6 +147,10 @@
     "settings": {
         "title": "Configurações de Estudo",
         "cardSection": "Configurações dos Cartões",
+        "answerWith": "Responder com",
+        "answerWithDefinition": "Definição",
+        "answerWithTerm": "Termo",
+        "answerWithMixed": "Misto",
         "shuffleCards": "Embaralhar Cartões",
         "autoAdvance": "Avançar Automaticamente para o Próximo Cartão",
         "hideImages": "Ocultar Imagens dos Cartões",
@@ -159,5 +168,19 @@
         "difficultyHardDesc": "Verificação de respostas rigorosa, menos dicas disponíveis",
         "saveSettings": "Salvar Configurações",
         "secondsShort": "{{seconds}}s"
+    },
+    "unavailable": {
+        "noStarred": {
+            "title": "Nenhum cartão importante para estudar",
+            "body": "Marque alguns cartões como importantes ou estude o conjunto inteiro."
+        },
+        "noCategory": {
+            "title": "Nenhum cartão nesta categoria",
+            "body": "Adicione cartões a esta categoria ou estude o conjunto inteiro."
+        }
+    },
+    "scope": {
+        "starred": "Os modos de estudo usam apenas seus cartões importantes.",
+        "category": "Os modos de estudo usam apenas os cartões de \"{{category}}\"."
     }
 }
