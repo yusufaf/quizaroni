@@ -12,10 +12,11 @@ type Stop = {
     // as in `button "Save"`.
     aria: string;
     named: boolean;
-    // An outline or box-shadow on the element, or MUI's focused input border.
+    // Focus changes the element's outline or box-shadow, or MUI draws its
+    // focused input border. A shadow the element always has doesn't count.
     indicated: boolean;
-    // None of the element's centre and four inset corners is visible, so
-    // something fixed is drawn over all of it (WCAG 2.4.11).
+    // Each of the element's centre and four inset corners is covered by a
+    // fixed or sticky element (WCAG 2.4.11).
     hidden: boolean;
     inBanner: boolean;
     hasPopup: boolean;
@@ -23,20 +24,37 @@ type Stop = {
     gridField: string | null;
 };
 
+type Walk = { els: Element[]; ids: WeakMap<Element, number> };
+declare global {
+    interface Window {
+        kbdWalk?: Walk;
+    }
+}
+
 async function tabWalk(page: Page, maxStops = 100): Promise<Stop[]> {
-    await page.evaluate(() =>
-        (document.activeElement as HTMLElement | null)?.blur()
-    );
+    await page.evaluate(() => {
+        (document.activeElement as HTMLElement | null)?.blur();
+        window.kbdWalk = { els: [], ids: new WeakMap() };
+    });
     const stops: Stop[] = [];
-    const seen = new Set<string>();
+    const focusedRings: string[] = [];
     for (let i = 0; i < maxStops; i++) {
         await page.keyboard.press('Tab');
         const facts = await page.evaluate(() => {
+            const walk = window.kbdWalk!;
             const el = document.activeElement as HTMLElement | null;
-            if (!el || el === document.body) return null;
-            el.dataset.kbdStop ??= String(Math.random());
+            if (!el || el === document.body || walk.ids.has(el)) return null;
+            walk.ids.set(el, walk.els.push(el) - 1);
             const style = getComputedStyle(el);
             const r = el.getBoundingClientRect();
+            const inFixed = (node: Element | null) => {
+                for (let n = node; n; n = n.parentElement) {
+                    const { position } = getComputedStyle(n);
+                    if (position === 'fixed' || position === 'sticky')
+                        return true;
+                }
+                return false;
+            };
             const points = (
                 [
                     [0.5, 0.5],
@@ -52,14 +70,14 @@ async function tabWalk(page: Page, maxStops = 100): Promise<Stop[]> {
                 )
             );
             return {
-                id: el.dataset.kbdStop,
-                indicated:
-                    (style.outlineStyle !== 'none' &&
-                        parseFloat(style.outlineWidth) > 0) ||
-                    style.boxShadow !== 'none' ||
-                    !!el.closest('.Mui-focused'),
+                ring: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} | ${style.boxShadow}`,
+                inputFocused: !!el.closest('.MuiInputBase-root.Mui-focused'),
                 hidden: points.every(
-                    (hit) => !hit || !(el.contains(hit) || hit.contains(el))
+                    (hit) =>
+                        !!hit &&
+                        !el.contains(hit) &&
+                        !hit.contains(el) &&
+                        inFixed(hit)
                 ),
                 inBanner: !!el.closest('header, [role="banner"]'),
                 hasPopup: el.hasAttribute('aria-haspopup'),
@@ -68,8 +86,7 @@ async function tabWalk(page: Page, maxStops = 100): Promise<Stop[]> {
                     null,
             };
         });
-        if (!facts || seen.has(facts.id)) break;
-        seen.add(facts.id);
+        if (!facts) break;
         const snapshot = await page
             .locator('*:focus')
             .first()
@@ -78,10 +95,28 @@ async function tabWalk(page: Page, maxStops = 100): Promise<Stop[]> {
         const aria = (snapshot.split('\n')[0] ?? '')
             .replace(/^- /, '')
             .replace(/^'(.*)'(:.*)?$/, '$1');
-        const { id: _, ...rest } = facts;
-        stops.push({ aria, named: /^[\w-]+ ".*\S.*"/.test(aria), ...rest });
+        const { ring, inputFocused, ...rest } = facts;
+        focusedRings.push(ring);
+        stops.push({
+            aria,
+            named: /^[\w-]+ ".*\S.*"/.test(aria),
+            indicated: inputFocused,
+            ...rest,
+        });
     }
-    return stops;
+    // Compare each stop's ring with its unfocused style, so a permanent
+    // shadow or outline isn't mistaken for a focus indicator.
+    const restingRings = await page.evaluate(() => {
+        (document.activeElement as HTMLElement | null)?.blur();
+        return window.kbdWalk!.els.map((el) => {
+            const style = getComputedStyle(el);
+            return `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} | ${style.boxShadow}`;
+        });
+    });
+    return stops.map((stop, i) => ({
+        ...stop,
+        indicated: stop.indicated || focusedRings[i] !== restingRings[i],
+    }));
 }
 
 async function signInAsAdmin(page: Page) {
@@ -126,7 +161,7 @@ async function createSet(page: Page): Promise<string> {
     return studyset.studysetUUID;
 }
 
-const SET_TITLE = 'Keyboard set';
+const SET_TITLE = `Keyboard set ${randomUUID().slice(0, 8)}`;
 
 async function openHome(page: Page) {
     await page.goto('/');
@@ -213,12 +248,20 @@ test.describe('signed in', () => {
         let reached = false;
         for (let i = 0; i < 60 && !reached; i++) {
             await page.keyboard.press('Tab');
-            reached = await page.evaluate(
-                () =>
-                    !!document.activeElement
-                        ?.closest('button, a, [role="button"], .MuiPaper-root')
-                        ?.textContent?.includes('Flashcards')
-            );
+            // The tile is the nearest button, link or Paper around its
+            // "Flashcards" heading.
+            reached = await page.evaluate(() => {
+                const heading = [
+                    ...document.querySelectorAll('h1, h2, h3, h4, h5, h6'),
+                ].find((h) => h.textContent?.trim() === 'Flashcards');
+                const tile = heading?.closest('button, a, .MuiPaper-root');
+                const active = document.activeElement;
+                return (
+                    !!tile &&
+                    !!active &&
+                    (tile.contains(active) || active.contains(tile))
+                );
+            });
         }
         expect(reached).toBe(true);
         await page.keyboard.press('Enter');
