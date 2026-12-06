@@ -33,7 +33,7 @@ const ScrollToTopFab = () => {
                     aria-label="Scroll back to top"
                     title="Scroll back to top"
                 >
-                    <ArrowUpward fontSize="medium" sx={{ color: '#000000' }} />
+                    <ArrowUpward fontSize="medium" />
                 </Fab>
             </Box>
         </Zoom>

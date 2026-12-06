@@ -855,8 +855,8 @@ const FlashcardsStudy = ({
                                         alignItems: 'center',
                                         justifyContent: 'center',
                                         borderRadius: '1rem',
-                                        backgroundColor: 'primary.main',
-                                        color: 'primary.contrastText',
+                                        backgroundColor: 'other.accentFill.main',
+                                        color: 'other.accentFill.contrastText',
                                     }}
                                 >
                                     <CardContent

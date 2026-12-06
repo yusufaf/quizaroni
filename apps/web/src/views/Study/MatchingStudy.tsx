@@ -527,12 +527,12 @@ const MatchingStudy = ({
                                         : selectedCards.some(
                                                 (c) => c.id === card.id
                                             )
-                                          ? 'primary.main'
+                                          ? 'other.accentFill.main'
                                           : 'background.paper',
                                     color: selectedCards.some(
                                         (c) => c.id === card.id
                                     )
-                                        ? 'primary.contrastText'
+                                        ? 'other.accentFill.contrastText'
                                         : 'text.primary',
                                     opacity: card.matched ? 0.6 : 1,
                                     border: card.matched
@@ -626,12 +626,12 @@ const MatchingStudy = ({
                                         : selectedCards.some(
                                                 (c) => c.id === card.id
                                             )
-                                          ? 'primary.main'
+                                          ? 'other.accentFill.main'
                                           : 'background.paper',
                                     color: selectedCards.some(
                                         (c) => c.id === card.id
                                     )
-                                        ? 'primary.contrastText'
+                                        ? 'other.accentFill.contrastText'
                                         : 'text.primary',
                                     opacity: card.matched ? 0.6 : 1,
                                     border: card.matched

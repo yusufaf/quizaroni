@@ -1,9 +1,5 @@
 {
     "classes": {
-        "color-contrast": {
-            "max": 2,
-            "issue": "#454"
-        },
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
@@ -18,10 +14,6 @@
         }
     },
     "create": {
-        "color-contrast": {
-            "max": 4,
-            "issue": "#454"
-        },
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
@@ -31,17 +23,7 @@
             "issue": "#500"
         }
     },
-    "explore-320": {
-        "color-contrast": {
-            "max": 1,
-            "issue": "#454"
-        }
-    },
     "explore": {
-        "color-contrast": {
-            "max": 2,
-            "issue": "#454"
-        },
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
@@ -51,10 +33,6 @@
         "aria-progressbar-name": {
             "max": 1,
             "issue": "#501"
-        },
-        "color-contrast": {
-            "max": 1,
-            "issue": "#454"
         },
         "label-content-name-mismatch": {
             "max": 1,
@@ -74,10 +52,6 @@
             "max": 1,
             "issue": "#501"
         },
-        "color-contrast": {
-            "max": 1,
-            "issue": "#454"
-        },
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
@@ -92,10 +66,6 @@
             "max": 1,
             "issue": "#405"
         },
-        "color-contrast": {
-            "max": 2,
-            "issue": "#454"
-        },
         "label-content-name-mismatch": {
             "max": 3,
             "issue": "#514"
@@ -106,10 +76,6 @@
         }
     },
     "landing-320": {
-        "color-contrast": {
-            "max": 1,
-            "issue": "#454"
-        },
         "landmark-one-main": {
             "max": 1,
             "issue": "#499"
@@ -120,10 +86,6 @@
         }
     },
     "landing": {
-        "color-contrast": {
-            "max": 2,
-            "issue": "#454"
-        },
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
@@ -138,10 +100,6 @@
         }
     },
     "login": {
-        "color-contrast": {
-            "max": 4,
-            "issue": "#454"
-        },
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
@@ -160,10 +118,6 @@
             "max": 2,
             "issue": "#501"
         },
-        "color-contrast": {
-            "max": 1,
-            "issue": "#454"
-        },
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
@@ -178,10 +132,6 @@
             "max": 1,
             "issue": "#501"
         },
-        "color-contrast": {
-            "max": 1,
-            "issue": "#454"
-        },
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
@@ -192,10 +142,6 @@
         }
     },
     "not-found": {
-        "color-contrast": {
-            "max": 1,
-            "issue": "#454"
-        },
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
@@ -210,10 +156,6 @@
         }
     },
     "profile-accessibility": {
-        "color-contrast": {
-            "max": 1,
-            "issue": "#454"
-        },
         "heading-order": {
             "max": 1,
             "issue": "#500"
@@ -232,10 +174,6 @@
         }
     },
     "public-set-320": {
-        "color-contrast": {
-            "max": 2,
-            "issue": "#454"
-        },
         "heading-order": {
             "max": 1,
             "issue": "#500"
@@ -250,10 +188,6 @@
         }
     },
     "public-set": {
-        "color-contrast": {
-            "max": 2,
-            "issue": "#454"
-        },
         "heading-order": {
             "max": 1,
             "issue": "#500"
@@ -272,10 +206,6 @@
         }
     },
     "set": {
-        "color-contrast": {
-            "max": 9,
-            "issue": "#454"
-        },
         "heading-order": {
             "max": 1,
             "issue": "#500"
@@ -294,20 +224,12 @@
         }
     },
     "shortcut-help": {
-        "color-contrast": {
-            "max": 2,
-            "issue": "#454"
-        },
         "heading-order": {
             "max": 1,
             "issue": "#500"
         }
     },
     "signup": {
-        "color-contrast": {
-            "max": 3,
-            "issue": "#454"
-        },
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"

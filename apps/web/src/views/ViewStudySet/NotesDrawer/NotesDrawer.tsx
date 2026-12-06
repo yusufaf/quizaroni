@@ -245,10 +245,10 @@ const NotesDrawer = (props: Props) => {
         sx={{
           position: "fixed",
           ...fabPosition,
-          backgroundColor: (theme) => theme.palette.primary.main,
-          color: "#000000",
+          backgroundColor: (theme) => theme.palette.other.accentFill.main,
+          color: (theme) => theme.palette.other.accentFill.contrastText,
           "&:hover": {
-            backgroundColor: (theme) => theme.palette.primary.dark,
+            backgroundColor: (theme) => theme.palette.other.accentFill.hover,
           },
         }}
       >
@@ -440,8 +440,8 @@ const NotesDrawer = (props: Props) => {
                         sx={{
                           height: "1.25rem",
                           fontSize: "0.75rem",
-                          bgcolor: "primary.main",
-                          color: "primary.contrastText",
+                          bgcolor: "other.accentFill.main",
+                          color: "other.accentFill.contrastText",
                           fontWeight: 600,
                           flexShrink: 0,
                         }}

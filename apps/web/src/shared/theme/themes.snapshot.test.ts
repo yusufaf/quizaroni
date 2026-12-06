@@ -4,6 +4,7 @@ import { createDarkTheme, createLightTheme } from './themes';
 
 // palette.other fields added by createAppTheme; asserted on their own below.
 const NEW_FIELDS = [
+    'accentFill',
     'surface',
     'themeId',
     'highContrast',
@@ -67,6 +68,11 @@ describe('palette.other theme fields', () => {
             'quizaroni-light',
             createLightTheme(),
             {
+                accentFill: {
+                    main: '#ffa000',
+                    hover: '#ff8f00',
+                    contrastText: '#000000',
+                },
                 surface: '#f5f5f5',
                 themeId: 'quizaroni-light',
                 highContrast: false,
@@ -79,6 +85,11 @@ describe('palette.other theme fields', () => {
             'quizaroni-dark',
             createDarkTheme(),
             {
+                accentFill: {
+                    main: '#ffa000',
+                    hover: '#ff8f00',
+                    contrastText: '#000000',
+                },
                 surface: '#262626',
                 themeId: 'quizaroni-dark',
                 highContrast: false,

@@ -58,9 +58,12 @@ export interface AccentOption {
     hover?: string;
     /** text on a main or hover fill */
     ink?: string;
-    /** accent-coloured text on bg/paper (palette.other.primaryText) */
+    /**
+     * accent-coloured text on bg/paper: palette.primary.main and
+     * palette.other.primaryText
+     */
     text?: string;
-    /** palette.primary.contrastText */
+    /** palette.primary.contrastText, the label on a text-coloured fill */
     contrastText?: string;
     /** text and outlined buttons, selected Tab, IconButton hover */
     buttonText?: string;
@@ -80,6 +83,12 @@ export interface ThemeDefinition {
 export interface PaletteOther {
     gold: { main: string };
     primaryText: string;
+    /**
+     * The accent as a solid fill, with its hover and label colours.
+     * palette.primary.main is the readable accent for text and lines, which in
+     * some themes is darker or lighter than the brand colour kept here.
+     */
+    accentFill: { main: string; hover: string; contrastText: string };
     surface: string;
     themeId: ThemeId;
     highContrast: boolean;

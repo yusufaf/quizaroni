@@ -47,8 +47,8 @@
             "boxShadow": "0 0.125rem 0.5rem rgba(255, 160, 0, 0.2)",
             "color": "#000000"
           },
-          "borderColor": "#c67100",
-          "color": "#c67100",
+          "borderColor": "#9a5500",
+          "color": "#9a5500",
           "fontWeight": 600
         },
         "root": {
@@ -60,7 +60,7 @@
           "&:hover": {
             "backgroundColor": "rgba(255, 160, 0, 0.1)"
           },
-          "color": "#c67100",
+          "color": "#9a5500",
           "fontWeight": 600
         }
       }
@@ -94,8 +94,19 @@
       "styleOverrides": {
         "toolbarContainer": {
           "& .MuiButton-text": {
-            "color": "#c67100"
+            "color": "#9a5500"
           }
+        }
+      }
+    },
+    "MuiFab": {
+      "styleOverrides": {
+        "primary": {
+          "&:hover": {
+            "backgroundColor": "#ff8f00"
+          },
+          "backgroundColor": "#ffa000",
+          "color": "#000000"
         }
       }
     },
@@ -103,11 +114,11 @@
       "styleOverrides": {
         "root": {
           "&.MuiIconButton-colorPrimary": {
-            "color": "#ffa000"
+            "color": "#9a5500"
           },
           "&:hover": {
             "backgroundColor": "rgba(255, 160, 0, 0.08)",
-            "color": "#c67100"
+            "color": "#9a5500"
           },
           "color": "rgba(0, 0, 0, 0.7)"
         }
@@ -145,7 +156,7 @@
       "styleOverrides": {
         "root": {
           "&.Mui-selected": {
-            "color": "#c67100"
+            "color": "#9a5500"
           }
         }
       }
@@ -215,9 +226,9 @@
     },
     "info": {
       "contrastText": "#fff",
-      "dark": "#01579b",
-      "light": "#03a9f4",
-      "main": "#0288d1"
+      "dark": "rgb(0, 80, 123)",
+      "light": "rgb(51, 143, 192)",
+      "main": "rgb(1, 115, 177)"
     },
     "mode": "light",
     "other": {
@@ -227,10 +238,10 @@
       "primaryText": "#9a5500"
     },
     "primary": {
-      "contrastText": "#000000",
+      "contrastText": "#ffffff",
       "dark": "#c67100",
       "light": "#ffd149",
-      "main": "#ffa000"
+      "main": "#9a5500"
     },
     "secondary": {
       "contrastText": "#fff",
@@ -252,9 +263,9 @@
     "tonalOffset": 0.2,
     "warning": {
       "contrastText": "#fff",
-      "dark": "#e65100",
-      "light": "#ff9800",
-      "main": "#ed6c02"
+      "dark": "rgb(123, 56, 0)",
+      "light": "rgb(192, 115, 51)",
+      "main": "rgb(177, 81, 1)"
     }
   },
   "shadows": [

@@ -47,12 +47,12 @@ export const MessageBubble = styled(Box, {
     marginBottom: '1rem',
     alignSelf: isUser ? 'flex-end' : 'flex-start',
     backgroundColor: isUser
-        ? theme.palette.primary.main
+        ? theme.palette.other.accentFill.main
         : theme.palette.mode === 'dark'
           ? theme.palette.grey[800]
           : theme.palette.grey[100],
     color: isUser
-        ? theme.palette.primary.contrastText
+        ? theme.palette.other.accentFill.contrastText
         : theme.palette.text.primary,
     borderBottomRightRadius: isUser ? '0.25rem' : '1rem',
     borderBottomLeftRadius: isUser ? '1rem' : '0.25rem',
@@ -63,14 +63,14 @@ export const ModeChip = styled(Chip, {
 })<{ active?: boolean }>(({ theme, active }) => ({
     fontWeight: active ? 'bold' : 'normal',
     backgroundColor: active
-        ? theme.palette.primary.main
+        ? theme.palette.other.accentFill.main
         : theme.palette.action.hover,
     color: active
-        ? theme.palette.primary.contrastText
+        ? theme.palette.other.accentFill.contrastText
         : theme.palette.text.primary,
     '&:hover': {
         backgroundColor: active
-            ? theme.palette.primary.dark
+            ? theme.palette.other.accentFill.hover
             : theme.palette.action.selected,
     },
 }));

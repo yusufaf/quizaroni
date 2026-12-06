@@ -19,7 +19,7 @@ const Features = () => {
             icon: <AutoAwesomeIcon fontSize="inherit" />,
             title: t('landing.features.create.title'),
             description: t('landing.features.create.description'),
-            accent: theme.palette.primary.main,
+            accent: theme.palette.other.accentFill.main,
         },
         {
             icon: <StyleIcon fontSize="inherit" />,

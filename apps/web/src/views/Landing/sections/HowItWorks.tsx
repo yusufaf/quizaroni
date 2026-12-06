@@ -63,7 +63,7 @@ const HowItWorks = () => {
                             left: '16.66%',
                             right: '16.66%',
                             height: 0,
-                            borderTop: `0.125rem dashed ${theme.palette.primary.main}4d`,
+                            borderTop: `0.125rem dashed ${theme.palette.other.accentFill.main}4d`,
                             zIndex: 0,
                         }}
                     />
@@ -105,7 +105,7 @@ const HowItWorks = () => {
                                             width: '5rem',
                                             height: '5rem',
                                             borderRadius: '999px',
-                                            background: `linear-gradient(135deg, ${theme.palette.primary.light} 0%, ${theme.palette.primary.main} 100%)`,
+                                            background: `linear-gradient(135deg, ${theme.palette.primary.light} 0%, ${theme.palette.other.accentFill.main} 100%)`,
                                             color: '#3a2100',
                                             display: 'flex',
                                             alignItems: 'center',
@@ -113,7 +113,7 @@ const HowItWorks = () => {
                                             fontSize: '2rem',
                                             fontWeight: 900,
                                             marginBottom: '2rem',
-                                            boxShadow: `0 0.75rem 2rem -0.375rem ${theme.palette.primary.main}66`,
+                                            boxShadow: `0 0.75rem 2rem -0.375rem ${theme.palette.other.accentFill.main}66`,
                                             border: `0.5rem solid ${isDark ? '#0e0e0e' : '#fafafc'}`,
                                         }}
                                     >

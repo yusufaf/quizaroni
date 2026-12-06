@@ -79,9 +79,8 @@ const MobileBottomNav = () => {
             color: 'text.secondary',
         },
         '&.Mui-selected .MuiBottomNavigationAction-label': {
-            // Selected primary.main on background.paper doesn't meet AA
-            // contrast for small text; keep the label on text.primary and
-            // let the icon carry the primary-color accent.
+            // Keep the label on text.primary and let the icon carry the
+            // primary-color accent.
             color: 'text.primary',
             fontWeight: 600,
         },

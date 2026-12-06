@@ -126,7 +126,9 @@ const resolveAccent = (
                 ratio(ink, b) > ratio(ink, a) ? b : a
             ),
         ink,
-        contrastText: accent.contrastText ?? ink,
+        // palette.primary.main is `text`, so its label is picked against that.
+        contrastText:
+            accent.contrastText ?? pickOnColor(text, [ink, paper, bg], min),
         text,
         buttonText,
         // Dark text buttons brighten to `light` on hover.
@@ -170,6 +172,7 @@ const buildThemeOptions = (
     const other: PaletteOther = {
         gold: { main: GOLD },
         primaryText: a.text,
+        accentFill: { main: a.main, hover: a.hover, contrastText: a.ink },
         surface: t.surface,
         themeId: def.id,
         highContrast: def.highContrast ?? false,
@@ -181,8 +184,11 @@ const buildThemeOptions = (
     return {
         palette: {
             mode: t.mode,
+            // MUI draws links, focused labels, checkboxes, icons and
+            // color="primary" text in primary.main, so it is the readable
+            // accent. Solid fills use other.accentFill.
             primary: {
-                main: a.main,
+                main: a.text,
                 light: a.light,
                 dark: a.dark,
                 contrastText: a.contrastText,
@@ -276,7 +282,7 @@ const buildThemeOptions = (
                 styleOverrides: {
                     root: {
                         color: t.icon,
-                        '&.MuiIconButton-colorPrimary': { color: a.main },
+                        '&.MuiIconButton-colorPrimary': { color: a.text },
                         '&:hover': {
                             backgroundColor: alpha(a.main, 0.08),
                             color: a.buttonText,
@@ -290,6 +296,16 @@ const buildThemeOptions = (
             MuiTab: {
                 styleOverrides: {
                     root: { '&.Mui-selected': { color: a.buttonText } },
+                },
+            },
+            // A primary Fab is a solid fill, like a contained button.
+            MuiFab: {
+                styleOverrides: {
+                    primary: {
+                        color: a.ink,
+                        backgroundColor: a.main,
+                        '&:hover': { backgroundColor: a.hover },
+                    },
                 },
             },
             MuiSelect: {

@@ -19,7 +19,7 @@ const FeatureCard = ({
 }: FeatureCardProps) => {
     const theme = useTheme();
     const isDark = theme.palette.mode === 'dark';
-    const accent = accentColor ?? theme.palette.primary.main;
+    const accent = accentColor ?? theme.palette.other.accentFill.main;
 
     return (
         <m.div

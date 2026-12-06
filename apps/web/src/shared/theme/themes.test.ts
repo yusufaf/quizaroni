@@ -72,18 +72,31 @@ const measure = (def: ThemeDefinition, accentId: string): Check[] => {
         on('primaryText on bg', p.other.primaryText, bg),
         on('primaryText on paper', p.other.primaryText, paper),
         on('primaryText on hover', p.other.primaryText, p.action.hover),
-        on('ink on primary', ink, p.primary.main),
+        on('ink on fill', ink, String(contained.backgroundColor)),
         on(
             'ink on hover',
             ink,
             String(contained['&:hover']?.backgroundColor)
+        ),
+        on(
+            'accentFill label on fill',
+            p.other.accentFill.contrastText,
+            p.other.accentFill.main
+        ),
+        on(
+            'accentFill label on hover',
+            p.other.accentFill.contrastText,
+            p.other.accentFill.hover
         ),
         on('contrastText on primary', p.primary.contrastText, p.primary.main),
         on('buttonText on bg', buttonText, bg),
         on('buttonText on paper', buttonText, paper),
         on('buttonText on hover bg', buttonHoverText, textHoverBg, T, bg),
         on('buttonText on hover paper', buttonHoverText, textHoverBg),
-        on('primary on paper', p.primary.main, paper, def.highContrast ? 4.5 : 3),
+        // primary.main is MUI's colour for links, focused labels and
+        // color="primary" text, so it is held to the text target.
+        on('primary on bg', p.primary.main, bg),
+        on('primary on paper', p.primary.main, paper),
         on('secondary on paper', p.secondary.main, paper, 3),
         ...(['error', 'warning', 'info', 'success'] as const).map((k) =>
             on(`${k} on paper`, p[k].main, paper, 4.5)
@@ -97,19 +110,8 @@ const failing = (checks: Check[]) =>
         .map((c) => ({ ...c, value: ratio(c.fg, c.bg, c.base) }))
         .filter((c) => c.value < c.min);
 
-// Follow-up: fix the Quizaroni contrast exceptions.
-const KNOWN_EXCEPTIONS: Record<string, readonly string[]> = {
-    'quizaroni-light:orange': [
-        'primary on paper',
-        'buttonText on bg',
-        'buttonText on paper',
-        'buttonText on hover bg',
-        'buttonText on hover paper',
-        'warning on paper',
-        'info on paper',
-    ],
-    'quizaroni-dark:orange': ['contrastText on primary', 'secondary on paper'],
-};
+// Pairs a theme is allowed to fail, by `theme:accent`, each with its issue.
+const KNOWN_EXCEPTIONS: Record<string, readonly string[]> = {};
 
 const CASES = Object.values(THEMES).flatMap((def) =>
     def.accents.map((a) => [`${def.id}:${a.id}`, def, a.id] as const)

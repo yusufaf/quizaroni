@@ -23,13 +23,13 @@ const FloatingCard = ({
     const isDark = theme.palette.mode === 'dark';
 
     const background = emphasized
-        ? `linear-gradient(135deg, ${theme.palette.primary.main}22 0%, transparent 100%)`
+        ? `linear-gradient(135deg, ${theme.palette.other.accentFill.main}22 0%, transparent 100%)`
         : isDark
           ? '#262626'
           : theme.palette.background.paper;
 
     const borderColor = emphasized
-        ? `${theme.palette.primary.main}66`
+        ? `${theme.palette.other.accentFill.main}66`
         : isDark
           ? 'rgba(255, 255, 255, 0.06)'
           : 'rgba(0, 0, 0, 0.08)';
@@ -70,7 +70,7 @@ const FloatingCard = ({
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between',
-                    boxShadow: `0 0.75rem 3rem -0.75rem ${theme.palette.primary.main}40`,
+                    boxShadow: `0 0.75rem 3rem -0.75rem ${theme.palette.other.accentFill.main}40`,
                     backdropFilter: emphasized ? 'blur(0.75rem)' : undefined,
                     position: 'relative',
                     overflow: 'hidden',
@@ -81,7 +81,7 @@ const FloatingCard = ({
                         right: 0,
                         width: '50%',
                         height: '50%',
-                        background: `radial-gradient(circle at top right, ${theme.palette.primary.main}14, transparent 70%)`,
+                        background: `radial-gradient(circle at top right, ${theme.palette.other.accentFill.main}14, transparent 70%)`,
                         pointerEvents: 'none',
                     },
                 }}

@@ -74,6 +74,8 @@ export const QUIZARONI_LIGHT: ThemeDefinition = {
         outline: 'rgba(0, 0, 0, 0.23)',
         cardBorder: 'rgba(0, 0, 0, 0.06)',
         secondary: QUIZARONI_SECONDARY,
+        // MUI's default warning and info, which the factory darkens to 4.5:1.
+        status: { warning: '#ed6c02', info: '#0288d1' },
         gradientEnd: '#f5f5f5',
         codeBg: '#f5f5f5',
         codeFg: '#1e1e1e',
@@ -87,10 +89,9 @@ export const QUIZARONI_LIGHT: ThemeDefinition = {
             dark: '#c67100',
             hover: '#ff8f00',
             ink: '#000000',
-            contrastText: '#000000',
-            // #ffa000 is about 2:1 on white, so light mode uses a darker shade for text.
+            // #ffa000 is about 2:1 on white, so text, links and outlines use
+            // a darker shade; #ffa000 stays for fills.
             text: '#9a5500',
-            buttonText: '#c67100',
         },
     ],
     defaultAccent: 'orange',
@@ -112,7 +113,8 @@ export const QUIZARONI_DARK: ThemeDefinition = {
         border: 'rgba(255, 255, 255, 0.12)',
         outline: 'rgba(255, 255, 255, 0.23)',
         cardBorder: 'rgba(255, 255, 255, 0.08)',
-        secondary: QUIZARONI_SECONDARY,
+        // blueGrey[700], the light secondary, is below 3:1 on dark paper.
+        secondary: { main: blueGrey[300] },
         gradientEnd: '#1a1a1a',
         codeBg: '#1e1e1e',
         codeFg: '#d4d4d4',
@@ -126,9 +128,7 @@ export const QUIZARONI_DARK: ThemeDefinition = {
             dark: '#c67100',
             hover: '#ff8f00',
             ink: '#000000',
-            contrastText: '#ffffff',
             text: '#ffa000',
-            buttonText: '#ffa000',
         },
     ],
     defaultAccent: 'orange',
@@ -145,8 +145,6 @@ export const OLED_BLACK: ThemeDefinition = {
         bg: '#000000',
         paper: '#0a0a0a',
         surface: '#141414',
-        // Quizaroni's blueGrey[700] is below 3:1 on #0a0a0a.
-        secondary: { main: blueGrey[300] },
         gradientEnd: '#0a0a0a',
         codeBg: '#141414',
     },
