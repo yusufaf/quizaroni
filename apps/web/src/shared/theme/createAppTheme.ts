@@ -157,6 +157,7 @@ const buildThemeOptions = (
     const t = def.tokens;
     const a = resolveAccent(def, accentId);
     const isDark = t.mode === 'dark';
+    const focusWidth = def.highContrast ? 3 : 2;
     const s = MODE_SHADOWS[t.mode];
 
     const statusPalette = t.status
@@ -340,20 +341,22 @@ const buildThemeOptions = (
                       },
                   }
                 : {}),
-            ...(def.highContrast
-                ? {
-                      MuiButtonBase: {
-                          styleOverrides: {
-                              root: {
-                                  '&.Mui-focusVisible': {
-                                      outline: `2px solid ${a.text}`,
-                                      outlineOffset: '2px',
-                                  },
-                              },
-                          },
-                      },
-                  }
-                : {}),
+            // Every theme draws a focus ring in the readable accent; ButtonBase
+            // otherwise relies on a faint ripple (WCAG 2.4.7).
+            MuiButtonBase: {
+                styleOverrides: {
+                    root: {
+                        '&.Mui-focusVisible': {
+                            outline: `${focusWidth}px solid ${a.text}`,
+                            outlineOffset: '2px',
+                        },
+                        // Tabs, menus, lists and the Switch track clip their
+                        // children, so the ring goes inside.
+                        '&.MuiTab-root.Mui-focusVisible, &.MuiMenuItem-root.Mui-focusVisible, &.MuiListItemButton-root.Mui-focusVisible, &.MuiSwitch-switchBase.Mui-focusVisible':
+                            { outlineOffset: `-${focusWidth}px` },
+                    },
+                },
+            },
         },
     };
 };

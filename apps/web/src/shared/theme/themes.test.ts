@@ -41,6 +41,17 @@ type StyleRecord = Record<string, unknown> & {
 const buttonOverride = (t: Theme, key: 'text' | 'contained'): StyleRecord =>
     (t.components?.MuiButton?.styleOverrides?.[key] ?? {}) as StyleRecord;
 
+const focusOutlineColor = (t: Theme): string => {
+    const root = t.components?.MuiButtonBase?.styleOverrides?.root as
+        | Record<string, Record<string, unknown>>
+        | undefined;
+    const color = /^\d+px solid (.+)$/.exec(
+        String(root?.['&.Mui-focusVisible']?.outline ?? '')
+    )?.[1];
+    if (!color) throw new Error('theme draws no focus outline');
+    return color;
+};
+
 // Every rendered text/fill pair the theme produces, measured composited.
 const measure = (def: ThemeDefinition, accentId: string): Check[] => {
     const theme = createAppTheme(def, accentId);
@@ -55,6 +66,7 @@ const measure = (def: ThemeDefinition, accentId: string): Check[] => {
     const buttonHoverText = String(textHover.color ?? text.color);
     const textHoverBg = String(textHover.backgroundColor);
     const ink = String(contained.color);
+    const focus = focusOutlineColor(theme);
 
     const on = (pair: string, fg: string, b: string, min = T, base = paper) => ({
         pair,
@@ -106,6 +118,9 @@ const measure = (def: ThemeDefinition, accentId: string): Check[] => {
             on(`${k} on paper`, p[k].main, paper, 4.5)
         ),
         on('codeFg on codeBg', p.other.codeFg, p.other.codeBg),
+        // The keyboard focus ring sits on bg or paper (WCAG 1.4.11).
+        on('focus outline on bg', focus, bg, 3),
+        on('focus outline on paper', focus, paper, 3),
     ];
 };
 

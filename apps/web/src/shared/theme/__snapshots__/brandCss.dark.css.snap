@@ -45,6 +45,8 @@
 &{-webkit-tap-highlight-color:transparent;background-color:transparent;outline:0;border:0;border-radius:0;color:inherit;border-radius:4px;color:rgba(0,0,0,255);background-color:rgba(255,160,0,255);box-shadow:0px 3px 1px -2px rgba(0,0,0,51),0px 2px 2px 0px rgba(0,0,0,36),0px 1px 5px 0px rgba(0,0,0,31);border-radius:0.5rem;color:rgba(0,0,0,255);background-color:rgba(255,160,0,255);box-shadow:0 0.125rem 0.5rem rgba(255,160,0,64);border-radius:2rem;box-shadow:0 0 1rem rgba(255,160,0,51)}
 &::-moz-focus-inner{border-style:none}
 @media print{&{-webkit-print-color-adjust:exact;color-adjust:exact}}
+&.Mui-focusVisible{outline:2px solid rgba(255,160,0,255);outline-offset:2px}
+&.MuiTab-root.Mui-focusVisible,&.MuiMenuItem-root.Mui-focusVisible,&.MuiListItemButton-root.Mui-focusVisible,&.MuiSwitch-switchBase.Mui-focusVisible{outline-offset:-2px}
 &:hover{background-color:rgba(198,113,0,255);box-shadow:0px 2px 4px -1px rgba(0,0,0,51),0px 4px 5px 0px rgba(0,0,0,36),0px 1px 10px 0px rgba(0,0,0,31)}
 @media (hover: none){&:hover{background-color:rgba(255,160,0,255)}}
 &:active{box-shadow:0px 5px 5px -3px rgba(0,0,0,51),0px 8px 10px 1px rgba(0,0,0,36),0px 3px 14px 2px rgba(0,0,0,31)}

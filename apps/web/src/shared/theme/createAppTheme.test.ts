@@ -28,6 +28,14 @@ type StyleRecord = Record<string, unknown> & {
     '&:hover'?: Record<string, unknown>;
 };
 
+const focusRoot = (t: Theme) =>
+    t.components?.MuiButtonBase?.styleOverrides?.root as
+        | Record<string, Record<string, unknown>>
+        | undefined;
+
+const INSET_FOCUS =
+    '&.MuiTab-root.Mui-focusVisible, &.MuiMenuItem-root.Mui-focusVisible, &.MuiListItemButton-root.Mui-focusVisible, &.MuiSwitch-switchBase.Mui-focusVisible';
+
 const buttonOverride = (t: Theme, key: 'text' | 'contained'): StyleRecord =>
     (t.components?.MuiButton?.styleOverrides?.[key] ?? {}) as StyleRecord;
 
@@ -65,7 +73,7 @@ describe('createAppTheme', () => {
             | Record<string, Record<string, unknown>>
             | undefined;
         expect(String(root?.['&.Mui-focusVisible']?.outline)).toMatch(
-            /^2px solid /
+            /^3px solid /
         );
     });
 
@@ -76,10 +84,23 @@ describe('createAppTheme', () => {
         expect(buttonOverride(t, 'contained').backgroundColor).toBe('#ffa000');
     });
 
-    it('non-high-contrast themes get no MuiButtonBase override', () => {
+    it('every theme gets a 2px focus outline in the accent text colour', () => {
+        for (const def of [QUIZARONI_LIGHT, QUIZARONI_DARK]) {
+            const t = createAppTheme(def);
+            expect(focusRoot(t)?.['&.Mui-focusVisible']).toEqual({
+                outline: `2px solid ${t.palette.other.primaryText}`,
+                outlineOffset: '2px',
+            });
+        }
+    });
+
+    it('insets the focus outline on tabs, menu items, list buttons and switches', () => {
         expect(
-            createAppTheme(QUIZARONI_LIGHT).components?.MuiButtonBase
-        ).toBeUndefined();
+            focusRoot(createAppTheme(QUIZARONI_LIGHT))?.[INSET_FOCUS]
+        ).toEqual({ outlineOffset: '-2px' });
+        expect(
+            focusRoot(createAppTheme(plain({ highContrast: true })))?.[INSET_FOCUS]
+        ).toEqual({ outlineOffset: '-3px' });
     });
 
     it('unknown accentId falls back to defaultAccent', () => {
