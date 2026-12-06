@@ -18,6 +18,7 @@
         "test": "pnpm -r test",
         "test:smoke": "pnpm --filter @quizaroni/web test:smoke",
         "typecheck": "pnpm --filter @quizaroni/web --filter @quizaroni/server typecheck",
+        "lint": "vp lint",
         "lint:i18n": "pnpm --filter @quizaroni/web lint:i18n",
         "start:server": "pnpm --filter @quizaroni/server start",
         "prepare": "husky"

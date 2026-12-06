@@ -95,7 +95,7 @@ const SignupForm = () => {
     };
 
     return (
-        <SignupPageContainer role="page">
+        <SignupPageContainer>
             <Paper elevation={6}>
                 <SignupContainer>
                     <SignupTitle variant="h5" as="h1">
