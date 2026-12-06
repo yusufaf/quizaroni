@@ -237,6 +237,101 @@ test.describe('signed in', () => {
         );
     });
 
+    test('focus scrolling on a study page stops below the sticky header', async ({
+        page,
+    }) => {
+        // The study page scrolls inside its own <main>, under a sticky header
+        // whose text wraps on narrow screens (WCAG 2.4.11). German at the
+        // largest font size makes it tallest.
+        const cases = [
+            [1280, 360, '1', 'en'],
+            [360, 640, '1.25', 'de'],
+        ] as const;
+        for (const [width, height, scale, lng] of cases) {
+            const where = `${width}x${height} ${lng} ${scale}`;
+            await page.setViewportSize({ width, height });
+            await page.goto(`/study/${setId}/type-write`);
+            await page.evaluate(
+                ([s, l]) => {
+                    localStorage.setItem('fontSizeScale', s);
+                    localStorage.setItem('i18nextLng', l);
+                },
+                [scale, lng] as const
+            );
+            await page.reload();
+            await expect(
+                page.locator('.MuiAppBar-positionSticky')
+            ).toBeVisible();
+            await page.waitForLoadState('networkidle');
+
+            const scrolls = await page.evaluate(() => {
+                const main = document.querySelector('main')!;
+                return main.scrollHeight > main.clientHeight;
+            });
+            expect(scrolls, `${where}: <main> scrolls`).toBe(true);
+            await expect
+                .poll(
+                    () =>
+                        page.evaluate(() => {
+                            const main = document.querySelector('main')!;
+                            const bar = document.querySelector(
+                                '.MuiAppBar-positionSticky'
+                            )!;
+                            return (
+                                parseFloat(
+                                    getComputedStyle(main).scrollPaddingTop
+                                ) - bar.getBoundingClientRect().height
+                            );
+                        }),
+                    { message: `${where}: scroll padding covers the header` }
+                )
+                .toBeGreaterThanOrEqual(0);
+
+            // Shift+Tab from nowhere starts at the page's last stop and walks
+            // up to the header. Each stop in <main> must end up below it.
+            await page.evaluate(() =>
+                (document.activeElement as HTMLElement | null)?.blur()
+            );
+            const covered: string[] = [];
+            let inMain = 0;
+            let reachedHeader = false;
+            for (let i = 0; i < 60 && !reachedHeader; i++) {
+                await page.keyboard.press('Shift+Tab');
+                const stop = await page.evaluate(() => {
+                    const el = document.activeElement;
+                    const bar = document.querySelector(
+                        '.MuiAppBar-positionSticky'
+                    )!;
+                    if (!el || !el.closest('main')) return null;
+                    if (bar.contains(el))
+                        return { inHeader: true, label: '', overlap: 0 };
+                    return {
+                        inHeader: false,
+                        label:
+                            el.getAttribute('aria-label') ??
+                            el.tagName.toLowerCase(),
+                        overlap:
+                            bar.getBoundingClientRect().bottom -
+                            el.getBoundingClientRect().top,
+                    };
+                });
+                if (!stop) continue;
+                if (stop.inHeader) {
+                    reachedHeader = true;
+                    continue;
+                }
+                inMain++;
+                if (stop.overlap > 0.5)
+                    covered.push(`${stop.label} ${Math.round(stop.overlap)}px`);
+            }
+            expect(reachedHeader, `${where}: walk reaches the header`).toBe(
+                true
+            );
+            expect(inMain, `${where}: stops in <main>`).toBeGreaterThan(0);
+            expect(covered, `${where}: stops under the header`).toEqual([]);
+        }
+    });
+
     test('every Tab stop shows where focus is', async ({ page }) => {
         await openHome(page);
         const home = (await tabWalk(page)).filter((s) => !s.indicated);
