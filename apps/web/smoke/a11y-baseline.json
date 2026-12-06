@@ -138,10 +138,6 @@
         }
     },
     "login": {
-        "aria-roles": {
-            "max": 1,
-            "issue": "#512"
-        },
         "color-contrast": {
             "max": 4,
             "issue": "#454"
@@ -308,10 +304,6 @@
         }
     },
     "signup": {
-        "aria-roles": {
-            "max": 1,
-            "issue": "#512"
-        },
         "color-contrast": {
             "max": 3,
             "issue": "#454"
