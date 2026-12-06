@@ -95,6 +95,21 @@ describe('getSides (#426)', () => {
         expect(new Set(sides)).toEqual(new Set(['term', 'definition']));
     });
 
+    it('mixed picks afresh per session, not just inverted', () => {
+        const cards = Array.from({ length: 12 }, (_, i) => card(`c${i}`));
+        const pattern = (seed: string) =>
+            cards.map((c) => answerSideFor(c, 'mixed', seed)).join();
+        const flip = (p: string) =>
+            p.replace(/term|definition/g, (s) =>
+                s === 'term' ? 'definition' : 'term'
+            );
+        const base = pattern('session-0');
+        const others = Array.from({ length: 10 }, (_, i) =>
+            pattern(`session-${i + 1}`)
+        );
+        expect(others.some((p) => p !== base && p !== flip(base))).toBe(true);
+    });
+
     it('never changes the card', () => {
         const frozen = Object.freeze(card('c1'));
         expect(() => getSides(frozen, 'mixed', 's')).not.toThrow();

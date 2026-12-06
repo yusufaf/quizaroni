@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type MutableRefObject } from 'react';
 import type {
     StudyMode,
     StudySessionSettings,
@@ -13,9 +13,11 @@ export const useLastSessionSettings = (
     mode: StudyMode,
     session: StudySessionState | null
 ) => {
-    const last = useRef<StudySessionSettings>(getRememberedSettings(mode));
+    const last = useRef<StudySessionSettings | null>(null);
+    last.current ??= getRememberedSettings(mode);
     useEffect(() => {
         if (session) last.current = session.settings;
     }, [session?.settings]);
-    return last;
+    // Set above on the first render, so never null from here on.
+    return last as MutableRefObject<StudySessionSettings>;
 };
