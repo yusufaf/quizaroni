@@ -110,6 +110,7 @@ export function createClassInvite(
     | { invite: ClassInviteView; token: string }
     | 'not_member'
     | 'forbidden'
+    | 'archived'
     | 'too_many' {
     return db.transaction(
         (tx) => {
@@ -118,6 +119,12 @@ export function createClassInvite(
             if (!canManage(actor) || !canInvite(actor, o.role)) {
                 return 'forbidden';
             }
+            const cls = tx
+                .select({ archivedAt: classroom.archivedAt })
+                .from(classroom)
+                .where(eq(classroom.id, classId))
+                .get();
+            if (cls?.archivedAt != null) return 'archived';
             tx.delete(classroomInvite)
                 .where(
                     and(
@@ -233,14 +240,16 @@ function findUsable(db: Reader, token: string, now: Date): InviteTarget | null {
         .where(
             and(
                 eq(classroomInvite.tokenHash, hashInviteToken(token)),
-                usable(now)
+                usable(now),
+                isNull(classroom.archivedAt)
             )
         )
         .get();
     return row ?? null;
 }
 
-// Invite links work whether or not the class's join code is on.
+// Invite links work whether or not the class's join code is on, but never in
+// an archived class.
 export function findInviteTarget(
     db: Reader,
     token: string,

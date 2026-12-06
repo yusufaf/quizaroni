@@ -11,10 +11,18 @@ import {
   Typography,
   Box,
   Divider,
+  ToggleButton,
+  ToggleButtonGroup,
 } from "@mui/material";
 import { Settings as SettingsIcon } from "@mui/icons-material";
-import { StudySessionSettings } from "shared/types";
+import { AnswerWith, StudySessionSettings } from "shared/types";
 import { useTranslation } from "react-i18next";
+
+type SwitchSetting = {
+  [K in keyof StudySessionSettings]-?: StudySessionSettings[K] extends boolean
+    ? K
+    : never;
+}[keyof StudySessionSettings];
 
 type Props = {
   open: boolean;
@@ -39,7 +47,7 @@ const SettingsDialog = ({ open, settings, onClose, onSave }: Props) => {
     }
   }, [open, settings]);
 
-  const handleSwitchChange = (field: keyof StudySessionSettings) => {
+  const handleSwitchChange = (field: SwitchSetting) => {
     setLocalSettings((prev) => ({
       ...prev,
       [field]: !prev[field],
@@ -51,6 +59,15 @@ const SettingsDialog = ({ open, settings, onClose, onSave }: Props) => {
       ...prev,
       timePerCard: value as number,
     }));
+  };
+
+  const handleAnswerWithChange = (
+    _event: React.MouseEvent<HTMLElement>,
+    answerWith: AnswerWith | null
+  ) => {
+    // Exclusive group: clicking the selected button would clear it.
+    if (!answerWith) return;
+    setLocalSettings((prev) => ({ ...prev, answerWith }));
   };
 
   const handleDifficultyChange = (difficulty: "easy" | "medium" | "hard") => {
@@ -123,6 +140,27 @@ const SettingsDialog = ({ open, settings, onClose, onSave }: Props) => {
                 gap: "0.5rem",
               }}
             >
+              <Typography variant="body2">{t("settings.answerWith")}</Typography>
+              <ToggleButtonGroup
+                exclusive
+                fullWidth
+                size="small"
+                color="primary"
+                value={localSettings.answerWith}
+                onChange={handleAnswerWithChange}
+                aria-label={t("settings.answerWith")}
+                sx={{ mb: "0.5rem" }}
+              >
+                <ToggleButton value="definition">
+                  {t("settings.answerWithDefinition")}
+                </ToggleButton>
+                <ToggleButton value="term">
+                  {t("settings.answerWithTerm")}
+                </ToggleButton>
+                <ToggleButton value="mixed">
+                  {t("settings.answerWithMixed")}
+                </ToggleButton>
+              </ToggleButtonGroup>
               <FormControlLabel
                 control={
                   <Switch

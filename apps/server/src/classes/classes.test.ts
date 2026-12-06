@@ -261,6 +261,15 @@ describe('reading classes', () => {
         expect(findClassByCode(db, bio.joinCode!, T2)).toBeNull();
     });
 
+    test('findClassByCode ignores an archived class', () => {
+        const { bio } = seed();
+        db.update(classroom)
+            .set({ archivedAt: T1 })
+            .where(eq(classroom.id, bio.id))
+            .run();
+        expect(findClassByCode(db, bio.joinCode!, T2)).toBeNull();
+    });
+
     test('findClassByCode ignores a code at or past its expiry', () => {
         const { bio } = seed();
         db.update(classroom)

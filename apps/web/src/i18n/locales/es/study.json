@@ -103,10 +103,19 @@
             "title": "Este set aún no tiene tarjetas",
             "body": "Agrega algunas tarjetas para empezar a estudiar."
         },
+        "noStarred": {
+            "title": "No hay tarjetas importantes para estudiar",
+            "body": "Marca algunas tarjetas como importantes o estudia el set completo."
+        },
+        "noCategory": {
+            "title": "No hay tarjetas en esta categoría",
+            "body": "Agrega tarjetas a esta categoría o estudia el set completo."
+        },
         "home": "Volver al inicio"
     },
     "typeWriteStudy": {
         "typeDefinitionBelow": "Escribe la definición abajo:",
+        "typeTermBelow": "Escribe el término abajo:",
         "answerPlaceholder": "Escribe tu respuesta...",
         "useHint": "Usar pista ({{remaining}} restantes)",
         "hintPenaltySuffix": "({{points}} pts)",
@@ -132,6 +141,8 @@
         "bestStreak": "Mejor Racha",
         "newAchievements": "🎉 ¡Nuevos Logros Desbloqueados!",
         "backToSet": "Volver al Set",
+        "studyMissed_one": "Estudiar {{count}} tarjeta fallada",
+        "studyMissed_other": "Estudiar {{count}} tarjetas falladas",
         "studyAgain": "Estudiar de Nuevo"
     },
     "header": {
@@ -147,7 +158,9 @@
         "time": "Tiempo: {{time}}",
         "matched": "Emparejadas: {{matched}}/{{total}}",
         "terms": "Términos",
-        "definitions": "Definiciones"
+        "definitions": "Definiciones",
+        "questions": "Preguntas",
+        "answers": "Respuestas"
     },
     "multipleChoice": {
         "correctFeedback": "✓ ¡Correcto! ¡Buen trabajo!",
@@ -157,6 +170,10 @@
     "settings": {
         "title": "Ajustes de estudio",
         "cardSection": "Ajustes de tarjetas",
+        "answerWith": "Responder con",
+        "answerWithDefinition": "Definición",
+        "answerWithTerm": "Término",
+        "answerWithMixed": "Mixto",
         "shuffleCards": "Mezclar tarjetas",
         "autoAdvance": "Avanzar automáticamente",
         "hideImages": "Ocultar imágenes",
@@ -174,5 +191,9 @@
         "difficultyHardDesc": "Coincidencias estrictas, menos pistas disponibles",
         "saveSettings": "Guardar ajustes",
         "secondsShort": "{{seconds}} s"
+    },
+    "scope": {
+        "starred": "Los modos de estudio usan solo tus tarjetas importantes.",
+        "category": "Los modos de estudio usan solo las tarjetas de «{{category}}»."
     }
 }

@@ -92,6 +92,7 @@
     "loading": "Wird geladen...",
     "typeWriteStudy": {
         "typeDefinitionBelow": "Tippe unten die Definition ein:",
+        "typeTermBelow": "Tippe unten den Begriff ein:",
         "answerPlaceholder": "Deine Antwort eingeben...",
         "useHint": "Hinweis nutzen ({{remaining}} übrig)",
         "hintPenaltySuffix": "({{points}} Pkt.)",
@@ -117,6 +118,8 @@
         "bestStreak": "Beste Serie",
         "newAchievements": "🎉 Neue Erfolge freigeschaltet!",
         "backToSet": "Zurück zum Lernset",
+        "studyMissed_one": "{{count}} verpasste Karte lernen",
+        "studyMissed_other": "{{count}} verpasste Karten lernen",
         "studyAgain": "Nochmal lernen"
     },
     "header": {
@@ -132,7 +135,9 @@
         "time": "Zeit: {{time}}",
         "matched": "Zugeordnet: {{matched}}/{{total}}",
         "terms": "Begriffe",
-        "definitions": "Definitionen"
+        "definitions": "Definitionen",
+        "questions": "Fragen",
+        "answers": "Antworten"
     },
     "multipleChoice": {
         "correctFeedback": "✓ Richtig! Super gemacht!",
@@ -142,6 +147,10 @@
     "settings": {
         "title": "Lerneinstellungen",
         "cardSection": "Karteneinstellungen",
+        "answerWith": "Antworten mit",
+        "answerWithDefinition": "Definition",
+        "answerWithTerm": "Begriff",
+        "answerWithMixed": "Gemischt",
         "shuffleCards": "Karten mischen",
         "autoAdvance": "Automatisch zur nächsten Karte",
         "hideImages": "Kartenbilder ausblenden",
@@ -159,5 +168,19 @@
         "difficultyHardDesc": "Strenger Antwortabgleich, weniger Hinweise verfügbar",
         "saveSettings": "Einstellungen speichern",
         "secondsShort": "{{seconds}}s"
+    },
+    "unavailable": {
+        "noStarred": {
+            "title": "Keine wichtigen Karten zum Lernen",
+            "body": "Markiere einige Karten als wichtig oder lerne das ganze Lernset."
+        },
+        "noCategory": {
+            "title": "Keine Karten in dieser Kategorie",
+            "body": "Füge dieser Kategorie Karten hinzu oder lerne das ganze Lernset."
+        }
+    },
+    "scope": {
+        "starred": "Die Lernmodi verwenden nur deine wichtigen Karten.",
+        "category": "Die Lernmodi verwenden nur Karten in „{{category}}“."
     }
 }
