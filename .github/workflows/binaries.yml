@@ -140,6 +140,15 @@ jobs:
         run: pnpm test:smoke
         env:
           QZ_SMOKE_BINARY: ${{ github.workspace }}/apps/server/dist/quizaroni-linux-x64
+      # The axe results for every scanned page, pass or fail, for updating
+      # apps/web/smoke/a11y-baseline.json.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: a11y-results
+          path: apps/web/test-results/a11y
+          if-no-files-found: ignore
+          retention-days: 7
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
