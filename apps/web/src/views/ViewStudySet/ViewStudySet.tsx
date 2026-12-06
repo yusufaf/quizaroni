@@ -377,6 +377,8 @@ const OwnedStudySet = (props: Props) => {
                 <Button
                   onClick={handleBackClick}
                   startIcon={<ArrowBack color="primary" />}
+                  // StudysetInfo clips overflow, and this sits in its corner.
+                  sx={{ '&.Mui-focusVisible': { outlineOffset: '-3px' } }}
                 >
                   {t("viewStudySet.backToStudySets")}
                 </Button>
