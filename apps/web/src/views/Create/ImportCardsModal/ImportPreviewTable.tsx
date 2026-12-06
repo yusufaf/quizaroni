@@ -12,6 +12,8 @@ import {
 } from '@mui/material/';
 import { Card } from 'shared/types';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { DuplicateMatch } from 'shared/utilities/duplicateCards';
 
 // Cap the rendered rows so a large .apkg import (thousands of notes) can't
 // stall the DOM with one row per card. Every card past the cap stays
@@ -21,7 +23,8 @@ export const PREVIEW_ROW_LIMIT = 200;
 type Props = {
     cards: Card[];
     selected: boolean[];
-    duplicateFlags: boolean[];
+    duplicateMatches: (DuplicateMatch | null)[];
+    existingCards: Card[];
     onToggle: (index: number) => void;
     onToggleAll: (next: boolean) => void;
 };
@@ -29,7 +32,8 @@ type Props = {
 const ImportPreviewTable = ({
     cards,
     selected,
-    duplicateFlags,
+    duplicateMatches,
+    existingCards,
     onToggle,
     onToggleAll,
 }: Props) => {
@@ -97,14 +101,12 @@ const ImportPreviewTable = ({
                                     title={card.term}
                                 >
                                     {card.term}
-                                    {duplicateFlags[index] && (
-                                        <Chip
-                                            label={t('create.previewDuplicate')}
-                                            size="small"
-                                            variant="outlined"
-                                            sx={{ ml: '0.5rem' }}
-                                        />
-                                    )}
+                                    <DuplicateChip
+                                        match={duplicateMatches[index]}
+                                        cards={cards}
+                                        existingCards={existingCards}
+                                        t={t}
+                                    />
                                 </TableCell>
                                 <TableCell
                                     sx={{
@@ -135,6 +137,54 @@ const ImportPreviewTable = ({
                 </Typography>
             )}
         </Box>
+    );
+};
+
+type DuplicateChipProps = {
+    match: DuplicateMatch | null | undefined;
+    cards: Card[];
+    existingCards: Card[];
+    t: TFunction;
+};
+
+const DuplicateChip = ({
+    match,
+    cards,
+    existingCards,
+    t,
+}: DuplicateChipProps) => {
+    if (!match) return null;
+    const row = match.matchIndex + 1;
+    const matchedTerm =
+        match.source === 'existing'
+            ? existingCards[match.matchIndex]?.term
+            : cards[match.matchIndex]?.term;
+
+    let label: string;
+    if (match.autoDeselect) {
+        label =
+            match.source === 'batch'
+                ? t('create.previewDuplicateInBatch', { row })
+                : t('create.previewDuplicate');
+    } else if (match.kind === 'reversed') {
+        label = t('create.previewReversedDuplicate');
+    } else {
+        label = t('create.previewPossibleDuplicate');
+    }
+    const title =
+        match.source === 'batch'
+            ? t('create.previewMatchesRow', { row })
+            : t('create.previewMatchesCard', { term: matchedTerm ?? '' });
+
+    return (
+        <Chip
+            label={label}
+            title={title}
+            size="small"
+            variant="outlined"
+            color={match.autoDeselect ? 'default' : 'warning'}
+            sx={{ ml: '0.5rem' }}
+        />
     );
 };
 
