@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { DEFAULT_STUDY_SETTINGS } from 'shared/constants';
-import type { StudySessionSettings } from 'shared/types';
+import type {
+    AnswerWith,
+    Card,
+    CardSide,
+    StudySessionSettings,
+} from 'shared/types';
 
 export const StudySettingsSchema = z.object({
     shuffleCards: z.boolean(),
@@ -38,3 +43,52 @@ export const resolveStudySettings = (
     }
     return resolved as StudySessionSettings;
 };
+
+// FNV-1a, 32-bit: a small stable hash, so Mixed gives a card the same side
+// for the whole session without storing anything per card.
+const hash = (text: string): number => {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) {
+        h ^= text.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+    }
+    return h >>> 0;
+};
+
+/**
+ * The side the student answers with for this card (#426). Mixed picks per
+ * card from the seed (the session ID), so a card keeps its side across
+ * re-renders and resume, and Study again picks afresh.
+ */
+export const answerSideFor = (
+    card: Card,
+    answerWith: AnswerWith,
+    seed: string
+): CardSide => {
+    if (answerWith !== 'mixed') return answerWith;
+    return hash(`${seed}:${card.cardUUID}`) % 2 === 1 ? 'term' : 'definition';
+};
+
+export type CardSides = {
+    prompt: string;
+    answer: string;
+    promptSide: CardSide;
+    answerSide: CardSide;
+};
+
+// Reads the card; never changes it.
+export const sidesFor = (card: Card, answerSide: CardSide): CardSides => {
+    const promptSide: CardSide = answerSide === 'term' ? 'definition' : 'term';
+    return {
+        prompt: card[promptSide],
+        answer: card[answerSide],
+        promptSide,
+        answerSide,
+    };
+};
+
+export const getSides = (
+    card: Card,
+    answerWith: AnswerWith,
+    seed: string
+): CardSides => sidesFor(card, answerSideFor(card, answerWith, seed));

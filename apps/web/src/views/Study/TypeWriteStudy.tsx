@@ -22,6 +22,8 @@ import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
 import { useChangeSettings } from './shared/useChangeSettings';
+import { useFrozenAnswerSide } from './shared/useFrozenAnswerSide';
+import { sidesFor } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { BasePage } from 'styles/AppStyles';
 import { useTranslation } from 'react-i18next';
@@ -104,12 +106,9 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     useResumeCheck(activeSession, studyset.cards, studyset.cards);
 
     const currentCard = activeSession?.cards[activeSession.currentCardIndex];
-    // Names the card being asked. A settings change keeps it, so an answered
-    // card keeps its feedback; the next card or session changes it.
-    const cardKey =
-        activeSession && currentCard
-            ? `${activeSession.sessionId}:${activeSession.currentCardIndex}:${currentCard.cardUUID}`
-            : '';
+    // A settings change keeps the key, so an answered card keeps its
+    // feedback; the next card or session changes it.
+    const { cardKey, side } = useFrozenAnswerSide(activeSession, currentCard);
 
     const resetAnswerState = () => {
         setUserAnswer('');
@@ -157,11 +156,8 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         hapticLight();
 
         const difficulty = activeSession.settings.difficulty || 'medium';
-        const correct = checkAnswer(
-            userAnswer,
-            currentCard.definition,
-            difficulty
-        );
+        const { answer } = sidesFor(currentCard, side);
+        const correct = checkAnswer(userAnswer, answer, difficulty);
 
         setIsCorrect(correct);
         setShowFeedback(true);
@@ -184,9 +180,7 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         } else {
             quality = 1;
             setFeedbackMessage(
-                t('typeWriteStudy.feedbackIncorrect', {
-                    answer: currentCard.definition,
-                })
+                t('typeWriteStudy.feedbackIncorrect', { answer })
             );
             updateStreak(false);
         }
@@ -280,7 +274,8 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         return <StudyLoading />;
     }
 
-    const correctAnswer = currentCard.definition;
+    const sides = sidesFor(currentCard, side);
+    const correctAnswer = sides.answer;
 
     return (
         <BasePage
@@ -347,7 +342,7 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                                     textAlign: 'center',
                                 }}
                             >
-                                {currentCard.term}
+                                {sides.prompt}
                             </Typography>
 
                             <Typography
@@ -355,7 +350,9 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                                 color="text.secondary"
                                 sx={{ mb: '1rem', textAlign: 'center' }}
                             >
-                                {t('typeWriteStudy.typeDefinitionBelow')}
+                                {sides.answerSide === 'term'
+                                    ? t('typeWriteStudy.typeTermBelow')
+                                    : t('typeWriteStudy.typeDefinitionBelow')}
                             </Typography>
 
                             {/* Answer Input */}

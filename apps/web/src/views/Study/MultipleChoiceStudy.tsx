@@ -16,6 +16,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { isSessionFor, useStudySessionStore } from 'state/stores/studySession';
 import {
     Card as CardType,
+    CardSide,
     Studyset,
     StudySessionResult,
     StudySessionState,
@@ -26,6 +27,8 @@ import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
 import { useChangeSettings } from './shared/useChangeSettings';
+import { useFrozenAnswerSide } from './shared/useFrozenAnswerSide';
+import { sidesFor } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { BasePage } from 'styles/AppStyles';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
@@ -114,12 +117,9 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     useResumeCheck(activeSession, studyset.cards, studyset.cards);
 
     const currentCard = activeSession?.cards[activeSession.currentCardIndex];
-    // Names the card being asked. A settings change keeps it, so an answered
-    // card keeps its options and feedback; the next card or session changes it.
-    const cardKey =
-        activeSession && currentCard
-            ? `${activeSession.sessionId}:${activeSession.currentCardIndex}:${currentCard.cardUUID}`
-            : '';
+    // A settings change keeps the key, so an answered card keeps its options
+    // and feedback; the next card or session changes it.
+    const { cardKey, side } = useFrozenAnswerSide(activeSession, currentCard);
     const cardsByUUID = useMemo(
         () =>
             new Map(
@@ -131,7 +131,7 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     );
     const optionText = (option: QuizOption) =>
         option.cardUUID
-            ? (cardsByUUID.get(option.cardUUID)?.definition ?? '')
+            ? (cardsByUUID.get(option.cardUUID)?.[side] ?? '')
             : '';
 
     const resetAnswerState = () => {
@@ -144,7 +144,7 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     // Generate quiz options when the card changes
     useEffect(() => {
         if (cardKey && currentCard && activeSession) {
-            const options = generateOptions(currentCard, activeSession.cards);
+            const options = generateOptions(currentCard, studyset.cards, side);
             setQuizOptions(options);
             resetAnswerState();
         }
@@ -170,20 +170,31 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         return () => clearInterval(interval);
     }, [activeSession?.settings, showFeedback, currentCard]);
 
+    // Distractors come from the whole set, so a small subset or a retry
+    // still gets real ones. Repeated or empty texts are skipped before the
+    // three are picked, so no two options read the same.
     const generateOptions = (
         correctCard: CardType,
-        allCards: CardType[]
+        pool: CardType[],
+        answerSide: CardSide
     ): QuizOption[] => {
         const options: QuizOption[] = [
             { cardUUID: correctCard.cardUUID, isCorrect: true },
         ];
+        const normalize = (card: CardType) =>
+            card[answerSide].trim().toLowerCase();
+        const seen = new Set([normalize(correctCard)]);
 
-        const otherCards = allCards.filter(
+        const otherCards = pool.filter(
             (card) => card.cardUUID !== correctCard.cardUUID
         );
         const shuffledOthers = [...otherCards].sort(() => Math.random() - 0.5);
 
-        for (const card of shuffledOthers.slice(0, 3)) {
+        for (const card of shuffledOthers) {
+            if (options.length === 4) break;
+            const text = normalize(card);
+            if (!text || seen.has(text)) continue;
+            seen.add(text);
             options.push({
                 cardUUID: card.cardUUID,
                 isCorrect: false,
@@ -351,6 +362,7 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     }
 
     const correctIndex = quizOptions.findIndex((opt) => opt.isCorrect);
+    const sides = sidesFor(currentCard, side);
 
     return (
         <BasePage
@@ -427,7 +439,7 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                                 textAlign: 'center',
                             }}
                         >
-                            {currentCard.term}
+                            {sides.prompt}
                         </Typography>
 
                         {/* Feedback Alert */}
@@ -454,14 +466,7 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                                         {isCorrect
                                             ? t('multipleChoice.correctFeedback')
                                             : t('multipleChoice.incorrectFeedback', {
-                                                  answer:
-                                                      quizOptions[correctIndex]
-                                                          ? optionText(
-                                                                quizOptions[
-                                                                    correctIndex
-                                                                ]
-                                                            )
-                                                          : '',
+                                                  answer: sides.answer,
                                               })}
                                     </Alert>
                                 </motion.div>

@@ -107,6 +107,7 @@
     },
     "typeWriteStudy": {
         "typeDefinitionBelow": "Type the definition below:",
+        "typeTermBelow": "Type the term below:",
         "answerPlaceholder": "Enter your answer...",
         "useHint": "Use Hint ({{remaining}} remaining)",
         "hintPenaltySuffix": "({{points}} pts)",
@@ -147,7 +148,9 @@
         "time": "Time: {{time}}",
         "matched": "Matched: {{matched}}/{{total}}",
         "terms": "Terms",
-        "definitions": "Definitions"
+        "definitions": "Definitions",
+        "questions": "Questions",
+        "answers": "Answers"
     },
     "multipleChoice": {
         "correctFeedback": "✓ Correct! Great job!",
@@ -157,6 +160,10 @@
     "settings": {
         "title": "Study Settings",
         "cardSection": "Card Settings",
+        "answerWith": "Answer with",
+        "answerWithDefinition": "Definition",
+        "answerWithTerm": "Term",
+        "answerWithMixed": "Mixed",
         "shuffleCards": "Shuffle Cards",
         "autoAdvance": "Auto-Advance to Next Card",
         "hideImages": "Hide Card Images",

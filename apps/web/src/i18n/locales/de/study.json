@@ -92,6 +92,7 @@
     "loading": "Wird geladen...",
     "typeWriteStudy": {
         "typeDefinitionBelow": "Tippe unten die Definition ein:",
+        "typeTermBelow": "Tippe unten den Begriff ein:",
         "answerPlaceholder": "Deine Antwort eingeben...",
         "useHint": "Hinweis nutzen ({{remaining}} übrig)",
         "hintPenaltySuffix": "({{points}} Pkt.)",
@@ -132,7 +133,9 @@
         "time": "Zeit: {{time}}",
         "matched": "Zugeordnet: {{matched}}/{{total}}",
         "terms": "Begriffe",
-        "definitions": "Definitionen"
+        "definitions": "Definitionen",
+        "questions": "Fragen",
+        "answers": "Antworten"
     },
     "multipleChoice": {
         "correctFeedback": "✓ Richtig! Super gemacht!",
@@ -142,6 +145,10 @@
     "settings": {
         "title": "Lerneinstellungen",
         "cardSection": "Karteneinstellungen",
+        "answerWith": "Antworten mit",
+        "answerWithDefinition": "Definition",
+        "answerWithTerm": "Begriff",
+        "answerWithMixed": "Gemischt",
         "shuffleCards": "Karten mischen",
         "autoAdvance": "Automatisch zur nächsten Karte",
         "hideImages": "Kartenbilder ausblenden",

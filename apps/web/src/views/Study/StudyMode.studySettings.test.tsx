@@ -18,6 +18,8 @@ import {
 import { useStudySessionStore } from 'state/stores/studySession';
 import { useStudySettingsStore } from 'state/stores/studySettings';
 import { DEFAULT_STUDY_SETTINGS } from 'shared/constants';
+import { getSides } from 'shared/utilities/studySettings';
+import type { AnswerWith, StudyMode as StudyModeId } from 'shared/types';
 import StudyMode from './StudyMode';
 import { ShortcutProvider } from 'shared/keyboard/ShortcutRegistry';
 import { useGlobalKeyListener } from 'shared/keyboard/useGlobalKeyListener';
@@ -312,5 +314,218 @@ describe('StudyMode remembered settings (#425)', () => {
         matchPair('Alpha two');
         expect(active()?.sessionId).toBe(sessionId);
         expect(active()?.answers.map((a) => a.cardUUID)).toEqual(['a2']);
+    });
+});
+
+const rememberAnswerWith = (
+    mode: StudyModeId,
+    answerWith: AnswerWith,
+    extra: Record<string, unknown> = {}
+) =>
+    useStudySettingsStore.setState({
+        byMode: { [mode]: { ...DEFAULT_STUDY_SETTINGS, answerWith, ...extra } },
+    });
+
+const chooseAnswerWith = (label: string) => {
+    fireEvent.click(
+        screen.getAllByRole('button', { name: 'header.settings' })[0]!
+    );
+    fireEvent.click(screen.getByRole('button', { name: label }));
+    fireEvent.click(
+        screen.getByRole('button', { name: 'settings.saveSettings' })
+    );
+};
+
+describe('StudyMode Answer with (#426)', () => {
+    const original = sets[SET_A];
+    const before = JSON.stringify(original.cards);
+    const spoken: string[] = [];
+
+    beforeEach(() => {
+        cleanup();
+        useStudySessionStore.setState({ activeSession: null });
+        useStudySettingsStore.setState({ byMode: {} });
+        dueByStudyset = {};
+        routeSearch = new URLSearchParams();
+        spoken.length = 0;
+        vi.stubGlobal(
+            'SpeechSynthesisUtterance',
+            class {
+                voice: unknown = null;
+                constructor(public text: string) {}
+            }
+        );
+        Object.defineProperty(window, 'speechSynthesis', {
+            configurable: true,
+            value: {
+                cancel: vi.fn(),
+                getVoices: () => [],
+                speak: (u: { text: string }) => spoken.push(u.text),
+            },
+        });
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+        sets[SET_A] = original;
+        // The set's cards are never changed by studying them.
+        expect(JSON.stringify(original.cards)).toBe(before);
+    });
+
+    it('flashcards: Term shows the definition first and speaks the term', async () => {
+        rememberAnswerWith('flashcards', 'term', { audioEnabled: true });
+        open('flashcards');
+        await act(async () => {});
+        fireEvent.click(screen.getByText('Alpha one def'));
+        await act(async () => {});
+        expect(spoken).toEqual(['Alpha one']);
+    });
+
+    it('multiple-choice: Term asks the definition and offers terms', async () => {
+        rememberAnswerWith('multiple-choice', 'term');
+        open('multiple-choice');
+        await act(async () => {});
+        expect(screen.getByText('Alpha one def')).toBeTruthy();
+        expect(screen.getByText('Alpha two')).toBeTruthy();
+        fireEvent.click(screen.getByText('Alpha one'));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'actions.submitAnswer' })
+        );
+        expect(active()?.answers[0]?.correct).toBe(true);
+    });
+
+    it('type-write: Term grades the typed term', async () => {
+        rememberAnswerWith('type-write', 'term');
+        open('type-write');
+        await act(async () => {});
+        expect(screen.getByText('typeWriteStudy.typeTermBelow')).toBeTruthy();
+        expect(screen.getByText('Alpha one def')).toBeTruthy();
+        fireEvent.change(screen.getByRole('textbox'), {
+            target: { value: 'Alpha one' },
+        });
+        fireEvent.click(
+            screen.getByRole('button', { name: 'actions.submitAnswer' })
+        );
+        expect(active()?.answers[0]?.correct).toBe(true);
+    });
+
+    it('matching: Term puts the definitions in the left column', async () => {
+        rememberAnswerWith('matching', 'term');
+        open('matching');
+        await act(async () => {});
+        const headers = screen
+            .getAllByRole('heading')
+            .map((h) => h.textContent)
+            .filter((text) => text?.startsWith('matching.'));
+        expect(headers).toEqual(['matching.definitions', 'matching.terms']);
+        fireEvent.click(screen.getByText('Alpha one def'));
+        fireEvent.click(screen.getByText('Alpha one'));
+        expect(active()?.answers.map((a) => a.cardUUID)).toEqual(['a1']);
+    });
+
+    it('type-write: Mixed asks each card from the side its seed picks', async () => {
+        useStudySessionStore.getState().startSession({
+            studysetUUID: SET_A,
+            mode: 'type-write',
+            cards: original.cards,
+            sessionId: 'seed-1',
+            settings: { ...DEFAULT_STUDY_SETTINGS, answerWith: 'mixed' },
+        });
+        open('type-write');
+        await act(async () => {});
+        const sides = getSides(original.cards[0], 'mixed', 'seed-1');
+        expect(screen.getByText(sides.prompt)).toBeTruthy();
+    });
+
+    it('multiple-choice: Mixed shows an edited card on resume, on the same side', async () => {
+        useStudySessionStore.getState().startSession({
+            studysetUUID: SET_A,
+            mode: 'multiple-choice',
+            cards: original.cards,
+            sessionId: 'seed-2',
+            settings: { ...DEFAULT_STUDY_SETTINGS, answerWith: 'mixed' },
+        });
+        const first = open('multiple-choice');
+        await act(async () => {});
+        first.unmount();
+
+        const edited = {
+            ...card('a1', 'Alpha one edited'),
+            definition: 'Alpha one edited def',
+        };
+        sets[SET_A] = { ...original, cards: [edited, ...original.cards.slice(1)] };
+        open('multiple-choice');
+        await act(async () => {});
+
+        expect(active()?.sessionId).toBe('seed-2');
+        const sides = getSides(edited as never, 'mixed', 'seed-2');
+        expect(screen.getByText(sides.prompt)).toBeTruthy();
+        expect(screen.getByText(sides.answer)).toBeTruthy();
+    });
+
+    it('multiple-choice: switching to Term keeps the answered card and applies from the next', async () => {
+        open('multiple-choice');
+        await act(async () => {});
+        fireEvent.click(screen.getByText('Alpha one def'));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'actions.submitAnswer' })
+        );
+        chooseAnswerWith('settings.answerWithTerm');
+
+        expect(active()?.settings.answerWith).toBe('term');
+        expect(screen.getByText('Alpha one')).toBeTruthy();
+        expect(screen.getByText('Alpha one def')).toBeTruthy();
+        expect(screen.getByText('Alpha two def')).toBeTruthy();
+
+        act(() => {
+            vi.advanceTimersByTime(2000);
+        });
+        expect(active()?.currentCardIndex).toBe(1);
+        // Card 2 now asks its definition and offers terms.
+        expect(screen.getByText('Alpha two def')).toBeTruthy();
+        expect(screen.getByText('Alpha two')).toBeTruthy();
+        expect(screen.queryByText('Alpha one def')).toBeNull();
+    });
+
+    it('flashcards: switching the side turns a flipped card back over', async () => {
+        routeParams = { studysetId: SET_A, mode: 'flashcards' };
+        render(uiWithKeys());
+        await act(async () => {});
+        fireEvent.click(screen.getByText('Alpha one'));
+        await act(async () => {});
+        chooseAnswerWith('settings.answerWithTerm');
+        await act(async () => {});
+
+        expect(screen.getByText('Alpha one def')).toBeTruthy();
+        // Grading needs the card flipped, so a grade key does nothing yet.
+        fireEvent.keyDown(document.body, { key: '3' });
+        expect(active()?.answers).toHaveLength(0);
+    });
+
+    it('multiple-choice: distractors never repeat a text', async () => {
+        sets[SET_A] = {
+            ...original,
+            cards: [
+                card('a1', 'Alpha one'),
+                { ...card('a2', 'Alpha two'), definition: 'Same def' },
+                { ...card('a3', 'Alpha three'), definition: 'Same def' },
+                card('a4', 'Alpha four'),
+                card('a5', 'Alpha five'),
+            ],
+        };
+        open('multiple-choice');
+        await act(async () => {});
+
+        const options = screen
+            .getAllByRole('radio')
+            .map(
+                (radio) =>
+                    radio.closest('label')?.textContent?.trim() ?? ''
+            );
+        expect(options).toHaveLength(4);
+        expect(new Set(options).size).toBe(4);
+        expect(options).not.toContain('multipleChoice.optionPlaceholder');
     });
 });

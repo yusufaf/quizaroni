@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { DEFAULT_STUDY_SETTINGS } from 'shared/constants';
-import { resolveStudySettings } from './studySettings';
+import type { Card } from 'shared/types';
+import { answerSideFor, getSides, resolveStudySettings } from './studySettings';
 
 describe('resolveStudySettings', () => {
     it('returns the defaults with no layers', () => {
@@ -54,5 +55,47 @@ describe('resolveStudySettings', () => {
             hideImages: false,
         } as const;
         expect(resolveStudySettings(stored).answerWith).toBe('definition');
+    });
+});
+
+describe('getSides (#426)', () => {
+    const card = (cardUUID: string): Card => ({
+        cardUUID,
+        term: `${cardUUID} term`,
+        definition: `${cardUUID} def`,
+        categories: [],
+        files: [],
+        important: false,
+        notes: [],
+    });
+
+    it('answers with the definition by default and the term when asked', () => {
+        expect(getSides(card('c1'), 'definition', 's')).toEqual({
+            prompt: 'c1 term',
+            answer: 'c1 def',
+            promptSide: 'term',
+            answerSide: 'definition',
+        });
+        expect(getSides(card('c1'), 'term', 's')).toEqual({
+            prompt: 'c1 def',
+            answer: 'c1 term',
+            promptSide: 'definition',
+            answerSide: 'term',
+        });
+    });
+
+    it('mixed is stable per seed and card, and uses both sides', () => {
+        const cards = Array.from({ length: 8 }, (_, i) => card(`c${i}`));
+        const sides = cards.map((c) => answerSideFor(c, 'mixed', 'session-1'));
+        expect(cards.map((c) => answerSideFor(c, 'mixed', 'session-1'))).toEqual(
+            sides
+        );
+        expect(new Set(sides)).toEqual(new Set(['term', 'definition']));
+    });
+
+    it('never changes the card', () => {
+        const frozen = Object.freeze(card('c1'));
+        expect(() => getSides(frozen, 'mixed', 's')).not.toThrow();
+        expect(frozen).toEqual(card('c1'));
     });
 });

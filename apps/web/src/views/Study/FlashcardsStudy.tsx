@@ -38,6 +38,7 @@ import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
 import { useChangeSettings } from './shared/useChangeSettings';
+import { getSides } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { BasePage } from 'styles/AppStyles';
 import ImageGallery from 'components/ImageGallery/ImageGallery';
@@ -212,13 +213,19 @@ const FlashcardsStudy = ({
         if (activeSession?.settings?.audioEnabled && flipped && !hasRated) {
             const currentCard =
                 activeSession?.cards?.[activeSession.currentCardIndex];
-            if (currentCard?.definition) {
-                playAudio(currentCard.definition);
+            if (currentCard) {
+                const { answer } = getSides(
+                    currentCard,
+                    activeSession.settings.answerWith,
+                    activeSession.sessionId ?? ''
+                );
+                if (answer) playAudio(answer);
             }
         }
     }, [
         flipped,
         activeSession?.settings?.audioEnabled,
+        activeSession?.settings?.answerWith,
         activeSession?.cards,
         activeSession?.currentCardIndex,
         hasRated,
@@ -341,6 +348,12 @@ const FlashcardsStudy = ({
     if (!currentCard) {
         return <StudyLoading />;
     }
+
+    const sides = getSides(
+        currentCard,
+        activeSession.settings.answerWith,
+        activeSession.sessionId ?? ''
+    );
 
     const playAudio = (text: string) => {
         if (window.speechSynthesis && text) {
@@ -521,6 +534,14 @@ const FlashcardsStudy = ({
     };
 
     const handleSettingsSave = (newSettings: StudySessionSettings) => {
+        // A flipped card would show the new answer side already revealed.
+        if (
+            newSettings.answerWith !== activeSession.settings.answerWith &&
+            flipped &&
+            !hasRated
+        ) {
+            resetCardFace();
+        }
         changeSettings(newSettings);
     };
 
@@ -697,7 +718,7 @@ const FlashcardsStudy = ({
                                 onDragEnd={handleDragEnd}
                                 onClick={handleCardClick}
                             >
-                                {/* Front of card (Term) */}
+                                {/* Front of card (the prompt) */}
                                 <Card
                                     elevation={8}
                                     sx={{
@@ -727,7 +748,7 @@ const FlashcardsStudy = ({
                                                 wordBreak: 'break-word',
                                             }}
                                         >
-                                            {currentCard.term}
+                                            {sides.prompt}
                                         </Typography>
                                         {!activeSession.settings.hideImages && (
                                             <ImageGallery
@@ -735,7 +756,7 @@ const FlashcardsStudy = ({
                                                     currentCard.files?.filter(
                                                         (f) =>
                                                             f.association ===
-                                                            'term'
+                                                            sides.promptSide
                                                     ) || []
                                                 }
                                                 maxHeight="20vh"
@@ -758,7 +779,7 @@ const FlashcardsStudy = ({
                                     </Typography>
                                 </Card>
 
-                                {/* Back of card (Definition) */}
+                                {/* Back of card (the answer) */}
                                 <Card
                                     elevation={8}
                                     sx={{
@@ -793,7 +814,7 @@ const FlashcardsStudy = ({
                                                 wordBreak: 'break-word',
                                             }}
                                         >
-                                            {currentCard.definition}
+                                            {sides.answer}
                                         </Typography>
                                         {!activeSession.settings.hideImages && (
                                             <ImageGallery
@@ -801,7 +822,7 @@ const FlashcardsStudy = ({
                                                     currentCard.files?.filter(
                                                         (f) =>
                                                             f.association ===
-                                                            'definition'
+                                                            sides.answerSide
                                                     ) || []
                                                 }
                                                 maxHeight="20vh"

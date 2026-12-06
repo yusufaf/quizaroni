@@ -107,6 +107,7 @@
     },
     "typeWriteStudy": {
         "typeDefinitionBelow": "Escribe la definición abajo:",
+        "typeTermBelow": "Escribe el término abajo:",
         "answerPlaceholder": "Escribe tu respuesta...",
         "useHint": "Usar pista ({{remaining}} restantes)",
         "hintPenaltySuffix": "({{points}} pts)",
@@ -147,7 +148,9 @@
         "time": "Tiempo: {{time}}",
         "matched": "Emparejadas: {{matched}}/{{total}}",
         "terms": "Términos",
-        "definitions": "Definiciones"
+        "definitions": "Definiciones",
+        "questions": "Preguntas",
+        "answers": "Respuestas"
     },
     "multipleChoice": {
         "correctFeedback": "✓ ¡Correcto! ¡Buen trabajo!",
@@ -157,6 +160,10 @@
     "settings": {
         "title": "Ajustes de estudio",
         "cardSection": "Ajustes de tarjetas",
+        "answerWith": "Responder con",
+        "answerWithDefinition": "Definición",
+        "answerWithTerm": "Término",
+        "answerWithMixed": "Mixto",
         "shuffleCards": "Mezclar tarjetas",
         "autoAdvance": "Avanzar automáticamente",
         "hideImages": "Ocultar imágenes",

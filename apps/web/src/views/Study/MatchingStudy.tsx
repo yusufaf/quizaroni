@@ -12,6 +12,7 @@ import { CheckCircle } from '@mui/icons-material';
 import { fireConfetti } from 'shared/utilities/confetti';
 import { isSessionFor, useStudySessionStore } from 'state/stores/studySession';
 import {
+    AnswerWith,
     Card as CardType,
     Studyset,
     StudySessionResult,
@@ -23,6 +24,7 @@ import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
 import { useChangeSettings } from './shared/useChangeSettings';
+import { getSides } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { BasePage } from 'styles/AppStyles';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
@@ -40,7 +42,8 @@ type Props = {
 type MatchCard = {
     id: string;
     text: string;
-    type: 'term' | 'definition';
+    // Left column: what is asked; right column: what answers it (#426).
+    column: 'prompt' | 'answer';
     cardUUID: string;
     matched: boolean;
 };
@@ -117,10 +120,16 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         if (activeSession?.cards.length) {
             initializeCards(
                 activeSession.cards,
+                activeSession.settings.answerWith,
+                activeSession.sessionId ?? '',
                 new Set(activeSession.answers.map((a) => a.cardUUID))
             );
         }
-    }, [activeSession?.sessionId, activeSession?.cards]);
+    }, [
+        activeSession?.sessionId,
+        activeSession?.cards,
+        activeSession?.settings.answerWith,
+    ]);
 
     // Timer
     useEffect(() => {
@@ -135,20 +144,26 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
     const initializeCards = (
         cards: CardType[],
+        answerWith: AnswerWith,
+        seed: string,
         matched: ReadonlySet<string>
     ) => {
-        const terms: MatchCard[] = cards.map((card) => ({
-            id: `term-${card.cardUUID}`,
-            text: card.term,
-            type: 'term',
+        const sides = cards.map((card) => ({
+            card,
+            ...getSides(card, answerWith, seed),
+        }));
+        const terms: MatchCard[] = sides.map(({ card, prompt }) => ({
+            id: `prompt-${card.cardUUID}`,
+            text: prompt,
+            column: 'prompt',
             cardUUID: card.cardUUID,
             matched: matched.has(card.cardUUID),
         }));
 
-        const definitions: MatchCard[] = cards.map((card) => ({
-            id: `def-${card.cardUUID}`,
-            text: card.definition,
-            type: 'definition',
+        const definitions: MatchCard[] = sides.map(({ card, answer }) => ({
+            id: `answer-${card.cardUUID}`,
+            text: answer,
+            column: 'answer',
             cardUUID: card.cardUUID,
             matched: matched.has(card.cardUUID),
         }));
@@ -175,7 +190,8 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
     const checkMatch = (card1: MatchCard, card2: MatchCard) => {
         const isMatch =
-            card1.cardUUID === card2.cardUUID && card1.type !== card2.type;
+            card1.cardUUID === card2.cardUUID &&
+            card1.column !== card2.column;
 
         if (isMatch) {
             // Correct match
@@ -331,6 +347,14 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         return 'error';
     };
 
+    const headers = {
+        definition: ['matching.terms', 'matching.definitions'],
+        term: ['matching.definitions', 'matching.terms'],
+        mixed: ['matching.questions', 'matching.answers'],
+    } as const;
+    const [promptHeader, answerHeader] =
+        headers[activeSession?.settings.answerWith ?? 'definition'];
+
     const progress =
         termCards.length > 0 ? (matchedPairs.size / termCards.length) * 100 : 0;
 
@@ -434,7 +458,7 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                             mb: '0.5rem',
                         }}
                     >
-                        {t('matching.terms')}
+                        {t(promptHeader)}
                     </Typography>
                     {termCards.map((card, index) => (
                         <Grow in key={card.id} timeout={300 + index * 50}>
@@ -532,7 +556,7 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                             mb: '0.5rem',
                         }}
                     >
-                        {t('matching.definitions')}
+                        {t(answerHeader)}
                     </Typography>
                     {definitionCards.map((card, index) => (
                         <Grow in key={card.id} timeout={300 + index * 50}>
