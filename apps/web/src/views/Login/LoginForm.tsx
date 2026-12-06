@@ -61,7 +61,7 @@ const LoginForm = () => {
     };
 
     return (
-        <LoginPageContainer role="page">
+        <LoginPageContainer>
             <Paper elevation={6}>
                 <LoginContainer>
                     <LoginTitle variant="h5" as="h1">

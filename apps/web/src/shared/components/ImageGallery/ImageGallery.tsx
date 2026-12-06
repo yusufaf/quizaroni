@@ -161,7 +161,10 @@ const ImageGallery = ({
     }
 
     return (
+        // Not a control: it only keeps clicks on the gallery from reaching
+        // the card behind it. Keyboard access is #404.
         <div
+            role="presentation"
             onClick={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}
             onMouseUp={(e) => e.stopPropagation()}
