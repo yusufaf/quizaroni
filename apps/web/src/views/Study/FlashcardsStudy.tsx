@@ -37,6 +37,7 @@ import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
+import { useChangeSettings } from './shared/useChangeSettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { BasePage } from 'styles/AppStyles';
 import ImageGallery from 'components/ImageGallery/ImageGallery';
@@ -53,6 +54,7 @@ import {
 import type {
     CardProgress,
     StudySessionResult,
+    StudySessionSettings,
     StudySessionState,
 } from 'shared/types';
 import { resolveSwipe, SWIPE_DISTANCE_THRESHOLD } from './swipeGesture';
@@ -106,7 +108,8 @@ const FlashcardsStudy = ({
     )
         ? storedSession
         : null;
-    const lastSettings = useLastSessionSettings(activeSession);
+    const lastSettings = useLastSessionSettings(sessionMode, activeSession);
+    const changeSettings = useChangeSettings(sessionMode, studyset.cards);
 
     const [flipped, setFlipped] = useState(false);
     const [showRating, setShowRating] = useState(false);
@@ -511,29 +514,14 @@ const FlashcardsStudy = ({
 
     const handleAudioToggle = () => {
         if (!activeSession) return;
-        cancelAdvance();
-        resetCardFace();
-        const newSettings = {
+        changeSettings({
             ...activeSession.settings,
             audioEnabled: !activeSession.settings.audioEnabled,
-        };
-        startSession({
-            studysetUUID: studysetId,
-            mode: sessionMode,
-            cards: sessionCards ?? [],
-            settings: newSettings,
         });
     };
 
-    const handleSettingsSave = (newSettings) => {
-        cancelAdvance();
-        resetCardFace();
-        startSession({
-            studysetUUID: studysetId,
-            mode: sessionMode,
-            cards: sessionCards ?? [],
-            settings: newSettings,
-        });
+    const handleSettingsSave = (newSettings: StudySessionSettings) => {
+        changeSettings(newSettings);
     };
 
     const handleStudyAgain = () => {

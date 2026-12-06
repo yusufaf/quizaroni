@@ -21,6 +21,7 @@ import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
+import { useChangeSettings } from './shared/useChangeSettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { BasePage } from 'styles/AppStyles';
 import { useTranslation } from 'react-i18next';
@@ -63,7 +64,14 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     )
         ? storedSession
         : null;
-    const lastSettings = useLastSessionSettings(activeSession);
+    const lastSettings = useLastSessionSettings(
+        STUDY_MODES.TYPE_WRITE,
+        activeSession
+    );
+    const changeSettings = useChangeSettings(
+        STUDY_MODES.TYPE_WRITE,
+        studyset.cards
+    );
 
     const { light: hapticLight, sessionComplete: hapticSessionComplete } =
         useHaptics();
@@ -96,6 +104,12 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     useResumeCheck(activeSession, studyset.cards, studyset.cards);
 
     const currentCard = activeSession?.cards[activeSession.currentCardIndex];
+    // Names the card being asked. A settings change keeps it, so an answered
+    // card keeps its feedback; the next card or session changes it.
+    const cardKey =
+        activeSession && currentCard
+            ? `${activeSession.sessionId}:${activeSession.currentCardIndex}:${currentCard.cardUUID}`
+            : '';
 
     const resetAnswerState = () => {
         setUserAnswer('');
@@ -105,12 +119,12 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         setAnswerStartTime(Date.now());
     };
 
-    // Reset state when card changes
+    // Reset state when the card changes
     useEffect(() => {
-        if (currentCard) {
+        if (cardKey) {
             resetAnswerState();
         }
-    }, [currentCard]);
+    }, [cardKey]);
 
     const checkAnswer = (
         answer: string,
@@ -236,28 +250,9 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
     const handleAudioToggle = () => {
         if (!activeSession) return;
-        cancelAdvance();
-        resetAnswerState();
-        const newSettings = {
+        changeSettings({
             ...activeSession.settings,
             audioEnabled: !activeSession.settings.audioEnabled,
-        };
-        startSession({
-            studysetUUID: studysetId,
-            mode: STUDY_MODES.TYPE_WRITE,
-            cards: studyset.cards,
-            settings: newSettings,
-        });
-    };
-
-    const handleSettingsSave = (newSettings) => {
-        cancelAdvance();
-        resetAnswerState();
-        startSession({
-            studysetUUID: studysetId,
-            mode: STUDY_MODES.TYPE_WRITE,
-            cards: studyset.cards,
-            settings: newSettings,
         });
     };
 
@@ -539,7 +534,7 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                 open={showSettings}
                 settings={activeSession.settings}
                 onClose={() => setShowSettings(false)}
-                onSave={handleSettingsSave}
+                onSave={changeSettings}
             />
         </BasePage>
     );

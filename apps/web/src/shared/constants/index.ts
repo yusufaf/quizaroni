@@ -123,6 +123,7 @@ export const DEFAULT_STUDY_SETTINGS: StudySessionSettings = {
     autoAdvance: true,
     difficulty: 'medium',
     hideImages: false,
+    answerWith: 'definition',
 };
 
 export const STUDY_MODE_CONFIG = {

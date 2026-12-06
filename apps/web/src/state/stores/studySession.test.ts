@@ -13,7 +13,11 @@ import { DEFAULT_STUDY_SETTINGS } from 'shared/constants';
 import { getDatabase } from 'state/local/db';
 import { setClaimedOwner } from 'state/local/owner';
 import { flushPendingAnswers } from 'state/local/sync/answerSync';
-import { reconcileSessionCards, useStudySessionStore } from './studySession';
+import {
+    reconcileSessionCards,
+    reorderUpcoming,
+    useStudySessionStore,
+} from './studySession';
 
 vi.mock('state/local/sync/answerSync', () => ({
     flushPendingAnswers: vi.fn(() => Promise.resolve()),
@@ -302,5 +306,99 @@ describe('reconcileSessionCards (#244)', () => {
 
         store.resumeSession([C1]);
         expect(useStudySessionStore.getState().activeSession).toBe(null);
+    });
+});
+
+describe('reorderUpcoming (#425)', () => {
+    const deck = (...ids: string[]) => ids.map((id) => card(id, id));
+    const ids = (cards: Card[]) => cards.map((c) => c.cardUUID);
+    const SET = deck('a1', 'a2', 'a3', 'a4');
+    const none = new Set<string>();
+
+    it('keeps cards up to the current one and shuffles the rest', () => {
+        const next = reorderUpcoming(SET, 1, true, SET, none, () => 0);
+        expect(ids(next)).toEqual(['a1', 'a2', 'a4', 'a3']);
+    });
+
+    it('puts the rest back in set order when Shuffle goes off', () => {
+        const next = reorderUpcoming(
+            deck('a3', 'a4', 'a2', 'a1'),
+            0,
+            false,
+            SET,
+            none
+        );
+        expect(ids(next)).toEqual(['a3', 'a1', 'a2', 'a4']);
+    });
+
+    it('leaves an answered card ahead of the current one in its slot', () => {
+        const next = reorderUpcoming(
+            deck('a1', 'a4', 'a2', 'a3'),
+            0,
+            false,
+            SET,
+            new Set(['a2'])
+        );
+        expect(ids(next)).toEqual(['a1', 'a3', 'a2', 'a4']);
+    });
+});
+
+describe('updateSettings (#425)', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        useStudySessionStore.getState().resetSession();
+    });
+
+    it('keeps the position, answers, score and session ID', () => {
+        const store = useStudySessionStore.getState();
+        store.startSession({
+            studysetUUID: 'set-1',
+            mode: 'multiple-choice',
+            cards: CARDS,
+            settings: DEFAULT_STUDY_SETTINGS,
+        });
+        store.recordAnswer(answer('c1'));
+        store.incrementScore(100);
+        store.updateCurrentCard(1);
+        const before = useStudySessionStore.getState().activeSession!;
+
+        const settings = { ...DEFAULT_STUDY_SETTINGS, timedMode: true };
+        useStudySessionStore.getState().updateSettings(settings, CARDS);
+
+        const after = useStudySessionStore.getState().activeSession!;
+        expect(after.settings).toEqual(settings);
+        expect(after.currentCardIndex).toBe(1);
+        expect(after.answers).toEqual(before.answers);
+        expect(after.score).toBe(100);
+        expect(after.sessionId).toBe(before.sessionId);
+        expect(after.cards).toBe(before.cards);
+    });
+
+    it('reorders the cards ahead when Shuffle changes', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0);
+        const cards = [card('c1', 'a'), card('c2', 'b'), card('c3', 'c')];
+        useStudySessionStore.getState().startSession({
+            studysetUUID: 'set-1',
+            mode: 'flashcards',
+            cards,
+            settings: DEFAULT_STUDY_SETTINGS,
+        });
+        useStudySessionStore
+            .getState()
+            .updateSettings({ ...DEFAULT_STUDY_SETTINGS, shuffleCards: true }, cards);
+
+        expect(
+            useStudySessionStore
+                .getState()
+                .activeSession?.cards.map((c) => c.cardUUID)
+        ).toEqual(['c1', 'c3', 'c2']);
+    });
+
+    it('does nothing without a session', () => {
+        useStudySessionStore.getState().resetSession();
+        useStudySessionStore
+            .getState()
+            .updateSettings(DEFAULT_STUDY_SETTINGS, CARDS);
+        expect(useStudySessionStore.getState().activeSession).toBeNull();
     });
 });

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
     Box,
     Card,
@@ -25,6 +25,7 @@ import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
+import { useChangeSettings } from './shared/useChangeSettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { BasePage } from 'styles/AppStyles';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
@@ -40,7 +41,8 @@ type Props = {
 };
 
 type QuizOption = {
-    text: string;
+    // Text is read from the card at render, so an edit shows on resume (#244).
+    cardUUID?: string;
     isCorrect: boolean;
     // Translated at render time so placeholders follow language changes
     placeholderNumber?: number;
@@ -73,7 +75,14 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     )
         ? storedSession
         : null;
-    const lastSettings = useLastSessionSettings(activeSession);
+    const lastSettings = useLastSessionSettings(
+        STUDY_MODES.MULTIPLE_CHOICE,
+        activeSession
+    );
+    const changeSettings = useChangeSettings(
+        STUDY_MODES.MULTIPLE_CHOICE,
+        studyset.cards
+    );
 
     const { light: hapticLight, sessionComplete: hapticSessionComplete } =
         useHaptics();
@@ -105,6 +114,25 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     useResumeCheck(activeSession, studyset.cards, studyset.cards);
 
     const currentCard = activeSession?.cards[activeSession.currentCardIndex];
+    // Names the card being asked. A settings change keeps it, so an answered
+    // card keeps its options and feedback; the next card or session changes it.
+    const cardKey =
+        activeSession && currentCard
+            ? `${activeSession.sessionId}:${activeSession.currentCardIndex}:${currentCard.cardUUID}`
+            : '';
+    const cardsByUUID = useMemo(
+        () =>
+            new Map(
+                [...studyset.cards, ...(activeSession?.cards ?? [])].map(
+                    (c) => [c.cardUUID, c]
+                )
+            ),
+        [studyset.cards, activeSession?.cards]
+    );
+    const optionText = (option: QuizOption) =>
+        option.cardUUID
+            ? (cardsByUUID.get(option.cardUUID)?.definition ?? '')
+            : '';
 
     const resetAnswerState = () => {
         setSelectedOption(null);
@@ -113,14 +141,14 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         setAnswerStartTime(Date.now());
     };
 
-    // Generate quiz options when card changes
+    // Generate quiz options when the card changes
     useEffect(() => {
-        if (currentCard && activeSession) {
+        if (cardKey && currentCard && activeSession) {
             const options = generateOptions(currentCard, activeSession.cards);
             setQuizOptions(options);
             resetAnswerState();
         }
-    }, [currentCard, activeSession?.currentCardIndex, activeSession?.cards]);
+    }, [cardKey]);
 
     // Timer
     useEffect(() => {
@@ -147,7 +175,7 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         allCards: CardType[]
     ): QuizOption[] => {
         const options: QuizOption[] = [
-            { text: correctCard.definition, isCorrect: true },
+            { cardUUID: correctCard.cardUUID, isCorrect: true },
         ];
 
         const otherCards = allCards.filter(
@@ -157,7 +185,7 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
         for (const card of shuffledOthers.slice(0, 3)) {
             options.push({
-                text: card.definition,
+                cardUUID: card.cardUUID,
                 isCorrect: false,
             });
         }
@@ -165,7 +193,6 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         // Fill with placeholders if not enough cards
         while (options.length < 4) {
             options.push({
-                text: '',
                 isCorrect: false,
                 placeholderNumber: options.length + 1,
             });
@@ -287,28 +314,9 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
     const handleAudioToggle = () => {
         if (!activeSession) return;
-        cancelAdvance();
-        resetAnswerState();
-        const newSettings = {
+        changeSettings({
             ...activeSession.settings,
             audioEnabled: !activeSession.settings.audioEnabled,
-        };
-        startSession({
-            studysetUUID: studysetId,
-            mode: STUDY_MODES.MULTIPLE_CHOICE,
-            cards: studyset.cards,
-            settings: newSettings,
-        });
-    };
-
-    const handleSettingsSave = (newSettings) => {
-        cancelAdvance();
-        resetAnswerState();
-        startSession({
-            studysetUUID: studysetId,
-            mode: STUDY_MODES.MULTIPLE_CHOICE,
-            cards: studyset.cards,
-            settings: newSettings,
         });
     };
 
@@ -447,8 +455,13 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                                             ? t('multipleChoice.correctFeedback')
                                             : t('multipleChoice.incorrectFeedback', {
                                                   answer:
-                                                      quizOptions[correctIndex]?.text ??
-                                                      '',
+                                                      quizOptions[correctIndex]
+                                                          ? optionText(
+                                                                quizOptions[
+                                                                    correctIndex
+                                                                ]
+                                                            )
+                                                          : '',
                                               })}
                                     </Alert>
                                 </motion.div>
@@ -560,7 +573,9 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                                                                       n: option.placeholderNumber,
                                                                   },
                                                               )
-                                                            : option.text}
+                                                            : optionText(
+                                                                  option
+                                                              )}
                                                     </Typography>
                                                 }
                                                 sx={{ width: '100%', m: 0 }}
@@ -607,7 +622,7 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                 open={showSettings}
                 settings={activeSession.settings}
                 onClose={() => setShowSettings(false)}
-                onSave={handleSettingsSave}
+                onSave={changeSettings}
             />
         </BasePage>
     );

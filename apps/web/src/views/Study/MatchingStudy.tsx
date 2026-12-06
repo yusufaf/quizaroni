@@ -22,6 +22,7 @@ import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
+import { useChangeSettings } from './shared/useChangeSettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { BasePage } from 'styles/AppStyles';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
@@ -69,7 +70,14 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     )
         ? storedSession
         : null;
-    const lastSettings = useLastSessionSettings(activeSession);
+    const lastSettings = useLastSessionSettings(
+        STUDY_MODES.MATCHING,
+        activeSession
+    );
+    const changeSettings = useChangeSettings(
+        STUDY_MODES.MATCHING,
+        studyset.cards
+    );
 
     const { light: hapticLight, sessionComplete: hapticSessionComplete } =
         useHaptics();
@@ -101,13 +109,18 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
     useResumeCheck(activeSession, studyset.cards, studyset.cards);
 
-    // Initialize cards when session is ready
+    // Builds the board from the session: a new session (Study again, or the
+    // one started behind the results) gets a fresh board even when its cards
+    // are the same array, and a settings change keeps the matched tiles.
+    // Matching records an answer only on a match, so answers are the matches.
     useEffect(() => {
-        const cards = activeSession?.cards;
-        if (cards?.length) {
-            initializeCards(cards);
+        if (activeSession?.cards.length) {
+            initializeCards(
+                activeSession.cards,
+                new Set(activeSession.answers.map((a) => a.cardUUID))
+            );
         }
-    }, [activeSession?.cards]);
+    }, [activeSession?.sessionId, activeSession?.cards]);
 
     // Timer
     useEffect(() => {
@@ -120,13 +133,16 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         return () => clearInterval(interval);
     }, [activeSession, showResults]);
 
-    const initializeCards = (cards: CardType[]) => {
+    const initializeCards = (
+        cards: CardType[],
+        matched: ReadonlySet<string>
+    ) => {
         const terms: MatchCard[] = cards.map((card) => ({
             id: `term-${card.cardUUID}`,
             text: card.term,
             type: 'term',
             cardUUID: card.cardUUID,
-            matched: false,
+            matched: matched.has(card.cardUUID),
         }));
 
         const definitions: MatchCard[] = cards.map((card) => ({
@@ -134,11 +150,13 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
             text: card.definition,
             type: 'definition',
             cardUUID: card.cardUUID,
-            matched: false,
+            matched: matched.has(card.cardUUID),
         }));
 
         setTermCards(terms);
         setDefinitionCards([...definitions].sort(() => Math.random() - 0.5));
+        setMatchedPairs(new Set(matched));
+        setSelectedCards([]);
     };
 
     const handleCardClick = (card: MatchCard) => {
@@ -276,14 +294,10 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         },
     ]);
 
-    // Restarting in place keeps cards.length unchanged, so the
-    // initialize-cards effect won't re-run; reset the board by hand. The
-    // caller re-initialises the tiles from the new session's (possibly
-    // shuffled) cards.
+    // The tiles are rebuilt by the board effect when the session changes;
+    // this resets the rest of the game.
     const resetBoard = () => {
         cancelAdvance();
-        setMatchedPairs(new Set());
-        setSelectedCards([]);
         setTimeElapsed(0);
         setIncorrectAttempts(0);
         setHighlightIndex(0);
@@ -291,42 +305,22 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
     const handleAudioToggle = () => {
         if (!activeSession) return;
-        resetBoard();
-        const newSettings = {
+        changeSettings({
             ...activeSession.settings,
             audioEnabled: !activeSession.settings.audioEnabled,
-        };
-        const session = startSession({
-            studysetUUID: studysetId,
-            mode: STUDY_MODES.MATCHING,
-            cards: studyset.cards,
-            settings: newSettings,
         });
-        initializeCards(session.cards);
-    };
-
-    const handleSettingsSave = (newSettings) => {
-        resetBoard();
-        const session = startSession({
-            studysetUUID: studysetId,
-            mode: STUDY_MODES.MATCHING,
-            cards: studyset.cards,
-            settings: newSettings,
-        });
-        initializeCards(session.cards);
     };
 
     const handleStudyAgain = () => {
         resetBoard();
         setShowResults(false);
         setSessionResult(null);
-        const session = startSession({
+        startSession({
             studysetUUID: studysetId,
             mode: STUDY_MODES.MATCHING,
             cards: studyset.cards,
             settings: lastSettings.current,
         });
-        initializeCards(session.cards);
     };
 
     const getTimerColor = () => {
@@ -634,7 +628,7 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
                 open={showSettings}
                 settings={activeSession.settings}
                 onClose={() => setShowSettings(false)}
-                onSave={handleSettingsSave}
+                onSave={changeSettings}
             />
         </BasePage>
     );

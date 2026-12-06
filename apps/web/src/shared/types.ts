@@ -173,6 +173,11 @@ export type StudyAnswer = {
     selectedOption?: number;
 };
 
+// Which side of a card the student answers with (#426); the other side is
+// the prompt. Mixed picks a side per card.
+export type AnswerWith = 'definition' | 'term' | 'mixed';
+export type CardSide = 'term' | 'definition';
+
 export type StudySessionSettings = {
     shuffleCards: boolean;
     timedMode: boolean;
@@ -181,6 +186,7 @@ export type StudySessionSettings = {
     autoAdvance: boolean;
     difficulty: 'easy' | 'medium' | 'hard';
     hideImages: boolean;
+    answerWith: AnswerWith;
 };
 
 export type StudySessionResult = {
