@@ -103,6 +103,14 @@
             "title": "This set has no cards yet",
             "body": "Add some cards to start studying."
         },
+        "noStarred": {
+            "title": "No important cards to study",
+            "body": "Star some cards as important, or study the whole set."
+        },
+        "noCategory": {
+            "title": "No cards in this category",
+            "body": "Add cards to this category, or study the whole set."
+        },
         "home": "Back to home"
     },
     "typeWriteStudy": {
@@ -181,5 +189,9 @@
         "difficultyHardDesc": "Strict answer matching, fewer hints available",
         "saveSettings": "Save Settings",
         "secondsShort": "{{seconds}}s"
+    },
+    "scope": {
+        "starred": "Study modes use only your important cards.",
+        "category": "Study modes use only cards in \"{{category}}\"."
     }
 }

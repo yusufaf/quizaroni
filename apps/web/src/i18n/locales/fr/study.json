@@ -166,5 +166,19 @@
         "difficultyHardDesc": "Validation stricte des réponses, moins d'indices disponibles",
         "saveSettings": "Enregistrer les paramètres",
         "secondsShort": "{{seconds}} s"
+    },
+    "unavailable": {
+        "noStarred": {
+            "title": "Aucune carte importante à étudier",
+            "body": "Marquez des cartes comme importantes, ou étudiez toute la liste."
+        },
+        "noCategory": {
+            "title": "Aucune carte dans cette catégorie",
+            "body": "Ajoutez des cartes à cette catégorie, ou étudiez toute la liste."
+        }
+    },
+    "scope": {
+        "starred": "Les modes d'étude n'utilisent que vos cartes importantes.",
+        "category": "Les modes d'étude n'utilisent que les cartes de « {{category}} »."
     }
 }

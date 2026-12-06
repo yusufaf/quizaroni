@@ -165,5 +165,19 @@
         "difficultyHardDesc": "厳密な正誤判定で、使えるヒントが少なくなります",
         "saveSettings": "設定を保存",
         "secondsShort": "{{seconds}}秒"
+    },
+    "unavailable": {
+        "noStarred": {
+            "title": "学習する重要なカードがありません",
+            "body": "カードを重要としてマークするか、セット全体を学習してください。"
+        },
+        "noCategory": {
+            "title": "このカテゴリーにカードがありません",
+            "body": "このカテゴリーにカードを追加するか、セット全体を学習してください。"
+        }
+    },
+    "scope": {
+        "starred": "学習モードでは重要なカードだけを使います。",
+        "category": "学習モードでは「{{category}}」のカードだけを使います。"
     }
 }

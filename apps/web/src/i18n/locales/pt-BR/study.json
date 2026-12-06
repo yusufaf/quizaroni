@@ -166,5 +166,19 @@
         "difficultyHardDesc": "Verificação de respostas rigorosa, menos dicas disponíveis",
         "saveSettings": "Salvar Configurações",
         "secondsShort": "{{seconds}}s"
+    },
+    "unavailable": {
+        "noStarred": {
+            "title": "Nenhum cartão importante para estudar",
+            "body": "Marque alguns cartões como importantes ou estude o conjunto inteiro."
+        },
+        "noCategory": {
+            "title": "Nenhum cartão nesta categoria",
+            "body": "Adicione cartões a esta categoria ou estude o conjunto inteiro."
+        }
+    },
+    "scope": {
+        "starred": "Os modos de estudo usam apenas seus cartões importantes.",
+        "category": "Os modos de estudo usam apenas os cartões de \"{{category}}\"."
     }
 }

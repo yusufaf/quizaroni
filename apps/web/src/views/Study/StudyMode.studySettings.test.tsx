@@ -92,12 +92,16 @@ vi.mock('react-router-dom', () => ({
     Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
     NavLink: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }));
+let loadingSet = false;
 vi.mock('state/local/hooks/useClassStudyset', () => ({
-    useStudyableSet: (studysetUUID: string) => ({
-        data: { studyset: sets[studysetUUID] },
-        isLoading: false,
-        source: 'owned',
-    }),
+    useStudyableSet: (studysetUUID: string) =>
+        loadingSet
+            ? { data: undefined, isLoading: true, source: null }
+            : {
+                  data: { studyset: sets[studysetUUID] },
+                  isLoading: false,
+                  source: 'owned',
+              },
 }));
 vi.mock('state/api/usersAPI', () => ({
     useGetUser: () => ({ data: undefined }),
@@ -272,7 +276,9 @@ describe('StudyMode remembered settings (#425)', () => {
         );
         openSettingsAndSave('settings.hideImages');
 
-        expect(screen.getByText('typeWriteStudy.feedbackIncorrect')).toBeTruthy();
+        expect(
+            screen.getByText('typeWriteStudy.feedbackIncorrect')
+        ).toBeTruthy();
         expect(active()?.answers).toHaveLength(1);
         // The closing dialog still hides the page from role queries.
         expect(screen.getByDisplayValue('nothing like it')).toBeTruthy();
@@ -455,7 +461,10 @@ describe('StudyMode Answer with (#426)', () => {
             ...card('a1', 'Alpha one edited'),
             definition: 'Alpha one edited def',
         };
-        sets[SET_A] = { ...original, cards: [edited, ...original.cards.slice(1)] };
+        sets[SET_A] = {
+            ...original,
+            cards: [edited, ...original.cards.slice(1)],
+        };
         open('multiple-choice');
         await act(async () => {});
 
@@ -520,12 +529,125 @@ describe('StudyMode Answer with (#426)', () => {
 
         const options = screen
             .getAllByRole('radio')
-            .map(
-                (radio) =>
-                    radio.closest('label')?.textContent?.trim() ?? ''
-            );
+            .map((radio) => radio.closest('label')?.textContent?.trim() ?? '');
         expect(options).toHaveLength(4);
         expect(new Set(options).size).toBe(4);
         expect(options).not.toContain('multipleChoice.optionPlaceholder');
+    });
+});
+
+describe('StudyMode card subsets (#424)', () => {
+    const SET_C = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    const ASSIGNMENT = '33333333-3333-4333-8333-333333333333';
+    const flagged = (
+        id: string,
+        term: string,
+        important: boolean,
+        categories: string[]
+    ) => ({ ...card(id, term), important, categories });
+
+    const openC = (mode: string, search = '') => {
+        routeParams = { studysetId: SET_C, mode };
+        routeSearch = new URLSearchParams(search);
+        return render(ui());
+    };
+    const sessionIds = () => active()?.cards.map((c) => c.cardUUID);
+
+    beforeEach(() => {
+        cleanup();
+        useStudySessionStore.setState({ activeSession: null });
+        useStudySettingsStore.setState({ byMode: {} });
+        dueByStudyset = {};
+        loadingSet = false;
+        sets[SET_C] = {
+            studysetUUID: SET_C,
+            title: 'Set C',
+            cards: [
+                flagged('c1', 'Charlie one', true, ['Bio']),
+                flagged('c2', 'Charlie two', false, ['Chem']),
+                flagged('c3', 'Charlie three', true, []),
+                flagged('c4', 'Charlie four', false, ['Bio', 'Chem']),
+            ],
+        };
+    });
+
+    afterEach(() => {
+        delete sets[SET_C];
+        loadingSet = false;
+    });
+
+    it.each(['flashcards', 'multiple-choice', 'matching', 'type-write'])(
+        '%s from the Important tab studies only important cards',
+        async (mode) => {
+            openC(mode, 'cards=starred');
+            await waitFor(() => expect(active()?.mode).toBe(mode));
+            expect(sessionIds()).toEqual(['c1', 'c3']);
+            expect(active()?.cardFilter).toBe('starred');
+        }
+    );
+
+    it('a category tab studies only that category', async () => {
+        openC('flashcards', 'category=Bio');
+        await waitFor(() => expect(active()).not.toBeNull());
+        expect(sessionIds()).toEqual(['c1', 'c4']);
+        expect(active()?.cardFilter).toBe('category:Bio');
+    });
+
+    it('an empty subset says so', async () => {
+        sets[SET_C].cards = sets[SET_C].cards.map((c: object) => ({
+            ...c,
+            important: false,
+        }));
+        const view = openC('flashcards', 'cards=starred');
+        expect(
+            await screen.findByText('unavailable.noStarred.title')
+        ).toBeTruthy();
+        view.unmount();
+
+        openC('matching', 'category=Physics');
+        expect(
+            await screen.findByText('unavailable.noCategory.title')
+        ).toBeTruthy();
+        expect(active()).toBeNull();
+    });
+
+    it('review applies the subset on top of the due cards', async () => {
+        dueByStudyset = { [SET_C]: ['c1', 'c2', 'c3'] };
+        openC('review', 'cards=starred');
+        await waitFor(() => expect(active()?.mode).toBe('review'));
+        expect(sessionIds()).toEqual(['c1', 'c3']);
+    });
+
+    it('review with no due cards in the subset is caught up', async () => {
+        dueByStudyset = { [SET_C]: ['c2'] };
+        openC('review', 'cards=starred');
+        expect(await screen.findByText('review.caughtUp')).toBeTruthy();
+    });
+
+    it('an assignment studies the whole set even from a subset link', async () => {
+        openC('flashcards', `assignment=${ASSIGNMENT}&cards=starred`);
+        await waitFor(() => expect(active()?.assignmentId).toBe(ASSIGNMENT));
+        expect(sessionIds()).toEqual(['c1', 'c2', 'c3', 'c4']);
+    });
+
+    it('a whole-set session is not resumed by a subset route', async () => {
+        const whole = openC('flashcards');
+        await waitFor(() => expect(sessionIds()).toHaveLength(4));
+        const { sessionId } = active()!;
+        whole.unmount();
+
+        openC('flashcards', 'cards=starred');
+        await waitFor(() => expect(sessionIds()).toEqual(['c1', 'c3']));
+        expect(active()?.sessionId).not.toBe(sessionId);
+    });
+
+    it('a subset route renders once the set finishes loading', async () => {
+        loadingSet = true;
+        const view = openC('flashcards', 'cards=starred');
+        expect(screen.getByLabelText('loading')).toBeTruthy();
+
+        loadingSet = false;
+        view.rerender(ui());
+        expect(await screen.findByText('Charlie one')).toBeTruthy();
     });
 });

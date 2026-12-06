@@ -86,6 +86,7 @@ import {
   useClassStudyset,
 } from "state/local/hooks/useClassStudyset";
 import { useViewSetsStore } from "state/stores/viewSets";
+import { cardFilterFromTab } from "shared/utilities/studyCardFilter";
 import { useAIChatStore } from "state/stores/aiChat";
 import { useGlobalStore } from "state/stores/global";
 
@@ -462,6 +463,7 @@ const OwnedStudySet = (props: Props) => {
                 <StudyModesGrid
                   studysetUUID={studysetUUID}
                   cardCount={selectedStudyset?.cards?.length ?? 0}
+                  cardFilter={cardFilterFromTab(selectedTab)}
                 />
               </StudyModesSection>
             </ViewStudysetHeader>

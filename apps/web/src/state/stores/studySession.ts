@@ -55,11 +55,13 @@ export const isSessionFor = (
     session: StudySessionState | null,
     studysetUUID: string,
     mode: StudyMode,
-    assignmentId?: string
+    assignmentId?: string,
+    cardFilter = 'all'
 ): session is StudySessionState =>
     session?.studysetUUID === studysetUUID &&
     session.mode === mode &&
-    session.assignmentId === assignmentId;
+    session.assignmentId === assignmentId &&
+    (session.cardFilter ?? 'all') === cardFilter;
 
 /**
  * Reorders the cards still ahead of the student after Shuffle is switched

@@ -40,6 +40,9 @@ import { StudyLoading } from './shared/StudyLoadState';
 type Props = {
     studysetId: string;
     studyset: Studyset;
+    // The set's cards this session studies (#424), and their filter's key.
+    cards: CardType[];
+    cardFilter: string;
     assignmentId?: string;
 };
 
@@ -51,7 +54,13 @@ type QuizOption = {
     placeholderNumber?: number;
 };
 
-const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
+const MultipleChoiceStudy = ({
+    studysetId,
+    studyset,
+    cards,
+    cardFilter,
+    assignmentId,
+}: Props) => {
     const { t } = useTranslation('study');
 
     const {
@@ -67,14 +76,15 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     // Every session this view starts carries the assignment tag, if any.
     const startSession = useCallback(
         (config: Partial<StudySessionState>) =>
-            startStoredSession({ ...config, assignmentId }),
-        [startStoredSession, assignmentId]
+            startStoredSession({ ...config, assignmentId, cardFilter }),
+        [startStoredSession, assignmentId, cardFilter]
     );
     const activeSession = isSessionFor(
         storedSession,
         studysetId,
         STUDY_MODES.MULTIPLE_CHOICE,
-        assignmentId
+        assignmentId,
+        cardFilter
     )
         ? storedSession
         : null;
@@ -82,10 +92,7 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         STUDY_MODES.MULTIPLE_CHOICE,
         activeSession
     );
-    const changeSettings = useChangeSettings(
-        STUDY_MODES.MULTIPLE_CHOICE,
-        studyset.cards
-    );
+    const changeSettings = useChangeSettings(STUDY_MODES.MULTIPLE_CHOICE, cards);
 
     const { light: hapticLight, sessionComplete: hapticSessionComplete } =
         useHaptics();
@@ -104,17 +111,17 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
     // Initialize session
     useEffect(() => {
-        if (studyset?.cards?.length > 0 && !activeSession) {
+        if (cards.length > 0 && !activeSession) {
             startSession({
                 studysetUUID: studysetId,
                 mode: STUDY_MODES.MULTIPLE_CHOICE,
-                cards: studyset.cards,
+                cards,
                 settings: lastSettings.current,
             });
         }
-    }, [studyset?.cards, studysetId, activeSession]);
+    }, [cards, studysetId, activeSession]);
 
-    useResumeCheck(activeSession, studyset.cards, studyset.cards);
+    useResumeCheck(activeSession, studyset.cards, cards);
 
     const currentCard = activeSession?.cards[activeSession.currentCardIndex];
     // A settings change keeps the key, so an answered card keeps its options
@@ -339,7 +346,7 @@ const MultipleChoiceStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         startSession({
             studysetUUID: studysetId,
             mode: STUDY_MODES.MULTIPLE_CHOICE,
-            cards: studyset.cards,
+            cards,
             settings: lastSettings.current,
         });
     };

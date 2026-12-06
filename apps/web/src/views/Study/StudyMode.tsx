@@ -1,7 +1,15 @@
+import { useMemo } from 'react';
 import { useParams, useSearchParams, Navigate } from 'react-router-dom';
 import { STUDY_MODES } from 'shared/constants';
 import type { StudyMode as StudyModeId } from 'shared/types';
 import { readAssignmentParam } from 'shared/utilities/assignments';
+import {
+    ALL_CARDS,
+    applyCardFilter,
+    cardFilterKey,
+    readCardFilter,
+    type StudyCardFilter,
+} from 'shared/utilities/studyCardFilter';
 import { useStudyableSet } from 'state/local/hooks/useClassStudyset';
 import FlashcardsStudy from './FlashcardsStudy';
 import MultipleChoiceStudy from './MultipleChoiceStudy';
@@ -16,12 +24,27 @@ type GateProps = {
     studysetId: string;
     mode: StudyModeId;
     assignmentId?: string;
+    cardFilter: StudyCardFilter;
 };
 
 // Loads the set once for every mode, so no mode renders without cards.
-const StudySetGate = ({ studysetId, mode, assignmentId }: GateProps) => {
+const StudySetGate = ({
+    studysetId,
+    mode,
+    assignmentId,
+    cardFilter,
+}: GateProps) => {
     const { data, isLoading, failure } = useStudyableSet(studysetId);
     const studyset = data?.studyset;
+    const filterKey = cardFilterKey(cardFilter);
+    // Before the early returns, so the hook count doesn't change once the set
+    // loads. Keyed on the filter's name: the filter object is new each render,
+    // and the views use these cards in effect dependencies.
+    const cards = useMemo(
+        () =>
+            studyset?.cards ? applyCardFilter(studyset.cards, cardFilter) : [],
+        [studyset?.cards, filterKey]
+    );
 
     if (isLoading) return <StudyLoading />;
     if (!studyset) {
@@ -35,11 +58,27 @@ const StudySetGate = ({ studysetId, mode, assignmentId }: GateProps) => {
     if (!studyset.cards?.length) {
         return <StudyUnavailable reason="empty" studysetId={studysetId} />;
     }
+    if (!cards.length) {
+        return (
+            <StudyUnavailable
+                reason={
+                    cardFilter.kind === 'starred' ? 'noStarred' : 'noCategory'
+                }
+                studysetId={studysetId}
+            />
+        );
+    }
 
-    // A new set, mode or assignment remounts the view, dropping its local
-    // state.
-    const key = `${studysetId}:${mode}:${assignmentId ?? ''}`;
-    const props = { studysetId, assignmentId, studyset };
+    // A new set, mode, assignment or card filter remounts the view, dropping
+    // its local state.
+    const key = `${studysetId}:${mode}:${assignmentId ?? ''}:${filterKey}`;
+    const props = {
+        studysetId,
+        assignmentId,
+        studyset,
+        cards,
+        cardFilter: filterKey,
+    };
 
     switch (mode) {
         case STUDY_MODES.FLASHCARDS:
@@ -62,6 +101,9 @@ const StudyMode = () => {
     }>();
     const [searchParams] = useSearchParams();
     const assignmentId = readAssignmentParam(searchParams);
+    // Assignment sessions always study the whole set: the teacher's accuracy
+    // is per session, so a subset would overstate it.
+    const cardFilter = assignmentId ? ALL_CARDS : readCardFilter(searchParams);
 
     if (!studysetId) {
         return <Navigate to="/" replace />;
@@ -75,6 +117,7 @@ const StudyMode = () => {
             studysetId={studysetId}
             mode={mode}
             assignmentId={assignmentId}
+            cardFilter={cardFilter}
         />
     );
 };

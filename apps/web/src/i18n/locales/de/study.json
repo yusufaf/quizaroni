@@ -166,5 +166,19 @@
         "difficultyHardDesc": "Strenger Antwortabgleich, weniger Hinweise verfügbar",
         "saveSettings": "Einstellungen speichern",
         "secondsShort": "{{seconds}}s"
+    },
+    "unavailable": {
+        "noStarred": {
+            "title": "Keine wichtigen Karten zum Lernen",
+            "body": "Markiere einige Karten als wichtig oder lerne das ganze Lernset."
+        },
+        "noCategory": {
+            "title": "Keine Karten in dieser Kategorie",
+            "body": "Füge dieser Kategorie Karten hinzu oder lerne das ganze Lernset."
+        }
+    },
+    "scope": {
+        "starred": "Die Lernmodi verwenden nur deine wichtigen Karten.",
+        "category": "Die Lernmodi verwenden nur Karten in „{{category}}“."
     }
 }

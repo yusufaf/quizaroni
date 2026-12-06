@@ -40,8 +40,10 @@ describe('resolveStudySettings', () => {
 
     it('never lets undefined erase an earlier value', () => {
         expect(
-            resolveStudySettings({ timePerCard: 30 }, { timePerCard: undefined })
-                .timePerCard
+            resolveStudySettings(
+                { timePerCard: 30 },
+                { timePerCard: undefined }
+            ).timePerCard
         ).toBe(30);
     });
 
@@ -87,9 +89,9 @@ describe('getSides (#426)', () => {
     it('mixed is stable per seed and card, and uses both sides', () => {
         const cards = Array.from({ length: 8 }, (_, i) => card(`c${i}`));
         const sides = cards.map((c) => answerSideFor(c, 'mixed', 'session-1'));
-        expect(cards.map((c) => answerSideFor(c, 'mixed', 'session-1'))).toEqual(
-            sides
-        );
+        expect(
+            cards.map((c) => answerSideFor(c, 'mixed', 'session-1'))
+        ).toEqual(sides);
         expect(new Set(sides)).toEqual(new Set(['term', 'definition']));
     });
 

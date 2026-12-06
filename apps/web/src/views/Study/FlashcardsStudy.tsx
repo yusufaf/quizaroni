@@ -53,6 +53,7 @@ import {
     type Grade,
 } from 'shared/utilities/srs';
 import type {
+    Card as CardType,
     CardProgress,
     StudySessionResult,
     StudySessionSettings,
@@ -66,6 +67,9 @@ import { StudyLoading, StudyUnavailable } from './shared/StudyLoadState';
 type Props = {
     studysetId: string;
     studyset: Studyset;
+    // The set's cards this session studies (#424), and their filter's key.
+    cards: CardType[];
+    cardFilter: string;
     reviewMode?: boolean;
     assignmentId?: string;
 };
@@ -73,6 +77,8 @@ type Props = {
 const FlashcardsStudy = ({
     studysetId,
     studyset,
+    cards,
+    cardFilter,
     reviewMode = false,
     assignmentId,
 }: Props) => {
@@ -95,8 +101,8 @@ const FlashcardsStudy = ({
     // Every session this view starts carries the assignment tag, if any.
     const startSession = useCallback(
         (config: Partial<StudySessionState>) =>
-            startStoredSession({ ...config, assignmentId }),
-        [startStoredSession, assignmentId]
+            startStoredSession({ ...config, assignmentId, cardFilter }),
+        [startStoredSession, assignmentId, cardFilter]
     );
     const sessionMode = reviewMode
         ? STUDY_MODES.REVIEW
@@ -105,12 +111,13 @@ const FlashcardsStudy = ({
         storedSession,
         studysetId,
         sessionMode,
-        assignmentId
+        assignmentId,
+        cardFilter
     )
         ? storedSession
         : null;
     const lastSettings = useLastSessionSettings(sessionMode, activeSession);
-    const changeSettings = useChangeSettings(sessionMode, studyset.cards);
+    const changeSettings = useChangeSettings(sessionMode, cards);
 
     const [flipped, setFlipped] = useState(false);
     const [showRating, setShowRating] = useState(false);
@@ -148,16 +155,15 @@ const FlashcardsStudy = ({
         useHaptics();
     const { schedule: scheduleAdvance, clear: cancelAdvance } = useTimeout();
 
+    // Review studies the due cards within the subset, in set order.
     const sessionCards = useMemo(
         () =>
             reviewMode
                 ? dueCardUUIDs === null
                     ? undefined
-                    : studyset?.cards?.filter((c) =>
-                          dueCardUUIDs.includes(c.cardUUID)
-                      )
-                : studyset?.cards,
-        [reviewMode, dueCardUUIDs, studyset?.cards]
+                    : cards.filter((c) => dueCardUUIDs.includes(c.cardUUID))
+                : cards,
+        [reviewMode, dueCardUUIDs, cards]
     );
 
     // Initialize session

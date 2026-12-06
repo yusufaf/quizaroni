@@ -36,6 +36,9 @@ import { StudyLoading } from './shared/StudyLoadState';
 type Props = {
     studysetId: string;
     studyset: Studyset;
+    // The set's cards this session studies (#424), and their filter's key.
+    cards: CardType[];
+    cardFilter: string;
     assignmentId?: string;
 };
 
@@ -48,7 +51,13 @@ type MatchCard = {
     matched: boolean;
 };
 
-const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
+const MatchingStudy = ({
+    studysetId,
+    studyset,
+    cards,
+    cardFilter,
+    assignmentId,
+}: Props) => {
     const { t } = useTranslation('study');
 
     const {
@@ -62,14 +71,15 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     // Every session this view starts carries the assignment tag, if any.
     const startSession = useCallback(
         (config: Partial<StudySessionState>) =>
-            startStoredSession({ ...config, assignmentId }),
-        [startStoredSession, assignmentId]
+            startStoredSession({ ...config, assignmentId, cardFilter }),
+        [startStoredSession, assignmentId, cardFilter]
     );
     const activeSession = isSessionFor(
         storedSession,
         studysetId,
         STUDY_MODES.MATCHING,
-        assignmentId
+        assignmentId,
+        cardFilter
     )
         ? storedSession
         : null;
@@ -77,10 +87,7 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         STUDY_MODES.MATCHING,
         activeSession
     );
-    const changeSettings = useChangeSettings(
-        STUDY_MODES.MATCHING,
-        studyset.cards
-    );
+    const changeSettings = useChangeSettings(STUDY_MODES.MATCHING, cards);
 
     const { light: hapticLight, sessionComplete: hapticSessionComplete } =
         useHaptics();
@@ -100,17 +107,17 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
     // Initialize session
     useEffect(() => {
-        if (studyset?.cards?.length > 0 && !activeSession) {
+        if (cards.length > 0 && !activeSession) {
             startSession({
                 studysetUUID: studysetId,
                 mode: STUDY_MODES.MATCHING,
-                cards: studyset.cards,
+                cards,
                 settings: lastSettings.current,
             });
         }
-    }, [studyset?.cards, studysetId, activeSession]);
+    }, [cards, studysetId, activeSession]);
 
-    useResumeCheck(activeSession, studyset.cards, studyset.cards);
+    useResumeCheck(activeSession, studyset.cards, cards);
 
     // Builds the board from the session: a new session (Study again, or the
     // one started behind the results) gets a fresh board even when its cards
@@ -190,8 +197,7 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
     const checkMatch = (card1: MatchCard, card2: MatchCard) => {
         const isMatch =
-            card1.cardUUID === card2.cardUUID &&
-            card1.column !== card2.column;
+            card1.cardUUID === card2.cardUUID && card1.column !== card2.column;
 
         if (isMatch) {
             // Correct match
@@ -334,7 +340,7 @@ const MatchingStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         startSession({
             studysetUUID: studysetId,
             mode: STUDY_MODES.MATCHING,
-            cards: studyset.cards,
+            cards,
             settings: lastSettings.current,
         });
     };

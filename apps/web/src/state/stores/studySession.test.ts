@@ -385,7 +385,10 @@ describe('updateSettings (#425)', () => {
         });
         useStudySessionStore
             .getState()
-            .updateSettings({ ...DEFAULT_STUDY_SETTINGS, shuffleCards: true }, cards);
+            .updateSettings(
+                { ...DEFAULT_STUDY_SETTINGS, shuffleCards: true },
+                cards
+            );
 
         expect(
             useStudySessionStore

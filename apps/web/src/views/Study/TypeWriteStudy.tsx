@@ -15,7 +15,12 @@ import { alpha } from '@mui/material/styles';
 import { Lightbulb } from '@mui/icons-material';
 import { motion } from 'framer-motion';
 import { isSessionFor, useStudySessionStore } from 'state/stores/studySession';
-import { Studyset, StudySessionResult, StudySessionState } from 'shared/types';
+import {
+    Card as CardType,
+    Studyset,
+    StudySessionResult,
+    StudySessionState,
+} from 'shared/types';
 import { STUDY_MODES, SCORING } from 'shared/constants';
 import StudyHeader from './shared/StudyHeader';
 import StudyResults from './shared/StudyResults';
@@ -36,10 +41,19 @@ import { StudyLoading } from './shared/StudyLoadState';
 type Props = {
     studysetId: string;
     studyset: Studyset;
+    // The set's cards this session studies (#424), and their filter's key.
+    cards: CardType[];
+    cardFilter: string;
     assignmentId?: string;
 };
 
-const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
+const TypeWriteStudy = ({
+    studysetId,
+    studyset,
+    cards,
+    cardFilter,
+    assignmentId,
+}: Props) => {
     const { t } = useTranslation('study');
 
     const {
@@ -55,14 +69,15 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
     // Every session this view starts carries the assignment tag, if any.
     const startSession = useCallback(
         (config: Partial<StudySessionState>) =>
-            startStoredSession({ ...config, assignmentId }),
-        [startStoredSession, assignmentId]
+            startStoredSession({ ...config, assignmentId, cardFilter }),
+        [startStoredSession, assignmentId, cardFilter]
     );
     const activeSession = isSessionFor(
         storedSession,
         studysetId,
         STUDY_MODES.TYPE_WRITE,
-        assignmentId
+        assignmentId,
+        cardFilter
     )
         ? storedSession
         : null;
@@ -70,10 +85,7 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         STUDY_MODES.TYPE_WRITE,
         activeSession
     );
-    const changeSettings = useChangeSettings(
-        STUDY_MODES.TYPE_WRITE,
-        studyset.cards
-    );
+    const changeSettings = useChangeSettings(STUDY_MODES.TYPE_WRITE, cards);
 
     const { light: hapticLight, sessionComplete: hapticSessionComplete } =
         useHaptics();
@@ -93,17 +105,17 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
 
     // Initialize session
     useEffect(() => {
-        if (studyset?.cards?.length > 0 && !activeSession) {
+        if (cards.length > 0 && !activeSession) {
             startSession({
                 studysetUUID: studysetId,
                 mode: STUDY_MODES.TYPE_WRITE,
-                cards: studyset.cards,
+                cards,
                 settings: lastSettings.current,
             });
         }
-    }, [studyset?.cards, studysetId, activeSession]);
+    }, [cards, studysetId, activeSession]);
 
-    useResumeCheck(activeSession, studyset.cards, studyset.cards);
+    useResumeCheck(activeSession, studyset.cards, cards);
 
     const currentCard = activeSession?.cards[activeSession.currentCardIndex];
     // A settings change keeps the key, so an answered card keeps its
@@ -258,7 +270,7 @@ const TypeWriteStudy = ({ studysetId, studyset, assignmentId }: Props) => {
         startSession({
             studysetUUID: studysetId,
             mode: STUDY_MODES.TYPE_WRITE,
-            cards: studyset.cards,
+            cards,
             settings: lastSettings.current,
         });
     };

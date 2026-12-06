@@ -162,6 +162,9 @@ export type StudySessionState = {
     assignmentId?: UUID;
     // Made at start, so queued answers can name their session (#278).
     sessionId?: UUID;
+    // Which of the set's cards it studies (#424): 'all', 'starred' or
+    // 'category:<name>'. Older sessions have none, meaning all.
+    cardFilter?: string;
 };
 
 export type StudyAnswer = {

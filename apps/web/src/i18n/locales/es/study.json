@@ -103,6 +103,14 @@
             "title": "Este set aún no tiene tarjetas",
             "body": "Agrega algunas tarjetas para empezar a estudiar."
         },
+        "noStarred": {
+            "title": "No hay tarjetas importantes para estudiar",
+            "body": "Marca algunas tarjetas como importantes o estudia el set completo."
+        },
+        "noCategory": {
+            "title": "No hay tarjetas en esta categoría",
+            "body": "Agrega tarjetas a esta categoría o estudia el set completo."
+        },
         "home": "Volver al inicio"
     },
     "typeWriteStudy": {
@@ -181,5 +189,9 @@
         "difficultyHardDesc": "Coincidencias estrictas, menos pistas disponibles",
         "saveSettings": "Guardar ajustes",
         "secondsShort": "{{seconds}} s"
+    },
+    "scope": {
+        "starred": "Los modos de estudio usan solo tus tarjetas importantes.",
+        "category": "Los modos de estudio usan solo las tarjetas de «{{category}}»."
     }
 }

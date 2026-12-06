@@ -24,9 +24,10 @@ describe('study settings store', () => {
     });
 
     it('keeps them in localStorage', () => {
-        useStudySettingsStore
-            .getState()
-            .remember('type-write', { ...DEFAULT_STUDY_SETTINGS, timedMode: true });
+        useStudySettingsStore.getState().remember('type-write', {
+            ...DEFAULT_STUDY_SETTINGS,
+            timedMode: true,
+        });
 
         const stored = JSON.parse(localStorage.getItem('study-settings')!);
         expect(stored.state.byMode['type-write'].timedMode).toBe(true);
