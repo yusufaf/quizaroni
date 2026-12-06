@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.8.0](https://github.com/yusufaf/quizaroni/compare/v0.7.0...v0.8.0) (2026-12-06)
+
+
+### Features
+
+* add class assignments with due dates ([#485](https://github.com/yusufaf/quizaroni/issues/485)) ([151dd68](https://github.com/yusufaf/quizaroni/commit/151dd68322f07dd8f465014aa1043efa1c5ef2b9))
+* add class join controls and invite links ([#481](https://github.com/yusufaf/quizaroni/issues/481)) ([5b57c77](https://github.com/yusufaf/quizaroni/commit/5b57c77a946d26848bde868e768517e33d922764))
+* add teacher role and approvals behind QZ_CLASSES ([#471](https://github.com/yusufaf/quizaroni/issues/471)) ([b4b5916](https://github.com/yusufaf/quizaroni/commit/b4b5916e1130384b5a1c4a7c48f0221d315181f5))
+* create classes and join them by code, link or QR ([#473](https://github.com/yusufaf/quizaroni/issues/473)) ([5d2f2e1](https://github.com/yusufaf/quizaroni/commit/5d2f2e1c0f212bcff68a4ee86716d0fa94e7aadb))
+* manage class members: promote, remove, transfer and leave ([#480](https://github.com/yusufaf/quizaroni/issues/480)) ([ae72178](https://github.com/yusufaf/quizaroni/commit/ae721780dcceb305f30c3d3cc01978ea5214b347))
+* share study sets with a class for read-only study ([#478](https://github.com/yusufaf/quizaroni/issues/478)) ([328b609](https://github.com/yusufaf/quizaroni/commit/328b609a693e94aab8608b589a4b3c68f417a511))
+* sync assignment answers and show per-student progress ([#487](https://github.com/yusufaf/quizaroni/issues/487)) ([08d931f](https://github.com/yusufaf/quizaroni/commit/08d931fad8d0e6b776c85bedd52e15f8f40ef823))
+* **web:** catch reversed, fuzzy and in-batch duplicate cards ([#521](https://github.com/yusufaf/quizaroni/issues/521)) ([72d5dc8](https://github.com/yusufaf/quizaroni/commit/72d5dc8afd3bf09f49531c03282f17185029df38))
+* **web:** study settings: remember them, answer with term or definition, study a subset, retry missed cards ([#519](https://github.com/yusufaf/quizaroni/issues/519)) ([d12935a](https://github.com/yusufaf/quizaroni/commit/d12935ac7d4d65b2f21dd44eee7970fbba8e8ade))
+
+
+### Bug Fixes
+
+* **server:** stop archived classes taking joins or widening join settings ([#513](https://github.com/yusufaf/quizaroni/issues/513)) ([2eea140](https://github.com/yusufaf/quizaroni/commit/2eea14037b54a5216c99ca34b764f7b8519e7021))
+* **web:** cancel pending study timer when restarting session in place ([#246](https://github.com/yusufaf/quizaroni/issues/246)) ([#469](https://github.com/yusufaf/quizaroni/issues/469)) ([be2ebf1](https://github.com/yusufaf/quizaroni/commit/be2ebf177d9362d35f2cdd2b433d0aa161055e7c))
+* **web:** give each blank card added in bulk its own cardUUID ([#463](https://github.com/yusufaf/quizaroni/issues/463)) ([7fd1d0f](https://github.com/yusufaf/quizaroni/commit/7fd1d0f142bc6b5e3fc32f9bf893a0bfae1a596e)), closes [#382](https://github.com/yusufaf/quizaroni/issues/382)
+* **web:** keep invite tokens and join codes out of analytics ([#488](https://github.com/yusufaf/quizaroni/issues/488)) ([9a9ebaf](https://github.com/yusufaf/quizaroni/commit/9a9ebaf58f223229b68648181fcfd7d618b581a9))
+* **web:** make the study Shuffle cards setting work ([#490](https://github.com/yusufaf/quizaroni/issues/490)) ([c6f26eb](https://github.com/yusufaf/quizaroni/commit/c6f26eb2b2210ec409127bbb76443f9f9e8597bb))
+* **web:** memoize preset avatar URLs in ProfilePictureDialog ([#422](https://github.com/yusufaf/quizaroni/issues/422)) ([#466](https://github.com/yusufaf/quizaroni/issues/466)) ([54cee34](https://github.com/yusufaf/quizaroni/commit/54cee3414c5473d90d1efa7d436b22fc2e2ca9ec))
+* **web:** refresh or restart a resumed study session when its cards changed ([#494](https://github.com/yusufaf/quizaroni/issues/494)) ([c2ec335](https://github.com/yusufaf/quizaroni/commit/c2ec335ae36b76bb26803e1814c520705c4c7641))
+* **web:** show missing, failed and empty states in study modes ([#491](https://github.com/yusufaf/quizaroni/issues/491)) ([80faddd](https://github.com/yusufaf/quizaroni/commit/80faddddfa1b8c9efedeebb82adce4c1b4ee569b))
+
+
+### Performance Improvements
+
+* **web:** re-render only the edited card when typing in the set editor ([#464](https://github.com/yusufaf/quizaroni/issues/464)) ([a8e7148](https://github.com/yusufaf/quizaroni/commit/a8e71484d62c25786cd578b1632175b6a142b616)), closes [#415](https://github.com/yusufaf/quizaroni/issues/415)
+* **web:** split StyledDataGrid out of HomeStyles ([#470](https://github.com/yusufaf/quizaroni/issues/470)) ([c8d9fca](https://github.com/yusufaf/quizaroni/commit/c8d9fca6f0a984f7e1c6556656f554e472ba0e13))
+* **web:** stop Explore shifting its layout while Featured loads ([#496](https://github.com/yusufaf/quizaroni/issues/496)) ([675545d](https://github.com/yusufaf/quizaroni/commit/675545dba921ee8eeb2c360900c63170c150203d))
+
 ## [0.7.0](https://github.com/yusufaf/quizaroni/compare/v0.6.4...v0.7.0) (2026-11-29)
 
 
