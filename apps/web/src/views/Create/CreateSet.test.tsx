@@ -38,8 +38,22 @@ vi.mock('components/NamedColorsDialog/NamedColorsDialog', () => ({
     default: () => null,
 }));
 vi.mock('./CreateSetHeader', () => ({ default: () => null }));
-vi.mock('./SetModificationButtons', () => ({ default: () => null }));
-vi.mock('./ImportCardsModal/ImportCardsModal', () => ({ default: () => null }));
+const captured = vi.hoisted(() => ({
+    setShowImportModal: undefined as ((open: boolean) => void) | undefined,
+    onImportCards: undefined as ((cards: unknown[]) => void) | undefined,
+}));
+vi.mock('./SetModificationButtons', () => ({
+    default: (props: { setShowImportModal: (open: boolean) => void }) => {
+        captured.setShowImportModal = props.setShowImportModal;
+        return null;
+    },
+}));
+vi.mock('./ImportCardsModal/ImportCardsModal', () => ({
+    default: (props: { onImportCards: (cards: unknown[]) => void }) => {
+        captured.onImportCards = props.onImportCards;
+        return null;
+    },
+}));
 
 vi.mock('state/api/usersAPI', () => ({
     useGetUser: () => ({ data: DEFAULT_USER_RESPONSE }),
@@ -173,5 +187,21 @@ describe('CreateSet card editor', () => {
         );
         expect(terms()).toHaveLength(4);
         expect(terms()[3]).toBe('term a');
+    });
+
+    it('gives re-imported cards fresh UUIDs so keys never collide', () => {
+        const consoleError = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => undefined);
+        renderCreateSet();
+        act(() => captured.setShowImportModal?.(true));
+        act(() => captured.onImportCards?.(cards.map((card) => ({ ...card }))));
+
+        expect(terms()).toHaveLength(6);
+        const keyWarnings = consoleError.mock.calls.filter((args) =>
+            String(args[0]).includes('same key')
+        );
+        expect(keyWarnings).toEqual([]);
+        consoleError.mockRestore();
     });
 });
