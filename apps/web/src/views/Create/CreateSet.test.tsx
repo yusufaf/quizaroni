@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
+import { ThemeProvider } from '@mui/material/styles';
 import { DEFAULT_USER_RESPONSE, EMPTY_CARD } from 'shared/constants';
+import { createLightTheme } from 'shared/theme/themes';
 import CreateSet from './CreateSet';
 
-const muiTheme = createTheme();
+const muiTheme = createLightTheme();
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({

@@ -69,6 +69,13 @@ describe('createAppTheme', () => {
         );
     });
 
+    it('uses the readable accent for primary and keeps main for fills', () => {
+        const t = createAppTheme(QUIZARONI_LIGHT);
+        expect(t.palette.primary.main).toBe(t.palette.other.primaryText);
+        expect(t.palette.other.accentFill.main).toBe('#ffa000');
+        expect(buttonOverride(t, 'contained').backgroundColor).toBe('#ffa000');
+    });
+
     it('non-high-contrast themes get no MuiButtonBase override', () => {
         expect(
             createAppTheme(QUIZARONI_LIGHT).components?.MuiButtonBase
@@ -83,11 +90,16 @@ describe('createAppTheme', () => {
             ],
             defaultAccent: 'b',
         });
-        expect(createAppTheme(def, 'zzz').palette.primary.main).toBe('#1976d2');
+        expect(
+            createAppTheme(def, 'zzz').palette.other.accentFill.main
+        ).toBe('#1976d2');
     });
 
     it('leaves MUI status colours alone without tokens.status', () => {
-        expect(createAppTheme(plain()).palette.warning.main).toBe(
+        const def = plain({
+            tokens: { ...QUIZARONI_LIGHT.tokens, status: undefined },
+        });
+        expect(createAppTheme(def).palette.warning.main).toBe(
             createTheme().palette.warning.main
         );
     });
@@ -107,10 +119,17 @@ describe('createAppTheme', () => {
         );
     });
 
-    it('derives ink and buttonText when the accent omits them', () => {
+    it('derives ink, contrastText and buttonText when the accent omits them', () => {
         const t = createAppTheme(plain());
+        const { accentFill } = t.palette.other;
         expect(
-            getContrastRatio(t.palette.primary.contrastText, '#ffa000')
+            getContrastRatio(accentFill.contrastText, '#ffa000')
+        ).toBeGreaterThanOrEqual(4.5);
+        expect(
+            getContrastRatio(
+                t.palette.primary.contrastText,
+                t.palette.primary.main
+            )
         ).toBeGreaterThanOrEqual(4.5);
         const text = t.components?.MuiButton?.styleOverrides?.text as
             | Record<string, unknown>
@@ -158,7 +177,7 @@ describe('createAppTheme', () => {
         const t = createAppTheme(
             plain({ accents: [{ id: 'a', main: 'not-a-colour' }] })
         );
-        expect(t.palette.primary.main).toBe('#ffa000');
+        expect(t.palette.other.accentFill.main).toBe('#ffa000');
         expect(warn).toHaveBeenCalled();
     });
 });

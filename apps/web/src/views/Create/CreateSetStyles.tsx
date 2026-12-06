@@ -194,10 +194,10 @@ export const BottomActions = styled(SimpleFlexContainer)({
 });
 
 export const AddCardBelowButton = styled(IconButton)(({ theme }) => ({
-    backgroundColor: theme.palette.primary.main,
-    color: theme.palette.background.paper,
+    backgroundColor: theme.palette.other.accentFill.main,
+    color: theme.palette.other.accentFill.contrastText,
     '&:hover': {
-        backgroundColor: theme.palette.primary.dark,
+        backgroundColor: theme.palette.other.accentFill.hover,
     },
 }));
 

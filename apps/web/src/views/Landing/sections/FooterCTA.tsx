@@ -26,14 +26,14 @@ const FooterCTA = () => {
                     sx={{
                         maxWidth: '80rem',
                         marginX: 'auto',
-                        background: `linear-gradient(135deg, ${theme.palette.primary.light} 0%, ${theme.palette.primary.main} 100%)`,
+                        background: `linear-gradient(135deg, ${theme.palette.primary.light} 0%, ${theme.palette.other.accentFill.main} 100%)`,
                         borderRadius: '2rem',
                         paddingX: { xs: '2rem', md: '4rem' },
                         paddingY: { xs: '4rem', md: '6rem' },
                         textAlign: 'center',
                         position: 'relative',
                         overflow: 'hidden',
-                        boxShadow: `0 1.5rem 4rem -0.75rem ${theme.palette.primary.main}4d`,
+                        boxShadow: `0 1.5rem 4rem -0.75rem ${theme.palette.other.accentFill.main}4d`,
                     }}
                 >
                     <Box

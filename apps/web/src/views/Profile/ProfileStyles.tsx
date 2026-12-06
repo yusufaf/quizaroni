@@ -122,12 +122,12 @@ export const UploadImageButton = styled(IconButton)(({ theme }) => ({
     position: 'absolute',
     bottom: '0rem',
     right: '0rem',
-    background: theme.palette.primary.main,
-    color: '#fff',
+    background: theme.palette.other.accentFill.main,
+    color: theme.palette.other.accentFill.contrastText,
     padding: '0.5rem',
     boxShadow: '0 0.125rem 0.25rem rgba(0,0,0,0.2)',
     '&:hover': {
-        background: theme.palette.primary.dark,
+        background: theme.palette.other.accentFill.hover,
     },
 }));
 

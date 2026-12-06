@@ -65,7 +65,7 @@ const Hero = () => {
                             <Box
                                 component="span"
                                 sx={{
-                                    background: `linear-gradient(135deg, ${theme.palette.primary.light} 0%, ${theme.palette.primary.main} 100%)`,
+                                    background: `linear-gradient(135deg, ${theme.palette.primary.light} 0%, ${theme.palette.other.accentFill.main} 100%)`,
                                     WebkitBackgroundClip: 'text',
                                     WebkitTextFillColor: 'transparent',
                                     backgroundClip: 'text',
@@ -120,7 +120,7 @@ const Hero = () => {
                             <Button
                                 onClick={() => navigate('/signUp')}
                                 sx={{
-                                    background: `linear-gradient(135deg, ${theme.palette.primary.light} 0%, ${theme.palette.primary.main} 100%)`,
+                                    background: `linear-gradient(135deg, ${theme.palette.primary.light} 0%, ${theme.palette.other.accentFill.main} 100%)`,
                                     color: '#3a2100',
                                     fontWeight: 800,
                                     fontSize: '1.0625rem',
@@ -128,13 +128,13 @@ const Hero = () => {
                                     paddingX: '2rem',
                                     paddingY: '1rem',
                                     borderRadius: '999px',
-                                    boxShadow: `0 0.75rem 2rem -0.375rem ${theme.palette.primary.main}66`,
+                                    boxShadow: `0 0.75rem 2rem -0.375rem ${theme.palette.other.accentFill.main}66`,
                                     transition:
                                         'all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)',
                                     '&:hover': {
                                         transform: 'scale(1.04)',
                                         filter: 'brightness(1.08)',
-                                        background: `linear-gradient(135deg, ${theme.palette.primary.light} 0%, ${theme.palette.primary.main} 100%)`,
+                                        background: `linear-gradient(135deg, ${theme.palette.primary.light} 0%, ${theme.palette.other.accentFill.main} 100%)`,
                                     },
                                     '&:active': { transform: 'scale(0.96)' },
                                 }}
@@ -160,7 +160,7 @@ const Hero = () => {
                                         background: isDark
                                             ? 'rgba(255, 160, 0, 0.08)'
                                             : 'rgba(255, 160, 0, 0.06)',
-                                        borderColor: theme.palette.primary.main,
+                                        borderColor: theme.palette.other.accentFill.main,
                                     },
                                     '&:active': { transform: 'scale(0.96)' },
                                 }}
