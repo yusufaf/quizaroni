@@ -97,6 +97,10 @@ const measure = (def: ThemeDefinition, accentId: string): Check[] => {
         // color="primary" text, so it is held to the text target.
         on('primary on bg', p.primary.main, bg),
         on('primary on paper', p.primary.main, paper),
+        // primary.dark is primary's hover shade, as text and as a fill.
+        on('primary.dark on bg', p.primary.dark, bg),
+        on('primary.dark on paper', p.primary.dark, paper),
+        on('contrastText on primary.dark', p.primary.contrastText, p.primary.dark),
         on('secondary on paper', p.secondary.main, paper, 3),
         ...(['error', 'warning', 'info', 'success'] as const).map((k) =>
             on(`${k} on paper`, p[k].main, paper, 4.5)

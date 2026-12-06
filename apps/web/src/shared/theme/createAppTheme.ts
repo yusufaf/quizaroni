@@ -118,7 +118,17 @@ const resolveAccent = (
     return {
         main,
         light,
-        dark: accent.dark ?? darken(main, 0.3),
+        // primary.dark is the hover shade of primary.main (StyledLink's hover
+        // text, a clickable filled Chip's hover), so it follows `text` and
+        // stays readable on bg and paper.
+        dark: ensureContrast(
+            text === main
+                ? (accent.dark ?? darken(main, 0.3))
+                : darken(text, 0.2),
+            [bg, paper],
+            min,
+            paper
+        ),
         // Move the hover fill away from the ink so the label keeps its contrast.
         hover:
             accent.hover ??

@@ -239,7 +239,7 @@
     },
     "primary": {
       "contrastText": "#ffffff",
-      "dark": "#c67100",
+      "dark": "rgb(123, 68, 0)",
       "light": "#ffd149",
       "main": "#9a5500"
     },
