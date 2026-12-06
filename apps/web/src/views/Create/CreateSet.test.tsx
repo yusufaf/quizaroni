@@ -8,7 +8,10 @@ import CreateSet from './CreateSet';
 const muiTheme = createTheme();
 
 vi.mock('react-i18next', () => ({
-    useTranslation: () => ({ t: (k: string) => k }),
+    useTranslation: () => ({
+        t: (k: string, o?: { number?: number }) =>
+            o?.number === undefined ? k : `${k}:${o.number}`,
+    }),
 }));
 
 vi.mock('react-router-dom', () => ({
@@ -38,8 +41,22 @@ vi.mock('components/NamedColorsDialog/NamedColorsDialog', () => ({
     default: () => null,
 }));
 vi.mock('./CreateSetHeader', () => ({ default: () => null }));
-vi.mock('./SetModificationButtons', () => ({ default: () => null }));
-vi.mock('./ImportCardsModal/ImportCardsModal', () => ({ default: () => null }));
+const captured = vi.hoisted(() => ({
+    setShowImportModal: undefined as ((open: boolean) => void) | undefined,
+    onImportCards: undefined as ((cards: unknown[]) => void) | undefined,
+}));
+vi.mock('./SetModificationButtons', () => ({
+    default: (props: { setShowImportModal: (open: boolean) => void }) => {
+        captured.setShowImportModal = props.setShowImportModal;
+        return null;
+    },
+}));
+vi.mock('./ImportCardsModal/ImportCardsModal', () => ({
+    default: (props: { onImportCards: (cards: unknown[]) => void }) => {
+        captured.onImportCards = props.onImportCards;
+        return null;
+    },
+}));
 
 vi.mock('state/api/usersAPI', () => ({
     useGetUser: () => ({ data: DEFAULT_USER_RESPONSE }),
@@ -173,5 +190,54 @@ describe('CreateSet card editor', () => {
         );
         expect(terms()).toHaveLength(4);
         expect(terms()[3]).toBe('term a');
+    });
+
+    it('gives re-imported cards fresh UUIDs so keys never collide', () => {
+        const consoleError = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => undefined);
+        renderCreateSet();
+        act(() => captured.setShowImportModal?.(true));
+        act(() => captured.onImportCards?.(cards.map((card) => ({ ...card }))));
+
+        expect(terms()).toHaveLength(6);
+        const keyWarnings = consoleError.mock.calls.filter((args) =>
+            String(args[0]).includes('same key')
+        );
+        expect(keyWarnings).toEqual([]);
+        consoleError.mockRestore();
+    });
+
+    it('hints both copies of a duplicate and renumbers after a delete', async () => {
+        renderCreateSet();
+        const definitions = () =>
+            screen.getAllByPlaceholderText('create.enterDefinition');
+        fireEvent.change(
+            screen.getAllByPlaceholderText('create.enterTerm')[2] as Element,
+            { target: { value: 'Term A' } }
+        );
+        fireEvent.change(definitions()[2] as Element, {
+            target: { value: 'definition a' },
+        });
+
+        expect(
+            await screen.findByText('create.duplicateOfCard:3')
+        ).toBeTruthy();
+        expect(screen.getByText('create.duplicateOfCard:1')).toBeTruthy();
+
+        fireEvent.click(
+            screen.getAllByLabelText('create.deleteCard')[1] as Element
+        );
+        expect(
+            await screen.findByText('create.duplicateOfCard:2')
+        ).toBeTruthy();
+        expect(screen.getByText('create.duplicateOfCard:1')).toBeTruthy();
+
+        fireEvent.change(definitions()[1] as Element, {
+            target: { value: 'something else' },
+        });
+        await act(async () => undefined);
+        expect(screen.queryByText(/create\.duplicateOfCard/)).toBeNull();
+        expect(screen.getAllByText(/create\.sameTermAsCard/)).toHaveLength(2);
     });
 });

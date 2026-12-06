@@ -5,7 +5,7 @@ import {
     ContentCopy,
     Delete,
 } from '@mui/icons-material';
-import { Tooltip, IconButton } from '@mui/material';
+import { Tooltip, IconButton, Typography } from '@mui/material';
 import { BoldTypography, SpacedFlexContainer } from 'styles/AppStyles';
 import CustomColorPicker from 'components/CustomColorPicker/CustomColorPicker';
 import {
@@ -18,6 +18,8 @@ import { Dispatch, SetStateAction, useEffect, useRef, useState } from 'react';
 import { useTheme } from 'theme/useTheme';
 import { useTranslation } from 'react-i18next';
 import { ColorPickerType, TODO } from 'shared/types';
+import type { TFunction } from 'i18next';
+import { DuplicateKind } from 'shared/utilities/duplicateCards';
 
 type Props = {
     getActionsStack: () => TODO[];
@@ -25,6 +27,8 @@ type Props = {
     setActionsStack: Dispatch<SetStateAction<TODO[]>>;
     applyBackgroundColor: boolean;
     applyTextColor: boolean;
+    duplicateKind?: DuplicateKind;
+    duplicateOfNumber?: number;
     index: number;
     localBackgroundColor: string;
     localTextColor: string;
@@ -36,9 +40,29 @@ type Props = {
     setStateCallback: Dispatch<SetStateAction<any>>;
     updateCardValue: any;
 };
+// Static keys (not t(`create.${kind}`)) so i18next-cli can see them.
+const duplicateHintText = (
+    t: TFunction,
+    kind: DuplicateKind,
+    number: number
+): string => {
+    switch (kind) {
+        case 'exact':
+            return t('create.duplicateOfCard', { number });
+        case 'sameTerm':
+            return t('create.sameTermAsCard', { number });
+        case 'reversed':
+            return t('create.reversedOfCard', { number });
+        case 'similar':
+            return t('create.possibleDuplicateOfCard', { number });
+    }
+};
+
 const NewCardHeader = ({
     applyBackgroundColor,
     applyTextColor,
+    duplicateKind,
+    duplicateOfNumber,
     getCreatedSetCards,
     index,
     localBackgroundColor,
@@ -118,9 +142,20 @@ const NewCardHeader = ({
 
     return (
         <SpacedFlexContainer>
-            <BoldTypography variant="h6" color="primary">
-                {t('create.cardNumber', { number: index + 1 })}
-            </BoldTypography>
+            <div>
+                <BoldTypography variant="h6" color="primary">
+                    {t('create.cardNumber', { number: index + 1 })}
+                </BoldTypography>
+                {duplicateKind && duplicateOfNumber !== undefined && (
+                    <Typography
+                        variant="caption"
+                        color="warning.main"
+                        sx={{ display: 'block' }}
+                    >
+                        {duplicateHintText(t, duplicateKind, duplicateOfNumber)}
+                    </Typography>
+                )}
+            </div>
             <CenterActions>
                 <Tooltip title={t('create.changeTextColor')} placement="top">
                     <IconButton

@@ -152,6 +152,50 @@ describe('ImportCardsModal preview step', () => {
         expect(imported.map((c) => c.term)).toEqual(['Mitochondria']);
     });
 
+    it('unticks an exact repeat within the batch but keeps chip-only matches', async () => {
+        const { onImportCards } = renderModal({
+            existingCards: [makeCard('perro', 'dog')],
+        });
+
+        pasteQuizletText(
+            [
+                'Osmosis\tWater through a membrane',
+                'osmosis\tWater through a membrane',
+                'bank\tside of a river',
+                'bank\tplace for money',
+                'dog\tperro',
+                'Photosynthsis\tHow plants make sugar',
+                'Photosynthesis\tHow plants make sugar',
+            ].join('\n')
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'create.preview' }));
+        await screen.findByRole('table');
+
+        expect(
+            screen.getAllByText('create.previewDuplicateInBatch')
+        ).toHaveLength(1);
+        expect(
+            screen.getAllByText('create.previewPossibleDuplicate')
+        ).toHaveLength(2);
+        expect(
+            screen.getAllByText('create.previewReversedDuplicate')
+        ).toHaveLength(1);
+
+        fireEvent.click(
+            screen.getByRole('button', { name: /create\.previewImportCount/ })
+        );
+
+        const imported = onImportCards.mock.calls[0]?.[0] as Card[];
+        expect(imported.map((c) => c.term)).toEqual([
+            'Osmosis',
+            'bank',
+            'bank',
+            'dog',
+            'Photosynthsis',
+            'Photosynthesis',
+        ]);
+    });
+
     it('returns to the editor with the source text intact when Back is clicked', async () => {
         renderModal();
 

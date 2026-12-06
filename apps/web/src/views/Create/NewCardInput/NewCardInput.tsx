@@ -26,6 +26,7 @@ import {
 import useFileUpload from 'hooks/useFileUpload';
 import NewCardHeader from './NewCardHeader';
 import { addCard, addFileToCard } from 'shared/utilities/createUtils';
+import { DuplicateKind } from 'shared/utilities/duplicateCards';
 import { useParams } from 'react-router-dom';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -58,6 +59,8 @@ type Props = {
     /** Read at click time, so the card input does not re-render on every edit. */
     getActionsStack: () => TODO[];
     getCreatedSetCards: () => Card[];
+    duplicateKind?: DuplicateKind;
+    duplicateOfNumber?: number;
     index: number;
     isLast: boolean;
     onColorChange: (event: any, property: string, index: number) => void;
@@ -69,6 +72,8 @@ const NewCardInput = ({
     card,
     getActionsStack,
     getCreatedSetCards,
+    duplicateKind,
+    duplicateOfNumber,
     index,
     isLast,
     onColorChange,
@@ -293,6 +298,8 @@ const NewCardInput = ({
                         applyBackgroundColor={applyBackgroundColor}
                         applyTextColor={applyTextColor}
                         getCreatedSetCards={getCreatedSetCards}
+                        duplicateKind={duplicateKind}
+                        duplicateOfNumber={duplicateOfNumber}
                         index={index}
                         localBackgroundColor={localBackgroundColor}
                         localTextColor={localTextColor}

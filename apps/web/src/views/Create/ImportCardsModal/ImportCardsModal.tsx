@@ -41,6 +41,10 @@ import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import type { ParseKeys } from 'i18next';
 import ImportPreviewTable from './ImportPreviewTable';
+import {
+    DuplicateMatch,
+    findImportDuplicates,
+} from 'shared/utilities/duplicateCards';
 
 type Props = {
     setShowImportModal: Dispatch<SetStateAction<boolean>>;
@@ -206,33 +210,31 @@ const ImportCardsModal = ({
     const [previewCards, setPreviewCards] = useState<Card[] | null>(null);
     const [selectedRows, setSelectedRows] = useState<boolean[]>([]);
     const [mediaSkippedCount, setMediaSkippedCount] = useState<number>(0);
+    // Computed once per parse, beside previewCards, so selection seeding and
+    // the chips read the same result and a large .apkg is matched only once.
+    const [duplicateMatches, setDuplicateMatches] = useState<
+        (DuplicateMatch | null)[]
+    >([]);
 
     const resolvedFieldSep = fieldSep === 'custom' ? fieldSepCustom : fieldSep;
     const resolvedRowSep = rowSep === 'custom' ? rowSepCustom : rowSep;
 
-    // Rebuilding these on every render (e.g. a single row checkbox toggle)
-    // would re-walk the full existingCards/previewCards arrays each time -
-    // memoized so the PREVIEW_ROW_LIMIT truncation's cost savings aren't
-    // undone by an unbounded recompute on every interaction.
-    const existingTermSet = useMemo(
-        () =>
-            new Set(
-                existingCards.map((card) => card.term.trim().toLowerCase())
-            ),
-        [existingCards]
-    );
-    const duplicateFlags = useMemo(
-        () =>
-            (previewCards ?? []).map((card) =>
-                existingTermSet.has(card.term.trim().toLowerCase())
-            ),
-        [previewCards, existingTermSet]
-    );
+    const duplicateCounts = useMemo(() => {
+        let skipped = 0;
+        let possible = 0;
+        for (const match of duplicateMatches) {
+            if (!match) continue;
+            if (match.autoDeselect) skipped++;
+            else possible++;
+        }
+        return { skipped, possible };
+    }, [duplicateMatches]);
 
     const resetPreview = useCallback(() => {
         setPreviewCards(null);
         setSelectedRows([]);
         setMediaSkippedCount(0);
+        setDuplicateMatches([]);
     }, []);
 
     const handleChange = useCallback(
@@ -388,13 +390,10 @@ const ImportCardsModal = ({
         setSubmitError(null);
 
         const seedSelection = (cards: Card[]) => {
+            const matches = findImportDuplicates(cards, existingCards);
             setPreviewCards(cards);
-            setSelectedRows(
-                cards.map(
-                    (card) =>
-                        !existingTermSet.has(card.term.trim().toLowerCase())
-                )
-            );
+            setDuplicateMatches(matches);
+            setSelectedRows(matches.map((match) => !match?.autoDeselect));
         };
 
         if (format === 'apkg') {
@@ -462,7 +461,7 @@ const ImportCardsModal = ({
         resolvedFieldSep,
         resolvedRowSep,
         apkgBytes,
-        existingTermSet,
+        existingCards,
         t,
     ]);
 
@@ -571,15 +570,23 @@ const ImportCardsModal = ({
                                 {t('create.previewFoundCards', {
                                     count: previewCards.length,
                                 })}
-                                {duplicateFlags.some(Boolean) && (
+                                {duplicateCounts.skipped > 0 && (
                                     <>
                                         {' '}
                                         •{' '}
                                         {t('create.previewDuplicateCount', {
-                                            count: duplicateFlags.filter(
-                                                Boolean
-                                            ).length,
+                                            count: duplicateCounts.skipped,
                                         })}
+                                    </>
+                                )}
+                                {duplicateCounts.possible > 0 && (
+                                    <>
+                                        {' '}
+                                        •{' '}
+                                        {t(
+                                            'create.previewPossibleDuplicateCount',
+                                            { count: duplicateCounts.possible }
+                                        )}
                                     </>
                                 )}
                             </Typography>
@@ -593,7 +600,8 @@ const ImportCardsModal = ({
                             <ImportPreviewTable
                                 cards={previewCards}
                                 selected={selectedRows}
-                                duplicateFlags={duplicateFlags}
+                                duplicateMatches={duplicateMatches}
+                                existingCards={existingCards}
                                 onToggle={handleToggleRow}
                                 onToggleAll={handleToggleAllRows}
                             />
