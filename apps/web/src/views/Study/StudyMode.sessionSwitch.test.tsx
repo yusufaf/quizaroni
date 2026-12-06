@@ -16,6 +16,7 @@ import {
     fireEvent,
 } from '@testing-library/react';
 import { useStudySessionStore } from 'state/stores/studySession';
+import { useStudySettingsStore } from 'state/stores/studySettings';
 import { DEFAULT_STUDY_SETTINGS } from 'shared/constants';
 import { cardProgressRepository } from 'state/local/repositories';
 import StudyMode from './StudyMode';
@@ -87,8 +88,12 @@ vi.mock('react-router-dom', () => ({
     useParams: () => routeParams,
     useSearchParams: () => [routeSearch, vi.fn()],
     Navigate: () => null,
-    Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
-    NavLink: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+    Link: ({ children }: { children: React.ReactNode }) => (
+        <a href="/">{children}</a>
+    ),
+    NavLink: ({ children }: { children: React.ReactNode }) => (
+        <a href="/">{children}</a>
+    ),
 }));
 vi.mock('state/local/hooks/useClassStudyset', () => ({
     useStudyableSet: (studysetUUID: string) => ({
@@ -142,6 +147,7 @@ describe('StudyMode session switching', () => {
     beforeEach(() => {
         cleanup();
         useStudySessionStore.setState({ activeSession: null });
+        useStudySettingsStore.setState({ byMode: {} });
         dueByStudyset = {};
         routeSearch = new URLSearchParams();
     });
@@ -231,14 +237,7 @@ describe('StudyMode session switching', () => {
                 studysetUUID: SET_A,
                 mode: 'flashcards',
                 cards: sets[SET_A].cards,
-                settings: {
-                    shuffleCards: false,
-                    timedMode: false,
-                    audioEnabled: false,
-                    autoAdvance: false,
-                    difficulty: 'medium',
-                    hideImages: false,
-                },
+                settings: { ...DEFAULT_STUDY_SETTINGS, autoAdvance: false },
             });
 
             routeParams = { studysetId: SET_B, mode };
@@ -256,6 +255,7 @@ describe('StudyMode pending timers (#243)', () => {
     beforeEach(() => {
         cleanup();
         useStudySessionStore.setState({ activeSession: null });
+        useStudySettingsStore.setState({ byMode: {} });
         dueByStudyset = {};
         // Only timeouts: RTL and Matching's clock interval stay real.
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -270,14 +270,7 @@ describe('StudyMode pending timers (#243)', () => {
             studysetUUID: SET_A,
             mode,
             cards: sets[SET_A].cards,
-            settings: {
-                shuffleCards: false,
-                timedMode: false,
-                audioEnabled: false,
-                autoAdvance: true,
-                difficulty: 'medium',
-                hideImages: false,
-            },
+            settings: { ...DEFAULT_STUDY_SETTINGS, autoAdvance: true },
             currentCardIndex,
         } as any);
         routeParams = { studysetId: SET_A, mode };
@@ -434,7 +427,21 @@ describe('StudyMode pending timers (#243)', () => {
         expectUntouched(fresh, sessionsAfterEnd);
     });
 
-    it('multiple-choice: toggling audio after answering card 0 clears the answer feedback', () => {
+    // Toggling audio applies to the running session (#425): the answer, the
+    // position and the pending timer all stay.
+    const toggleAudio = () => {
+        const before = useStudySessionStore.getState().activeSession!;
+        fireEvent.click(
+            screen.getAllByRole('button', { name: 'header.audioOff' })[0]!
+        );
+        const after = useStudySessionStore.getState().activeSession!;
+        expect(after.settings.audioEnabled).toBe(true);
+        expect(after.sessionId).toBe(before.sessionId);
+        expect(after.currentCardIndex).toBe(before.currentCardIndex);
+        expect(after.answers).toEqual(before.answers);
+    };
+
+    it('multiple-choice: toggling audio after answering card 0 keeps the answer and advances', () => {
         startOn('multiple-choice', 0);
         render(ui());
         fireEvent.click(screen.getByText('Alpha one def'));
@@ -442,27 +449,23 @@ describe('StudyMode pending timers (#243)', () => {
             screen.getByRole('button', { name: 'actions.submitAnswer' })
         );
 
-        const sessionsBefore = totalSessions();
-        fireEvent.click(
-            screen.getByRole('button', { name: 'header.audioOff' })
-        );
-        const restarted = useStudySessionStore.getState().activeSession;
+        toggleAudio();
+        expect(
+            screen.queryByRole('button', { name: 'actions.submitAnswer' })
+        ).toBeNull();
 
         act(() => {
             vi.advanceTimersByTime(2000);
         });
-        expectUntouched(restarted, sessionsBefore);
         expect(
             useStudySessionStore.getState().activeSession?.currentCardIndex
-        ).toBe(0);
-        // Same card object before and after the restart, so only the
-        // handler's reset can bring the submit button back.
+        ).toBe(1);
         expect(
             screen.queryByRole('button', { name: 'actions.submitAnswer' })
         ).not.toBeNull();
     });
 
-    it('multiple-choice: toggling audio after answering the last card cancels the game-complete timer', () => {
+    it('multiple-choice: toggling audio after answering the last card still ends the session', () => {
         startOn('multiple-choice', 2);
         render(ui());
         fireEvent.click(screen.getByText('Alpha three def'));
@@ -471,21 +474,14 @@ describe('StudyMode pending timers (#243)', () => {
         );
 
         const sessionsBefore = totalSessions();
-        fireEvent.click(
-            screen.getByRole('button', { name: 'header.audioOff' })
-        );
-        const restarted = useStudySessionStore.getState().activeSession;
-
+        toggleAudio();
         act(() => {
             vi.advanceTimersByTime(2000);
         });
-        expectUntouched(restarted, sessionsBefore);
-        expect(
-            useStudySessionStore.getState().activeSession?.currentCardIndex
-        ).toBe(0);
+        expect(totalSessions()).toBe(sessionsBefore + 1);
     });
 
-    it('type-write: toggling audio after answering the last card cancels the pending timer', () => {
+    it('type-write: toggling audio after answering the last card still ends the session', () => {
         startOn('type-write', 2);
         render(ui());
         fireEvent.change(screen.getByRole('textbox'), {
@@ -496,79 +492,37 @@ describe('StudyMode pending timers (#243)', () => {
         );
 
         const sessionsBefore = totalSessions();
-        fireEvent.click(
-            screen.getByRole('button', { name: 'header.audioOff' })
+        toggleAudio();
+        expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe(
+            'Alpha three def'
         );
-        const restarted = useStudySessionStore.getState().activeSession;
-
         act(() => {
             vi.advanceTimersByTime(2500);
         });
-        expectUntouched(restarted, sessionsBefore);
-        expect(
-            useStudySessionStore.getState().activeSession?.currentCardIndex
-        ).toBe(0);
-        expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe(
-            ''
-        );
+        expect(totalSessions()).toBe(sessionsBefore + 1);
     });
 
-    it('flashcards: toggling audio after grading the last card cancels the pending timer', async () => {
+    it('flashcards: toggling audio after grading the last card still ends the session', async () => {
         await gradeLastFlashcard();
 
         const sessionsBefore = totalSessions();
-        const [audioButton] = screen.getAllByRole('button', {
-            name: 'header.audioOff',
-        });
-        expect(audioButton).toBeDefined();
-        fireEvent.click(audioButton!);
-        const restarted = useStudySessionStore.getState().activeSession;
-
+        toggleAudio();
         act(() => {
             vi.advanceTimersByTime(500);
         });
-        expectUntouched(restarted, sessionsBefore);
-        expect(
-            useStudySessionStore.getState().activeSession?.currentCardIndex
-        ).toBe(0);
-
-        await act(async () => {});
-        // Card 0 of the restarted session can still be flipped and graded.
-        fireEvent.click(screen.getByText('Alpha one'));
-        await act(async () => {});
-        fireEvent.click(screen.getByRole('button', { name: /ratings.good/ }));
-        expect(
-            useStudySessionStore.getState().activeSession?.answers
-        ).toHaveLength(1);
+        expect(totalSessions()).toBe(sessionsBefore + 1);
     });
 
-    it('matching: toggling audio after finishing the game resets the board', () => {
-        const matchAll = () => {
-            for (const term of ['Alpha one', 'Alpha two', 'Alpha three']) {
-                fireEvent.click(screen.getByText(term));
-                fireEvent.click(screen.getByText(`${term} def`));
-            }
-        };
+    it('matching: toggling audio after finishing the game still ends the session', () => {
         startOn('matching', 0);
         render(ui());
-        matchAll();
+        for (const term of ['Alpha one', 'Alpha two', 'Alpha three']) {
+            fireEvent.click(screen.getByText(term));
+            fireEvent.click(screen.getByText(`${term} def`));
+        }
 
         const sessionsBefore = totalSessions();
-        fireEvent.click(
-            screen.getByRole('button', { name: 'header.audioOff' })
-        );
-        const restarted = useStudySessionStore.getState().activeSession;
-
-        act(() => {
-            vi.advanceTimersByTime(1000);
-        });
-        expectUntouched(restarted, sessionsBefore);
-        expect(
-            useStudySessionStore.getState().activeSession?.currentCardIndex
-        ).toBe(0);
-
-        // The board is playable again: finishing it ends the restarted session.
-        matchAll();
+        toggleAudio();
         act(() => {
             vi.advanceTimersByTime(1000);
         });
@@ -580,10 +534,14 @@ describe('StudyMode shuffle setting (#393)', () => {
     // With Math.random fixed at 0, Fisher-Yates turns [a1, a2, a3] into
     // [a2, a3, a1].
     const SHUFFLED = ['a2', 'a3', 'a1'];
+    // Switching Shuffle on mid-session keeps the current card (a1) and
+    // shuffles the rest: [a2, a3] becomes [a3, a2].
+    const RESHUFFLED = ['a1', 'a3', 'a2'];
 
     beforeEach(() => {
         cleanup();
         useStudySessionStore.setState({ activeSession: null });
+        useStudySettingsStore.setState({ byMode: {} });
         dueByStudyset = { [SET_A]: ['a1', 'a2', 'a3'] };
         routeSearch = new URLSearchParams();
         vi.spyOn(Math, 'random').mockReturnValue(0);
@@ -624,22 +582,27 @@ describe('StudyMode shuffle setting (#393)', () => {
         'multiple-choice',
         'matching',
         'type-write',
-    ])('%s: saving with Shuffle on starts a shuffled session', async (mode) => {
-        await renderMode(mode);
-        saveSettings(true);
+    ])(
+        '%s: saving with Shuffle on shuffles the cards after the current one',
+        async (mode) => {
+            await renderMode(mode);
+            const { sessionId } = session()!;
+            saveSettings(true);
 
-        expect(session()?.mode).toBe(mode);
-        expect(session()?.settings.shuffleCards).toBe(true);
-        expect(order()).toEqual(SHUFFLED);
-    });
+            expect(session()?.mode).toBe(mode);
+            expect(session()?.sessionId).toBe(sessionId);
+            expect(session()?.settings.shuffleCards).toBe(true);
+            expect(order()).toEqual(RESHUFFLED);
+        }
+    );
 
-    it('matching: the shuffled session reorders the term tiles', async () => {
+    it('matching: switching Shuffle on reorders the term tiles', async () => {
         await renderMode('matching');
         expect(termTiles()).toEqual(['Alpha one', 'Alpha two', 'Alpha three']);
 
         saveSettings(true);
 
-        expect(termTiles()).toEqual(['Alpha two', 'Alpha three', 'Alpha one']);
+        expect(termTiles()).toEqual(['Alpha one', 'Alpha three', 'Alpha two']);
     });
 
     it('saving with Shuffle off keeps set order', async () => {
@@ -728,6 +691,7 @@ describe('StudyMode assignment sessions', () => {
     beforeEach(() => {
         cleanup();
         useStudySessionStore.setState({ activeSession: null });
+        useStudySettingsStore.setState({ byMode: {} });
         dueByStudyset = {};
     });
 
@@ -790,6 +754,7 @@ describe('StudyMode resuming after the set changes (#244)', () => {
     beforeEach(() => {
         cleanup();
         useStudySessionStore.setState({ activeSession: null });
+        useStudySettingsStore.setState({ byMode: {} });
         dueByStudyset = {};
         routeSearch = new URLSearchParams();
     });

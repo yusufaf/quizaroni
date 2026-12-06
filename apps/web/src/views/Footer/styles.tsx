@@ -31,6 +31,8 @@ export const FooterRight = styled('div')({
 // `component` overload, so the anchor form is pinned with a thin wrapper that
 // carries the right prop types (href/target/rel) through to the styled version.
 const AnchorIconButton = (props: Omit<IconButtonProps<'a'>, 'component'>) => (
+    // The content and aria-label arrive in the spread props.
+    // oxlint-disable-next-line jsx-a11y/anchor-has-content
     <IconButton component="a" {...props} />
 );
 

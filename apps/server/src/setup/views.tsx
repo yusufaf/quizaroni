@@ -185,7 +185,8 @@ function RadioGroup(props: {
                             checked={props.value === option.value}
                             required
                             autofocus={props.autofocus && i === 0}
-                            aria-invalid={props.error ? 'true' : undefined}
+                            // No aria-invalid: radios don't support it. The
+                            // error is linked through aria-describedby.
                             aria-describedby={describedBy(
                                 `${optionId}-hint`,
                                 Boolean(props.error) && errorId
