@@ -42,7 +42,10 @@ export const looseKey = (value: string): string =>
         .replace(FOLDABLE_MARKS, '$1')
         .normalize('NFC')
         .replace(/ß/g, 'ss')
-        .replace(/\p{P}+/gu, ' ')
+        // self-esteem = self esteem, but -5, C#, f'(x) and 50% keep the mark
+        // that makes them a different card.
+        .replace(/(\p{L})-(?=\p{L})/gu, '$1 ')
+        .replace(/[^\P{P}#%'′-]+/gu, ' ')
         .replace(/\s+/g, ' ')
         .trim();
 
@@ -76,7 +79,12 @@ const pairKey = (a: string, b: string) => `${a}\u0000${b}`;
 
 // Spanish/German/English inflections (niño/niña, gato/gatos, Lehrer/Lehrerin)
 // differ only in a short ending with nothing in common, while typos
-// (colour/color, Mitochondria/Mitochondira) keep the same final letter.
+// (colour/color, Mitochondria/Mitochondira) keep the same final letter or
+// swap the same letters (mitochondrai/mitochondria). A dropped last letter
+// (photosynthesi) looks exactly like a plural and is not flagged.
+const sameLetters = (a: string, b: string) =>
+    [...a].sort().join('') === [...b].sort().join('');
+
 export const isInflectionPair = (a: string, b: string): boolean => {
     if (a === b) return false;
     let prefix = 0;
@@ -87,7 +95,7 @@ export const isInflectionPair = (a: string, b: string): boolean => {
     const tailB = b.slice(prefix);
     if (tailA.length > 3 || tailB.length > 3) return false;
     if (tailA === '' || tailB === '') return true;
-    return tailA.at(-1) !== tailB.at(-1);
+    return tailA.at(-1) !== tailB.at(-1) && !sameLetters(tailA, tailB);
 };
 
 const isSimilarTerm = (a: Keys, b: Keys): boolean =>

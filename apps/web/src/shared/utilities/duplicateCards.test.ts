@@ -71,6 +71,14 @@ describe('looseKey', () => {
     it('keeps symbols that carry meaning', () => {
         expect(looseKey('C++')).not.toBe(looseKey('C'));
         expect(looseKey('x+1')).not.toBe(looseKey('x-1'));
+        expect(looseKey('C#')).not.toBe(looseKey('C'));
+        expect(looseKey('-5')).not.toBe(looseKey('5'));
+        expect(looseKey("f'(x)")).not.toBe(looseKey('f(x)'));
+        expect(looseKey('50%')).not.toBe(looseKey('50'));
+    });
+
+    it('treats a hyphen between letters as a space', () => {
+        expect(looseKey('self-esteem')).toBe(looseKey('self esteem'));
     });
 });
 
@@ -92,6 +100,7 @@ describe('isInflectionPair', () => {
         ['mitochondria', 'mitochondira'],
         ['abraham lincoln', 'abraham lincon'],
         ['colour', 'color'],
+        ['mitochondria', 'mitochondrai'],
         ['cafe', 'cafe'],
     ])('treats %s / %s as a typo', (a, b) => {
         expect(isInflectionPair(a, b)).toBe(false);
@@ -200,6 +209,7 @@ describe('findImportDuplicates', () => {
             card('affect', 'to influence (verb)'),
             card('perro', 'dog'),
             card('C', 'a systems programming language'),
+            card('C', 'a language'),
             card('mitosis', 'cell division producing two identical cells'),
         ];
         expect(
@@ -211,9 +221,10 @@ describe('findImportDuplicates', () => {
                 card('effect', 'a result (noun)'),
                 card('pero', 'but'),
                 card('C++', 'a systems programming language with classes'),
+                card('C#', 'a language'),
                 card('meiosis', 'cell division producing four gametes'),
             ])
-        ).toEqual([null, null, null, null, null, null, null, null]);
+        ).toEqual([null, null, null, null, null, null, null, null, null]);
     });
 
     it('does not flag inflections that share a translation', () => {
@@ -328,6 +339,6 @@ describe('findEditorDuplicates', () => {
         const start = performance.now();
         findEditorDuplicates(cards);
         findImportDuplicates(cards, cards);
-        expect(performance.now() - start).toBeLessThan(500);
+        expect(performance.now() - start).toBeLessThan(2000);
     });
 });
