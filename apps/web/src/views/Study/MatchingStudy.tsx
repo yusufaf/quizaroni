@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
     Box,
     Card,
@@ -26,6 +26,7 @@ import { useLastSessionSettings } from './shared/useLastSessionSettings';
 import { useChangeSettings } from './shared/useChangeSettings';
 import { getSides } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
+import { pickCards } from 'shared/utilities/studyCardFilter';
 import { BasePage } from 'styles/AppStyles';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import useHaptics from 'shared/hooks/useHaptics';
@@ -117,7 +118,15 @@ const MatchingStudy = ({
         }
     }, [cards, studysetId, activeSession]);
 
-    useResumeCheck(activeSession, studyset.cards, cards);
+    // A retry session is checked against its own cards, not the subset.
+    const expectedCards = useMemo(
+        () =>
+            activeSession?.retryCardUUIDs
+                ? pickCards(cards, activeSession.retryCardUUIDs)
+                : cards,
+        [activeSession?.retryCardUUIDs, cards]
+    );
+    useResumeCheck(activeSession, studyset.cards, expectedCards);
 
     // Builds the board from the session: a new session (Study again, or the
     // one started behind the results) gets a fresh board even when its cards
@@ -137,6 +146,13 @@ const MatchingStudy = ({
         activeSession?.cards,
         activeSession?.settings.answerWith,
     ]);
+
+    // Cards picked in a wrong pair this session; their match counts as
+    // missed (#427). Wrong pairs aren't kept across a resume.
+    const missedRef = useRef(new Set<string>());
+    useEffect(() => {
+        missedRef.current = new Set();
+    }, [activeSession?.sessionId]);
 
     // Timer
     useEffect(() => {
@@ -229,7 +245,7 @@ const MatchingStudy = ({
             // Record answer
             recordAnswer({
                 cardUUID: card1.cardUUID,
-                correct: true,
+                correct: !missedRef.current.has(card1.cardUUID),
                 timeSpent: timeElapsed,
                 hintsUsed: 0,
             });
@@ -257,7 +273,12 @@ const MatchingStudy = ({
 
             setSelectedCards([]);
         } else {
-            // Incorrect match
+            // Incorrect match. Two tiles from the same column aren't a
+            // guess at a pair, so they don't count as a miss.
+            if (card1.column !== card2.column) {
+                missedRef.current.add(card1.cardUUID);
+                missedRef.current.add(card2.cardUUID);
+            }
             setIncorrectAttempts((prev) => prev + 1);
             setTimeout(() => {
                 setSelectedCards([]);
@@ -341,6 +362,25 @@ const MatchingStudy = ({
             studysetUUID: studysetId,
             mode: STUDY_MODES.MATCHING,
             cards,
+            settings: lastSettings.current,
+        });
+    };
+
+    // Studies just the cards missed in the session that ended (#427).
+    const handleRetryMissed = () => {
+        const retry = pickCards(cards, sessionResult?.missedCardUUIDs ?? []);
+        if (!retry.length) {
+            handleStudyAgain();
+            return;
+        }
+        resetBoard();
+        setShowResults(false);
+        setSessionResult(null);
+        startSession({
+            studysetUUID: studysetId,
+            mode: STUDY_MODES.MATCHING,
+            cards: retry,
+            retryCardUUIDs: retry.map((c) => c.cardUUID),
             settings: lastSettings.current,
         });
     };
@@ -652,6 +692,8 @@ const MatchingStudy = ({
                 result={sessionResult}
                 onClose={() => setShowResults(false)}
                 onStudyAgain={handleStudyAgain}
+                // Assignment accuracy is per session, so no partial retries.
+                onRetryMissed={assignmentId ? undefined : handleRetryMissed}
             />
 
             <SettingsDialog

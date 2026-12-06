@@ -118,6 +118,8 @@
         "bestStreak": "Melhor Sequência",
         "newAchievements": "🎉 Novas Conquistas Desbloqueadas!",
         "backToSet": "Voltar ao Conjunto",
+        "studyMissed_one": "Estudar {{count}} cartão errado",
+        "studyMissed_other": "Estudar {{count}} cartões errados",
         "studyAgain": "Estudar Novamente"
     },
     "header": {

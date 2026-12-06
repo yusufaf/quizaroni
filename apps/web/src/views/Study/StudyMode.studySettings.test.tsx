@@ -651,3 +651,207 @@ describe('StudyMode card subsets (#424)', () => {
         expect(await screen.findByText('Charlie one')).toBeTruthy();
     });
 });
+
+describe('StudyMode retry missed cards (#427)', () => {
+    const ASSIGNMENT = '33333333-3333-4333-8333-333333333333';
+
+    beforeEach(() => {
+        cleanup();
+        useStudySessionStore.setState({ activeSession: null });
+        useStudySettingsStore.setState({ byMode: {} });
+        dueByStudyset = {};
+        routeSearch = new URLSearchParams();
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    const advance = (ms: number) =>
+        act(() => {
+            vi.advanceTimersByTime(ms);
+        });
+    const retryButton = () => screen.queryByText('results.studyMissed');
+    const sessionIds = () => active()?.cards.map((c) => c.cardUUID);
+
+    // Answers every multiple-choice card, picking the wrong option for the
+    // cards in `wrong`.
+    const playMultipleChoice = (wrong: string[] = []) => {
+        for (const id of ['a1', 'a2', 'a3']) {
+            const pick = wrong.includes(id)
+                ? id === 'a2'
+                    ? 'Alpha one def'
+                    : 'Alpha two def'
+                : sets[SET_A].cards.find(
+                      (c: { cardUUID: string }) => c.cardUUID === id
+                  ).definition;
+            fireEvent.click(screen.getByText(pick));
+            fireEvent.click(
+                screen.getByRole('button', { name: 'actions.submitAnswer' })
+            );
+            advance(2000);
+        }
+    };
+
+    const gradeFlashcard = async (term: string, grade: string) => {
+        fireEvent.click(screen.getByText(term));
+        await act(async () => {});
+        fireEvent.click(
+            screen.getByRole('button', { name: new RegExp(`ratings.${grade}`) })
+        );
+        advance(500);
+        await act(async () => {});
+    };
+
+    it('multiple-choice: retries exactly the missed cards in the same mode', async () => {
+        open('multiple-choice');
+        await act(async () => {});
+        playMultipleChoice(['a1']);
+
+        fireEvent.click(retryButton()!);
+        expect(active()?.mode).toBe('multiple-choice');
+        expect(sessionIds()).toEqual(['a1']);
+        expect(active()?.retryCardUUIDs).toEqual(['a1']);
+        expect(active()?.currentCardIndex).toBe(0);
+    });
+
+    it('multiple-choice: no misses, no retry button', async () => {
+        open('multiple-choice');
+        await act(async () => {});
+        playMultipleChoice();
+        expect(screen.getByText('results.studyAgain')).toBeTruthy();
+        expect(retryButton()).toBeNull();
+    });
+
+    it('flashcards: a card graded Again is missed', async () => {
+        open('flashcards');
+        await act(async () => {});
+        await gradeFlashcard('Alpha one', 'good');
+        await gradeFlashcard('Alpha two', 'again');
+        await gradeFlashcard('Alpha three', 'good');
+
+        fireEvent.click(retryButton()!);
+        expect(sessionIds()).toEqual(['a2']);
+    });
+
+    it('type-write: a wrong answer is missed', async () => {
+        open('type-write');
+        await act(async () => {});
+        for (const value of ['Alpha one def', 'wrong', 'Alpha three def']) {
+            fireEvent.change(screen.getByRole('textbox'), {
+                target: { value },
+            });
+            fireEvent.click(
+                screen.getByRole('button', { name: 'actions.submitAnswer' })
+            );
+            advance(2500);
+        }
+
+        fireEvent.click(retryButton()!);
+        expect(sessionIds()).toEqual(['a2']);
+    });
+
+    it('matching: a wrong pair across the columns misses both cards', async () => {
+        open('matching');
+        await act(async () => {});
+        fireEvent.click(screen.getByText('Alpha one'));
+        fireEvent.click(screen.getByText('Alpha two def'));
+        advance(800);
+        for (const term of ['Alpha one', 'Alpha two', 'Alpha three']) {
+            matchPair(term);
+        }
+        const answers = active()!.answers;
+        expect(answers.map((a) => [a.cardUUID, a.correct])).toEqual([
+            ['a1', false],
+            ['a2', false],
+            ['a3', true],
+        ]);
+        advance(1000);
+
+        fireEvent.click(retryButton()!);
+        expect(sessionIds()).toEqual(['a1', 'a2']);
+    });
+
+    it('an assignment session offers no retry', async () => {
+        routeParams = { studysetId: SET_A, mode: 'multiple-choice' };
+        routeSearch = new URLSearchParams(`assignment=${ASSIGNMENT}`);
+        render(ui());
+        await act(async () => {});
+        playMultipleChoice(['a1']);
+        expect(screen.getByText('results.studyAgain')).toBeTruthy();
+        expect(retryButton()).toBeNull();
+    });
+
+    it('a retry from a subset keeps the subset and is not replaced', async () => {
+        const original = sets[SET_A];
+        sets[SET_A] = {
+            ...sets[SET_A],
+            cards: sets[SET_A].cards.map((c: object) => ({
+                ...c,
+                important: true,
+            })),
+        };
+        try {
+            routeParams = { studysetId: SET_A, mode: 'multiple-choice' };
+            routeSearch = new URLSearchParams('cards=starred');
+            render(ui());
+            await act(async () => {});
+            playMultipleChoice(['a3']);
+            fireEvent.click(retryButton()!);
+            await act(async () => {});
+
+            expect(active()?.cardFilter).toBe('starred');
+            expect(active()?.retryCardUUIDs).toEqual(['a3']);
+            expect(sessionIds()).toEqual(['a3']);
+        } finally {
+            sets[SET_A] = original;
+        }
+    });
+
+    it('multiple-choice: a retry resumes after leaving, and Study again studies everything', async () => {
+        const first = open('multiple-choice');
+        await act(async () => {});
+        playMultipleChoice(['a2']);
+        fireEvent.click(retryButton()!);
+        const { sessionId } = active()!;
+        first.unmount();
+
+        open('multiple-choice');
+        await act(async () => {});
+        expect(active()?.sessionId).toBe(sessionId);
+        expect(sessionIds()).toEqual(['a2']);
+
+        fireEvent.click(screen.getByText('Alpha two def'));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'actions.submitAnswer' })
+        );
+        advance(2000);
+        fireEvent.click(screen.getByText('results.studyAgain'));
+        expect(sessionIds()).toEqual(['a1', 'a2', 'a3']);
+        expect(active()?.retryCardUUIDs).toBeUndefined();
+    });
+
+    it('review: a retry resumes when nothing is due, then ends on the caught-up page', async () => {
+        dueByStudyset = { [SET_A]: ['a1', 'a2', 'a3'] };
+        const first = open('review');
+        await act(async () => {});
+        await gradeFlashcard('Alpha one', 'again');
+        await gradeFlashcard('Alpha two', 'good');
+        await gradeFlashcard('Alpha three', 'good');
+        fireEvent.click(retryButton()!);
+        expect(sessionIds()).toEqual(['a1']);
+        first.unmount();
+
+        dueByStudyset = { [SET_A]: [] };
+        open('review');
+        await act(async () => {});
+        expect(screen.getByText('Alpha one')).toBeTruthy();
+        expect(screen.queryByText('review.caughtUp')).toBeNull();
+
+        await gradeFlashcard('Alpha one', 'good');
+        fireEvent.click(screen.getByText('results.studyAgain'));
+        await act(async () => {});
+        expect(screen.getByText('review.caughtUp')).toBeTruthy();
+    });
+});

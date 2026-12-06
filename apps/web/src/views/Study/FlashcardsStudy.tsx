@@ -40,6 +40,7 @@ import { useLastSessionSettings } from './shared/useLastSessionSettings';
 import { useChangeSettings } from './shared/useChangeSettings';
 import { getSides } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
+import { pickCards } from 'shared/utilities/studyCardFilter';
 import { BasePage } from 'styles/AppStyles';
 import ImageGallery from 'components/ImageGallery/ImageGallery';
 import { useTranslation } from 'react-i18next';
@@ -188,7 +189,16 @@ const FlashcardsStudy = ({
         dueCardUUIDs,
     ]);
 
-    useResumeCheck(activeSession, studyset.cards, sessionCards);
+    // A retry session is checked against its own cards: in review they are
+    // usually no longer due, since grading moved them out (#427).
+    const expectedCards = useMemo(
+        () =>
+            activeSession?.retryCardUUIDs
+                ? pickCards(cards, activeSession.retryCardUUIDs)
+                : sessionCards,
+        [activeSession?.retryCardUUIDs, cards, sessionCards]
+    );
+    useResumeCheck(activeSession, studyset.cards, expectedCards);
 
     // In review mode, resolve which cards are due before starting the session.
     useEffect(() => {
@@ -298,9 +308,60 @@ const FlashcardsStudy = ({
         },
     ]);
 
+    // Plain functions, declared before the early returns so the results-only
+    // page below can use them.
+    const resetCardFace = () => {
+        setFlipped(false);
+        setShowRating(false);
+        setHasRated(false);
+        dragX.set(0);
+        dragY.set(0);
+    };
+
+    const handleStudyAgain = () => {
+        cancelAdvance();
+        setShowResults(false);
+        setSessionResult(null);
+        // Review with nothing due: show the caught-up page instead.
+        if (!sessionCards?.length) return;
+        startSession({
+            studysetUUID: studysetId,
+            mode: sessionMode,
+            cards: sessionCards,
+            settings: lastSettings.current,
+        });
+        resetCardFace();
+    };
+
+    // Studies just the cards missed in the session that ended (#427), due or
+    // not.
+    const handleRetryMissed = () => {
+        const retry = pickCards(cards, sessionResult?.missedCardUUIDs ?? []);
+        if (!retry.length) {
+            handleStudyAgain();
+            return;
+        }
+        cancelAdvance();
+        setShowResults(false);
+        setSessionResult(null);
+        startSession({
+            studysetUUID: studysetId,
+            mode: sessionMode,
+            cards: retry,
+            retryCardUUIDs: retry.map((c) => c.cardUUID),
+            settings: lastSettings.current,
+        });
+        resetCardFace();
+    };
+
+    // Assignment accuracy is per session, so no partial retries.
+    const onRetryMissed = assignmentId ? undefined : handleRetryMissed;
+    const inRetry = !!activeSession?.retryCardUUIDs;
+
     // A resumed review session waits for the due list (#244): until then it
-    // may still hold deleted cards or old text, so don't show or grade it.
-    if (reviewMode && sessionCards === undefined) {
+    // may still hold deleted cards or old text, so don't show or grade it. A
+    // retry doesn't depend on the due list.
+    if (reviewMode && sessionCards === undefined && !inRetry) {
         return dueFailed ? (
             <StudyUnavailable reason="failed" studysetId={studysetId} />
         ) : (
@@ -309,7 +370,7 @@ const FlashcardsStudy = ({
     }
 
     // Review mode with nothing due: show a caught-up state instead of a session.
-    if (reviewMode && sessionCards !== undefined && sessionCards.length === 0) {
+    if (reviewMode && sessionCards?.length === 0 && !inRetry && !showResults) {
         return (
             <BasePage
                 sx={{
@@ -334,6 +395,22 @@ const FlashcardsStudy = ({
                 >
                     {t('results.backToSet')}
                 </Button>
+            </BasePage>
+        );
+    }
+
+    // A review retry that ends with nothing due has no session to start
+    // behind its results, so show them on their own.
+    if (reviewMode && showResults && !activeSession && !sessionCards?.length) {
+        return (
+            <BasePage>
+                <StudyResults
+                    open
+                    result={sessionResult}
+                    onClose={() => setShowResults(false)}
+                    onStudyAgain={handleStudyAgain}
+                    onRetryMissed={onRetryMissed}
+                />
             </BasePage>
         );
     }
@@ -523,14 +600,6 @@ const FlashcardsStudy = ({
         '4': 'easy',
     };
 
-    const resetCardFace = () => {
-        setFlipped(false);
-        setShowRating(false);
-        setHasRated(false);
-        dragX.set(0);
-        dragY.set(0);
-    };
-
     const handleAudioToggle = () => {
         if (!activeSession) return;
         changeSettings({
@@ -549,19 +618,6 @@ const FlashcardsStudy = ({
             resetCardFace();
         }
         changeSettings(newSettings);
-    };
-
-    const handleStudyAgain = () => {
-        cancelAdvance();
-        setShowResults(false);
-        setSessionResult(null);
-        startSession({
-            studysetUUID: studysetId,
-            mode: sessionMode,
-            cards: sessionCards ?? [],
-            settings: lastSettings.current,
-        });
-        resetCardFace();
     };
 
     return (
@@ -984,6 +1040,7 @@ const FlashcardsStudy = ({
                 result={sessionResult}
                 onClose={() => setShowResults(false)}
                 onStudyAgain={handleStudyAgain}
+                onRetryMissed={onRetryMissed}
             />
 
             <SettingsDialog

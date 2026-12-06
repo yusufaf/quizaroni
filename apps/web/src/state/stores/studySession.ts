@@ -108,6 +108,21 @@ export const reorderUpcoming = (
     return next;
 };
 
+/**
+ * The cards missed in a session (#427): those whose first answer was wrong,
+ * the same rule the server scores accuracy by. A wrong answer after a right
+ * one doesn't count, a right one after a wrong one doesn't clear it.
+ */
+export const missedCardUUIDs = (answers: StudyAnswer[]): UUID[] => {
+    const first = new Map<UUID, boolean>();
+    for (const answer of answers) {
+        if (!first.has(answer.cardUUID)) {
+            first.set(answer.cardUUID, answer.correct);
+        }
+    }
+    return [...first].filter(([, correct]) => !correct).map(([uuid]) => uuid);
+};
+
 const sameCard = (a: Card, b: Card) =>
     a === b || JSON.stringify(a) === JSON.stringify(b);
 
@@ -229,6 +244,7 @@ export const useStudySessionStore = create<StudySessionStore>()(
                     ...(session.assignmentId
                         ? { assignmentId: session.assignmentId }
                         : {}),
+                    missedCardUUIDs: missedCardUUIDs(session.answers),
                 };
 
                 const statistics = get().statistics;

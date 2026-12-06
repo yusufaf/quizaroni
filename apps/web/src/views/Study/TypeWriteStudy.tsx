@@ -1,4 +1,10 @@
-import { useState, useEffect, useCallback, KeyboardEvent } from 'react';
+import {
+    useState,
+    useEffect,
+    useCallback,
+    useMemo,
+    KeyboardEvent,
+} from 'react';
 import {
     Box,
     Card,
@@ -30,6 +36,7 @@ import { useChangeSettings } from './shared/useChangeSettings';
 import { useFrozenAnswerSide } from './shared/useFrozenAnswerSide';
 import { sidesFor } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
+import { pickCards } from 'shared/utilities/studyCardFilter';
 import { BasePage } from 'styles/AppStyles';
 import { useTranslation } from 'react-i18next';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
@@ -115,7 +122,15 @@ const TypeWriteStudy = ({
         }
     }, [cards, studysetId, activeSession]);
 
-    useResumeCheck(activeSession, studyset.cards, cards);
+    // A retry session is checked against its own cards, not the subset.
+    const expectedCards = useMemo(
+        () =>
+            activeSession?.retryCardUUIDs
+                ? pickCards(cards, activeSession.retryCardUUIDs)
+                : cards,
+        [activeSession?.retryCardUUIDs, cards]
+    );
+    useResumeCheck(activeSession, studyset.cards, expectedCards);
 
     const currentCard = activeSession?.cards[activeSession.currentCardIndex];
     // A settings change keeps the key, so an answered card keeps its
@@ -271,6 +286,26 @@ const TypeWriteStudy = ({
             studysetUUID: studysetId,
             mode: STUDY_MODES.TYPE_WRITE,
             cards,
+            settings: lastSettings.current,
+        });
+    };
+
+    // Studies just the cards missed in the session that ended (#427).
+    const handleRetryMissed = () => {
+        const retry = pickCards(cards, sessionResult?.missedCardUUIDs ?? []);
+        if (!retry.length) {
+            handleStudyAgain();
+            return;
+        }
+        cancelAdvance();
+        resetAnswerState();
+        setShowResults(false);
+        setSessionResult(null);
+        startSession({
+            studysetUUID: studysetId,
+            mode: STUDY_MODES.TYPE_WRITE,
+            cards: retry,
+            retryCardUUIDs: retry.map((c) => c.cardUUID),
             settings: lastSettings.current,
         });
     };
@@ -537,6 +572,8 @@ const TypeWriteStudy = ({
                 result={sessionResult}
                 onClose={() => setShowResults(false)}
                 onStudyAgain={handleStudyAgain}
+                // Assignment accuracy is per session, so no partial retries.
+                onRetryMissed={assignmentId ? undefined : handleRetryMissed}
             />
 
             <SettingsDialog

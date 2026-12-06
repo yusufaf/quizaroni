@@ -1,5 +1,5 @@
 import { DEFAULT_CATEGORIES } from 'shared/constants';
-import type { Card, StudyMode } from 'shared/types';
+import type { Card, StudyMode, UUID } from 'shared/types';
 
 // Which of a set's cards a study session uses (#424). It lives in the study
 // URL, so a reload or a shared link studies the same cards.
@@ -48,6 +48,12 @@ export const applyCardFilter = (
                 (card.categories ?? []).includes(filter.category)
             );
     }
+};
+
+// The given cards, in the order of `cards`; IDs not in `cards` are dropped.
+export const pickCards = (cards: Card[], uuids: readonly UUID[]): Card[] => {
+    const wanted = new Set(uuids);
+    return cards.filter((card) => wanted.has(card.cardUUID));
 };
 
 // A stable name for a filter, for session matching and remount keys.

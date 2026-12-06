@@ -14,6 +14,7 @@ import { getDatabase } from 'state/local/db';
 import { setClaimedOwner } from 'state/local/owner';
 import { flushPendingAnswers } from 'state/local/sync/answerSync';
 import {
+    missedCardUUIDs,
     reconcileSessionCards,
     reorderUpcoming,
     useStudySessionStore,
@@ -403,5 +404,33 @@ describe('updateSettings (#425)', () => {
             .getState()
             .updateSettings(DEFAULT_STUDY_SETTINGS, CARDS);
         expect(useStudySessionStore.getState().activeSession).toBeNull();
+    });
+});
+
+describe('missedCardUUIDs (#427)', () => {
+    it('counts a card by its first answer, once, in answer order', () => {
+        expect(
+            missedCardUUIDs([
+                answer('c2', false),
+                answer('c1', true),
+                answer('c2', true),
+                answer('c1', false),
+                answer('c3', false),
+                answer('c3', false),
+            ])
+        ).toEqual(['c2', 'c3']);
+    });
+
+    it('is empty when nothing was missed', () => {
+        expect(missedCardUUIDs([answer('c1'), answer('c2')])).toEqual([]);
+    });
+
+    it('the session result carries the missed cards', () => {
+        start();
+        const store = useStudySessionStore.getState();
+        store.recordAnswer(answer('c1', false));
+        store.recordAnswer(answer('c2'));
+        const result = useStudySessionStore.getState().endSession();
+        expect(result?.missedCardUUIDs).toEqual(['c1']);
     });
 });

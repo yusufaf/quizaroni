@@ -141,6 +141,8 @@
         "bestStreak": "Best Streak",
         "newAchievements": "🎉 New Achievements Unlocked!",
         "backToSet": "Back to Set",
+        "studyMissed_one": "Study {{count}} missed card",
+        "studyMissed_other": "Study {{count}} missed cards",
         "studyAgain": "Study Again"
     },
     "header": {

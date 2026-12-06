@@ -141,6 +141,8 @@
         "bestStreak": "Mejor Racha",
         "newAchievements": "🎉 ¡Nuevos Logros Desbloqueados!",
         "backToSet": "Volver al Set",
+        "studyMissed_one": "Estudiar {{count}} tarjeta fallada",
+        "studyMissed_other": "Estudiar {{count}} tarjetas falladas",
         "studyAgain": "Estudiar de Nuevo"
     },
     "header": {

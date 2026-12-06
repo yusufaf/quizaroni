@@ -5,6 +5,7 @@ import {
     applyCardFilter,
     cardFilterFromTab,
     cardFilterKey,
+    pickCards,
     readCardFilter,
     studyPath,
 } from './studyCardFilter';
@@ -105,5 +106,11 @@ describe('studyPath', () => {
         expect(cardFilterKey({ kind: 'category', category: 'Bio' })).toBe(
             'category:Bio'
         );
+    });
+});
+
+describe('pickCards', () => {
+    it('keeps the order of the cards and drops unknown IDs', () => {
+        expect(ids(pickCards(CARDS, ['c4', 'zz', 'c1']))).toEqual(['c1', 'c4']);
     });
 });

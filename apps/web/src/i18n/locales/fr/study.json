@@ -118,6 +118,8 @@
         "bestStreak": "Meilleure série",
         "newAchievements": "🎉 Nouveaux succès débloqués !",
         "backToSet": "Retour à la liste",
+        "studyMissed_one": "Étudier {{count}} carte manquée",
+        "studyMissed_other": "Étudier {{count}} cartes manquées",
         "studyAgain": "Étudier à nouveau"
     },
     "header": {

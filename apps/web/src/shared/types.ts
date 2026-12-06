@@ -165,6 +165,8 @@ export type StudySessionState = {
     // Which of the set's cards it studies (#424): 'all', 'starred' or
     // 'category:<name>'. Older sessions have none, meaning all.
     cardFilter?: string;
+    // Set when the session retries the cards missed in the last one (#427).
+    retryCardUUIDs?: UUID[];
 };
 
 export type StudyAnswer = {
@@ -205,6 +207,8 @@ export type StudySessionResult = {
     completedAt: Timestamp;
     achievements: string[];
     assignmentId?: UUID;
+    // Cards whose first answer was wrong, in the order they were answered.
+    missedCardUUIDs?: UUID[];
 };
 
 export type SrsState = 'New' | 'Learning' | 'Review' | 'Relearning';

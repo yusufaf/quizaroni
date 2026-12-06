@@ -117,6 +117,7 @@
         "bestStreak": "最高連続正解",
         "newAchievements": "🎉 新しい実績を解除しました！",
         "backToSet": "学習セットに戻る",
+        "studyMissed_other": "間違えた{{count}}枚を学習する",
         "studyAgain": "もう一度学習する"
     },
     "header": {

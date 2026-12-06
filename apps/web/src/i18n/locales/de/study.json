@@ -118,6 +118,8 @@
         "bestStreak": "Beste Serie",
         "newAchievements": "🎉 Neue Erfolge freigeschaltet!",
         "backToSet": "Zurück zum Lernset",
+        "studyMissed_one": "{{count}} verpasste Karte lernen",
+        "studyMissed_other": "{{count}} verpasste Karten lernen",
         "studyAgain": "Nochmal lernen"
     },
     "header": {

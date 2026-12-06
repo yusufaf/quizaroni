@@ -30,6 +30,7 @@ import { useChangeSettings } from './shared/useChangeSettings';
 import { useFrozenAnswerSide } from './shared/useFrozenAnswerSide';
 import { sidesFor } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
+import { pickCards } from 'shared/utilities/studyCardFilter';
 import { BasePage } from 'styles/AppStyles';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import useHaptics from 'shared/hooks/useHaptics';
@@ -121,7 +122,15 @@ const MultipleChoiceStudy = ({
         }
     }, [cards, studysetId, activeSession]);
 
-    useResumeCheck(activeSession, studyset.cards, cards);
+    // A retry session is checked against its own cards, not the subset.
+    const expectedCards = useMemo(
+        () =>
+            activeSession?.retryCardUUIDs
+                ? pickCards(cards, activeSession.retryCardUUIDs)
+                : cards,
+        [activeSession?.retryCardUUIDs, cards]
+    );
+    useResumeCheck(activeSession, studyset.cards, expectedCards);
 
     const currentCard = activeSession?.cards[activeSession.currentCardIndex];
     // A settings change keeps the key, so an answered card keeps its options
@@ -347,6 +356,26 @@ const MultipleChoiceStudy = ({
             studysetUUID: studysetId,
             mode: STUDY_MODES.MULTIPLE_CHOICE,
             cards,
+            settings: lastSettings.current,
+        });
+    };
+
+    // Studies just the cards missed in the session that ended (#427).
+    const handleRetryMissed = () => {
+        const retry = pickCards(cards, sessionResult?.missedCardUUIDs ?? []);
+        if (!retry.length) {
+            handleStudyAgain();
+            return;
+        }
+        cancelAdvance();
+        resetAnswerState();
+        setShowResults(false);
+        setSessionResult(null);
+        startSession({
+            studysetUUID: studysetId,
+            mode: STUDY_MODES.MULTIPLE_CHOICE,
+            cards: retry,
+            retryCardUUIDs: retry.map((c) => c.cardUUID),
             settings: lastSettings.current,
         });
     };
@@ -628,6 +657,8 @@ const MultipleChoiceStudy = ({
                 result={sessionResult}
                 onClose={() => setShowResults(false)}
                 onStudyAgain={handleStudyAgain}
+                // Assignment accuracy is per session, so no partial retries.
+                onRetryMissed={assignmentId ? undefined : handleRetryMissed}
             />
 
             <SettingsDialog
