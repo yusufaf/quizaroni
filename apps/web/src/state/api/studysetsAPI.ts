@@ -1,5 +1,6 @@
 import {
     QueryClient,
+    QueryState,
     useQuery,
     useMutation,
     useQueryClient,
@@ -381,6 +382,50 @@ type UseUpdateStudysetOptions = {
     optimistic?: boolean;
 };
 
+// Data that's loaded, not being fetched and not marked stale; anything else
+// may be about to land a copy from before the save.
+const isPatchable = (state: QueryState | undefined): state is QueryState =>
+    state?.data !== undefined &&
+    state.fetchStatus === 'idle' &&
+    !state.isInvalidated;
+
+// A save returns the whole set, so it replaces the cached copies instead of
+// refetching the library with every set's cards (#418).
+const putSavedStudyset = (queryClient: QueryClient, studyset: Studyset) => {
+    const setKey = ['studysets', studyset.studysetUUID];
+    const set = queryClient.getQueryState(setKey);
+    if (isPatchable(set)) {
+        queryClient.setQueryData<GetStudysetResponse>(
+            setKey,
+            (old) => old && { ...old, studyset }
+        );
+    } else if (set) {
+        queryClient.invalidateQueries({ queryKey: setKey, exact: true });
+    }
+    const listKey = ['studysets'];
+    const list = queryClient.getQueryState<GetAllStudysetsResponse>(listKey);
+    if (!list) return;
+    const listed = list.data?.studysets.some(
+        (s) => s.studysetUUID === studyset.studysetUUID
+    );
+    if (!isPatchable(list) || !listed) {
+        queryClient.invalidateQueries({ queryKey: listKey, exact: true });
+        return;
+    }
+    // Keeps the list's age: one fresh set doesn't make the others fresh.
+    queryClient.setQueryData<GetAllStudysetsResponse>(
+        listKey,
+        (old) =>
+            old && {
+                ...old,
+                studysets: old.studysets.map((s) =>
+                    s.studysetUUID === studyset.studysetUUID ? studyset : s
+                ),
+            },
+        { updatedAt: list.dataUpdatedAt }
+    );
+};
+
 export const useUpdateStudyset = ({
     errorToast = 'errors.saveFailed',
     optimistic = true,
@@ -485,16 +530,27 @@ export const useUpdateStudyset = ({
         },
         // A refetch while another save of this set is unsettled would load
         // cards without that save's change, and the next click would build
-        // on them (#222). The last save refreshes for all of them, and a
-        // failed save's refetch puts the server's cards back.
-        onSettled: (_data, error, { studysetUUID }) => {
+        // on them (#222). The last save writes its response (or refetches)
+        // for all of them, and a failed save's refetch puts the server's
+        // cards back.
+        onSettled: (data, error, { studysetUUID }) => {
             const saves = setSavesFor(queryClient, studysetUUID);
             saves.unsettled -= 1;
             if (saves.unsettled > 0) return;
             setSavesByClient.get(queryClient)?.delete(studysetUUID);
-            // Nothing optimistic to undo, and the refetch would reload an
-            // editor's form over its unsaved edits (fresh signed file URLs
-            // make every refetch a new object).
+            // Saves of a set run in order, so the last one's response already
+            // holds every earlier save.
+            const saved = data?.studyset;
+            if (
+                !error &&
+                isCompleteStudyset(saved) &&
+                saved.studysetUUID === studysetUUID
+            ) {
+                putSavedStudyset(queryClient, saved);
+                return;
+            }
+            // Nothing optimistic to undo, and a refetch would reload an
+            // editor's form over its unsaved edits.
             if (error && !optimistic) return;
             queryClient.invalidateQueries({
                 queryKey: ['studysets', studysetUUID],

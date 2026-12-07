@@ -288,35 +288,131 @@ describe('useUpdateStudyset', () => {
         });
     });
 
-    it('refreshes the library list after a save', async () => {
-        vi.stubGlobal(
-            'fetch',
-            vi.fn(() =>
-                Promise.resolve(
-                    new Response(
-                        JSON.stringify({ message: 'ok', studyset: validSet }),
-                        {
-                            status: 200,
-                            headers: { 'Content-Type': 'application/json' },
-                        }
-                    )
-                )
-            )
-        );
-        const qc = new QueryClient();
-        qc.setQueryData(['studysets'], { studysets: [] });
-        qc.setQueryData(['studysets', ID], { studyset: validSet });
-        const wrapper = ({ children }: { children: React.ReactNode }) => (
-            <QueryClientProvider client={qc}>{children}</QueryClientProvider>
-        );
-        const { result } = renderHook(() => useUpdateStudyset(), { wrapper });
+    describe('cache after a save', () => {
+        const card = {
+            ...EMPTY_CARD,
+            cardUUID: 'card-1',
+            term: 'T',
+            definition: 'D',
+        };
+        const otherSet = {
+            ...validSet,
+            studysetUUID: '22222222-2222-4222-8222-222222222222',
+            title: 'Other',
+        };
+        const savedSet = { ...validSet, cards: [card] };
 
-        await result.current.mutateAsync({
-            studysetUUID: ID,
-            updates: { favorited: true },
+        const saveWith = async (
+            qc: QueryClient,
+            body: Record<string, unknown>
+        ) => {
+            const fetchMock = vi.fn(() =>
+                Promise.resolve(
+                    new Response(JSON.stringify(body), {
+                        status: 200,
+                        headers: { 'Content-Type': 'application/json' },
+                    })
+                )
+            );
+            vi.stubGlobal('fetch', fetchMock);
+            const wrapper = ({ children }: { children: React.ReactNode }) => (
+                <QueryClientProvider client={qc}>
+                    {children}
+                </QueryClientProvider>
+            );
+            const { result } = renderHook(() => useUpdateStudyset(), {
+                wrapper,
+            });
+            await result.current.mutateAsync({
+                studysetUUID: ID,
+                updates: { cards: [card] },
+            });
+            return fetchMock;
+        };
+
+        it('writes the saved set into the cached set and the library list without refetching', async () => {
+            const qc = new QueryClient();
+            qc.setQueryData(
+                ['studysets'],
+                { studysets: [validSet, otherSet] },
+                { updatedAt: 1000 }
+            );
+            qc.setQueryData(['studysets', ID], { studyset: validSet });
+            const otherBefore = qc.getQueryData<{
+                studysets: (typeof validSet)[];
+            }>(['studysets'])?.studysets[1];
+
+            const fetchMock = await saveWith(qc, {
+                message: 'ok',
+                studyset: savedSet,
+            });
+
+            const list = qc.getQueryData<{ studysets: (typeof validSet)[] }>([
+                'studysets',
+            ])?.studysets;
+            expect(list?.[0]?.cards).toHaveLength(1);
+            expect(list?.[1]).toBe(otherBefore);
+            expect(qc.getQueryState(['studysets'])).toMatchObject({
+                isInvalidated: false,
+                dataUpdatedAt: 1000,
+            });
+            expect(
+                qc.getQueryData<{ studyset: unknown }>(['studysets', ID])
+                    ?.studyset
+            ).toEqual(savedSet);
+            expect(qc.getQueryState(['studysets', ID])?.isInvalidated).toBe(
+                false
+            );
+            expect(fetchMock).toHaveBeenCalledTimes(1);
         });
 
-        expect(qc.getQueryState(['studysets'])?.isInvalidated).toBe(true);
+        it('refetches the list when it lacks the saved set', async () => {
+            const qc = new QueryClient();
+            qc.setQueryData(['studysets'], { studysets: [otherSet] });
+
+            await saveWith(qc, { message: 'ok', studyset: savedSet });
+
+            expect(qc.getQueryState(['studysets'])?.isInvalidated).toBe(true);
+        });
+
+        it('keeps an invalidated list invalidated', async () => {
+            const qc = new QueryClient();
+            qc.setQueryData(['studysets'], { studysets: [validSet] });
+            await qc.invalidateQueries({
+                queryKey: ['studysets'],
+                exact: true,
+                refetchType: 'none',
+            });
+
+            await saveWith(qc, { message: 'ok', studyset: savedSet });
+
+            expect(qc.getQueryState(['studysets'])?.isInvalidated).toBe(true);
+        });
+
+        it("doesn't write into a list that has no data yet", async () => {
+            const qc = new QueryClient();
+            void qc.fetchQuery({
+                queryKey: ['studysets'],
+                queryFn: () => new Promise(() => {}),
+            });
+
+            await saveWith(qc, { message: 'ok', studyset: savedSet });
+
+            expect(qc.getQueryData(['studysets'])).toBeUndefined();
+        });
+
+        it('falls back to refetching when the response has no full set', async () => {
+            const qc = new QueryClient();
+            qc.setQueryData(['studysets'], { studysets: [validSet] });
+            qc.setQueryData(['studysets', ID], { studyset: validSet });
+
+            await saveWith(qc, { message: 'ok' });
+
+            expect(qc.getQueryState(['studysets'])?.isInvalidated).toBe(true);
+            expect(qc.getQueryState(['studysets', ID])?.isInvalidated).toBe(
+                true
+            );
+        });
     });
 });
 
@@ -494,7 +590,7 @@ describe('useUpdateStudyset overlapping saves', () => {
         const qc = new QueryClient({
             defaultOptions: { mutations: { retry: false } },
         });
-        qc.setQueryData(['studysets'], { studysets: [] });
+        qc.setQueryData(['studysets'], { studysets: [seeded] });
         qc.setQueryData(['studysets', ID], { studyset: seeded });
         const wrapper = ({ children }: { children: React.ReactNode }) => (
             <QueryClientProvider client={qc}>{children}</QueryClientProvider>
@@ -572,9 +668,20 @@ describe('useUpdateStudyset overlapping saves', () => {
         expect(bodyOf(fetchMock, 1).updates.cards).toEqual(markedBoth);
     });
 
-    it('refetches the set only after its last pending save', async () => {
+    it('writes the set only from its last pending save', async () => {
+        const okWith = (studyset: unknown) =>
+            new Response(JSON.stringify({ message: 'ok', studyset }), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' },
+            });
         const { fetchMock, pending } = holdFetch();
         const { qc, result } = renderTwoCards();
+        const cachedTitle = (key: unknown[]) =>
+            key.length === 1
+                ? qc.getQueryData<{ studysets: (typeof seeded)[] }>(key)
+                      ?.studysets[0]?.title
+                : qc.getQueryData<{ studyset: typeof seeded }>(key)?.studyset
+                      .title;
 
         result.current[0].mutate({
             studysetUUID: ID,
@@ -585,16 +692,16 @@ describe('useUpdateStudyset overlapping saves', () => {
             updates: { cards: markedBoth },
         });
         await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-        pending[0]!(ok());
+        pending[0]!(okWith({ ...seeded, cards: markedA }));
         await waitFor(() => expect(result.current[0].isSuccess).toBe(true));
-        expect(isInvalidated(qc, ['studysets', ID])).toBe(false);
+        expect(cachedCards(qc)).toEqual(markedBoth);
 
         await waitFor(() => expect(pending).toHaveLength(2));
-        pending[1]!(ok());
-        await waitFor(() =>
-            expect(isInvalidated(qc, ['studysets', ID])).toBe(true)
-        );
-        expect(isInvalidated(qc, ['studysets'])).toBe(true);
+        pending[1]!(okWith({ ...seeded, cards: markedBoth, title: 'Saved' }));
+        await waitFor(() => expect(cachedTitle(['studysets', ID])).toBe('Saved'));
+        expect(cachedTitle(['studysets'])).toBe('Saved');
+        expect(isInvalidated(qc, ['studysets', ID])).toBe(false);
+        expect(isInvalidated(qc, ['studysets'])).toBe(false);
     });
 
     it('refetches the set after a failed cards save', async () => {

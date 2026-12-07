@@ -231,8 +231,11 @@ beforeEach(() => {
     toastMock.success.mockClear();
     toastMock.error.mockClear();
     getPublicStudyset = () => json(404, { message: 'not found' });
-    updateStudyset = (id) =>
-        json(200, { message: 'ok', studyset: ownedSet(id) });
+    // The save's response replaces the cached set, so echo what get-studyset served.
+    updateStudyset = async (id) => {
+        const { studyset } = await (await getStudyset(id)).json();
+        return json(200, { message: 'ok', studyset });
+    };
     fetchMock.mockClear();
     vi.stubGlobal('fetch', fetchMock);
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -277,16 +280,23 @@ describe('ViewStudySet lastViewed', () => {
     });
 
     // Regression guard for the happy path: green before and after the fix.
-    it('records lastViewed once after your own set loads', async () => {
+    it('records lastViewed once without refetching the set or the library', async () => {
         getStudyset = () => json(200, { studyset: ownedSet(ID1) });
-        renderView();
+        const { qc } = renderView((c) =>
+            c.setQueryData(['studysets'], { studysets: [ownedSet(ID1)] })
+        );
 
         await waitFor(() => expect(updateCalls()).toHaveLength(1));
         expect(updateBody(0)).toEqual({
             studysetUUID: ID1,
             updates: { lastViewed: expect.any(String) },
         });
-        await waitFor(() => expect(callsTo('/studysets/get-studyset')).toHaveLength(2));
+        await waitFor(() =>
+            expect(qc.getMutationCache().getAll()[0]?.state.status).toBe('success')
+        );
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(callsTo('/studysets/get-studyset')).toHaveLength(1);
+        expect(callsTo('/studysets/get-all-studysets')).toHaveLength(0);
         expect(updateCalls()).toHaveLength(1);
     });
 
