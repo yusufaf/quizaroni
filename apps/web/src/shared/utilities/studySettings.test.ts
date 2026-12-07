@@ -60,6 +60,25 @@ describe('resolveStudySettings', () => {
     });
 });
 
+describe('newCardsPerSession (#428)', () => {
+    it('defaults to 20', () => {
+        expect(resolveStudySettings().newCardsPerSession).toBe(20);
+    });
+
+    it('keeps a stored limit in range', () => {
+        expect(
+            resolveStudySettings({ newCardsPerSession: 35 }).newCardsPerSession
+        ).toBe(35);
+    });
+
+    it.each([0, 101, 2.5])('drops a stored limit of %s', (limit) => {
+        expect(
+            resolveStudySettings({ newCardsPerSession: limit })
+                .newCardsPerSession
+        ).toBe(20);
+    });
+});
+
 describe('getSides (#426)', () => {
     const card = (cardUUID: string): Card => ({
         cardUUID,

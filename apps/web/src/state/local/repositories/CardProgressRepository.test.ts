@@ -156,3 +156,34 @@ describe('CardProgressRepository.getLastStudiedBySet', () => {
         expect((await repo.getLastStudiedBySet()).size).toBe(0);
     });
 });
+
+describe('CardProgressRepository.getReviewState', () => {
+    let repo: CardProgressRepository;
+
+    beforeEach(() => {
+        repo = new CardProgressRepository();
+    });
+
+    afterEach(async () => {
+        await resetDatabase();
+    });
+
+    it('splits a set into due and studied cards, due including exactly now', async () => {
+        await seed([
+            row('a1', 'A', PAST),
+            row('a2', 'A', now.toISOString()),
+            row('a3', 'A', FUTURE),
+            row('b1', 'B', PAST),
+        ]);
+        const { due, studied } = await repo.getReviewState('A', now);
+        expect([...due].sort()).toEqual(['a1', 'a2']);
+        expect([...studied].sort()).toEqual(['a1', 'a2', 'a3']);
+    });
+
+    it('returns empty sets for a set with no progress', async () => {
+        await seed([row('b1', 'B', PAST)]);
+        const { due, studied } = await repo.getReviewState('A', now);
+        expect(due.size).toBe(0);
+        expect(studied.size).toBe(0);
+    });
+});

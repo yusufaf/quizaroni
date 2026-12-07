@@ -167,6 +167,9 @@ export type StudySessionState = {
     cardFilter?: string;
     // Set when the session retries the cards missed in the last one (#427).
     retryCardUUIDs?: UUID[];
+    // Review's new cards (#428): kept after the due ones when shuffled, and
+    // kept by a resumed session while still unstudied.
+    newCardUUIDs?: UUID[];
 };
 
 export type StudyAnswer = {
@@ -192,6 +195,8 @@ export type StudySessionSettings = {
     difficulty: 'easy' | 'medium' | 'hard';
     hideImages: boolean;
     answerWith: AnswerWith;
+    // Review's cap on never-studied cards per session (#428).
+    newCardsPerSession: number;
 };
 
 export type StudySessionResult = {

@@ -124,6 +124,7 @@ export const DEFAULT_STUDY_SETTINGS: StudySessionSettings = {
     difficulty: 'medium',
     hideImages: false,
     answerWith: 'definition',
+    newCardsPerSession: 20,
 };
 
 export const STUDY_MODE_CONFIG = {

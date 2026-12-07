@@ -16,6 +16,7 @@ export const StudySettingsSchema = z.object({
     difficulty: z.enum(['easy', 'medium', 'hard']),
     hideImages: z.boolean(),
     answerWith: z.enum(['definition', 'term', 'mixed']),
+    newCardsPerSession: z.number().int().min(1).max(100),
 });
 
 type SettingsLayer = Partial<StudySessionSettings> | null | undefined;

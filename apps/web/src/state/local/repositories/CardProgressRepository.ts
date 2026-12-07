@@ -29,6 +29,23 @@ export class CardProgressRepository {
             .toArray();
     }
 
+    // What Review needs for a set (#428): the cards due by `now`, and every
+    // card with a progress row here, i.e. studied at least once.
+    async getReviewState(
+        studysetUUID: UUID,
+        now: Date = new Date()
+    ): Promise<{ due: Set<UUID>; studied: Set<UUID> }> {
+        const rows = await this.getAllForStudyset(studysetUUID);
+        const nowIso = now.toISOString();
+        const due = new Set<UUID>();
+        const studied = new Set<UUID>();
+        for (const { cardUUID, nextReview } of rows) {
+            studied.add(cardUUID);
+            if (nextReview <= nowIso) due.add(cardUUID);
+        }
+        return { due, studied };
+    }
+
     async getDueForStudyset(
         studysetUUID: UUID,
         now: Date = new Date()
