@@ -23,6 +23,7 @@ import {
 import { resolveStudySettings } from 'shared/utilities/studySettings';
 import { useStudySettingsStore } from 'state/stores/studySettings';
 import type { Card, StudyMode } from 'shared/types';
+import MasteryBreakdown from '../MasteryBreakdown/MasteryBreakdown';
 import { StudyModeGrid, StudyModePaper, StudyModeTitle } from '../styles';
 
 const ICON_MAP = {
@@ -228,6 +229,10 @@ const StudyModesGrid = ({
                               category: cardFilter.category,
                           })}
                 </Typography>
+            )}
+            {/* The whole set, not the tab's cards (#429). */}
+            {cards.length > 0 && (
+                <MasteryBreakdown studysetUUID={studysetUUID} cards={cards} />
             )}
         </>
     );

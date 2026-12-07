@@ -1,8 +1,10 @@
 import { getDatabase, type LocalCardProgress } from '../db';
 import type { CardProgress, Studyset, UUID } from 'shared/types';
 import {
+    masteryLevelOf,
     migrateProgressToFsrs,
     type LegacySm2Progress,
+    type MasteryLevel,
 } from 'shared/utilities/srs';
 
 const LEGACY_KEY = 'study-session-storage';
@@ -44,6 +46,15 @@ export class CardProgressRepository {
             if (nextReview <= nowIso) due.add(cardUUID);
         }
         return { due, studied };
+    }
+
+    // Mastery of each studied card in a set, for the set page (#429). Cards
+    // with no row here are new.
+    async getMasteryForStudyset(
+        studysetUUID: UUID
+    ): Promise<Map<UUID, MasteryLevel>> {
+        const rows = await this.getAllForStudyset(studysetUUID);
+        return new Map(rows.map((row) => [row.cardUUID, masteryLevelOf(row)]));
     }
 
     // Due counts for the given library. Progress rows for sets or cards that

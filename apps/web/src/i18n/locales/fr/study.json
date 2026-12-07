@@ -90,6 +90,15 @@
         "caughtUpSubtitle": "Rien à réviser et aucune nouvelle carte à apprendre.",
         "ratePrompt": "Dans quelle mesure vous en êtes-vous souvenu ?"
     },
+    "mastery": {
+        "label": "Maîtrise des cartes",
+        "new_one": "{{count}} nouvelle",
+        "new_other": "{{count}} nouvelles",
+        "learning_one": "{{count}} en apprentissage",
+        "learning_other": "{{count}} en apprentissage",
+        "mastered_one": "{{count}} maîtrisée",
+        "mastered_other": "{{count}} maîtrisées"
+    },
     "addCardsToUnlock": "Ajoutez des cartes pour débloquer ce mode",
     "loading": "Chargement...",
     "typeWriteStudy": {

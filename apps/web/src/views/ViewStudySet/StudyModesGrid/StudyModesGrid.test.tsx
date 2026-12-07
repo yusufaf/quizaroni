@@ -7,6 +7,7 @@ import { createLightTheme } from 'shared/theme/themes';
 import type { Card } from 'shared/types';
 import { useStudySettingsStore } from 'state/stores/studySettings';
 import { useReviewCounts } from 'shared/hooks/useReviewCounts';
+import MasteryBreakdown from 'views/ViewStudySet/MasteryBreakdown/MasteryBreakdown';
 import StudyModesGrid from './StudyModesGrid';
 
 const navigate = vi.fn();
@@ -18,6 +19,9 @@ vi.mock('react-router-dom', () => ({
     useNavigate: () => navigate,
     Link: () => null,
     NavLink: () => null,
+}));
+vi.mock('views/ViewStudySet/MasteryBreakdown/MasteryBreakdown', () => ({
+    default: vi.fn(() => null),
 }));
 vi.mock('shared/hooks/useReviewCounts', () => ({
     useReviewCounts: vi.fn(() => ({ dueCount: 3, newCount: 20 })),
@@ -98,5 +102,29 @@ describe('StudyModesGrid review counts (#428)', () => {
         });
         renderGrid({ studysetUUID: SET, cards: CARDS });
         expect(useReviewCounts).toHaveBeenLastCalledWith(SET, CARDS, 5);
+    });
+});
+
+describe('StudyModesGrid mastery breakdown (#429)', () => {
+    beforeEach(() => {
+        cleanup();
+        vi.mocked(MasteryBreakdown).mockClear();
+    });
+
+    it('covers the whole set, whatever the tab', () => {
+        renderGrid({
+            studysetUUID: SET,
+            cards: CARDS,
+            cardFilter: { kind: 'starred' },
+        });
+        // React passes a second argument, so match on the props alone.
+        const props = vi.mocked(MasteryBreakdown).mock.lastCall?.[0];
+        expect(props?.cards).toBe(CARDS);
+        expect(props?.studysetUUID).toBe(SET);
+    });
+
+    it('is left out for a set with no cards', () => {
+        renderGrid({ studysetUUID: SET, cards: [] });
+        expect(MasteryBreakdown).not.toHaveBeenCalled();
     });
 });

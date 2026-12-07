@@ -72,10 +72,16 @@ export function newProgress(
     };
 }
 
-function masteryFor(
-    state: SrsState,
-    stability: number
-): CardProgress['masteryLevel'] {
+export type MasteryLevel = CardProgress['masteryLevel'];
+
+export const MASTERY_LEVELS = [
+    'new',
+    'learning',
+    'review',
+    'mastered',
+] as const satisfies readonly MasteryLevel[];
+
+function masteryFor(state: SrsState, stability: number): MasteryLevel {
     if (state === 'New') return 'new';
     if (state === 'Learning' || state === 'Relearning') return 'learning';
     return stability >= MASTERED_STABILITY_DAYS ? 'mastered' : 'review';
@@ -215,6 +221,15 @@ export function migrateProgressToFsrs<
         learningSteps: 0,
         masteryLevel: masteryFor('Review', stability),
     } as Migrated<T>;
+}
+
+// Read from state and stability rather than the stored masteryLevel, so a
+// row a stale SM-2 tab wrote maps the way FSRS would.
+export function masteryLevelOf(
+    row: LegacySm2Progress | CardProgress
+): MasteryLevel {
+    const { state, stability } = migrateProgressToFsrs(row);
+    return masteryFor(state, stability);
 }
 
 export function isDue(progress: CardProgress, now: Date = new Date()): boolean {

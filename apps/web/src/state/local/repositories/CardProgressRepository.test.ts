@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { getDatabase, resetDatabase, type LocalCardProgress } from '../db';
 import { CardProgressRepository } from './CardProgressRepository';
-import { newProgress } from 'shared/utilities/srs';
+import { newProgress, reviewCard } from 'shared/utilities/srs';
 
 type LibrarySet = Parameters<
     CardProgressRepository['getDueCountsBySet']
@@ -185,5 +185,52 @@ describe('CardProgressRepository.getReviewState', () => {
         const { due, studied } = await repo.getReviewState('A', now);
         expect(due.size).toBe(0);
         expect(studied.size).toBe(0);
+    });
+});
+
+describe('CardProgressRepository.getMasteryForStudyset', () => {
+    let repo: CardProgressRepository;
+
+    beforeEach(() => {
+        repo = new CardProgressRepository();
+    });
+
+    afterEach(async () => {
+        await resetDatabase();
+    });
+
+    it('returns a level for each studied card of the asked set only', async () => {
+        await seed([
+            { ...row('a1', 'A', PAST), state: 'Review', stability: 30 },
+            { ...row('a2', 'A', PAST), state: 'Relearning', stability: 2 },
+            row('b1', 'B', PAST),
+        ]);
+        const levels = await repo.getMasteryForStudyset('A');
+        expect(Object.fromEntries(levels)).toEqual({
+            a1: 'mastered',
+            a2: 'learning',
+        });
+    });
+
+    it('reads back a graded card as review once its progress is saved', async () => {
+        await repo.upsert(reviewCard(newProgress('a1', now), 'good', now), 'A');
+        const levels = await repo.getMasteryForStudyset('A');
+        expect(levels.get('a1')).toBe('review');
+    });
+
+    it('derives the level of a legacy SM-2 row', async () => {
+        await getDatabase().cardProgress.put({
+            cardUUID: 'a1',
+            studysetUUID: 'A',
+            lastStudied: OLDER,
+            nextReview: FUTURE,
+            easeFactor: 2.5,
+            interval: 30,
+            repetitions: 4,
+            _syncStatus: 'pending',
+            _lastModified: 1,
+        } as unknown as LocalCardProgress);
+        const levels = await repo.getMasteryForStudyset('A');
+        expect(levels.get('a1')).toBe('mastered');
     });
 });

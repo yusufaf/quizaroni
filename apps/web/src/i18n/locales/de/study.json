@@ -90,6 +90,15 @@
         "caughtUpSubtitle": "Nichts ist fällig und es gibt keine neuen Karten zu lernen.",
         "ratePrompt": "Wie gut konntest du dich erinnern?"
     },
+    "mastery": {
+        "label": "Lernstand",
+        "new_one": "{{count}} neu",
+        "new_other": "{{count}} neu",
+        "learning_one": "{{count}} in Lernphase",
+        "learning_other": "{{count}} in Lernphase",
+        "mastered_one": "{{count}} gemeistert",
+        "mastered_other": "{{count}} gemeistert"
+    },
     "addCardsToUnlock": "Füge Karten hinzu, um diesen Modus freizuschalten",
     "loading": "Wird geladen...",
     "typeWriteStudy": {
