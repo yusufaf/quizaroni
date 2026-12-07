@@ -515,6 +515,36 @@ describe('ManageCategoriesDialog', () => {
             expect(screen.queryByText('unused')).toBeNull();
         });
 
+        it('re-enables controls from the saved set without a refetch', async () => {
+            // The partial fixture fails response validation, which logs.
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            fetchMock.mockImplementation(() =>
+                Promise.resolve(
+                    new Response(
+                        JSON.stringify({
+                            message: 'ok',
+                            studyset: { ...fixture, categories: ['used'] },
+                        }),
+                        {
+                            status: 200,
+                            headers: { 'Content-Type': 'application/json' },
+                        }
+                    )
+                )
+            );
+            const qc = newClient();
+            qc.setQueryData(['studysets', 'set-1'], { studyset: fixture });
+            const queryFn = vi.fn();
+            renderFromQuery(qc, queryFn);
+
+            fireEvent.click(deleteUnusedButton());
+            await waitFor(() => {
+                expect(screen.queryByText('unused')).toBeNull();
+                expect(isDisabled(deleteUnusedButton())).toBe(false);
+            });
+            expect(queryFn).not.toHaveBeenCalled();
+        });
+
         it('ignores Enter while the cache is newer than the shown set', async () => {
             fetchMock.mockImplementation(() => Promise.resolve(ok()));
             const { qc } = renderDialog();

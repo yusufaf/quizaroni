@@ -93,7 +93,7 @@ const ManageCategoriesDialog = (props: Props) => {
     const tRef = useRef(t);
     tRef.current = t;
 
-    // Render-time state: a save or the refetch it starts is in flight...
+    // Render-time state: a save, or a refetch it starts, is in flight...
     const isRefetching =
         useIsFetching({ queryKey: ['studysets', studysetUUID] }) > 0;
     const isSaving = savingCount > 0 || isRefetching;
@@ -101,8 +101,8 @@ const ManageCategoriesDialog = (props: Props) => {
     const isUpdating = isSaving || assignPending;
 
     // Handler-time check. It asks the query client instead of reading render
-    // state: the refetch starts inside invalidateQueries before mutateAsync
-    // resolves, and its data reaches these props a tick after it ends.
+    // state: a save writes the cache (or starts a refetch) before mutateAsync
+    // resolves, and that data reaches these props a tick later.
     // ViewStudySet passes the cached studyset object as is, so a different
     // object in the cache means the props are behind.
     const isSaveInFlight = useCallback(() => {
@@ -197,7 +197,8 @@ const ManageCategoriesDialog = (props: Props) => {
             );
             return;
         }
-        // cardsRef is about to be replaced by the in-flight save's refetch.
+        // cardsRef is about to be replaced by the in-flight save's cache
+        // write or refetch.
         if (isSaveInFlight()) {
             armAssign(pending);
             return;
@@ -255,9 +256,10 @@ const ManageCategoriesDialog = (props: Props) => {
                 return;
             }
             clearAssignTimer();
-            // The cleanup can't wait for an in-flight save, and its refetch
-            // would replace the cards this payload is built from, so the
-            // pick is dropped in that case, with the same error as a failed save.
+            // The cleanup can't wait for an in-flight save, and its cache
+            // write or refetch would replace the cards this payload is built
+            // from, so the pick is dropped in that case, with the same error
+            // as a failed save.
             if (
                 pending.studysetUUID === studysetUUIDRef.current &&
                 !isSaveInFlight()

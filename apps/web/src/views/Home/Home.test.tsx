@@ -192,8 +192,8 @@ describe('Home', () => {
         expect(keyErrors).toEqual([]);
     });
 
-    // Favorite leaves the menu open, and its save refetches the list (#227).
-    it('keeps the context menu on its set after the list refetches', async () => {
+    // Favorite leaves the menu open while its save updates the list (#227, #418).
+    it('keeps the context menu on its set after its favorite saves', async () => {
         studysets = [validSet, otherSet, stub];
         const open = vi.fn();
         vi.stubGlobal('open', open);
@@ -210,6 +210,12 @@ describe('Home', () => {
         expect(
             await within(screen.getByRole('menu')).findByText('Unfavorite')
         ).toBeTruthy();
+        // Only the mount fetch: the save writes its response into the list.
+        expect(
+            fetchMock.mock.calls.filter(([u]) =>
+                (u as string).endsWith('/studysets/get-all-studysets')
+            )
+        ).toHaveLength(1);
         fireEvent.click(
             within(screen.getByRole('menu')).getByText('View in new tab')
         );
