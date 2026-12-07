@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { ArrowBack, VolumeUp, Settings } from '@mui/icons-material';
 import {
     AppBar,
@@ -38,6 +39,26 @@ const StudyHeader = ({
     const navigate = useNavigate();
     const { t } = useTranslation('study');
     const progress = totalCards > 0 ? (currentCard / totalCards) * 100 : 0;
+    const barRef = useRef<HTMLElement>(null);
+
+    // The header sticks inside the study page's <main>, which scrolls on its
+    // own. Focus scrolling there stops below the header's live height, which
+    // grows when its text wraps (WCAG 2.4.11).
+    useEffect(() => {
+        const bar = barRef.current;
+        const scroller = bar?.closest('main');
+        if (!bar || !scroller || typeof ResizeObserver === 'undefined') return;
+        const update = () => {
+            scroller.style.scrollPaddingTop = `${Math.ceil(bar.getBoundingClientRect().height) + 8}px`;
+        };
+        update();
+        const observer = new ResizeObserver(update);
+        observer.observe(bar);
+        return () => {
+            observer.disconnect();
+            scroller.style.removeProperty('scroll-padding-top');
+        };
+    }, []);
 
     const handleBack = () => {
         navigate(`/view/${studysetUUID}`);
@@ -45,6 +66,7 @@ const StudyHeader = ({
 
     return (
         <AppBar
+            ref={barRef}
             position="sticky"
             sx={{
                 top: 0,

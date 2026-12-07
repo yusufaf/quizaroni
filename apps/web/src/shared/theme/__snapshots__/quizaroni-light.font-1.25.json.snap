@@ -65,6 +65,19 @@
         }
       }
     },
+    "MuiButtonBase": {
+      "styleOverrides": {
+        "root": {
+          "&.Mui-focusVisible": {
+            "outline": "2px solid #9a5500",
+            "outlineOffset": "2px"
+          },
+          "&.MuiTab-root.Mui-focusVisible, &.MuiMenuItem-root.Mui-focusVisible, &.MuiListItemButton-root.Mui-focusVisible, &.MuiSwitch-switchBase.Mui-focusVisible": {
+            "outlineOffset": "-2px"
+          }
+        }
+      }
+    },
     "MuiCard": {
       "styleOverrides": {
         "root": {
