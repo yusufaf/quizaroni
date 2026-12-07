@@ -103,7 +103,7 @@ describe('useMasteryCounts (#429)', () => {
                 mastered: 0,
             })
         );
-        expect(repo.getMasteryForStudyset).toHaveBeenCalledTimes(2);
+        expect(repo.getMasteryForStudyset.mock.calls).toHaveLength(2);
     });
 
     it('recounts without reading again when a card is deleted', async () => {
@@ -125,6 +125,6 @@ describe('useMasteryCounts (#429)', () => {
             review: 1,
             mastered: 0,
         });
-        expect(repo.getMasteryForStudyset).toHaveBeenCalledTimes(1);
+        expect(repo.getMasteryForStudyset.mock.calls).toHaveLength(1);
     });
 });
