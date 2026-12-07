@@ -292,7 +292,9 @@ describe('ViewStudySet lastViewed', () => {
             updates: { lastViewed: expect.any(String) },
         });
         await waitFor(() =>
-            expect(qc.getMutationCache().getAll()[0]?.state.status).toBe('success')
+            expect(qc.getMutationCache().getAll()[0]?.state.status).toBe(
+                'success'
+            )
         );
         await new Promise((resolve) => setTimeout(resolve, 20));
         expect(callsTo('/studysets/get-studyset')).toHaveLength(1);

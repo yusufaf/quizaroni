@@ -213,7 +213,7 @@ describe('Home', () => {
         // Only the mount fetch: the save writes its response into the list.
         expect(
             fetchMock.mock.calls.filter(([u]) =>
-                String(u).endsWith('/studysets/get-all-studysets')
+                (u as string).endsWith('/studysets/get-all-studysets')
             )
         ).toHaveLength(1);
         fireEvent.click(

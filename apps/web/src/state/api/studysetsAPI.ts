@@ -400,7 +400,7 @@ const putSavedStudyset = (queryClient: QueryClient, studyset: Studyset) => {
             (old) => old && { ...old, studyset }
         );
     } else if (set) {
-        queryClient.invalidateQueries({ queryKey: setKey, exact: true });
+        void queryClient.invalidateQueries({ queryKey: setKey, exact: true });
     }
     const listKey = ['studysets'];
     const list = queryClient.getQueryState<GetAllStudysetsResponse>(listKey);
@@ -409,7 +409,7 @@ const putSavedStudyset = (queryClient: QueryClient, studyset: Studyset) => {
         (s) => s.studysetUUID === studyset.studysetUUID
     );
     if (!isPatchable(list) || !listed) {
-        queryClient.invalidateQueries({ queryKey: listKey, exact: true });
+        void queryClient.invalidateQueries({ queryKey: listKey, exact: true });
         return;
     }
     // Keeps the list's age: one fresh set doesn't make the others fresh.

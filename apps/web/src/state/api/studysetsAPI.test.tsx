@@ -698,7 +698,9 @@ describe('useUpdateStudyset overlapping saves', () => {
 
         await waitFor(() => expect(pending).toHaveLength(2));
         pending[1]!(okWith({ ...seeded, cards: markedBoth, title: 'Saved' }));
-        await waitFor(() => expect(cachedTitle(['studysets', ID])).toBe('Saved'));
+        await waitFor(() =>
+            expect(cachedTitle(['studysets', ID])).toBe('Saved')
+        );
         expect(cachedTitle(['studysets'])).toBe('Saved');
         expect(isInvalidated(qc, ['studysets', ID])).toBe(false);
         expect(isInvalidated(qc, ['studysets'])).toBe(false);
