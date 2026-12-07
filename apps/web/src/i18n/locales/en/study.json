@@ -90,6 +90,15 @@
         "caughtUpSubtitle": "Nothing is due and there are no new cards to learn.",
         "ratePrompt": "How well did you recall this?"
     },
+    "mastery": {
+        "label": "Card mastery",
+        "new_one": "{{count}} new",
+        "new_other": "{{count}} new",
+        "learning_one": "{{count}} learning",
+        "learning_other": "{{count}} learning",
+        "mastered_one": "{{count}} mastered",
+        "mastered_other": "{{count}} mastered"
+    },
     "addCardsToUnlock": "Add cards to unlock this mode",
     "loading": "Loading...",
     "unavailable": {

@@ -144,6 +144,22 @@ export const StudyModeGrid = styled('div')(({ theme }) => ({
     },
 }));
 
+export const MasteryList = styled('ul')({
+    listStyle: 'none',
+    padding: 0,
+    margin: '0.5rem 0 0',
+    display: 'flex',
+    flexWrap: 'wrap',
+    columnGap: '1rem',
+    rowGap: '0.25rem',
+});
+
+export const MasteryItem = styled('li')({
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.375rem',
+});
+
 export const StudyModePaper = styled(Paper)(({ theme }) => ({
     fontSize: '1rem',
     display: 'flex',

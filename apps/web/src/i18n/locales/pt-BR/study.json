@@ -90,6 +90,15 @@
         "caughtUpSubtitle": "Nada pendente e nenhum cartão novo para aprender.",
         "ratePrompt": "Quão bem você se lembrou disso?"
     },
+    "mastery": {
+        "label": "Domínio dos cartões",
+        "new_one": "{{count}} novo",
+        "new_other": "{{count}} novos",
+        "learning_one": "{{count}} aprendendo",
+        "learning_other": "{{count}} aprendendo",
+        "mastered_one": "{{count}} dominado",
+        "mastered_other": "{{count}} dominados"
+    },
     "addCardsToUnlock": "Adicione cartões para desbloquear este modo",
     "loading": "Carregando...",
     "typeWriteStudy": {
