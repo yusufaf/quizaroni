@@ -163,12 +163,12 @@ export const STUDY_MODE_CONFIG = {
     [STUDY_MODES.REVIEW]: {
         id: 'review',
         title: 'Review Due',
-        description: 'Study only the cards due today',
+        description: 'Study the cards due today, then new ones',
         icon: 'Schedule',
         color: '#A78BFA',
         features: [
             'Spaced repetition',
-            'Due cards only',
+            'Due and new cards',
             'Optimized retention',
         ],
     },

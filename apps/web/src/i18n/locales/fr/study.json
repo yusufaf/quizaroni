@@ -38,7 +38,7 @@
         },
         "review": {
             "title": "Révision du jour",
-            "description": "Étudiez uniquement les cartes à réviser aujourd'hui",
+            "description": "Étudiez les cartes à réviser aujourd'hui, puis les nouvelles",
             "features": {
                 "spacedRepetition": "Répétition espacée",
                 "dueCardsOnly": "Cartes à réviser uniquement",
@@ -84,8 +84,10 @@
         "due": "À réviser",
         "dueCount_one": "{{count}} carte à réviser",
         "dueCount_other": "{{count}} cartes à réviser",
+        "newCount_one": "{{count}} nouvelle carte",
+        "newCount_other": "{{count}} nouvelles cartes",
         "caughtUp": "Vous êtes à jour !",
-        "caughtUpSubtitle": "Aucune carte n'est à réviser pour le moment.",
+        "caughtUpSubtitle": "Rien à réviser et aucune nouvelle carte à apprendre.",
         "ratePrompt": "Dans quelle mesure vous en êtes-vous souvenu ?"
     },
     "addCardsToUnlock": "Ajoutez des cartes pour débloquer ce mode",
@@ -167,7 +169,10 @@
         "difficultyMediumDesc": "Validation des réponses et disponibilité des indices équilibrées",
         "difficultyHardDesc": "Validation stricte des réponses, moins d'indices disponibles",
         "saveSettings": "Enregistrer les paramètres",
-        "secondsShort": "{{seconds}} s"
+        "secondsShort": "{{seconds}} s",
+        "reviewSection": "Paramètres de révision",
+        "newCardsPerSession": "Nouvelles cartes par session : {{limit}}",
+        "newCardsHint": "S'applique à partir de la prochaine session de révision."
     },
     "unavailable": {
         "noStarred": {

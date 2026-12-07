@@ -239,7 +239,7 @@ const ClassStudySet = ({ studyset }: Props) => {
             <Box sx={{ mb: 3 }}>
                 <StudyModesGrid
                     studysetUUID={studyset.studysetUUID}
-                    cardCount={cards.length}
+                    cards={cards}
                 />
             </Box>
 

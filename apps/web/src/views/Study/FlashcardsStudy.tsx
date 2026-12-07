@@ -1114,6 +1114,7 @@ const FlashcardsStudy = ({
                 settings={activeSession.settings}
                 onClose={() => setShowSettings(false)}
                 onSave={handleSettingsSave}
+                showNewCardLimit={reviewMode}
             />
         </BasePage>
     );

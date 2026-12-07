@@ -38,7 +38,7 @@
         },
         "review": {
             "title": "今日の復習",
-            "description": "今日が復習期限のカードだけを学習",
+            "description": "今日が復習期限のカード、次に新しいカードを学習",
             "features": {
                 "spacedRepetition": "間隔反復",
                 "dueCardsOnly": "復習対象カードのみ",
@@ -83,8 +83,9 @@
     "review": {
         "due": "今日の復習",
         "dueCount_other": "復習対象: {{count}}枚",
+        "newCount_other": "新規: {{count}}枚",
         "caughtUp": "すべて完了！",
-        "caughtUpSubtitle": "現在、復習対象のカードはありません。",
+        "caughtUpSubtitle": "復習期限のカードも新しいカードもありません。",
         "ratePrompt": "どのくらい思い出せましたか？"
     },
     "addCardsToUnlock": "カードを追加してこのモードを解放しましょう",
@@ -165,7 +166,10 @@
         "difficultyMediumDesc": "バランスの取れた正誤判定とヒント数になります",
         "difficultyHardDesc": "厳密な正誤判定で、使えるヒントが少なくなります",
         "saveSettings": "設定を保存",
-        "secondsShort": "{{seconds}}秒"
+        "secondsShort": "{{seconds}}秒",
+        "reviewSection": "復習の設定",
+        "newCardsPerSession": "1回あたりの新規カード数: {{limit}}",
+        "newCardsHint": "次回の復習セッションから適用されます。"
     },
     "unavailable": {
         "noStarred": {

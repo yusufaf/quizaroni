@@ -29,9 +29,17 @@ type Props = {
   settings: StudySessionSettings;
   onClose: () => void;
   onSave: (settings: StudySessionSettings) => void;
+  // Review's new card limit (#428); other modes have no new cards.
+  showNewCardLimit?: boolean;
 };
 
-const SettingsDialog = ({ open, settings, onClose, onSave }: Props) => {
+const SettingsDialog = ({
+  open,
+  settings,
+  onClose,
+  onSave,
+  showNewCardLimit = false,
+}: Props) => {
   const { t } = useTranslation("study");
   const difficultyLabels: Record<"easy" | "medium" | "hard", string> = {
     easy: t("settings.difficultyEasy"),
@@ -58,6 +66,16 @@ const SettingsDialog = ({ open, settings, onClose, onSave }: Props) => {
     setLocalSettings((prev) => ({
       ...prev,
       timePerCard: value as number,
+    }));
+  };
+
+  const handleNewCardLimitChange = (
+    _event: Event,
+    value: number | number[]
+  ) => {
+    setLocalSettings((prev) => ({
+      ...prev,
+      newCardsPerSession: value as number,
     }));
   };
 
@@ -193,6 +211,57 @@ const SettingsDialog = ({ open, settings, onClose, onSave }: Props) => {
               />
             </Box>
           </Box>
+
+          {showNewCardLimit && (
+            <>
+              <Divider />
+
+              {/* Review Settings */}
+              <Box>
+                <Typography
+                  variant="subtitle2"
+                  color="text.secondary"
+                  sx={{ mb: "1rem" }}
+                >
+                  {t("settings.reviewSection")}
+                </Typography>
+                <Box sx={{ px: "0.5rem" }}>
+                  <Typography variant="body2" gutterBottom>
+                    {t("settings.newCardsPerSession", {
+                      limit: localSettings.newCardsPerSession,
+                    })}
+                  </Typography>
+                  <Slider
+                    value={localSettings.newCardsPerSession}
+                    onChange={handleNewCardLimitChange}
+                    min={1}
+                    max={100}
+                    step={1}
+                    marks={[1, 20, 50, 100].map((value) => ({
+                      value,
+                      label: String(value),
+                    }))}
+                    valueLabelDisplay="auto"
+                    aria-label={t("settings.newCardsPerSession", {
+                      limit: localSettings.newCardsPerSession,
+                    })}
+                    sx={{
+                      "& .MuiSlider-markLabel": {
+                        fontSize: "0.75rem",
+                      },
+                    }}
+                  />
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ display: "block" }}
+                  >
+                    {t("settings.newCardsHint")}
+                  </Typography>
+                </Box>
+              </Box>
+            </>
+          )}
 
           <Divider />
 

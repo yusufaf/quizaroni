@@ -46,28 +46,6 @@ export class CardProgressRepository {
         return { due, studied };
     }
 
-    async getDueForStudyset(
-        studysetUUID: UUID,
-        now: Date = new Date()
-    ): Promise<LocalCardProgress[]> {
-        await this.ensureMigrated();
-        const nowIso = now.toISOString();
-        // Compound index [studysetUUID+nextReview]: bound the range to this set,
-        // upper-bounded by now (ISO strings sort chronologically).
-        return await this.db.cardProgress
-            .where('[studysetUUID+nextReview]')
-            .between([studysetUUID, ''], [studysetUUID, nowIso], true, true)
-            .toArray();
-    }
-
-    async getDueCount(
-        studysetUUID: UUID,
-        now: Date = new Date()
-    ): Promise<number> {
-        const due = await this.getDueForStudyset(studysetUUID, now);
-        return due.length;
-    }
-
     // Due counts for the given library. Progress rows for sets or cards that
     // are no longer in it are skipped. Sets come out ordered by their most
     // overdue card, because the query walks the nextReview index.

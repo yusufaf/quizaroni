@@ -38,7 +38,7 @@
         },
         "review": {
             "title": "Fällige wiederholen",
-            "description": "Lerne nur die heute fälligen Karten",
+            "description": "Lerne die heute fälligen Karten, dann neue",
             "features": {
                 "spacedRepetition": "Verteiltes Lernen",
                 "dueCardsOnly": "Nur fällige Karten",
@@ -84,8 +84,10 @@
         "due": "Fällige wiederholen",
         "dueCount_one": "{{count}} Karte fällig",
         "dueCount_other": "{{count}} Karten fällig",
+        "newCount_one": "{{count}} neue Karte",
+        "newCount_other": "{{count}} neue Karten",
         "caughtUp": "Alles erledigt!",
-        "caughtUpSubtitle": "Derzeit sind keine Karten zur Wiederholung fällig.",
+        "caughtUpSubtitle": "Nichts ist fällig und es gibt keine neuen Karten zu lernen.",
         "ratePrompt": "Wie gut konntest du dich erinnern?"
     },
     "addCardsToUnlock": "Füge Karten hinzu, um diesen Modus freizuschalten",
@@ -167,7 +169,10 @@
         "difficultyMediumDesc": "Ausgewogener Antwortabgleich und Hinweise",
         "difficultyHardDesc": "Strenger Antwortabgleich, weniger Hinweise verfügbar",
         "saveSettings": "Einstellungen speichern",
-        "secondsShort": "{{seconds}}s"
+        "secondsShort": "{{seconds}}s",
+        "reviewSection": "Wiederholungseinstellungen",
+        "newCardsPerSession": "Neue Karten pro Sitzung: {{limit}}",
+        "newCardsHint": "Gilt ab der nächsten Wiederholungssitzung."
     },
     "unavailable": {
         "noStarred": {

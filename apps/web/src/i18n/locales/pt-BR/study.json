@@ -38,7 +38,7 @@
         },
         "review": {
             "title": "Revisão Pendente",
-            "description": "Estude apenas os cartões pendentes de hoje",
+            "description": "Estude os cartões pendentes de hoje e depois os novos",
             "features": {
                 "spacedRepetition": "Repetição espaçada",
                 "dueCardsOnly": "Apenas cartões pendentes",
@@ -84,8 +84,10 @@
         "due": "Revisão Pendente",
         "dueCount_one": "{{count}} cartão pendente",
         "dueCount_other": "{{count}} cartões pendentes",
+        "newCount_one": "{{count}} cartão novo",
+        "newCount_other": "{{count}} cartões novos",
         "caughtUp": "Tudo em dia!",
-        "caughtUpSubtitle": "Não há cartões pendentes para revisão no momento.",
+        "caughtUpSubtitle": "Nada pendente e nenhum cartão novo para aprender.",
         "ratePrompt": "Quão bem você se lembrou disso?"
     },
     "addCardsToUnlock": "Adicione cartões para desbloquear este modo",
@@ -167,7 +169,10 @@
         "difficultyMediumDesc": "Equilíbrio entre verificação de respostas e dicas disponíveis",
         "difficultyHardDesc": "Verificação de respostas rigorosa, menos dicas disponíveis",
         "saveSettings": "Salvar Configurações",
-        "secondsShort": "{{seconds}}s"
+        "secondsShort": "{{seconds}}s",
+        "reviewSection": "Configurações de revisão",
+        "newCardsPerSession": "Cartões novos por sessão: {{limit}}",
+        "newCardsHint": "Vale a partir da próxima sessão de revisão."
     },
     "unavailable": {
         "noStarred": {
