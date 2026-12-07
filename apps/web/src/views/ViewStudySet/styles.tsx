@@ -124,7 +124,11 @@ export const StudysetDescription = styled(Typography)(({ theme }) => ({
     },
 }));
 
+// A column, so the tiles fill the header's height and the caption and
+// mastery breakdown below them stay inside it instead of overflowing.
 export const StudyModesSection = styled('section')(({ theme }) => ({
+    display: 'flex',
+    flexDirection: 'column',
     paddingLeft: 0,
     [theme.breakpoints.up('md')]: {
         paddingLeft: '1.25rem',
@@ -132,7 +136,7 @@ export const StudyModesSection = styled('section')(({ theme }) => ({
 }));
 
 export const StudyModeGrid = styled('div')(({ theme }) => ({
-    height: '100%',
+    flex: 1,
     display: 'grid',
     // Two columns on phones, three from `sm` up. `minmax(0, 1fr)` lets tiles
     // shrink so labels wrap instead of clipping against the tile edge.
