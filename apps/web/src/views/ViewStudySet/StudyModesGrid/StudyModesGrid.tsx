@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Grow, Tooltip, Box, Typography } from '@mui/material';
 import {
     ViewCarousel,
@@ -12,13 +12,17 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { STUDY_MODES, STUDY_MODE_CONFIG } from 'shared/constants';
-import { useDueCount } from 'shared/hooks/useDueCount';
+import { useReviewCounts } from 'shared/hooks/useReviewCounts';
 import {
     ALL_CARDS,
+    applyCardFilter,
+    cardFilterKey,
     studyPath,
     type StudyCardFilter,
 } from 'shared/utilities/studyCardFilter';
-import type { StudyMode } from 'shared/types';
+import { resolveStudySettings } from 'shared/utilities/studySettings';
+import { useStudySettingsStore } from 'state/stores/studySettings';
+import type { Card, StudyMode } from 'shared/types';
 import { StudyModeGrid, StudyModePaper, StudyModeTitle } from '../styles';
 
 const ICON_MAP = {
@@ -31,7 +35,8 @@ const ICON_MAP = {
 
 type Props = {
     studysetUUID: string;
-    cardCount: number;
+    // The whole set's cards.
+    cards: Card[];
     // The set page's tab: study modes use only those cards (#424).
     cardFilter?: StudyCardFilter;
 };
@@ -50,16 +55,33 @@ const MODE_TRANSLATION_KEYS: Record<
 
 const StudyModesGrid = ({
     studysetUUID,
-    cardCount,
+    cards,
     cardFilter = ALL_CARDS,
 }: Props) => {
     const { t } = useTranslation('study');
     const navigate = useNavigate();
     const [hoveredMode, setHoveredMode] = useState<string | null>(null);
-    const { count: dueCount } = useDueCount(studysetUUID);
+    // The Review tile counts what Review would study from this tab (#428).
+    // Keyed on the filter's name: the filter object is new each render.
+    const filterKey = cardFilterKey(cardFilter);
+    const scopedCards = useMemo(
+        () => applyCardFilter(cards, cardFilter),
+        [cards, filterKey]
+    );
+    const newLimit = useStudySettingsStore(
+        (s) =>
+            resolveStudySettings(s.byMode[STUDY_MODES.REVIEW])
+                .newCardsPerSession
+    );
+    const { dueCount, newCount } = useReviewCounts(
+        studysetUUID,
+        scopedCards,
+        newLimit
+    );
+    const isDisabled = cards.length === 0;
 
     const handleModeClick = (modeId: StudyMode) => {
-        if (cardCount === 0) return;
+        if (isDisabled) return;
         navigate(studyPath(studysetUUID, modeId, cardFilter));
     };
 
@@ -74,7 +96,6 @@ const StudyModesGrid = ({
                 {modes.map((mode, index) => {
                     const IconComponent =
                         ICON_MAP[mode.icon as keyof typeof ICON_MAP];
-                    const isDisabled = cardCount === 0;
                     const isHovered = hoveredMode === mode.id;
                     const translationKey = MODE_TRANSLATION_KEYS[mode.id];
 
@@ -178,6 +199,16 @@ const StudyModesGrid = ({
                                                       `modes.${translationKey}.title`
                                                   )}
                                         </StudyModeTitle>
+                                        {mode.id === 'review' && (
+                                            <Typography
+                                                variant="body2"
+                                                color="text.secondary"
+                                            >
+                                                {t('review.newCount', {
+                                                    count: newCount,
+                                                })}
+                                            </Typography>
+                                        )}
                                     </Box>
                                 </StudyModePaper>
                             </Tooltip>

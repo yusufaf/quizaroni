@@ -111,6 +111,18 @@ describe('startSession card order (#393)', () => {
         expect(order()).toEqual(['c1', 'c2']);
     });
 
+    it("shuffles review's due and new cards separately, due first (#428)", () => {
+        const deck = ['c3', 'c4', 'c1', 'c2'].map((id) => card(id, id));
+        useStudySessionStore.getState().startSession({
+            studysetUUID: 'set-1',
+            mode: 'review',
+            cards: deck,
+            newCardUUIDs: ['c1', 'c2'],
+            settings: { ...DEFAULT_STUDY_SETTINGS, shuffleCards: true },
+        });
+        expect(order()).toEqual(['c4', 'c3', 'c2', 'c1']);
+    });
+
     it('returns the session it starts', () => {
         expect(startWith(true)).toBe(
             useStudySessionStore.getState().activeSession
@@ -332,6 +344,32 @@ describe('reorderUpcoming (#425)', () => {
         expect(ids(next)).toEqual(['a3', 'a1', 'a2', 'a4']);
     });
 
+    it("keeps review's due cards ahead of new ones when shuffling (#428)", () => {
+        const next = reorderUpcoming(
+            deck('d1', 'd2', 'n1', 'n2'),
+            0,
+            true,
+            SET,
+            none,
+            () => 0,
+            new Set(['n1', 'n2'])
+        );
+        expect(ids(next)).toEqual(['d1', 'd2', 'n2', 'n1']);
+    });
+
+    it("puts review's new cards after the others when Shuffle goes off (#428)", () => {
+        const next = reorderUpcoming(
+            deck('b4', 'b2', 'b1', 'b3'),
+            0,
+            false,
+            deck('b1', 'b2', 'b3', 'b4'),
+            none,
+            undefined,
+            new Set(['b1', 'b2'])
+        );
+        expect(ids(next)).toEqual(['b4', 'b3', 'b1', 'b2']);
+    });
+
     it('leaves an answered card ahead of the current one in its slot', () => {
         const next = reorderUpcoming(
             deck('a1', 'a4', 'a2', 'a3'),
@@ -396,6 +434,30 @@ describe('updateSettings (#425)', () => {
                 .getState()
                 .activeSession?.cards.map((c) => c.cardUUID)
         ).toEqual(['c1', 'c3', 'c2']);
+    });
+
+    it("keeps review's new cards last when Shuffle goes on (#428)", () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0);
+        const cards = ['d1', 'd2', 'n1', 'n2'].map((id) => card(id, id));
+        useStudySessionStore.getState().startSession({
+            studysetUUID: 'set-1',
+            mode: 'review',
+            cards,
+            newCardUUIDs: ['n1', 'n2'],
+            settings: DEFAULT_STUDY_SETTINGS,
+        });
+        useStudySessionStore
+            .getState()
+            .updateSettings(
+                { ...DEFAULT_STUDY_SETTINGS, shuffleCards: true },
+                cards
+            );
+
+        expect(
+            useStudySessionStore
+                .getState()
+                .activeSession?.cards.map((c) => c.cardUUID)
+        ).toEqual(['d1', 'd2', 'n2', 'n1']);
     });
 
     it('does nothing without a session', () => {

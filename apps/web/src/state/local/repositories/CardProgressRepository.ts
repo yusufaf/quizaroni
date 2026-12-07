@@ -29,26 +29,21 @@ export class CardProgressRepository {
             .toArray();
     }
 
-    async getDueForStudyset(
+    // What Review needs for a set (#428): the cards due by `now`, and every
+    // card with a progress row here, i.e. studied at least once.
+    async getReviewState(
         studysetUUID: UUID,
         now: Date = new Date()
-    ): Promise<LocalCardProgress[]> {
-        await this.ensureMigrated();
+    ): Promise<{ due: Set<UUID>; studied: Set<UUID> }> {
+        const rows = await this.getAllForStudyset(studysetUUID);
         const nowIso = now.toISOString();
-        // Compound index [studysetUUID+nextReview]: bound the range to this set,
-        // upper-bounded by now (ISO strings sort chronologically).
-        return await this.db.cardProgress
-            .where('[studysetUUID+nextReview]')
-            .between([studysetUUID, ''], [studysetUUID, nowIso], true, true)
-            .toArray();
-    }
-
-    async getDueCount(
-        studysetUUID: UUID,
-        now: Date = new Date()
-    ): Promise<number> {
-        const due = await this.getDueForStudyset(studysetUUID, now);
-        return due.length;
+        const due = new Set<UUID>();
+        const studied = new Set<UUID>();
+        for (const { cardUUID, nextReview } of rows) {
+            studied.add(cardUUID);
+            if (nextReview <= nowIso) due.add(cardUUID);
+        }
+        return { due, studied };
     }
 
     // Due counts for the given library. Progress rows for sets or cards that

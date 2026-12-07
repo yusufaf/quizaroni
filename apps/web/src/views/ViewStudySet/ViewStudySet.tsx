@@ -464,7 +464,7 @@ const OwnedStudySet = (props: Props) => {
               <StudyModesSection>
                 <StudyModesGrid
                   studysetUUID={studysetUUID}
-                  cardCount={selectedStudyset?.cards?.length ?? 0}
+                  cards={selectedStudyset?.cards ?? []}
                   cardFilter={cardFilterFromTab(selectedTab)}
                 />
               </StudyModesSection>

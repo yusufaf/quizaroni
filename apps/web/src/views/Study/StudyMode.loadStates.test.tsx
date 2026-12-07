@@ -42,6 +42,7 @@ let routeParams: { studysetId: string; mode: string } = {
 };
 let studyable: StudyableSet = { isLoading: true, source: null };
 let due: string[] = [];
+let studied: string[] = [];
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k }),
@@ -67,9 +68,10 @@ vi.mock('state/api/usersAPI', () => ({
 vi.mock('state/local/repositories', () => ({
     cardProgressRepository: {
         getByCard: vi.fn(async () => undefined),
-        getDueForStudyset: vi.fn(async () =>
-            due.map((cardUUID) => ({ cardUUID }))
-        ),
+        getReviewState: vi.fn(async () => ({
+            due: new Set(due),
+            studied: new Set(studied),
+        })),
         upsert: vi.fn(async () => undefined),
     },
 }));
@@ -112,6 +114,7 @@ describe('StudyMode load states (#396)', () => {
         useStudySessionStore.setState({ activeSession: null });
         useStudySettingsStore.setState({ byMode: {} });
         due = [];
+        studied = [];
     });
 
     it('shows a progress bar while the set loads', () => {
@@ -169,6 +172,7 @@ describe('StudyMode load states (#396)', () => {
             card('a2', 'Alpha two'),
         ]);
         due = ['gone'];
+        studied = ['a1', 'a2', 'gone'];
         open('review');
         expect(await screen.findByText('review.caughtUp')).toBeTruthy();
     });

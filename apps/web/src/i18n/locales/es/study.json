@@ -38,7 +38,7 @@
         },
         "review": {
             "title": "Repaso pendiente",
-            "description": "Estudia solo las tarjetas pendientes de hoy",
+            "description": "Estudia las tarjetas pendientes de hoy y luego las nuevas",
             "features": {
                 "spacedRepetition": "Repetición espaciada",
                 "dueCardsOnly": "Solo tarjetas pendientes",
@@ -84,8 +84,10 @@
         "due": "Repaso pendiente",
         "dueCount_one": "{{count}} tarjeta pendiente",
         "dueCount_other": "{{count}} tarjetas pendientes",
+        "newCount_one": "{{count}} tarjeta nueva",
+        "newCount_other": "{{count}} tarjetas nuevas",
         "caughtUp": "¡Todo al día!",
-        "caughtUpSubtitle": "No hay tarjetas pendientes de repaso ahora mismo.",
+        "caughtUpSubtitle": "No hay nada pendiente ni tarjetas nuevas por aprender.",
         "ratePrompt": "¿Qué tan bien lo recordaste?"
     },
     "addCardsToUnlock": "Agrega tarjetas para desbloquear este modo",
@@ -190,7 +192,10 @@
         "difficultyMediumDesc": "Coincidencias y pistas equilibradas",
         "difficultyHardDesc": "Coincidencias estrictas, menos pistas disponibles",
         "saveSettings": "Guardar ajustes",
-        "secondsShort": "{{seconds}} s"
+        "secondsShort": "{{seconds}} s",
+        "reviewSection": "Ajustes de repaso",
+        "newCardsPerSession": "Tarjetas nuevas por sesión: {{limit}}",
+        "newCardsHint": "Se aplica a partir de la próxima sesión de repaso."
     },
     "scope": {
         "starred": "Los modos de estudio usan solo tus tarjetas importantes.",

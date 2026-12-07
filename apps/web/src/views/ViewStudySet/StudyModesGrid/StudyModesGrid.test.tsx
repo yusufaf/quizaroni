@@ -4,6 +4,9 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import type { ComponentProps } from 'react';
 import { createLightTheme } from 'shared/theme/themes';
+import type { Card } from 'shared/types';
+import { useStudySettingsStore } from 'state/stores/studySettings';
+import { useReviewCounts } from 'shared/hooks/useReviewCounts';
 import StudyModesGrid from './StudyModesGrid';
 
 const navigate = vi.fn();
@@ -16,11 +19,22 @@ vi.mock('react-router-dom', () => ({
     Link: () => null,
     NavLink: () => null,
 }));
-vi.mock('shared/hooks/useDueCount', () => ({
-    useDueCount: () => ({ count: 0 }),
+vi.mock('shared/hooks/useReviewCounts', () => ({
+    useReviewCounts: vi.fn(() => ({ dueCount: 3, newCount: 20 })),
 }));
 
 const SET = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+const card = (cardUUID: string, important = false): Card => ({
+    cardUUID,
+    term: cardUUID,
+    definition: `${cardUUID} def`,
+    categories: [],
+    files: [],
+    important,
+    notes: [],
+});
+const CARDS = [card('c1', true), card('c2'), card('c3', true)];
 
 const renderGrid = (props: ComponentProps<typeof StudyModesGrid>) =>
     render(
@@ -38,7 +52,7 @@ describe('StudyModesGrid card filter (#424)', () => {
     it('opens a mode with the set page subset and says so', () => {
         renderGrid({
             studysetUUID: SET,
-            cardCount: 3,
+            cards: CARDS,
             cardFilter: { kind: 'starred' },
         });
         fireEvent.click(screen.getByText('modes.flashcards.title'));
@@ -49,9 +63,40 @@ describe('StudyModesGrid card filter (#424)', () => {
     });
 
     it('opens a mode with the whole set and no caption by default', () => {
-        renderGrid({ studysetUUID: SET, cardCount: 3 });
+        renderGrid({ studysetUUID: SET, cards: CARDS });
         fireEvent.click(screen.getByText('modes.matching.title'));
         expect(navigate).toHaveBeenCalledWith(`/study/${SET}/matching`);
         expect(screen.queryByText(/^scope\./)).toBeNull();
+    });
+});
+
+describe('StudyModesGrid review counts (#428)', () => {
+    beforeEach(() => {
+        cleanup();
+        useStudySettingsStore.setState({ byMode: {} });
+        vi.mocked(useReviewCounts).mockClear();
+    });
+
+    it('counts only the cards of the tab, up to the new card limit', () => {
+        renderGrid({
+            studysetUUID: SET,
+            cards: CARDS,
+            cardFilter: { kind: 'starred' },
+        });
+        expect(useReviewCounts).toHaveBeenLastCalledWith(
+            SET,
+            [CARDS[0], CARDS[2]],
+            20
+        );
+        expect(screen.getByText('review.dueCount')).toBeTruthy();
+        expect(screen.getByText('review.newCount')).toBeTruthy();
+    });
+
+    it("uses Review's remembered limit", () => {
+        useStudySettingsStore.setState({
+            byMode: { review: { newCardsPerSession: 5 } },
+        });
+        renderGrid({ studysetUUID: SET, cards: CARDS });
+        expect(useReviewCounts).toHaveBeenLastCalledWith(SET, CARDS, 5);
     });
 });

@@ -63,11 +63,30 @@ export const isSessionFor = (
     session.assignmentId === assignmentId &&
     (session.cardFilter ?? 'all') === cardFilter;
 
+// Shuffles a session's cards, keeping review's new cards after the due ones
+// (#428). Without new cards it is a plain shuffle.
+export const shuffleKeepingNewLast = (
+    cards: Card[],
+    newCards: ReadonlySet<UUID>,
+    random?: () => number
+): Card[] => {
+    if (newCards.size === 0) return shuffle(cards, random);
+    const isNew = (card: Card) => newCards.has(card.cardUUID);
+    return [
+        ...shuffle(
+            cards.filter((card) => !isNew(card)),
+            random
+        ),
+        ...shuffle(cards.filter(isNew), random),
+    ];
+};
+
 /**
  * Reorders the cards still ahead of the student after Shuffle is switched
  * mid-session (#425). Cards up to the current one, and answered cards ahead
  * of it (Flashcards can step back), keep their slots; the unanswered ones
- * ahead are shuffled, or put back in set order when Shuffle is off.
+ * ahead are shuffled, or put back in set order when Shuffle is off. Either
+ * way review's new cards stay after the others (#428).
  */
 export const reorderUpcoming = (
     cards: Card[],
@@ -75,7 +94,8 @@ export const reorderUpcoming = (
     shuffleOn: boolean,
     setOrder: Card[],
     answered: ReadonlySet<UUID>,
-    random?: () => number
+    random?: () => number,
+    newCards: ReadonlySet<UUID> = new Set()
 ): Card[] => {
     const slots: number[] = [];
     const upcoming: Card[] = [];
@@ -89,15 +109,16 @@ export const reorderUpcoming = (
 
     let reordered: Card[];
     if (shuffleOn) {
-        reordered = shuffle(upcoming, random);
+        reordered = shuffleKeepingNewLast(upcoming, newCards, random);
     } else {
         const position = new Map(setOrder.map((c, i) => [c.cardUUID, i]));
         const rank = (c: Card) => position.get(c.cardUUID) ?? Infinity;
+        const group = (c: Card) => (newCards.has(c.cardUUID) ? 1 : 0);
         // Array.prototype.sort is stable, so cards missing from the set
-        // order keep their relative order at the end.
+        // order keep their relative order at the end of their group.
         reordered = [...upcoming].sort((a, b) => {
             const diff = rank(a) - rank(b);
-            return Number.isNaN(diff) ? 0 : diff;
+            return group(a) - group(b) || (Number.isNaN(diff) ? 0 : diff);
         });
     }
 
@@ -198,7 +219,12 @@ export const useStudySessionStore = create<StudySessionStore>()(
                     sessionId: randomUUID(),
                     ...config,
                     ...(config.settings?.shuffleCards && config.cards
-                        ? { cards: shuffle(config.cards) }
+                        ? {
+                              cards: shuffleKeepingNewLast(
+                                  config.cards,
+                                  new Set(config.newCardUUIDs)
+                              ),
+                          }
                         : {}),
                 } as StudySessionState;
                 set({ activeSession: session });
@@ -329,7 +355,9 @@ export const useStudySessionStore = create<StudySessionStore>()(
                               session.currentCardIndex,
                               settings.shuffleCards,
                               setOrder,
-                              new Set(session.answers.map((a) => a.cardUUID))
+                              new Set(session.answers.map((a) => a.cardUUID)),
+                              undefined,
+                              new Set(session.newCardUUIDs)
                           );
                 set({ activeSession: { ...session, settings, cards } });
             },

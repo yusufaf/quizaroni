@@ -113,9 +113,16 @@ vi.mock('state/api/usersAPI', () => ({
 vi.mock('state/local/repositories', () => ({
     cardProgressRepository: {
         getByCard: vi.fn(async () => undefined),
-        getDueForStudyset: vi.fn(async (id: string) =>
-            (dueByStudyset[id] ?? []).map((cardUUID) => ({ cardUUID }))
-        ),
+        // Every card of the set has been studied, so Review has no new
+        // cards (#428).
+        getReviewState: vi.fn(async (id: string) => ({
+            due: new Set(dueByStudyset[id] ?? []),
+            studied: new Set(
+                (sets[id]?.cards ?? []).map(
+                    (c: { cardUUID: string }) => c.cardUUID
+                )
+            ),
+        })),
         upsert: vi.fn(async () => undefined),
     },
 }));

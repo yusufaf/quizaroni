@@ -41,6 +41,7 @@ import { useChangeSettings } from './shared/useChangeSettings';
 import { getSides } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { pickCards } from 'shared/utilities/studyCardFilter';
+import { buildReviewQueue } from 'shared/utilities/reviewQueue';
 import { BasePage } from 'styles/AppStyles';
 import ImageGallery from 'components/ImageGallery/ImageGallery';
 import { useTranslation } from 'react-i18next';
@@ -59,6 +60,7 @@ import type {
     StudySessionResult,
     StudySessionSettings,
     StudySessionState,
+    UUID,
 } from 'shared/types';
 import { resolveSwipe, SWIPE_DISTANCE_THRESHOLD } from './swipeGesture';
 import useHaptics from 'shared/hooks/useHaptics';
@@ -130,7 +132,13 @@ const FlashcardsStudy = ({
     const [lightboxOpen, setLightboxOpen] = useState(false);
     const lightboxCooldownRef = useRef(false);
 
-    const [dueCardUUIDs, setDueCardUUIDs] = useState<string[] | null>(null);
+    // Review's progress for the set (#428), and the new-card limit as it
+    // was when it loaded.
+    const [reviewState, setReviewState] = useState<{
+        due: Set<UUID>;
+        studied: Set<UUID>;
+        newLimit: number;
+    } | null>(null);
     const [dueFailed, setDueFailed] = useState(false);
     const [cardProgress, setCardProgress] = useState<CardProgress | null>(null);
 
@@ -156,27 +164,46 @@ const FlashcardsStudy = ({
         useHaptics();
     const { schedule: scheduleAdvance, clear: cancelAdvance } = useTimeout();
 
-    // Review studies the due cards within the subset, in set order.
+    // Review studies the due cards within the subset, then up to the limit
+    // of never-studied ones (#428), each group in set order.
+    const reviewQueue = useMemo(
+        () =>
+            reviewMode && reviewState
+                ? buildReviewQueue(
+                      cards,
+                      reviewState.due,
+                      reviewState.studied,
+                      reviewState.newLimit
+                  )
+                : undefined,
+        [reviewMode, reviewState, cards]
+    );
     const sessionCards = useMemo(
         () =>
             reviewMode
-                ? dueCardUUIDs === null
-                    ? undefined
-                    : cards.filter((c) => dueCardUUIDs.includes(c.cardUUID))
+                ? reviewQueue && [
+                      ...reviewQueue.dueCards,
+                      ...reviewQueue.newCards,
+                  ]
                 : cards,
-        [reviewMode, dueCardUUIDs, cards]
+        [reviewMode, reviewQueue, cards]
+    );
+    const newCardUUIDs = useMemo(
+        () => reviewQueue?.newCards.map((c) => c.cardUUID),
+        [reviewQueue]
     );
 
     // Initialize session
     useEffect(() => {
-        // In review mode, wait until due UUIDs have resolved.
-        if (reviewMode && dueCardUUIDs === null) return;
+        // In review mode, wait until the review queue has loaded.
+        if (reviewMode && !reviewQueue) return;
 
         if (sessionCards && sessionCards.length > 0 && !activeSession) {
             startSession({
                 studysetUUID: studysetId,
                 mode: sessionMode,
                 cards: sessionCards,
+                ...(newCardUUIDs && { newCardUUIDs }),
                 settings: lastSettings.current,
             });
         }
@@ -186,37 +213,73 @@ const FlashcardsStudy = ({
         studysetId,
         activeSession,
         reviewMode,
-        dueCardUUIDs,
+        reviewQueue,
+        newCardUUIDs,
     ]);
 
     // A retry session is checked against its own cards: in review they are
     // usually no longer due, since grading moved them out (#427).
-    const expectedCards = useMemo(
-        () =>
-            activeSession?.retryCardUUIDs
-                ? pickCards(cards, activeSession.retryCardUUIDs)
-                : sessionCards,
-        [activeSession?.retryCardUUIDs, cards, sessionCards]
-    );
+    // A resumed review keeps the new cards it started with that are still
+    // unstudied; the ones graded in it are answered, so reconcile ignores
+    // them. A new card studied without being answered here (the session
+    // restarted behind a finished one's results, or the card was graded in
+    // another mode) makes the session stale: expect the fresh queue, so it
+    // restarts with the next new cards or the caught-up page, even if those
+    // cards have since come due (#428).
+    const expectedCards = useMemo(() => {
+        if (activeSession?.retryCardUUIDs) {
+            return pickCards(cards, activeSession.retryCardUUIDs);
+        }
+        const resumedNew = activeSession?.newCardUUIDs;
+        if (!reviewQueue || !reviewState || !resumedNew) return sessionCards;
+        const answered = new Set(
+            activeSession.answers.map((a) => a.cardUUID)
+        );
+        const stale = resumedNew.some(
+            (id) => reviewState.studied.has(id) && !answered.has(id)
+        );
+        if (stale) return sessionCards;
+        // Due cards are always studied, so no card is listed twice.
+        return [
+            ...reviewQueue.dueCards,
+            ...pickCards(
+                cards,
+                resumedNew.filter((id) => !reviewState.studied.has(id))
+            ),
+        ];
+    }, [
+        activeSession?.retryCardUUIDs,
+        activeSession?.newCardUUIDs,
+        activeSession?.answers,
+        reviewQueue,
+        reviewState,
+        cards,
+        sessionCards,
+    ]);
     useResumeCheck(activeSession, studyset.cards, expectedCards);
 
-    // In review mode, resolve which cards are due before starting the session.
+    // In review mode, load which cards are due and which are new before
+    // starting the session.
     useEffect(() => {
         if (!reviewMode) {
-            setDueCardUUIDs(null);
+            setReviewState(null);
             return;
         }
         let cancelled = false;
         setDueFailed(false);
         void (async () => {
             try {
-                const due =
-                    await cardProgressRepository.getDueForStudyset(studysetId);
-                // getDueForStudyset already returns ascending by nextReview.
-                if (!cancelled) setDueCardUUIDs(due.map((p) => p.cardUUID));
+                const state =
+                    await cardProgressRepository.getReviewState(studysetId);
+                if (!cancelled) {
+                    setReviewState({
+                        ...state,
+                        newLimit: lastSettings.current.newCardsPerSession,
+                    });
+                }
             } catch (error) {
                 if (cancelled) return;
-                console.error('Could not load the due cards', error);
+                console.error('Could not load the review cards', error);
                 setDueFailed(true);
             }
         })();
@@ -322,12 +385,14 @@ const FlashcardsStudy = ({
         cancelAdvance();
         setShowResults(false);
         setSessionResult(null);
-        // Review with nothing due: show the caught-up page instead.
+        // Review with nothing due and no new cards: show the caught-up page
+        // instead.
         if (!sessionCards?.length) return;
         startSession({
             studysetUUID: studysetId,
             mode: sessionMode,
             cards: sessionCards,
+            ...(newCardUUIDs && { newCardUUIDs }),
             settings: lastSettings.current,
         });
         resetCardFace();
@@ -369,7 +434,8 @@ const FlashcardsStudy = ({
         );
     }
 
-    // Review mode with nothing due: show a caught-up state instead of a session.
+    // Review mode with nothing due and no new cards: show a caught-up state
+    // instead of a session.
     if (reviewMode && sessionCards?.length === 0 && !inRetry && !showResults) {
         return (
             <BasePage
@@ -1048,6 +1114,7 @@ const FlashcardsStudy = ({
                 settings={activeSession.settings}
                 onClose={() => setShowSettings(false)}
                 onSave={handleSettingsSave}
+                showNewCardLimit={reviewMode}
             />
         </BasePage>
     );
