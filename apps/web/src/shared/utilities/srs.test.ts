@@ -5,6 +5,7 @@ import {
     newProgress,
     gradeFromQuality,
     migrateProgressToFsrs,
+    masteryLevelOf,
     isDue,
     sortByNextReview,
     GRADE_QUALITY,
@@ -311,6 +312,57 @@ describe('migrateProgressToFsrs', () => {
         expect(r).not.toHaveProperty('interval');
         expect(r).not.toHaveProperty('repetitions');
         expect(r.stability).toBe(fsrsRow.stability);
+    });
+});
+
+describe('masteryLevelOf', () => {
+    it('is new for a card that was never graded', () => {
+        expect(masteryLevelOf(newProgress('c1', NOW))).toBe('new');
+    });
+
+    it('is review after one good grade', () => {
+        expect(
+            masteryLevelOf(reviewCard(newProgress('c1', NOW), 'good', NOW))
+        ).toBe('review');
+    });
+
+    it('is mastered for a Review card with stability of 21 days or more', () => {
+        expect(masteryLevelOf(base({ state: 'Review', stability: 30 }))).toBe(
+            'mastered'
+        );
+    });
+
+    it('is learning for a Relearning card', () => {
+        expect(
+            masteryLevelOf(base({ state: 'Relearning', stability: 2 }))
+        ).toBe('learning');
+    });
+
+    it('derives the level from state, not the stored masteryLevel', () => {
+        expect(
+            masteryLevelOf(
+                base({ state: 'Review', stability: 30, masteryLevel: 'new' })
+            )
+        ).toBe('mastered');
+    });
+
+    it('maps legacy SM-2 rows the way the migration does', () => {
+        const legacy = {
+            cardUUID: 'c1',
+            lastStudied: '2026-01-01T00:00:00.000Z',
+            nextReview: '2026-01-31T00:00:00.000Z',
+        };
+        expect(
+            masteryLevelOf({
+                ...legacy,
+                interval: 30,
+                repetitions: 4,
+                easeFactor: 2.5,
+            })
+        ).toBe('mastered');
+        expect(
+            masteryLevelOf({ ...legacy, interval: 0, repetitions: 0 })
+        ).toBe('new');
     });
 });
 
