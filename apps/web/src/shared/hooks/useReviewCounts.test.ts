@@ -20,16 +20,16 @@ const card = (cardUUID: string): Card => ({
 });
 
 const CARDS = ['a1', 'a2', 'a3', 'a4'].map(card);
-const getReviewState = vi.mocked(cardProgressRepository.getReviewState);
+const repo = vi.mocked(cardProgressRepository);
 
 describe('useReviewCounts (#428)', () => {
     afterEach(() => {
         cleanup();
-        getReviewState.mockReset();
+        repo.getReviewState.mockReset();
     });
 
     it('counts due cards and new cards up to the limit', async () => {
-        getReviewState.mockResolvedValue({
+        repo.getReviewState.mockResolvedValue({
             due: new Set(['a1']),
             studied: new Set(['a1', 'a2']),
         });
@@ -38,11 +38,11 @@ describe('useReviewCounts (#428)', () => {
         await waitFor(() =>
             expect(result.current).toEqual({ dueCount: 1, newCount: 1 })
         );
-        expect(getReviewState).toHaveBeenCalledWith('A');
+        expect(repo.getReviewState.mock.calls).toEqual([['A']]);
     });
 
     it('stays at zero when the lookup fails', async () => {
-        getReviewState.mockRejectedValue(new Error('blocked'));
+        repo.getReviewState.mockRejectedValue(new Error('blocked'));
         const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
         try {
             const { result } = renderHook(() =>
@@ -56,11 +56,11 @@ describe('useReviewCounts (#428)', () => {
     });
 
     it("drops the last set's counts while another set loads", async () => {
-        getReviewState.mockResolvedValueOnce({
+        repo.getReviewState.mockResolvedValueOnce({
             due: new Set(['a1']),
             studied: new Set(['a1']),
         });
-        getReviewState.mockReturnValueOnce(new Promise(() => {}));
+        repo.getReviewState.mockReturnValueOnce(new Promise(() => {}));
         const { result, rerender } = renderHook(
             ({ id }) => useReviewCounts(id, CARDS, 20),
             { initialProps: { id: 'A' } }
