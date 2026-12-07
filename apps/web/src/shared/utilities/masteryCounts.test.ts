@@ -32,7 +32,12 @@ describe('countMastery', () => {
         expect(
             countMastery(
                 cards('a', 'b', 'c', 'd', 'e'),
-                levels({ a: 'learning', b: 'review', c: 'review', d: 'mastered' })
+                levels({
+                    a: 'learning',
+                    b: 'review',
+                    c: 'review',
+                    d: 'mastered',
+                })
             )
         ).toEqual({ new: 1, learning: 1, review: 2, mastered: 1 });
     });

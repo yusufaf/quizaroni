@@ -360,9 +360,9 @@ describe('masteryLevelOf', () => {
                 easeFactor: 2.5,
             })
         ).toBe('mastered');
-        expect(
-            masteryLevelOf({ ...legacy, interval: 0, repetitions: 0 })
-        ).toBe('new');
+        expect(masteryLevelOf({ ...legacy, interval: 0, repetitions: 0 })).toBe(
+            'new'
+        );
     });
 });
 
