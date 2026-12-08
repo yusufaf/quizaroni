@@ -14,6 +14,8 @@ overrides:
 catalog:
     vite: npm:@voidzero-dev/vite-plus-core@1.5.0
     vite-plus: 1.5.0
+    # Tilde: TypeScript minors can break (it doesn't follow semver).
+    typescript: ~6.0.3
 peerDependencyRules:
     allowAny:
         - vite
@@ -27,8 +29,8 @@ auditConfig:
     # No in-range fix, and none of these reach a production dependency
     # (`pnpm why --prod` is empty); they only run in build and test tooling.
     # The matching Dependabot alerts are dismissed as tolerable risk. Drop an
-    # entry once its parent (workbox-build, eslint) moves to a fixed major.
+    # entry once its parent (workbox-build, i18next-cli) moves to a fixed major.
     ignoreGhsas:
         - GHSA-gcqx-w48m-w2h4 # deepmerge: no patched release exists
         - GHSA-3g3m-2fjr-6pw4 # glob: fix is 14.x, workbox pins 11
-        - GHSA-g3hv-75wg-m249 # minimatch: fix is 11.x, parents pin 10
+        - GHSA-g3hv-75wg-m249 # minimatch: fix is 11.x, workbox pins 10
