@@ -30,7 +30,11 @@ import {
     type PanInfo,
 } from 'framer-motion';
 import { useGetUser } from 'state/api/usersAPI';
-import { isSessionFor, useStudySessionStore } from 'state/stores/studySession';
+import {
+    isSessionFor,
+    useStudySessionStore,
+    whenProgressSaved,
+} from 'state/stores/studySession';
 import { Studyset } from 'shared/types';
 import { STUDY_MODES, DEFAULT_USER_RESPONSE } from 'shared/constants';
 import StudyHeader from './shared/StudyHeader';
@@ -139,6 +143,13 @@ const FlashcardsStudy = ({
         studied: Set<UUID>;
         newLimit: number;
     } | null>(null);
+    // Bumped when a review session ends, to reload the queue (#526).
+    const [reviewLoads, setReviewLoads] = useState(0);
+    // Set when a review session ends, and cleared when its results are
+    // closed or a session starts from them. A ref, not showResults: when
+    // auto-advance ends the session from a timer, the store update renders
+    // (and runs the init effect) before the state updates do (#526).
+    const reviewEnded = useRef(false);
     const [dueFailed, setDueFailed] = useState(false);
     const [cardProgress, setCardProgress] = useState<CardProgress | null>(null);
 
@@ -197,6 +208,9 @@ const FlashcardsStudy = ({
     useEffect(() => {
         // In review mode, wait until the review queue has loaded.
         if (reviewMode && !reviewQueue) return;
+        // No review session starts behind the results: the next one comes
+        // from the reloaded queue once they close (#526).
+        if (reviewEnded.current) return;
 
         if (sessionCards && sessionCards.length > 0 && !activeSession) {
             startSession({
@@ -215,15 +229,16 @@ const FlashcardsStudy = ({
         reviewMode,
         reviewQueue,
         newCardUUIDs,
+        // Closing the results changes no other dependency.
+        showResults,
     ]);
 
     // A retry session is checked against its own cards: in review they are
     // usually no longer due, since grading moved them out (#427).
     // A resumed review keeps the new cards it started with that are still
     // unstudied; the ones graded in it are answered, so reconcile ignores
-    // them. A new card studied without being answered here (the session
-    // restarted behind a finished one's results, or the card was graded in
-    // another mode) makes the session stale: expect the fresh queue, so it
+    // them. A new card studied without being answered here (the card was
+    // graded in another mode) makes the session stale: expect the fresh queue, so it
     // restarts with the next new cards or the caught-up page, even if those
     // cards have since come due (#428).
     const expectedCards = useMemo(() => {
@@ -269,6 +284,11 @@ const FlashcardsStudy = ({
         setDueFailed(false);
         void (async () => {
             try {
+                // The finished session's last grades may still be saving.
+                if (reviewLoads > 0) {
+                    await whenProgressSaved();
+                    if (cancelled) return;
+                }
                 const state =
                     await cardProgressRepository.getReviewState(studysetId);
                 if (!cancelled) {
@@ -286,7 +306,7 @@ const FlashcardsStudy = ({
         return () => {
             cancelled = true;
         };
-    }, [reviewMode, studysetId]);
+    }, [reviewMode, studysetId, reviewLoads]);
 
     useEffect(() => {
         if (activeSession?.settings?.audioEnabled && flipped && !hasRated) {
@@ -381,12 +401,18 @@ const FlashcardsStudy = ({
         dragY.set(0);
     };
 
+    const closeResults = () => {
+        reviewEnded.current = false;
+        setShowResults(false);
+    };
+
     const handleStudyAgain = () => {
         cancelAdvance();
-        setShowResults(false);
+        closeResults();
         setSessionResult(null);
-        // Review with nothing due and no new cards: show the caught-up page
-        // instead.
+        resetCardFace();
+        // Review with nothing due and no new cards shows the caught-up page
+        // instead; one whose queue is still reloading starts when it loads.
         if (!sessionCards?.length) return;
         startSession({
             studysetUUID: studysetId,
@@ -395,7 +421,6 @@ const FlashcardsStudy = ({
             ...(newCardUUIDs && { newCardUUIDs }),
             settings: lastSettings.current,
         });
-        resetCardFace();
     };
 
     // Studies just the cards missed in the session that ended (#427), due or
@@ -407,7 +432,7 @@ const FlashcardsStudy = ({
             return;
         }
         cancelAdvance();
-        setShowResults(false);
+        closeResults();
         setSessionResult(null);
         startSession({
             studysetUUID: studysetId,
@@ -422,6 +447,22 @@ const FlashcardsStudy = ({
     // Assignment accuracy is per session, so no partial retries.
     const onRetryMissed = assignmentId ? undefined : handleRetryMissed;
     const inRetry = !!activeSession?.retryCardUUIDs;
+
+    // A finished review shows its results on their own; the next session
+    // starts from the reloaded queue (#526).
+    if (reviewMode && showResults && !activeSession) {
+        return (
+            <BasePage>
+                <StudyResults
+                    open
+                    result={sessionResult}
+                    onClose={closeResults}
+                    onStudyAgain={handleStudyAgain}
+                    onRetryMissed={onRetryMissed}
+                />
+            </BasePage>
+        );
+    }
 
     // A resumed review session waits for the due list (#244): until then it
     // may still hold deleted cards or old text, so don't show or grade it. A
@@ -461,22 +502,6 @@ const FlashcardsStudy = ({
                 >
                     {t('results.backToSet')}
                 </Button>
-            </BasePage>
-        );
-    }
-
-    // A review retry that ends with nothing due has no session to start
-    // behind its results, so show them on their own.
-    if (reviewMode && showResults && !activeSession && !sessionCards?.length) {
-        return (
-            <BasePage>
-                <StudyResults
-                    open
-                    result={sessionResult}
-                    onClose={() => setShowResults(false)}
-                    onStudyAgain={handleStudyAgain}
-                    onRetryMissed={onRetryMissed}
-                />
             </BasePage>
         );
     }
@@ -626,6 +651,14 @@ const FlashcardsStudy = ({
         if (isLastCard) {
             // End session and show results
             hapticSessionComplete();
+            // Before endSession(): its store update can render, and run the
+            // init effect, before this handler's state updates do.
+            if (reviewMode) {
+                reviewEnded.current = true;
+                resetCardFace();
+                setReviewState(null);
+                setReviewLoads((n) => n + 1);
+            }
             const result = endSession();
             setSessionResult(result);
             setShowResults(true);
@@ -1104,7 +1137,7 @@ const FlashcardsStudy = ({
             <StudyResults
                 open={showResults}
                 result={sessionResult}
-                onClose={() => setShowResults(false)}
+                onClose={closeResults}
                 onStudyAgain={handleStudyAgain}
                 onRetryMissed={onRetryMissed}
             />

@@ -195,6 +195,11 @@ export const reconcileSessionCards = (
     return changed ? { ...session, cards } : session;
 };
 
+// Grades still being written to Dexie. Review waits for them before it
+// reloads its queue after a session (#526).
+let progressWrites: Promise<void> = Promise.resolve();
+export const whenProgressSaved = (): Promise<void> => progressWrites;
+
 export const useStudySessionStore = create<StudySessionStore>()(
     persist(
         (set, get) => ({
@@ -379,13 +384,16 @@ export const useStudySessionStore = create<StudySessionStore>()(
                 const studysetUUID = get().activeSession?.studysetUUID;
                 if (!studysetUUID) return;
 
-                void (async () => {
+                const write = (async () => {
                     const existing =
                         await cardProgressRepository.getByCard(cardUUID);
                     const prev = existing ?? newProgress(cardUUID);
                     const updated = reviewCard(prev, gradeFromQuality(quality));
                     await cardProgressRepository.upsert(updated, studysetUUID);
-                })();
+                })().catch((error: unknown) => {
+                    console.error('Could not save card progress', error);
+                });
+                progressWrites = progressWrites.then(() => write);
             },
 
             recordSessionResult: (result) => {
