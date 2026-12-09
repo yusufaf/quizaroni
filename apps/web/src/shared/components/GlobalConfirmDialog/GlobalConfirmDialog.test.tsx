@@ -15,7 +15,10 @@ import {
 } from 'shared/constants';
 import { cardProgressRepository } from 'state/local/repositories';
 import { useGlobalStore } from 'state/stores/global';
-import { whenProgressSaved } from 'state/stores/studySession';
+import {
+    useStudySessionStore,
+    whenProgressSaved,
+} from 'state/stores/studySession';
 import GlobalConfirmDialog from './GlobalConfirmDialog';
 
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -58,12 +61,23 @@ vi.mock('state/local/repositories', () => ({
     cardProgressRepository: { deleteForStudyset: vi.fn() },
 }));
 
-vi.mock('state/stores/studySession', () => ({
-    whenProgressSaved: vi.fn(() => Promise.resolve()),
-}));
+vi.mock('state/stores/studySession', () => {
+    const resetSession = vi.fn();
+    const state = { activeSession: null as unknown, resetSession };
+    return {
+        whenProgressSaved: vi.fn(() => Promise.resolve()),
+        useStudySessionStore: Object.assign(() => state, {
+            getState: () => state,
+        }),
+    };
+});
 
 const repo = vi.mocked(cardProgressRepository);
 const saved = vi.mocked(whenProgressSaved);
+const session = useStudySessionStore.getState() as unknown as {
+    activeSession: { studysetUUID: string } | null;
+    resetSession: ReturnType<typeof vi.fn>;
+};
 
 const openResetDialog = () =>
     useGlobalStore.setState({
@@ -101,6 +115,7 @@ describe('GlobalConfirmDialog reset study progress (#430)', () => {
     afterEach(() => {
         cleanup();
         vi.clearAllMocks();
+        session.activeSession = null;
         useGlobalStore.setState({
             confirmDialogProps: { ...INITIAL_CONFIRM_DIALOG_PROPS },
         });
@@ -158,6 +173,22 @@ describe('GlobalConfirmDialog reset study progress (#430)', () => {
         } finally {
             logged.mockRestore();
         }
+    });
+
+    it("ends an unfinished study session for the set, but not another set's", async () => {
+        session.activeSession = { studysetUUID: ID };
+        renderDialog();
+        confirm();
+        await waitFor(() => expect(session.resetSession).toHaveBeenCalled());
+
+        cleanup();
+        session.resetSession.mockClear();
+        session.activeSession = { studysetUUID: 'other-set' };
+        openResetDialog();
+        renderDialog();
+        confirm();
+        await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2));
+        expect(session.resetSession).not.toHaveBeenCalled();
     });
 
     it('does nothing on cancel', async () => {
