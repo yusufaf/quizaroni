@@ -10,6 +10,8 @@ import {
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { Studyset } from 'shared/types';
+import { INITIAL_CONFIRM_DIALOG_PROPS } from 'shared/constants';
+import { useGlobalStore } from 'state/stores/global';
 import { useViewSetsStore } from 'state/stores/viewSets';
 import StudysetActions from './StudysetActions';
 
@@ -17,7 +19,10 @@ const theme = createTheme();
 const ID = '11111111-1111-4111-8111-111111111111';
 
 vi.mock('react-i18next', () => ({
-    useTranslation: () => ({ t: (k: string) => k }),
+    useTranslation: () => ({
+        t: (k: string, o?: { title?: string }) =>
+            o?.title ? `${k}|${o.title}` : k,
+    }),
 }));
 
 // Mocked wholesale: the real react-router-dom can't load under React 18 here
@@ -47,6 +52,7 @@ vi.mock('../PublishDialog/PublishDialog', () => ({
 const makeStudyset = (overrides: Partial<Studyset> = {}) =>
     ({
         studysetUUID: ID,
+        title: 'Biology',
         metadata: { publiclyViewable: false },
         ...overrides,
     }) as unknown as Studyset;
@@ -116,5 +122,29 @@ describe('StudysetActions share dialog', () => {
         expect(
             screen.queryByRole('button', { name: 'publish.menuPublish' })
         ).toBeNull();
+    });
+});
+
+describe('StudysetActions reset study progress (#430)', () => {
+    beforeEach(() => {
+        useViewSetsStore.setState({ selectedDialog: '' });
+        useGlobalStore.setState({
+            confirmDialogProps: { ...INITIAL_CONFIRM_DIALOG_PROPS },
+        });
+    });
+
+    it('opens the confirm dialog naming the set', () => {
+        renderActions();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'actions.controlMenu' })
+        );
+        fireEvent.click(screen.getByText('viewStudySet.resetProgress.menuItem'));
+
+        expect(useGlobalStore.getState().confirmDialogProps).toMatchObject({
+            open: true,
+            type: 'RESET_PROGRESS',
+            title: 'viewStudySet.resetProgress.title|Biology',
+            props: { studysetUUID: ID },
+        });
     });
 });

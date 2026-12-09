@@ -19,6 +19,7 @@ type Props = {
     selectedStudyset: Studyset | undefined;
     updateMetadataState: (property: string) => void;
     onOpenPublish: () => void;
+    onResetProgress: () => void;
 };
 
 const ControlMenu = ({
@@ -28,6 +29,7 @@ const ControlMenu = ({
     selectedStudyset,
     updateMetadataState,
     onOpenPublish,
+    onResetProgress,
 }: Props) => {
     const { muiTheme } = useTheme();
     const { t } = useTranslation();
@@ -41,7 +43,8 @@ const ControlMenu = ({
     } = metadata;
 
     // A non-owner viewing someone else's set gets an empty selectedStudyset.
-    const canPublish = isPublishEnabled() && !!selectedStudyset?.studysetUUID;
+    const ownsSet = !!selectedStudyset?.studysetUUID;
+    const canPublish = isPublishEnabled() && ownsSet;
 
     const menuItems = useMemo(
         () => [
@@ -114,6 +117,11 @@ const ControlMenu = ({
                             ? 'publish.menuManage'
                             : 'publish.menuPublish'
                     )}
+                </MenuItem>
+            )}
+            {ownsSet && (
+                <MenuItem onClick={onResetProgress}>
+                    {t('viewStudySet.resetProgress.menuItem')}
                 </MenuItem>
             )}
         </Menu>
