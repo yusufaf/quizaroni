@@ -17,6 +17,9 @@ import {
     useBatchDuplicateStudysets,
 } from 'state/api/studysetsAPI';
 import useCustomMutation from 'shared/hooks/useCustomMutation';
+import { cardProgressRepository } from 'state/local/repositories';
+import { whenProgressSaved } from 'state/stores/studySession';
+import { toast } from 'react-toastify';
 import { StyledDialogActions } from 'styles/AppStyles';
 import { useNavigate } from 'react-router-dom';
 
@@ -79,6 +82,23 @@ const ConfirmDialog = (props: Props) => {
         STUDYSET_CONFIRM_DIALOGS.DUPLICATE_MULTIPLE,
     ].includes(dialogProps.type);
 
+    // Waits for grades still being written, so a late one can't bring a
+    // row back after the reset (#430).
+    const resetProgress = async (studysetUUID: string) => {
+        try {
+            await whenProgressSaved();
+            await cardProgressRepository.deleteForStudyset(studysetUUID);
+            toast.success(t('viewStudySet.resetProgress.success'), {
+                position: toast.POSITION.BOTTOM_LEFT,
+            });
+        } catch (error) {
+            console.error('Could not reset study progress', error);
+            toast.error(t('viewStudySet.resetProgress.error'), {
+                position: toast.POSITION.BOTTOM_LEFT,
+            });
+        }
+    };
+
     const onClose = () => {
         setConfirmDialogProps({ ...INITIAL_CONFIRM_DIALOG_PROPS });
     };
@@ -102,6 +122,11 @@ const ConfirmDialog = (props: Props) => {
                     ...dialogProps.props,
                 };
                 batchDuplicateStudysets({ studysetUUIDs: duplicateUUIDs });
+                break;
+            }
+            case STUDYSET_CONFIRM_DIALOGS.RESET_PROGRESS: {
+                const { studysetUUID } = { ...dialogProps.props };
+                if (studysetUUID) void resetProgress(studysetUUID);
                 break;
             }
         }
