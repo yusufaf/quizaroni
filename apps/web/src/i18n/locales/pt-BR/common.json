@@ -512,7 +512,15 @@
         "textColorDescription": "Se ativado, a cor do texto do termo/definição será aplicada e ficará visível.",
         "backgroundColorDescription": "Se ativado, a cor de fundo dos cartões será aplicada e ficará visível.",
         "contentOnlyDescription": "Se ativado, os botões e etiquetas de todos os cartões serão ocultados.",
-        "settingStatus": "{{label}}: {{status}}"
+        "settingStatus": "{{label}}: {{status}}",
+        "resetProgress": {
+            "menuItem": "Redefinir progresso de estudo",
+            "title": "Redefinir o progresso de estudo de \"{{title}}\"?",
+            "message": "Todos os cartões deste conjunto voltarão a contar como novos e nenhum ficará pendente. Esta ação não pode ser desfeita. Seus outros conjuntos não serão afetados.",
+            "confirm": "Redefinir progresso",
+            "success": "Progresso de estudo redefinido",
+            "error": "Não foi possível redefinir o progresso de estudo. Tente novamente."
+        }
     },
     "publicView": {
         "createdBy": "Criado por {{username}}",

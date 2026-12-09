@@ -512,7 +512,15 @@
         "textColorDescription": "Wenn aktiviert, wird die Textfarbe für Begriff und Definition angezeigt.",
         "backgroundColorDescription": "Wenn aktiviert, wird die Hintergrundfarbe der Karten angezeigt.",
         "contentOnlyDescription": "Wenn aktiviert, werden Schaltflächen und Labels auf allen Karten ausgeblendet.",
-        "settingStatus": "{{label}}: {{status}}"
+        "settingStatus": "{{label}}: {{status}}",
+        "resetProgress": {
+            "menuItem": "Lernfortschritt zurücksetzen",
+            "title": "Lernfortschritt für \"{{title}}\" zurücksetzen?",
+            "message": "Alle Karten in diesem Set gelten wieder als neu, und nichts ist mehr fällig. Dies kann nicht rückgängig gemacht werden. Deine anderen Sets sind nicht betroffen.",
+            "confirm": "Fortschritt zurücksetzen",
+            "success": "Lernfortschritt zurückgesetzt",
+            "error": "Lernfortschritt konnte nicht zurückgesetzt werden. Versuche es erneut."
+        }
     },
     "publicView": {
         "createdBy": "Erstellt von {{username}}",

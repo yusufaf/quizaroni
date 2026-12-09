@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { Card, UUID } from 'shared/types';
 import type { MasteryLevel } from 'shared/utilities/srs';
+import { notifyCardProgressChanged } from 'state/local/cardProgressChanges';
 import { cardProgressRepository } from 'state/local/repositories';
 import { useMasteryCounts } from './useMasteryCounts';
 
@@ -126,5 +127,27 @@ describe('useMasteryCounts (#429)', () => {
             mastered: 0,
         });
         expect(repo.getMasteryForStudyset.mock.calls).toHaveLength(1);
+    });
+
+    it('re-reads after progress changes (#430)', async () => {
+        repo.getMasteryForStudyset.mockResolvedValueOnce(
+            levels({ a1: 'mastered', a2: 'review' })
+        );
+        const { result } = renderHook(() => useMasteryCounts('A', CARDS));
+        await waitFor(() =>
+            expect(result.current).toMatchObject({ mastered: 1, review: 1 })
+        );
+
+        repo.getMasteryForStudyset.mockResolvedValueOnce(levels({}));
+        act(() => notifyCardProgressChanged());
+        await waitFor(() =>
+            expect(result.current).toEqual({
+                new: 3,
+                learning: 0,
+                review: 0,
+                mastered: 0,
+            })
+        );
+        expect(repo.getMasteryForStudyset.mock.calls).toHaveLength(2);
     });
 });

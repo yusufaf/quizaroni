@@ -1,3 +1,4 @@
+import { notifyCardProgressChanged } from '../cardProgressChanges';
 import { getDatabase, type LocalCardProgress } from '../db';
 import type { CardProgress, Studyset, UUID } from 'shared/types';
 import {
@@ -120,7 +121,21 @@ export class CardProgressRepository {
             _lastModified: Date.now(),
         };
         await this.db.cardProgress.put(local);
+        notifyCardProgressChanged();
         return local;
+    }
+
+    // Starts a set's progress over (#430). An empty id would match the
+    // legacy rows that have no set, so it deletes nothing.
+    async deleteForStudyset(studysetUUID: UUID): Promise<number> {
+        if (!studysetUUID) return 0;
+        await this.ensureMigrated();
+        const deleted = await this.db.cardProgress
+            .where('studysetUUID')
+            .equals(studysetUUID)
+            .delete();
+        notifyCardProgressChanged();
+        return deleted;
     }
 
     // ===== Migration (one-time, lazy, idempotent) =====

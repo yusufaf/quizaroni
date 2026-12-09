@@ -292,6 +292,8 @@ export const STUDYSET_CONFIRM_DIALOGS = {
     DUPLICATE: 'DUPLICATE',
     DELETE_MULTIPLE: 'DELETE_MULTIPLE',
     DUPLICATE_MULTIPLE: 'DUPLICATE_MULTIPLE',
+    // Opened with setConfirmDialogProps, so it has no entry below.
+    RESET_PROGRESS: 'RESET_PROGRESS',
 };
 
 export const STUDYSET_CONFIRM_DIALOG_PROPS = new Map([

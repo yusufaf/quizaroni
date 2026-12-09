@@ -41,7 +41,7 @@ const StudysetActions = (props: Props) => {
     const navigate = useNavigate();
     const { id: studySetUUID } = useParams();
 
-    const { showConfirmDialog } = useGlobalStore();
+    const { showConfirmDialog, setConfirmDialogProps } = useGlobalStore();
     const { selectedDialog, setSelectedDialog } = useViewSetsStore();
 
     const [showControlMenu, setShowControlMenu] = useState<boolean>(false);
@@ -89,6 +89,21 @@ const StudysetActions = (props: Props) => {
         showConfirmDialog({
             type: action,
             studysets: [selectedStudyset],
+        });
+    };
+
+    const handleResetProgress = () => {
+        setShowControlMenu(false);
+        if (!selectedStudyset?.studysetUUID) return;
+        setConfirmDialogProps({
+            open: true,
+            type: STUDYSET_CONFIRM_DIALOGS.RESET_PROGRESS,
+            title: t('viewStudySet.resetProgress.title', {
+                title: selectedStudyset.title,
+            }),
+            dialogMessage: t('viewStudySet.resetProgress.message'),
+            confirmButtonText: t('viewStudySet.resetProgress.confirm'),
+            props: { studysetUUID: selectedStudyset.studysetUUID },
         });
     };
 
@@ -232,6 +247,7 @@ const StudysetActions = (props: Props) => {
                     setShowControlMenu(false);
                     setShowPublishDialog(true);
                 }}
+                onResetProgress={handleResetProgress}
             />
             {canPublish && selectedStudyset && (
                 <PublishDialog

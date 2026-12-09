@@ -18,6 +18,7 @@ const ownSet = (metadata = {}) =>
 
 const renderMenu = (selectedStudyset: Studyset) => {
     const onOpenPublish = vi.fn();
+    const onResetProgress = vi.fn();
     render(
         <ControlMenu
             open
@@ -26,9 +27,10 @@ const renderMenu = (selectedStudyset: Studyset) => {
             selectedStudyset={selectedStudyset}
             updateMetadataState={vi.fn()}
             onOpenPublish={onOpenPublish}
+            onResetProgress={onResetProgress}
         />
     );
-    return { onOpenPublish };
+    return { onOpenPublish, onResetProgress };
 };
 
 describe('ControlMenu publish entry', () => {
@@ -64,5 +66,22 @@ describe('ControlMenu publish entry', () => {
         renderMenu({} as Studyset);
 
         expect(screen.queryByText('publish.menuPublish')).toBeNull();
+    });
+});
+
+describe('ControlMenu reset entry (#430)', () => {
+    it('offers a reset item that calls onResetProgress', () => {
+        const { onResetProgress } = renderMenu(ownSet());
+
+        fireEvent.click(screen.getByText('viewStudySet.resetProgress.menuItem'));
+        expect(onResetProgress).toHaveBeenCalled();
+    });
+
+    it('hides the reset item when no owned set is loaded', () => {
+        renderMenu({} as Studyset);
+
+        expect(
+            screen.queryByText('viewStudySet.resetProgress.menuItem')
+        ).toBeNull();
     });
 });

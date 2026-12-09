@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Card, UUID } from 'shared/types';
 import { buildReviewQueue } from 'shared/utilities/reviewQueue';
 import { cardProgressRepository } from 'state/local/repositories';
+import { useCardProgressVersion } from './useCardProgressVersion';
 
 type Loaded = { studysetUUID: string; due: Set<UUID>; studied: Set<UUID> };
 
@@ -13,6 +14,8 @@ export function useReviewCounts(
     newLimit: number
 ): { dueCount: number; newCount: number } {
     const [loaded, setLoaded] = useState<Loaded | null>(null);
+    // Reload after a grade or a reset (#430).
+    const version = useCardProgressVersion();
 
     useEffect(() => {
         let cancelled = false;
@@ -30,7 +33,7 @@ export function useReviewCounts(
         return () => {
             cancelled = true;
         };
-    }, [studysetUUID]);
+    }, [studysetUUID, version]);
 
     return useMemo(() => {
         // Counts loaded for another set are stale.

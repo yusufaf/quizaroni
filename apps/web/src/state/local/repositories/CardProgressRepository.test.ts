@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { getDatabase, resetDatabase, type LocalCardProgress } from '../db';
+import { subscribeCardProgress } from '../cardProgressChanges';
 import { CardProgressRepository } from './CardProgressRepository';
 import { newProgress, reviewCard } from 'shared/utilities/srs';
 
@@ -232,5 +233,60 @@ describe('CardProgressRepository.getMasteryForStudyset', () => {
         } as unknown as LocalCardProgress);
         const levels = await repo.getMasteryForStudyset('A');
         expect(levels.get('a1')).toBe('mastered');
+    });
+});
+
+describe('CardProgressRepository.deleteForStudyset', () => {
+    let repo: CardProgressRepository;
+
+    beforeEach(() => {
+        repo = new CardProgressRepository();
+    });
+
+    afterEach(async () => {
+        await resetDatabase();
+    });
+
+    it("deletes only the given set's rows and returns how many", async () => {
+        await seed([
+            row('a1', 'A', PAST),
+            row('a2', 'A', FUTURE),
+            row('b1', 'B', PAST),
+            row('l1', '', PAST),
+        ]);
+        expect(await repo.deleteForStudyset('A')).toBe(2);
+        expect(await repo.getAllForStudyset('A')).toEqual([]);
+        expect(await repo.getByCard('b1')).toBeDefined();
+        expect(await repo.getByCard('l1')).toBeDefined();
+        expect(await getDatabase().cardProgress.count()).toBe(2);
+    });
+
+    it('leaves nothing due and every card new afterwards', async () => {
+        await seed([row('a1', 'A', PAST), row('a2', 'A', FUTURE)]);
+        await repo.deleteForStudyset('A');
+        const { due, studied } = await repo.getReviewState('A', now);
+        expect(due.size).toBe(0);
+        expect(studied.size).toBe(0);
+        expect((await repo.getMasteryForStudyset('A')).size).toBe(0);
+        const counts = await repo.getDueCountsBySet(
+            [set('A', cardsOf('a1', 'a2'))],
+            now
+        );
+        expect(counts.size).toBe(0);
+    });
+
+    it('is a no-op for an empty set id', async () => {
+        await seed([row('l1', '', PAST)]);
+        expect(await repo.deleteForStudyset('')).toBe(0);
+        expect(await repo.getByCard('l1')).toBeDefined();
+    });
+
+    it('notifies progress listeners', async () => {
+        await seed([row('a1', 'A', PAST)]);
+        const listener = vi.fn();
+        const unsubscribe = subscribeCardProgress(listener);
+        await repo.deleteForStudyset('A');
+        unsubscribe();
+        expect(listener).toHaveBeenCalled();
     });
 });

@@ -6,6 +6,7 @@ import {
 } from 'shared/utilities/masteryCounts';
 import type { MasteryLevel } from 'shared/utilities/srs';
 import { cardProgressRepository } from 'state/local/repositories';
+import { useCardProgressVersion } from './useCardProgressVersion';
 
 // levels is null when the read failed.
 type Loaded = {
@@ -20,6 +21,8 @@ export function useMasteryCounts(
     cards: Card[]
 ): MasteryCounts | 'loading' | 'failed' {
     const [loaded, setLoaded] = useState<Loaded | null>(null);
+    // Reload after a grade or a reset (#430).
+    const version = useCardProgressVersion();
 
     useEffect(() => {
         let cancelled = false;
@@ -40,7 +43,7 @@ export function useMasteryCounts(
         return () => {
             cancelled = true;
         };
-    }, [studysetUUID]);
+    }, [studysetUUID, version]);
 
     return useMemo(() => {
         // Levels loaded for another set are stale.

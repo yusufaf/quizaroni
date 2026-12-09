@@ -1,0 +1,203 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
+import { toast } from 'react-toastify';
+import {
+    INITIAL_CONFIRM_DIALOG_PROPS,
+    STUDYSET_CONFIRM_DIALOGS,
+} from 'shared/constants';
+import { cardProgressRepository } from 'state/local/repositories';
+import { useGlobalStore } from 'state/stores/global';
+import {
+    useStudySessionStore,
+    whenProgressSaved,
+} from 'state/stores/studySession';
+import GlobalConfirmDialog from './GlobalConfirmDialog';
+
+const ID = '11111111-1111-4111-8111-111111111111';
+
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({ t: (k: string) => k }),
+}));
+
+// Mocked wholesale: the real react-router-dom can't load under React 18 here
+// (see ImportCardsModal.test.tsx).
+vi.mock('react-router-dom', () => ({
+    useNavigate: () => vi.fn(),
+    Link: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+}));
+
+vi.mock('react-toastify', () => ({
+    toast: {
+        success: vi.fn(),
+        error: vi.fn(),
+        POSITION: { BOTTOM_LEFT: 'bottom-left' },
+    },
+}));
+
+vi.mock('state/api/studysetsAPI', () => {
+    const mutation = () => ({
+        mutate: vi.fn(),
+        isPending: false,
+        isSuccess: false,
+        isError: false,
+    });
+    return {
+        useDeleteStudyset: mutation,
+        useDuplicateStudyset: mutation,
+        useBatchDeleteStudysets: mutation,
+        useBatchDuplicateStudysets: mutation,
+    };
+});
+
+vi.mock('state/local/repositories', () => ({
+    cardProgressRepository: { deleteForStudyset: vi.fn() },
+}));
+
+vi.mock('state/stores/studySession', () => {
+    const resetSession = vi.fn();
+    const state = { activeSession: null as unknown, resetSession };
+    return {
+        whenProgressSaved: vi.fn(() => Promise.resolve()),
+        useStudySessionStore: Object.assign(() => state, {
+            getState: () => state,
+        }),
+    };
+});
+
+const repo = vi.mocked(cardProgressRepository);
+const saved = vi.mocked(whenProgressSaved);
+const session = useStudySessionStore.getState() as unknown as {
+    activeSession: { studysetUUID: string } | null;
+    resetSession: ReturnType<typeof vi.fn>;
+};
+
+const openResetDialog = () =>
+    useGlobalStore.setState({
+        confirmDialogProps: {
+            open: true,
+            type: STUDYSET_CONFIRM_DIALOGS.RESET_PROGRESS,
+            title: 'Reset study progress for "Biology"?',
+            dialogMessage: 'viewStudySet.resetProgress.message',
+            confirmButtonText: 'viewStudySet.resetProgress.confirm',
+            props: { studysetUUID: ID },
+        },
+    });
+
+const renderDialog = () =>
+    render(
+        <ThemeProvider theme={createTheme()}>
+            <GlobalConfirmDialog />
+        </ThemeProvider>
+    );
+
+const confirm = () =>
+    fireEvent.click(
+        screen.getByRole('button', {
+            name: 'viewStudySet.resetProgress.confirm',
+        })
+    );
+
+describe('GlobalConfirmDialog reset study progress (#430)', () => {
+    beforeEach(() => {
+        repo.deleteForStudyset.mockResolvedValue(2);
+        saved.mockImplementation(() => Promise.resolve());
+        openResetDialog();
+    });
+
+    afterEach(() => {
+        cleanup();
+        vi.clearAllMocks();
+        session.activeSession = null;
+        useGlobalStore.setState({
+            confirmDialogProps: { ...INITIAL_CONFIRM_DIALOG_PROPS },
+        });
+    });
+
+    it("shows the set's title and resets its progress on confirm", async () => {
+        renderDialog();
+        expect(screen.getByText('Reset study progress for "Biology"?')).toBeTruthy();
+
+        confirm();
+
+        await waitFor(() =>
+            expect(toast.success).toHaveBeenCalledWith(
+                'viewStudySet.resetProgress.success',
+                expect.anything()
+            )
+        );
+        expect(repo.deleteForStudyset).toHaveBeenCalledWith(ID);
+        expect(useGlobalStore.getState().confirmDialogProps.open).toBe(false);
+    });
+
+    it('waits for pending grades before deleting', async () => {
+        let finish!: () => void;
+        saved.mockReturnValue(
+            new Promise<void>((resolve) => {
+                finish = resolve;
+            })
+        );
+        renderDialog();
+        confirm();
+
+        await Promise.resolve();
+        expect(repo.deleteForStudyset).not.toHaveBeenCalled();
+
+        finish();
+        await waitFor(() =>
+            expect(repo.deleteForStudyset).toHaveBeenCalledWith(ID)
+        );
+    });
+
+    it('reports a failed reset', async () => {
+        repo.deleteForStudyset.mockRejectedValue(new Error('blocked'));
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            renderDialog();
+            confirm();
+
+            await waitFor(() =>
+                expect(toast.error).toHaveBeenCalledWith(
+                    'viewStudySet.resetProgress.error',
+                    expect.anything()
+                )
+            );
+            expect(toast.success).not.toHaveBeenCalled();
+        } finally {
+            logged.mockRestore();
+        }
+    });
+
+    it("ends an unfinished study session for the set, but not another set's", async () => {
+        session.activeSession = { studysetUUID: ID };
+        renderDialog();
+        confirm();
+        await waitFor(() => expect(session.resetSession).toHaveBeenCalled());
+
+        cleanup();
+        session.resetSession.mockClear();
+        session.activeSession = { studysetUUID: 'other-set' };
+        openResetDialog();
+        renderDialog();
+        confirm();
+        await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2));
+        expect(session.resetSession).not.toHaveBeenCalled();
+    });
+
+    it('does nothing on cancel', async () => {
+        renderDialog();
+        fireEvent.click(screen.getByRole('button', { name: 'buttons.cancel' }));
+
+        await Promise.resolve();
+        expect(saved).not.toHaveBeenCalled();
+        expect(repo.deleteForStudyset).not.toHaveBeenCalled();
+        expect(useGlobalStore.getState().confirmDialogProps.open).toBe(false);
+    });
+});
