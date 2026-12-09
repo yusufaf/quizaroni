@@ -542,7 +542,15 @@
         "textColorDescription": "If enabled, text color for the term/definition will be applied/visible.",
         "backgroundColorDescription": "If enabled, background color for cards will be applied/visible.",
         "contentOnlyDescription": "If enabled, buttons and labels on all cards will be hidden.",
-        "settingStatus": "{{label}}: {{status}}"
+        "settingStatus": "{{label}}: {{status}}",
+        "resetProgress": {
+            "menuItem": "Reset study progress",
+            "title": "Reset study progress for \"{{title}}\"?",
+            "message": "Every card in this set will count as new again and nothing will be due. This can't be undone. Your other sets aren't affected.",
+            "confirm": "Reset progress",
+            "success": "Study progress reset",
+            "error": "Couldn't reset study progress. Try again."
+        }
     },
     "publicView": {
         "createdBy": "Created by {{username}}",

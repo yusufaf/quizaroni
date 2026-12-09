@@ -512,7 +512,15 @@
         "textColorDescription": "Si activé, la couleur du texte du terme et de la définition sera appliquée et visible.",
         "backgroundColorDescription": "Si activé, la couleur d'arrière-plan des cartes sera appliquée et visible.",
         "contentOnlyDescription": "Si activé, les boutons et les étiquettes seront masqués sur toutes les cartes.",
-        "settingStatus": "{{label}} : {{status}}"
+        "settingStatus": "{{label}} : {{status}}",
+        "resetProgress": {
+            "menuItem": "Réinitialiser la progression",
+            "title": "Réinitialiser la progression de « {{title}} » ?",
+            "message": "Toutes les cartes de cet ensemble seront de nouveau considérées comme nouvelles et aucune ne sera à réviser. Cette action est irréversible. Vos autres ensembles ne sont pas concernés.",
+            "confirm": "Réinitialiser",
+            "success": "Progression réinitialisée",
+            "error": "Impossible de réinitialiser la progression. Réessayez."
+        }
     },
     "publicView": {
         "createdBy": "Créée par {{username}}",

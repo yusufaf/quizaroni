@@ -542,7 +542,15 @@
         "textColorDescription": "Si está activado, se aplicará y se verá el color de texto del término y la definición.",
         "backgroundColorDescription": "Si está activado, se aplicará y se verá el color de fondo de las tarjetas.",
         "contentOnlyDescription": "Si está activado, se ocultarán los botones y las etiquetas de todas las tarjetas.",
-        "settingStatus": "{{label}}: {{status}}"
+        "settingStatus": "{{label}}: {{status}}",
+        "resetProgress": {
+            "menuItem": "Restablecer el progreso de estudio",
+            "title": "¿Restablecer el progreso de estudio de \"{{title}}\"?",
+            "message": "Todas las tarjetas de este conjunto volverán a contar como nuevas y no habrá ninguna pendiente. Esto no se puede deshacer. Tus otros conjuntos no se verán afectados.",
+            "confirm": "Restablecer progreso",
+            "success": "Progreso de estudio restablecido",
+            "error": "No se pudo restablecer el progreso de estudio. Inténtalo de nuevo."
+        }
     },
     "publicView": {
         "createdBy": "Creado por {{username}}",

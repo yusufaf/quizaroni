@@ -503,7 +503,15 @@
         "textColorDescription": "有効にすると、用語と定義の文字色が適用・表示されます。",
         "backgroundColorDescription": "有効にすると、カードの背景色が適用・表示されます。",
         "contentOnlyDescription": "有効にすると、すべてのカードのボタンとラベルが非表示になります。",
-        "settingStatus": "{{label}}: {{status}}"
+        "settingStatus": "{{label}}: {{status}}",
+        "resetProgress": {
+            "menuItem": "学習の進捗をリセット",
+            "title": "「{{title}}」の学習の進捗をリセットしますか？",
+            "message": "このセットのすべてのカードが再び新規扱いになり、復習予定のカードはなくなります。この操作は元に戻せません。他のセットには影響しません。",
+            "confirm": "進捗をリセット",
+            "success": "学習の進捗をリセットしました",
+            "error": "学習の進捗をリセットできませんでした。もう一度お試しください。"
+        }
     },
     "publicView": {
         "createdBy": "作成者: {{username}}",
