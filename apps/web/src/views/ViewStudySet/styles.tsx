@@ -193,7 +193,7 @@ export const StudyModePaper = styled(Paper)(({ theme }) => ({
                 ? 'none'
                 : `0 0.375rem 1rem ${alpha(theme.palette.primary.main, 0.12)}, 0 0.125rem 0.5rem rgba(0, 0, 0, 0.06)`,
     },
-}));
+})) as typeof Paper;
 
 export const StudyModeTitle = styled(BoldTypography)({
     fontSize: '0.875rem',
@@ -204,7 +204,7 @@ export const StudyModeTitle = styled(BoldTypography)({
     overflowWrap: 'anywhere',
     wordBreak: 'break-word',
     hyphens: 'auto',
-});
+}) as typeof Typography;
 
 export const CategoryTab = styled(Tab)({
     textTransform: 'none',
