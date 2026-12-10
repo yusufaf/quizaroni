@@ -34,6 +34,7 @@ import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
 import { useChangeSettings } from './shared/useChangeSettings';
 import { useFrozenAnswerSide } from './shared/useFrozenAnswerSide';
+import { useScrollToTop } from './shared/useScrollToTop';
 import { sidesFor } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { pickCards } from 'shared/utilities/studyCardFilter';
@@ -137,6 +138,7 @@ const TypeWriteStudy = ({
     // A settings change keeps the key, so an answered card keeps its
     // feedback; the next card or session changes it.
     const { cardKey, side } = useFrozenAnswerSide(activeSession, currentCard);
+    const pageRef = useScrollToTop(cardKey);
 
     const resetAnswerState = () => {
         setUserAnswer('');
@@ -327,12 +329,14 @@ const TypeWriteStudy = ({
 
     return (
         <BasePage
+            ref={pageRef}
             sx={{
                 mt: 0,
                 display: 'flex',
                 flexDirection: 'column',
                 height: '100vh',
-                overflow: 'hidden',
+                overflowX: 'hidden',
+                overflowY: 'auto',
                 backgroundColor: 'background.default',
             }}
         >
@@ -359,6 +363,7 @@ const TypeWriteStudy = ({
                     alignItems: 'flex-start',
                     justifyContent: 'center',
                     px: '2rem',
+                    pb: '2rem',
                 }}
             >
                 <Card
@@ -562,7 +567,12 @@ const TypeWriteStudy = ({
             >
                 <Alert
                     severity={isCorrect ? 'success' : 'error'}
-                    sx={{ width: '100%', fontSize: '1rem', ...cardTextSx }}
+                    sx={{
+                        width: '100%',
+                        maxHeight: 'calc(100vh - 3rem)',
+                        fontSize: '1rem',
+                        ...cardTextSx,
+                    }}
                 >
                     {feedbackMessage}
                 </Alert>

@@ -24,6 +24,9 @@ import StudyMode from './StudyMode';
 import { ShortcutProvider } from 'shared/keyboard/ShortcutRegistry';
 import { useGlobalKeyListener } from 'shared/keyboard/useGlobalKeyListener';
 
+// jsdom has no scrollIntoView.
+Element.prototype.scrollIntoView = vi.fn();
+
 const ui = () => (
     <ShortcutProvider>
         <StudyMode />
@@ -661,6 +664,40 @@ describe('StudyMode card subsets (#424)', () => {
         view.rerender(ui());
         expect(await screen.findByText('Charlie one')).toBeTruthy();
     });
+});
+
+describe('StudyMode page scroll (#413)', () => {
+    beforeEach(() => {
+        cleanup();
+        useStudySessionStore.setState({ activeSession: null });
+        useStudySettingsStore.setState({ byMode: {} });
+        dueByStudyset = {};
+        routeSearch = new URLSearchParams();
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it.each(['flashcards', 'multiple-choice', 'type-write'])(
+        '%s: the next card starts at the top',
+        async (mode) => {
+            open(mode);
+            await act(async () => {});
+            const page = screen.getByRole('main');
+            page.scrollTop = 100;
+
+            await answerFirstCard[mode]!();
+            expect(page.scrollTop).toBe(100);
+
+            act(() => {
+                vi.advanceTimersByTime(2500);
+            });
+            expect(active()?.currentCardIndex).toBe(1);
+            expect(page.scrollTop).toBe(0);
+        }
+    );
 });
 
 describe('StudyMode retry missed cards (#427)', () => {

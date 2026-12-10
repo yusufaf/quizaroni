@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
     Box,
     Card,
@@ -28,6 +28,7 @@ import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
 import { useChangeSettings } from './shared/useChangeSettings';
 import { useFrozenAnswerSide } from './shared/useFrozenAnswerSide';
+import { useScrollToTop } from './shared/useScrollToTop';
 import { sidesFor } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { pickCards } from 'shared/utilities/studyCardFilter';
@@ -137,6 +138,15 @@ const MultipleChoiceStudy = ({
     // A settings change keeps the key, so an answered card keeps its options
     // and feedback; the next card or session changes it.
     const { cardKey, side } = useFrozenAnswerSide(activeSession, currentCard);
+    const pageRef = useScrollToTop(cardKey);
+
+    // The feedback opens above the options, which can be off screen from Submit.
+    const feedbackRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (showFeedback) {
+            feedbackRef.current?.scrollIntoView({ block: 'nearest' });
+        }
+    }, [showFeedback]);
     const cardsByUUID = useMemo(
         () =>
             new Map(
@@ -403,12 +413,15 @@ const MultipleChoiceStudy = ({
 
     return (
         <BasePage
+            ref={pageRef}
             sx={{
                 mt: 0,
                 display: 'flex',
                 flexDirection: 'column',
                 height: '100vh',
-                overflow: 'hidden',
+                overflowX: 'hidden',
+                overflowY: 'auto',
+                scrollbarGutter: 'stable',
                 backgroundColor: 'background.default',
             }}
         >
@@ -435,6 +448,7 @@ const MultipleChoiceStudy = ({
                     alignItems: 'flex-start',
                     justifyContent: 'center',
                     px: '2rem',
+                    pb: '2rem',
                 }}
             >
                 <Card
@@ -484,6 +498,8 @@ const MultipleChoiceStudy = ({
                         <AnimatePresence>
                             {showFeedback && (
                                 <motion.div
+                                    ref={feedbackRef}
+                                    style={{ scrollMarginBottom: '1.5rem' }}
                                     initial={{ opacity: 0, y: -20 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: -20 }}

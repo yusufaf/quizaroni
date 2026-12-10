@@ -42,6 +42,7 @@ import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
 import { useChangeSettings } from './shared/useChangeSettings';
+import { useScrollToTop } from './shared/useScrollToTop';
 import { getSides } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { pickCards } from 'shared/utilities/studyCardFilter';
@@ -392,6 +393,10 @@ const FlashcardsStudy = ({
         },
     ]);
 
+    const pageRef = useScrollToTop(
+        `${activeSession?.sessionId}:${activeSession?.currentCardIndex}`
+    );
+
     // Plain functions, declared before the early returns so the results-only
     // page below can use them.
     const resetCardFace = () => {
@@ -722,12 +727,15 @@ const FlashcardsStudy = ({
 
     return (
         <BasePage
+            ref={pageRef}
             sx={{
                 mt: 0,
                 display: 'flex',
                 flexDirection: 'column',
                 height: '100vh',
-                overflow: 'hidden',
+                overflowX: 'hidden',
+                overflowY: 'auto',
+                scrollbarGutter: 'stable',
                 backgroundColor: 'background.default',
             }}
         >
