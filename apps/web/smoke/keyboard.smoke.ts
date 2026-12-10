@@ -366,7 +366,7 @@ test.describe('signed in', () => {
             /^button "Multiple Choice"/,
             /^button "Matching Game"/,
             /^button "Type & Write"/,
-            /^button "\d+ cards? due/,
+            /^button "\d+ cards? due \d+ new cards?"/,
         ]) {
             expect(
                 stops.filter((aria) => name.test(aria)),

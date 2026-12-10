@@ -243,6 +243,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+    useGlobalStore.getState().setLabelsDialogProps({ open: false });
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     await resetDatabase();
@@ -430,7 +431,6 @@ describe('ViewStudySet for your own set', () => {
             open: true,
             studysetUUID: ID1,
         });
-        useGlobalStore.getState().setLabelsDialogProps({ open: false });
     });
 
     it('does not fall back on a server error', async () => {
