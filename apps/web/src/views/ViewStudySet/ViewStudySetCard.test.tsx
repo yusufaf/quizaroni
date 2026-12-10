@@ -76,13 +76,13 @@ const studyset = {
     userUUID: '33333333-3333-4333-8333-333333333333',
 } as unknown as Studyset;
 
-const renderCard = () =>
+const renderCard = (index = 0) =>
     render(
         <QueryClientProvider client={new QueryClient()}>
             <ThemeProvider theme={muiTheme}>
                 <ViewStudySetCard
                     card={{ ...EMPTY_CARD, term: 'T', definition: 'D' }}
-                    index={0}
+                    index={index}
                     selectedStudyset={studyset}
                 />
             </ThemeProvider>
@@ -101,6 +101,15 @@ afterEach(() => {
     // Unmount first: the card's cleanup calls speechSynthesis.cancel().
     cleanup();
     vi.unstubAllGlobals();
+});
+
+describe('ViewStudySetCard Tab order', () => {
+    it('the card itself is not a Tab stop (#400)', () => {
+        const { container } = renderCard(2);
+        const root = container.querySelector('.MuiCard-root');
+        expect(root).toBeTruthy();
+        expect(root?.hasAttribute('tabindex')).toBe(false);
+    });
 });
 
 describe('ViewStudySetCard explain button', () => {

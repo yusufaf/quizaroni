@@ -4,6 +4,7 @@ import {
   Button,
   Chip,
   Container,
+  IconButton,
   Skeleton,
   Tooltip,
   Typography,
@@ -432,17 +433,16 @@ const OwnedStudySet = (props: Props) => {
                     title={t("viewStudySet.manageLabels")}
                     placement="right"
                   >
-                    <LocalOffer
-                      sx={{
-                        fontSize: "1.25rem",
-                        color: "primary.main",
-                        cursor: "pointer",
-                        "&:hover": {
-                          opacity: 0.7,
-                        },
-                      }}
+                    <IconButton
+                      size="small"
+                      color="primary"
+                      aria-label={t("viewStudySet.manageLabels")}
                       onClick={showManageLabelsDialog}
-                    />
+                      // StudysetInfo clips overflow, and this sits at its edge.
+                      sx={{ "&.Mui-focusVisible": { outlineOffset: "-3px" } }}
+                    >
+                      <LocalOffer sx={{ fontSize: "1.25rem" }} />
+                    </IconButton>
                   </Tooltip>
                   {selectedStudyset?.labels?.length > 0 ? (
                     selectedStudyset.labels.map((label, index) => (

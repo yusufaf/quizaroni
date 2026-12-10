@@ -217,10 +217,6 @@
         "page-has-heading-one": {
             "max": 1,
             "issue": "#500"
-        },
-        "tabindex": {
-            "max": 3,
-            "issue": "#400"
         }
     },
     "shortcut-help": {

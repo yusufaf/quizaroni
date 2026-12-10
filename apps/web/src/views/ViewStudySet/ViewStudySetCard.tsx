@@ -184,7 +184,6 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
                         ? card.backgroundColor
                         : undefined,
             }}
-            tabIndex={index}
         >
             {!contentOnly && (
                 <SimpleFlexContainer>

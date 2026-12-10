@@ -74,6 +74,47 @@ describe('StudyModesGrid card filter (#424)', () => {
     });
 });
 
+describe('StudyModesGrid keyboard access (#400)', () => {
+    beforeEach(() => {
+        cleanup();
+        navigate.mockClear();
+    });
+
+    it('each mode is a button named by its title and described by its blurb', () => {
+        renderGrid({ studysetUUID: SET, cards: CARDS });
+        expect(screen.getAllByRole('button')).toHaveLength(5);
+        const tile = screen.getByRole('button', {
+            name: 'modes.flashcards.title',
+            description: 'modes.flashcards.description',
+        });
+        expect(tile.hasAttribute('aria-disabled')).toBe(false);
+    });
+
+    it('each tile is a single Tab stop', () => {
+        const { container } = renderGrid({ studysetUUID: SET, cards: CARDS });
+        const tiles = screen.getAllByRole('button');
+        expect(tiles.map((tile) => tile.tabIndex)).toEqual([0, 0, 0, 0, 0]);
+        expect(container.querySelectorAll('button [tabindex]')).toHaveLength(0);
+    });
+
+    it('a locked tile stays focusable, says it is disabled and why, and does nothing', () => {
+        renderGrid({ studysetUUID: SET, cards: [] });
+        const tiles = screen.getAllByRole('button');
+        expect(tiles).toHaveLength(5);
+        for (const tile of tiles) {
+            expect(tile.getAttribute('aria-disabled')).toBe('true');
+            expect(tile.tabIndex).toBe(0);
+        }
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'modes.flashcards.title',
+                description: 'addCardsToUnlock',
+            })
+        );
+        expect(navigate).not.toHaveBeenCalled();
+    });
+});
+
 describe('StudyModesGrid review counts (#428)', () => {
     beforeEach(() => {
         cleanup();

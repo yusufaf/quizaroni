@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Grow, Tooltip, Box, Typography } from '@mui/material';
+import { ButtonBase, Grow, Tooltip, Box, Typography } from '@mui/material';
 import {
     ViewCarousel,
     Quiz,
@@ -103,6 +103,7 @@ const StudyModesGrid = ({
                     return (
                         <Grow in key={mode.id} timeout={300 + index * 100}>
                             <Tooltip
+                                describeChild
                                 title={
                                     isDisabled
                                         ? t('addCardsToUnlock')
@@ -113,6 +114,11 @@ const StudyModesGrid = ({
                                 placement="top"
                             >
                                 <StudyModePaper
+                                    component={ButtonBase}
+                                    disableRipple
+                                    // Not `disabled`: a locked tile stays
+                                    // focusable, so its tooltip can say why.
+                                    aria-disabled={isDisabled || undefined}
                                     onClick={() => handleModeClick(mode.id)}
                                     onMouseEnter={() => setHoveredMode(mode.id)}
                                     onMouseLeave={() => setHoveredMode(null)}
@@ -144,6 +150,7 @@ const StudyModesGrid = ({
                                 >
                                     {isDisabled && (
                                         <Box
+                                            component="span"
                                             sx={{
                                                 position: 'absolute',
                                                 top: '0.5rem',
@@ -165,7 +172,11 @@ const StudyModesGrid = ({
                                         </Box>
                                     )}
                                     <Box
-                                        component={motion.div}
+                                        component={motion.span}
+                                        // framer-motion makes a `whileTap`
+                                        // element a Tab stop unless this is
+                                        // set; null renders no attribute.
+                                        tabIndex={null as unknown as undefined}
                                         whileHover={{
                                             scale: isDisabled ? 1 : 1.05,
                                         }}
@@ -191,7 +202,10 @@ const StudyModesGrid = ({
                                                 transition: 'color 0.3s ease',
                                             }}
                                         />
-                                        <StudyModeTitle variant="subtitle1">
+                                        <StudyModeTitle
+                                            component="span"
+                                            variant="subtitle1"
+                                        >
                                             {mode.id === 'review'
                                                 ? t('review.dueCount', {
                                                       count: dueCount,
@@ -202,6 +216,7 @@ const StudyModesGrid = ({
                                         </StudyModeTitle>
                                         {mode.id === 'review' && (
                                             <Typography
+                                                component="span"
                                                 variant="body2"
                                                 color="text.secondary"
                                             >

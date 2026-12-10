@@ -347,31 +347,55 @@ test.describe('signed in', () => {
         expect(stops.some((s) => s.inBanner && s.hasPopup)).toBe(true);
     });
 
-    test('a study mode starts with Enter', async ({ page }) => {
-        test.fail(true, '#400: study mode tiles only handle clicks');
+    test('Tab reaches every study mode, and nothing jumps the Tab order', async ({
+        page,
+    }) => {
         await openSet(page, setId);
-        let reached = false;
-        for (let i = 0; i < 60 && !reached; i++) {
-            await page.keyboard.press('Tab');
-            // The tile is the nearest button, link or Paper around its
-            // "Flashcards" heading.
-            reached = await page.evaluate(() => {
-                const heading = [
-                    ...document.querySelectorAll('h1, h2, h3, h4, h5, h6'),
-                ].find((h) => h.textContent?.trim() === 'Flashcards');
-                const tile = heading?.closest('button, a, .MuiPaper-root');
-                const active = document.activeElement;
-                return (
-                    !!tile &&
-                    !!active &&
-                    (tile.contains(active) || active.contains(tile))
-                );
-            });
+        // A positive tabindex takes focus before the rest of the page.
+        const jumps = await page.evaluate(() =>
+            [...document.querySelectorAll<HTMLElement>('[tabindex]')]
+                .filter((el) => el.tabIndex > 0)
+                .map((el) => el.outerHTML.slice(0, 120))
+        );
+        expect(jumps).toEqual([]);
+
+        const stops = ariaOf(await tabWalk(page));
+        for (const name of [
+            /^button "Manage Labels"/,
+            /^button "Flashcards"/,
+            /^button "Multiple Choice"/,
+            /^button "Matching Game"/,
+            /^button "Type & Write"/,
+            /^button "\d+ cards? due \d+ new cards?"/,
+        ]) {
+            expect(
+                stops.filter((aria) => name.test(aria)),
+                `stops matching ${name}`
+            ).toHaveLength(1);
         }
-        expect(reached).toBe(true);
-        await page.keyboard.press('Enter');
-        await expect(page).toHaveURL(new RegExp(`/study/${setId}/flashcards`));
     });
+
+    for (const key of ['Enter', 'Space']) {
+        test(`a study mode starts with ${key}`, async ({ page }) => {
+            await openSet(page, setId);
+            const tile = page.getByRole('button', {
+                name: 'Flashcards',
+                exact: true,
+            });
+            let reached = false;
+            for (let i = 0; i < 60 && !reached; i++) {
+                await page.keyboard.press('Tab');
+                reached = await tile.evaluate(
+                    (el) => el === document.activeElement
+                );
+            }
+            expect(reached).toBe(true);
+            await page.keyboard.press(key);
+            await expect(page).toHaveURL(
+                new RegExp(`/study/${setId}/flashcards`)
+            );
+        });
+    }
 });
 
 // WCAG 3.3.8: a password manager can fill the fields, and pasting works.
