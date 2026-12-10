@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
 import { getDatabase, resetDatabase } from 'state/local/db';
 import { classSetRepository } from 'state/local/repositories/ClassSetRepository';
+import { useGlobalStore } from 'state/stores/global';
 import ViewStudySet from './ViewStudySet';
 
 const muiTheme = createTheme();
@@ -415,6 +416,21 @@ describe('ViewStudySet for your own set', () => {
         await screen.findByText('viewStudySet.backToStudySets');
         await waitFor(() => expect(updateCalls()).toHaveLength(1));
         expect(publicCalls()).toHaveLength(0);
+    });
+
+    it('opens the labels dialog from a named button (#400)', async () => {
+        getStudyset = () => json(200, { studyset: ownedSet(ID1) });
+        renderView();
+
+        await screen.findByText('Owned set');
+        fireEvent.click(
+            screen.getByRole('button', { name: 'viewStudySet.manageLabels' })
+        );
+        expect(useGlobalStore.getState().labelsDialogProps).toMatchObject({
+            open: true,
+            studysetUUID: ID1,
+        });
+        useGlobalStore.getState().setLabelsDialogProps({ open: false });
     });
 
     it('does not fall back on a server error', async () => {
