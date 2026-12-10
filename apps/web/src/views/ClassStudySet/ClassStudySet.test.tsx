@@ -97,7 +97,7 @@ afterEach(async () => {
     await resetDatabase();
 });
 
-const renderSet = () =>
+const renderSet = (set = studyset) =>
     render(
         <MemoryRouter>
             <QueryClientProvider
@@ -107,7 +107,7 @@ const renderSet = () =>
                     })
                 }
             >
-                <ClassStudySet studyset={studyset} />
+                <ClassStudySet studyset={set} />
             </QueryClientProvider>
         </MemoryRouter>
     );
@@ -123,6 +123,24 @@ describe('ClassStudySet', () => {
         expect(screen.getByText('classSet.readOnly')).toBeTruthy();
         expect(screen.getByText('study-modes')).toBeTruthy();
         expect(screen.getByText('Mitochondria')).toBeTruthy();
+    });
+
+    it('keeps line breaks and wraps long words in card text (#413)', () => {
+        renderSet({
+            ...studyset,
+            cards: [
+                {
+                    ...studyset.cards[0]!,
+                    term: 't one\nt two\nt three',
+                    definition: 'd one\nd two\nd three',
+                },
+            ],
+        });
+        for (const text of [/t one t two t three/, /d one d two d three/]) {
+            const style = getComputedStyle(screen.getByText(text));
+            expect(style.whiteSpace).toBe('pre-wrap');
+            expect(style.wordBreak).toBe('break-word');
+        }
     });
 
     it('keeps the favorite, labels and notes on this device only', async () => {

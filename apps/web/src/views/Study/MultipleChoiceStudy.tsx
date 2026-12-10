@@ -32,6 +32,7 @@ import { sidesFor } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { pickCards } from 'shared/utilities/studyCardFilter';
 import { BasePage } from 'styles/AppStyles';
+import { cardTextSx } from 'styles/cardText';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import useHaptics from 'shared/hooks/useHaptics';
 import useTimeout from 'shared/hooks/useTimeout';
@@ -473,6 +474,7 @@ const MultipleChoiceStudy = ({
                                 fontWeight: 600,
                                 mb: '2rem',
                                 textAlign: 'center',
+                                ...cardTextSx,
                             }}
                         >
                             {sides.prompt}
@@ -497,7 +499,7 @@ const MultipleChoiceStudy = ({
                                                 <Cancel />
                                             )
                                         }
-                                        sx={{ mb: '2rem' }}
+                                        sx={{ mb: '2rem', ...cardTextSx }}
                                     >
                                         {isCorrect
                                             ? t('multipleChoice.correctFeedback')
@@ -599,8 +601,7 @@ const MultipleChoiceStudy = ({
                                                 label={
                                                     <Typography
                                                         sx={{
-                                                            wordBreak:
-                                                                'break-word',
+                                                            ...cardTextSx,
                                                             fontWeight:
                                                                 isThisSelected
                                                                     ? 600

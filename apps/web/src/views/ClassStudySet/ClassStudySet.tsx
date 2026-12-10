@@ -28,6 +28,7 @@ import ImageGallery from 'components/ImageGallery/ImageGallery';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
 import type { Card, CardFileMetadata, Note, Studyset } from 'shared/types';
+import { cardTextSx } from 'styles/cardText';
 import { useGetUser } from 'state/api/usersAPI';
 import {
     useClassSetOverlay,
@@ -253,7 +254,7 @@ const ClassStudySet = ({ studyset }: Props) => {
                         <Typography variant="overline" color="text.secondary">
                             {t('publicView.term')}
                         </Typography>
-                        <Typography variant="h6" sx={{ mb: 1.5 }}>
+                        <Typography variant="h6" sx={{ mb: 1.5, ...cardTextSx }}>
                             {card.term}
                         </Typography>
                         <ImageGallery
@@ -266,7 +267,7 @@ const ClassStudySet = ({ studyset }: Props) => {
                         </Typography>
                         <Typography
                             variant="body1"
-                            sx={{ whiteSpace: 'pre-wrap' }}
+                            sx={cardTextSx}
                         >
                             {card.definition}
                         </Typography>

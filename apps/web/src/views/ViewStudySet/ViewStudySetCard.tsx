@@ -9,6 +9,7 @@ import { IconButton, Popover, Tooltip, Typography } from '@mui/material/';
 import { useTranslation } from 'react-i18next';
 import { useAIChatStore } from 'state/stores/aiChat';
 import { BoldTypography, SimpleFlexContainer } from 'styles/AppStyles';
+import { cardTextSx } from 'styles/cardText';
 import useSpeechSynthesis from 'hooks/useSpeechSynthesis';
 import { Card, Studyset } from 'shared/types';
 import { useGetUser } from 'state/api/usersAPI';
@@ -279,6 +280,7 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
                                 selectedStudyset?.metadata?.textColorVisible
                                     ? card.textColor
                                     : undefined,
+                            ...cardTextSx,
                         }}
                     >
                         {card.term}
@@ -305,6 +307,7 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
                                 selectedStudyset?.metadata?.textColorVisible
                                     ? card.textColor
                                     : undefined,
+                            ...cardTextSx,
                         }}
                     >
                         {card.definition}

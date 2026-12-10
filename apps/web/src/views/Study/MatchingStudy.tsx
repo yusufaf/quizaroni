@@ -28,6 +28,7 @@ import { getSides } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { pickCards } from 'shared/utilities/studyCardFilter';
 import { BasePage } from 'styles/AppStyles';
+import { cardTextSx } from 'styles/cardText';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import useHaptics from 'shared/hooks/useHaptics';
 import useTimeout from 'shared/hooks/useTimeout';
@@ -566,7 +567,7 @@ const MatchingStudy = ({
                                         variant="body1"
                                         sx={{
                                             fontWeight: 500,
-                                            wordBreak: 'break-word',
+                                            ...cardTextSx,
                                             flex: 1,
                                         }}
                                     >
@@ -665,7 +666,7 @@ const MatchingStudy = ({
                                         variant="body1"
                                         sx={{
                                             fontWeight: 500,
-                                            wordBreak: 'break-word',
+                                            ...cardTextSx,
                                             flex: 1,
                                         }}
                                     >

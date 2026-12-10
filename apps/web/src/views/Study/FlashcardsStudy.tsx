@@ -47,6 +47,7 @@ import { useResumeCheck } from './shared/useResumeCheck';
 import { pickCards } from 'shared/utilities/studyCardFilter';
 import { buildReviewQueue } from 'shared/utilities/reviewQueue';
 import { BasePage } from 'styles/AppStyles';
+import { cardTextSx } from 'styles/cardText';
 import ImageGallery from 'components/ImageGallery/ImageGallery';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -906,7 +907,7 @@ const FlashcardsStudy = ({
                                             sx={{
                                                 textAlign: 'center',
                                                 fontWeight: 600,
-                                                wordBreak: 'break-word',
+                                                ...cardTextSx,
                                             }}
                                         >
                                             {sides.prompt}
@@ -972,7 +973,7 @@ const FlashcardsStudy = ({
                                             sx={{
                                                 textAlign: 'center',
                                                 fontWeight: 600,
-                                                wordBreak: 'break-word',
+                                                ...cardTextSx,
                                             }}
                                         >
                                             {sides.answer}

@@ -14,6 +14,7 @@ import { Studyset } from 'shared/types';
 import { SuggestedCard } from 'shared/ai/providers';
 import { generateEmptyCard } from 'shared/utilities/createUtils';
 import { useUpdateStudyset } from 'state/api/studysetsAPI';
+import { cardTextSx } from 'styles/cardText';
 
 type Props = {
     cards: SuggestedCard[];
@@ -90,12 +91,17 @@ const SuggestedCards = ({ cards, studyset }: Props) => {
                     }
                     label={
                         <Box>
-                            <Typography variant="body2" fontWeight="bold">
+                            <Typography
+                                variant="body2"
+                                fontWeight="bold"
+                                sx={cardTextSx}
+                            >
                                 {card.term}
                             </Typography>
                             <Typography
                                 variant="caption"
                                 color="text.secondary"
+                                sx={cardTextSx}
                             >
                                 {card.definition}
                             </Typography>
