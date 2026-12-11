@@ -42,11 +42,13 @@ import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
 import { useChangeSettings } from './shared/useChangeSettings';
+import { useScrollToTop } from './shared/useScrollToTop';
 import { getSides } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { pickCards } from 'shared/utilities/studyCardFilter';
 import { buildReviewQueue } from 'shared/utilities/reviewQueue';
 import { BasePage } from 'styles/AppStyles';
+import { cardTextSx } from 'styles/cardText';
 import ImageGallery from 'components/ImageGallery/ImageGallery';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -391,6 +393,10 @@ const FlashcardsStudy = ({
         },
     ]);
 
+    const pageRef = useScrollToTop(
+        `${activeSession?.sessionId}:${activeSession?.currentCardIndex}`
+    );
+
     // Plain functions, declared before the early returns so the results-only
     // page below can use them.
     const resetCardFace = () => {
@@ -721,12 +727,15 @@ const FlashcardsStudy = ({
 
     return (
         <BasePage
+            ref={pageRef}
             sx={{
                 mt: 0,
                 display: 'flex',
                 flexDirection: 'column',
                 height: '100vh',
-                overflow: 'hidden',
+                overflowX: 'hidden',
+                overflowY: 'auto',
+                scrollbarGutter: 'stable',
                 backgroundColor: 'background.default',
             }}
         >
@@ -808,7 +817,9 @@ const FlashcardsStudy = ({
                                 position: 'relative',
                                 perspective: '1000px',
                                 width: '50rem',
-                                height: '30rem',
+                                minHeight: '30rem',
+                                display: 'grid',
+                                gridTemplateColumns: 'minmax(0, 1fr)',
                             }}
                         >
                             {/* Swipe overlay labels - siblings of the flipping
@@ -858,7 +869,8 @@ const FlashcardsStudy = ({
                                 transition={{ duration: 0.6, type: 'spring' }}
                                 style={{
                                     width: '100%',
-                                    height: '100%',
+                                    display: 'grid',
+                                    gridTemplateColumns: 'minmax(0, 1fr)',
                                     position: 'relative',
                                     transformStyle: 'preserve-3d',
                                     cursor: hasRated ? 'default' : 'pointer',
@@ -879,13 +891,15 @@ const FlashcardsStudy = ({
                                 onDragEnd={handleDragEnd}
                                 onClick={handleCardClick}
                             >
+                                {/* Both faces share one grid cell, so the
+                                    card is as tall as the taller face. */}
                                 {/* Front of card (the prompt) */}
                                 <Card
                                     elevation={8}
                                     sx={{
-                                        position: 'absolute',
+                                        position: 'relative',
+                                        gridArea: '1 / 1',
                                         width: '100%',
-                                        height: '100%',
                                         backfaceVisibility: 'hidden',
                                         display: 'flex',
                                         flexDirection: 'column',
@@ -899,6 +913,8 @@ const FlashcardsStudy = ({
                                             display: 'flex',
                                             flexDirection: 'column',
                                             alignItems: 'center',
+                                            // Clears the "Click to flip" hint.
+                                            py: '4rem',
                                         }}
                                     >
                                         <Typography
@@ -906,7 +922,7 @@ const FlashcardsStudy = ({
                                             sx={{
                                                 textAlign: 'center',
                                                 fontWeight: 600,
-                                                wordBreak: 'break-word',
+                                                ...cardTextSx,
                                             }}
                                         >
                                             {sides.prompt}
@@ -944,9 +960,9 @@ const FlashcardsStudy = ({
                                 <Card
                                     elevation={8}
                                     sx={{
-                                        position: 'absolute',
+                                        position: 'relative',
+                                        gridArea: '1 / 1',
                                         width: '100%',
-                                        height: '100%',
                                         backfaceVisibility: 'hidden',
                                         transform: 'rotateY(180deg)',
                                         display: 'flex',
@@ -972,7 +988,7 @@ const FlashcardsStudy = ({
                                             sx={{
                                                 textAlign: 'center',
                                                 fontWeight: 600,
-                                                wordBreak: 'break-word',
+                                                ...cardTextSx,
                                             }}
                                         >
                                             {sides.answer}

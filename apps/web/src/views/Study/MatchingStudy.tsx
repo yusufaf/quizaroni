@@ -28,6 +28,7 @@ import { getSides } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { pickCards } from 'shared/utilities/studyCardFilter';
 import { BasePage } from 'styles/AppStyles';
+import { cardTextSx } from 'styles/cardText';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import useHaptics from 'shared/hooks/useHaptics';
 import useTimeout from 'shared/hooks/useTimeout';
@@ -295,6 +296,12 @@ const MatchingStudy = ({
         setShowResults(true);
     };
 
+    // The tiles aren't focusable, so the browser won't scroll to them.
+    const highlightedRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        highlightedRef.current?.scrollIntoView({ block: 'nearest' });
+    }, [highlightIndex]);
+
     // Combined, linear view of both columns (terms first, then definitions)
     // so number keys and arrow highlight can address every tile by index.
     const matchTiles = [...termCards, ...definitionCards];
@@ -424,7 +431,8 @@ const MatchingStudy = ({
                 display: 'flex',
                 flexDirection: 'column',
                 height: '100vh',
-                overflow: 'hidden',
+                overflowX: 'hidden',
+                overflowY: 'auto',
                 backgroundColor: 'background.default',
             }}
         >
@@ -509,8 +517,14 @@ const MatchingStudy = ({
                     {termCards.map((card, index) => (
                         <Grow in key={card.id} timeout={300 + index * 50}>
                             <Card
+                                ref={
+                                    highlightIndex === index
+                                        ? highlightedRef
+                                        : undefined
+                                }
                                 onClick={() => handleCardClick(card)}
                                 sx={{
+                                    scrollMargin: '0.5rem',
                                     outline:
                                         highlightIndex === index
                                             ? '3px solid'
@@ -566,7 +580,7 @@ const MatchingStudy = ({
                                         variant="body1"
                                         sx={{
                                             fontWeight: 500,
-                                            wordBreak: 'break-word',
+                                            ...cardTextSx,
                                             flex: 1,
                                         }}
                                     >
@@ -607,8 +621,14 @@ const MatchingStudy = ({
                     {definitionCards.map((card, index) => (
                         <Grow in key={card.id} timeout={300 + index * 50}>
                             <Card
+                                ref={
+                                    highlightIndex === termCards.length + index
+                                        ? highlightedRef
+                                        : undefined
+                                }
                                 onClick={() => handleCardClick(card)}
                                 sx={{
+                                    scrollMargin: '0.5rem',
                                     outline:
                                         highlightIndex ===
                                         termCards.length + index
@@ -665,7 +685,7 @@ const MatchingStudy = ({
                                         variant="body1"
                                         sx={{
                                             fontWeight: 500,
-                                            wordBreak: 'break-word',
+                                            ...cardTextSx,
                                             flex: 1,
                                         }}
                                     >

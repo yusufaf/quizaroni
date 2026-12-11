@@ -25,6 +25,9 @@ import StudyMode from './StudyMode';
 import { ShortcutProvider } from 'shared/keyboard/ShortcutRegistry';
 import { useGlobalKeyListener } from 'shared/keyboard/useGlobalKeyListener';
 
+// jsdom has no scrollIntoView.
+Element.prototype.scrollIntoView = vi.fn();
+
 const ui = () => (
     <ShortcutProvider>
         <StudyMode />

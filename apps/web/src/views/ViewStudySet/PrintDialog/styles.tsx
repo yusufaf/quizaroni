@@ -85,8 +85,8 @@ export const FlashcardText = styled('p')({
     fontSize: '1.5rem',
     textAlign: 'center',
     marginBottom: '1.5rem',
-    wordWrap: 'break-word',
-    overflowWrap: 'break-word',
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'anywhere',
     hyphens: 'auto',
     maxWidth: '90%',
 });
@@ -133,6 +133,8 @@ export const ListCardColumn = styled('div')({
     '& p': {
         margin: 0,
         fontSize: '1rem',
+        whiteSpace: 'pre-wrap',
+        overflowWrap: 'anywhere',
     },
 });
 
@@ -166,6 +168,11 @@ export const GridCardContent = styled('div')({
     '& > div': {
         marginBottom: '0.25rem',
     },
+});
+
+export const GridCardText = styled('div')({
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'anywhere',
 });
 
 // Shared Components

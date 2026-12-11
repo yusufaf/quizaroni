@@ -20,6 +20,7 @@ import useBrowserTitle from 'hooks/useBrowserTitle';
 import ImageGallery from 'components/ImageGallery/ImageGallery';
 import { CardFileMetadata } from 'shared/types';
 import SavePublicSetButton from 'shared/components/SavePublicSetButton/SavePublicSetButton';
+import { cardTextSx } from 'styles/cardText';
 
 type PublicCardFiles =
     GetPublicStudysetResponse['studyset']['cards'][number]['files'];
@@ -148,7 +149,10 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                         <Typography variant="overline" color="text.secondary">
                             {t('publicView.term')}
                         </Typography>
-                        <Typography variant="h6" sx={{ mb: 1.5 }}>
+                        <Typography
+                            variant="h6"
+                            sx={{ mb: 1.5, ...cardTextSx }}
+                        >
                             {card.term}
                         </Typography>
                         <ImageGallery
@@ -163,10 +167,7 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                         <Typography variant="overline" color="text.secondary">
                             {t('publicView.definition')}
                         </Typography>
-                        <Typography
-                            variant="body1"
-                            sx={{ whiteSpace: 'pre-wrap' }}
-                        >
+                        <Typography variant="body1" sx={cardTextSx}>
                             {card.definition}
                         </Typography>
                         <ImageGallery

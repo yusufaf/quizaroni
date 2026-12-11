@@ -115,6 +115,24 @@ describe('PublicStudySet', () => {
         vi.restoreAllMocks();
     });
 
+    it('keeps line breaks and wraps long words in card text (#413)', async () => {
+        const cards = [
+            {
+                term: 't one\nt two\nt three',
+                definition: 'd one\nd two\nd three',
+                files: [],
+            },
+        ];
+        response = () => json(200, { studyset: publicSet({ cards }) });
+        renderView();
+
+        for (const text of [/t one t two t three/, /d one d two d three/]) {
+            const style = getComputedStyle(await screen.findByText(text));
+            expect(style.whiteSpace).toBe('pre-wrap');
+            expect(style.wordBreak).toBe('break-word');
+        }
+    });
+
     it('renders card images from their signed URLs', async () => {
         response = () => json(200, { studyset: publicSet() });
         renderView();

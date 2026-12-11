@@ -6,6 +6,7 @@ import {
     GridCard,
     GridCardHeader,
     GridCardContent,
+    GridCardText,
 } from '../styles';
 
 type Props = {
@@ -55,12 +56,12 @@ const GridLayout = ({ studyset, cards, settings }: Props) => {
                                 )}
                         </GridCardHeader>
                         <GridCardContent>
-                            <div>
+                            <GridCardText>
                                 <strong>{term1}:</strong> {card.term}
-                            </div>
-                            <div>
+                            </GridCardText>
+                            <GridCardText>
                                 <strong>{term2}:</strong> {card.definition}
-                            </div>
+                            </GridCardText>
                             {settings.includeNotes && card.notes.length > 0 && (
                                 <div
                                     style={{

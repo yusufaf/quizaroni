@@ -1,0 +1,243 @@
+import { randomUUID } from 'node:crypto';
+import {
+    expect,
+    test,
+    type Cookie,
+    type Locator,
+    type Page,
+} from '@playwright/test';
+import { post, signInOrSignUp } from './account';
+
+// Only a real browser lays text out, so line counts, wrapping and reach are
+// checked here (#413).
+const THREE = /^\w line one\s\w line two\s\w line three$/;
+const LONG = /^W{120}$/;
+const TALL = /^Row 1\s[^]*\sRow 20$/;
+
+let cookies: Cookie[] = [];
+let shortId = '';
+let tallId = '';
+let longId = '';
+
+const threeLines = (p: string) =>
+    ['one', 'two', 'three'].map((n) => `${p} line ${n}`).join('\n');
+
+async function seed(page: Page, title: string, sides: [string, string][]) {
+    const { studyset } = await post(page, 'studysets/create-studyset', {});
+    await post(page, 'studysets/update-studyset', {
+        studysetUUID: studyset.studysetUUID,
+        updates: {
+            title,
+            cards: sides.map(([term, definition]) => ({
+                cardUUID: randomUUID(),
+                term,
+                definition,
+                categories: [],
+                files: [],
+                important: false,
+                notes: [],
+            })),
+        },
+    });
+    return studyset.studysetUUID as string;
+}
+
+const layout = (text: Locator) =>
+    text.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const rects = [...range.getClientRects()];
+        const card = el.closest('.MuiCard-root')!.getBoundingClientRect();
+        return {
+            lines: new Set(rects.map((r) => Math.round(r.top))).size,
+            inside: rects.every(
+                (r) =>
+                    r.left >= card.left - 1 &&
+                    r.right <= card.right + 1 &&
+                    r.top >= card.top - 1 &&
+                    r.bottom <= card.bottom + 1
+            ),
+        };
+    });
+
+const cardText = (page: Page, text: RegExp) =>
+    page.locator('.MuiCard-root').getByText(text);
+
+async function expectThreeLines(page: Page, count: number) {
+    const texts = cardText(page, THREE);
+    await expect(texts).toHaveCount(count);
+    for (const text of await texts.all()) {
+        expect(await layout(text)).toEqual({ lines: 3, inside: true });
+    }
+}
+
+// Scrolls with the wheel, as a mouse user would. The study page scrolls first;
+// the window takes the second turn.
+async function expectReachable(page: Page, target: Locator) {
+    await page.mouse.move(page.viewportSize()!.width / 2, 400);
+    await page.mouse.wheel(0, 3000);
+    await page.waitForTimeout(300);
+    await page.mouse.wheel(0, 3000);
+    await expect(target).toBeInViewport({ ratio: 1 });
+}
+
+async function expectLongWordsWrap(page: Page, count: number) {
+    const texts = cardText(page, LONG);
+    await expect(texts).toHaveCount(count);
+    for (const text of await texts.all()) {
+        const { lines, inside } = await layout(text);
+        expect(lines).toBeGreaterThan(1);
+        expect(inside).toBe(true);
+    }
+}
+
+test.use({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
+
+test.beforeAll(async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await signInOrSignUp(page, {
+        email: 'card-text@example.com',
+        name: 'Card Text',
+    });
+    const long = 'W'.repeat(120);
+    shortId = await seed(page, 'Short lines', [
+        ...['a', 'b', 'c', 'd'].map((p): [string, string] => [
+            threeLines(p),
+            threeLines(p),
+        ]),
+        [long, long],
+    ]);
+    const tall = Array.from({ length: 20 }, (_, i) => `Row ${i + 1}`).join(
+        '\n'
+    );
+    tallId = await seed(page, 'Tall lines', [[tall, tall]]);
+    longId = await seed(page, 'Long word first', [
+        [long, long],
+        ['x', 'y'],
+    ]);
+    cookies = await context.cookies();
+    await context.close();
+});
+
+test.beforeEach(({ context }) => context.addCookies(cookies));
+
+for (const width of [1280, 375]) {
+    test(`set page keeps line breaks and wraps long words at ${width}px`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height: 720 });
+        await page.goto(`/view/${shortId}`);
+        await expectThreeLines(page, 8);
+        await expectLongWordsWrap(page, 2);
+        await page.getByRole('button', { name: /grid/i }).first().click();
+        await expect(page.getByTestId('DragIndicatorIcon')).toHaveCount(0);
+        await expectThreeLines(page, 8);
+        await expectLongWordsWrap(page, 2);
+        await page.getByRole('button', { name: /list/i }).first().click();
+        await expect(page.getByTestId('DragIndicatorIcon')).not.toHaveCount(0);
+    });
+}
+
+test('flashcards', async ({ page }) => {
+    await page.goto(`/study/${shortId}/flashcards`);
+    await expectThreeLines(page, 2);
+});
+
+test('matching', async ({ page }) => {
+    await page.goto(`/study/${shortId}/matching`);
+    await expect(cardText(page, THREE).first()).toBeVisible();
+    await page.waitForTimeout(1000);
+    await expectThreeLines(page, 8);
+    await expectLongWordsWrap(page, 2);
+    await expectReachable(page, page.locator('.MuiCard-root').last());
+});
+
+test('matching: arrow keys keep the highlighted tile in view', async ({
+    page,
+}) => {
+    await page.goto(`/study/${shortId}/matching`);
+    const tiles = page.locator('.MuiCard-root');
+    await expect(tiles).toHaveCount(10);
+    await page.waitForTimeout(1000);
+    for (let i = 1; i < 10; i++) {
+        await page.keyboard.press('ArrowDown');
+        await expect(tiles.nth(i)).toBeInViewport({ ratio: 1 });
+    }
+});
+
+test('multiple choice: three-line options leave Submit reachable', async ({
+    page,
+}) => {
+    await page.goto(`/study/${shortId}/multiple-choice`);
+    await expect(page.getByRole('radio').first()).toBeVisible();
+    for (const text of await cardText(page, THREE).all()) {
+        expect(await layout(text)).toEqual({ lines: 3, inside: true });
+    }
+    await expectReachable(
+        page,
+        page.getByRole('button', { name: 'Submit Answer' })
+    );
+});
+
+test('multiple choice: the feedback shows after scrolling down to Submit', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto(`/study/${shortId}/multiple-choice`);
+    const submit = page.getByRole('button', { name: 'Submit Answer' });
+    await page
+        .getByRole('radio', { name: /^[bcd] line one/ })
+        .first()
+        .click();
+    await expectReachable(page, submit);
+    await submit.click();
+    await page.waitForTimeout(500);
+    // Short timeout: the next card comes after 2s and scrolls to the top.
+    await expect(page.getByRole('main').getByRole('alert')).toBeInViewport({
+        ratio: 1,
+        timeout: 1000,
+    });
+});
+
+test('type and write', async ({ page }) => {
+    await page.goto(`/study/${shortId}/type-write`);
+    await page.waitForTimeout(800);
+    await expectThreeLines(page, 1);
+});
+
+test('type and write: tall text leaves Submit and the feedback reachable', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1280, height: 480 });
+    await page.goto(`/study/${tallId}/type-write`);
+    await expect(cardText(page, TALL)).toBeVisible();
+    const submit = page.getByRole('button', { name: 'Submit Answer' });
+    await expectReachable(page, submit);
+    await page.getByRole('textbox').fill('wrong');
+    await submit.click();
+    // It grows in from a smaller size, which would fit either way.
+    await page.waitForTimeout(500);
+    await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
+});
+
+for (const [mode, count] of [
+    ['multiple-choice', 2],
+    ['type-write', 1],
+] as const) {
+    test(`${mode} wraps a long word in the prompt`, async ({ page }) => {
+        await page.goto(`/study/${longId}/${mode}`);
+        await expectLongWordsWrap(page, count);
+    });
+}
+
+test('a tall flashcard grows to hold its text', async ({ page }) => {
+    await page.goto(`/study/${tallId}/flashcards`);
+    const texts = cardText(page, TALL);
+    await expect(texts).toHaveCount(2);
+    for (const text of await texts.all()) {
+        expect(await layout(text)).toEqual({ lines: 20, inside: true });
+    }
+    await page.keyboard.press('Space');
+    await expectReachable(page, page.getByRole('button', { name: /^Good/ }));
+});

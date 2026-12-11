@@ -8,6 +8,7 @@ import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from 'theme/useTheme';
 import { DEFAULT_TERMINOLOGY, FORMAT_TERMINOLOGIES } from 'shared/constants';
+import { cardTextSx } from 'styles/cardText';
 import { ViewGridCard, GridCardContent, GridCardSection } from './styles';
 import { useUpdateStudyset } from 'state/api/studysetsAPI';
 import ImageGallery from 'components/ImageGallery/ImageGallery';
@@ -105,8 +106,7 @@ const ViewStudySetCardGrid = ({ card, index, selectedStudyset }: Props) => {
                                 selectedStudyset?.metadata?.textColorVisible
                                     ? card.textColor
                                     : undefined,
-                            wordBreak: 'break-word',
-                            overflowWrap: 'break-word',
+                            ...cardTextSx,
                         }}
                     >
                         {card.term}
@@ -137,8 +137,7 @@ const ViewStudySetCardGrid = ({ card, index, selectedStudyset }: Props) => {
                                 selectedStudyset?.metadata?.textColorVisible
                                     ? card.textColor
                                     : undefined,
-                            wordBreak: 'break-word',
-                            overflowWrap: 'break-word',
+                            ...cardTextSx,
                         }}
                     >
                         {card.definition}
