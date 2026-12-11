@@ -2,7 +2,9 @@ packages:
     - 'apps/*'
     - 'packages/*'
 overrides:
-    dompurify: ^3.4.17
+    dompurify: ^3.5.0
+    'cross-spawn@7': ^7.1.1
+    'ws@8': ^8.23.0
     js-yaml: ^4.3.2
     nanoid: ^3.3.17
     brace-expansion: ^5.0.12
@@ -10,10 +12,12 @@ overrides:
     undici: ^7.30.1
     postcss: ^8.5.18
     '@esbuild-kit/core-utils>esbuild': ^0.25.4
+    # i18next-cli pins 11.0.9 exactly. Drop once it ships a patched pin.
+    'i18next-cli>minimatch': ^11.0.10
     vite@*: 'catalog:'
 catalog:
-    vite: npm:@voidzero-dev/vite-plus-core@1.5.0
-    vite-plus: 1.5.0
+    vite: npm:@voidzero-dev/vite-plus-core@1.5.1
+    vite-plus: 1.5.1
     # Tilde: TypeScript minors can break (it doesn't follow semver).
     typescript: ~6.0.3
 peerDependencyRules:
@@ -33,4 +37,6 @@ auditConfig:
     ignoreGhsas:
         - GHSA-gcqx-w48m-w2h4 # deepmerge: no patched release exists
         - GHSA-3g3m-2fjr-6pw4 # glob: fix is 14.x, workbox pins 11
+        - GHSA-c6wh-w8c3-cv3g # glob: fix is 14.0.6, workbox pins 11
         - GHSA-g3hv-75wg-m249 # minimatch: fix is 11.x, workbox pins 10
+        - GHSA-c859-jr93-m5j4 # minimatch: fix is 11.0.8, workbox's glob pins 10
