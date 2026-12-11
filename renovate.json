@@ -3,9 +3,10 @@
   "extends": ["github>yusufaf/renovate-config"],
   "packageRules": [
     {
-      "description": "vite-plus and its vite-plus-core catalog alias must move together, and upgrades can need vp migrate",
+      "description": "vite-plus and its vite-plus-core catalog alias must move together, and upgrades can need vp migrate. Since vite-plus 1.7 the core version follows Vite (8.x), so a paired update can be a minor for one and a major for the other; separateMajorMinor would split them",
       "matchPackageNames": ["vite-plus", "@voidzero-dev/vite-plus-core"],
       "groupName": "vite-plus",
+      "separateMajorMinor": false,
       "automerge": false
     }
   ]
