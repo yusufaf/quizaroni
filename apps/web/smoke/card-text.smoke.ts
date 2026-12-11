@@ -194,9 +194,10 @@ test('multiple choice: the feedback shows after scrolling down to Submit', async
     await submit.click();
     await page.waitForTimeout(500);
     // Short timeout: the next card comes after 2s and scrolls to the top.
-    await expect(
-        page.getByRole('main').getByRole('alert')
-    ).toBeInViewport({ ratio: 1, timeout: 1000 });
+    await expect(page.getByRole('main').getByRole('alert')).toBeInViewport({
+        ratio: 1,
+        timeout: 1000,
+    });
 });
 
 test('type and write', async ({ page }) => {

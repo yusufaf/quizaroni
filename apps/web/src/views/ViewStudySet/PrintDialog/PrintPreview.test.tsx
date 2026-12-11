@@ -28,7 +28,10 @@ describe('PrintPreview (#413)', () => {
         '%s keeps line breaks and wraps long words',
         (layout) => {
             render(
-                <PrintPreview studyset={studyset} settings={{ layout } as any} />
+                <PrintPreview
+                    studyset={studyset}
+                    settings={{ layout } as any}
+                />
             );
             for (const text of [/t one t two t three/, /d one d two d three/]) {
                 const style = getComputedStyle(screen.getByText(text));

@@ -149,7 +149,10 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                         <Typography variant="overline" color="text.secondary">
                             {t('publicView.term')}
                         </Typography>
-                        <Typography variant="h6" sx={{ mb: 1.5, ...cardTextSx }}>
+                        <Typography
+                            variant="h6"
+                            sx={{ mb: 1.5, ...cardTextSx }}
+                        >
                             {card.term}
                         </Typography>
                         <ImageGallery
@@ -164,10 +167,7 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                         <Typography variant="overline" color="text.secondary">
                             {t('publicView.definition')}
                         </Typography>
-                        <Typography
-                            variant="body1"
-                            sx={cardTextSx}
-                        >
+                        <Typography variant="body1" sx={cardTextSx}>
                             {card.definition}
                         </Typography>
                         <ImageGallery
