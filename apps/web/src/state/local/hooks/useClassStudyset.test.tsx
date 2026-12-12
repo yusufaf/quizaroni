@@ -18,7 +18,7 @@ import {
 import type { ReactNode } from 'react';
 import type { Studyset } from 'shared/types';
 import { HttpError } from 'state/api/apiClient';
-import { resetDatabase } from '../db';
+import { getDatabase, resetDatabase } from '../db';
 import { classSetRepository } from '../repositories/ClassSetRepository';
 import {
     pickClassSet,
@@ -69,15 +69,45 @@ type Owned = {
     error?: unknown;
     isError: boolean;
     isPending: boolean;
+    failureCount: number;
+    failureReason: unknown;
+    errorUpdateCount: number;
 };
 const ownedState = (o: Partial<Owned> = {}): Owned => ({
     data: undefined,
     isError: false,
     isPending: false,
+    failureCount: 0,
+    failureReason: null,
+    errorUpdateCount: 0,
     ...o,
 });
-const owned404 = () =>
-    ownedState({ isError: true, error: new HttpError(404, 'Not found') });
+const owned404 = () => {
+    const error = new HttpError(404, 'Not found');
+    return ownedState({
+        isError: true,
+        error,
+        failureCount: 1,
+        failureReason: error,
+        errorUpdateCount: 1,
+    });
+};
+// The owned read gave up with no network.
+const ownedOffline = () => {
+    const error = new TypeError('Failed to fetch');
+    return ownedState({
+        isError: true,
+        error,
+        failureCount: 1,
+        failureReason: error,
+        errorUpdateCount: 1,
+    });
+};
+const seedOfflineCopy = () =>
+    getDatabase().offlineSets.put({
+        ...studyset('student', 'Saved copy'),
+        _cachedAt: 1,
+    });
 
 let client: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -195,6 +225,52 @@ const ownedEnabled = () =>
     );
 
 describe('useStudyableSet', () => {
+    it('studies the device copy of an owned set when the owned read fails', async () => {
+        await seedOfflineCopy();
+        mocks.useGetStudyset.mockReturnValue(ownedOffline());
+        const { result } = renderHook(() => useStudyableSet(SET), { wrapper });
+        await waitFor(() =>
+            expect(result.current).toEqual({
+                data: { studyset: studyset('student', 'Saved copy') },
+                isLoading: false,
+                source: 'owned',
+            })
+        );
+    });
+
+    it('keeps studying the device copy while the failed owned read refetches', async () => {
+        await seedOfflineCopy();
+        mocks.useGetStudyset.mockReturnValue(ownedOffline());
+        const { result, rerender } = renderHook(() => useStudyableSet(SET), {
+            wrapper,
+        });
+        await waitFor(() => expect(result.current.source).toBe('owned'));
+
+        mocks.useGetStudyset.mockReturnValue(
+            ownedState({ isPending: true, errorUpdateCount: 1 })
+        );
+        rerender();
+        expect(result.current).toEqual({
+            data: { studyset: studyset('student', 'Saved copy') },
+            isLoading: false,
+            source: 'owned',
+        });
+    });
+
+    it('ignores the device copy after an owned 404', async () => {
+        await seedOfflineCopy();
+        mocks.useGetStudyset.mockReturnValue(owned404());
+        mocks.fetchClassStudyset.mockResolvedValue(null);
+        const { result } = renderHook(() => useStudyableSet(SET), { wrapper });
+        await waitFor(() =>
+            expect(result.current).toEqual({
+                isLoading: false,
+                source: null,
+                failure: 'notFound',
+            })
+        );
+    });
+
     it('studies a cached class set without asking for an owned set', async () => {
         await classSetRepository.put(studyset());
         mocks.fetchClassStudyset.mockRejectedValue(new TypeError('offline'));

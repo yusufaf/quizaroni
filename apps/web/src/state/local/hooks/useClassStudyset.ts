@@ -9,6 +9,7 @@ import {
     classSetOverlayRepository,
     classSetRepository,
 } from '../repositories/ClassSetRepository';
+import { canUseOfflineCopy, useOfflineSet } from './useOfflineSet';
 
 // Every query here reads or writes Dexie, or must fall back to it, so all of
 // them use networkMode 'always': the default pauses after an offline event.
@@ -111,6 +112,8 @@ export function useStudyableSet(studysetUUID: string): StudyableSet {
             networkMode: 'always',
         }
     );
+    const ownedFallback = canUseOfflineCopy(owned);
+    const offline = useOfflineSet(studysetUUID, ownedFallback);
     const teacher = useTeacherStatus();
     const classesOn = teacher.data?.enabled === true;
     const fresh = useClassStudyset(
@@ -139,6 +142,17 @@ export function useStudyableSet(studysetUUID: string): StudyableSet {
 
     if (owned.data) {
         return { data: owned.data, isLoading: false, source: 'owned' };
+    }
+    // No network: study the copy saved when the set last loaded (#298).
+    if (ownedFallback) {
+        if (offline.data) {
+            return {
+                data: { studyset: offline.data },
+                isLoading: false,
+                source: 'owned',
+            };
+        }
+        if (offline.isLoading) return { isLoading: true, source: null };
     }
     if (!owned.isError) return { isLoading: owned.isPending, source: null };
     // isLoading, not isPending: a status query paused offline stays pending.
