@@ -332,6 +332,34 @@ describe('applyProgressPush and listProgressChanges', () => {
         expect(pulled?.nextReview).toBe(ahead);
     });
 
+    test('a review dated more than a day ahead is refused', () => {
+        const ahead = new Date(NOW.getTime() + 25 * 60 * MIN).toISOString();
+        const result = push('alice', { rows: [row('c1', SET_A, ahead)] });
+        expect(result.rejected).toEqual([
+            { kind: 'row', id: 'c1', reason: 'invalid' },
+        ]);
+        expect(stored('alice')).toHaveLength(0);
+    });
+
+    test('a reset dated ahead counts from now', () => {
+        const yearAhead = new Date(
+            NOW.getTime() + 365 * 24 * 60 * MIN
+        ).toISOString();
+        push('alice', {
+            resets: [{ studysetUUID: SET_A, resetAt: yearAhead }],
+        });
+        expect(pull('alice').resets).toEqual([
+            { studysetUUID: SET_A, resetAt: NOW.toISOString(), seq: 1 },
+        ]);
+
+        const later = new Date(NOW.getTime() + MIN).toISOString();
+        expect(push('alice', { rows: [row('c1', SET_A, later)] })).toEqual({
+            newer: [],
+            rejected: [],
+        });
+        expect(stored('alice')).toHaveLength(1);
+    });
+
     test('an offset time is stored as the same instant', () => {
         push('alice', {
             rows: [row('c1', SET_A, '2026-11-10T11:00:00+01:00')],
