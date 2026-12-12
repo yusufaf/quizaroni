@@ -3,11 +3,19 @@ import {
     fetchJson,
     getCommonPostRequestProps,
 } from 'state/api/apiClient';
-import type { AnswerBatch, AnswerBatchResult } from '@quizaroni/shared-types';
+import type {
+    AnswerBatch,
+    AnswerBatchResult,
+    CardProgressChanges,
+    CardProgressPush,
+    CardProgressPushResult,
+} from '@quizaroni/shared-types';
 import { validate } from 'shared/validation';
 import {
     AnswerBatchResultSchema,
     BaseResponseSchema,
+    CardProgressChangesSchema,
+    CardProgressPushResultSchema,
     CreateStudysetResponseSchema,
     GetAllStudysetsResponseSchema,
     UpdateStudysetResponseSchema,
@@ -137,6 +145,42 @@ export const syncApiClient = {
             data,
             type: 'response',
             context: 'SyncUploadAnswers',
+            reThrow: true,
+        });
+    },
+
+    /**
+     * Upload changed card progress and queued set resets (#289)
+     */
+    async pushCardProgress(
+        batch: CardProgressPush
+    ): Promise<CardProgressPushResult> {
+        const data = await fetchJson(`${BASE_API_URL}/progress/sync`, {
+            ...(await getCommonPostRequestProps()),
+            body: JSON.stringify(batch),
+        });
+        return validate({
+            schema: CardProgressPushResultSchema,
+            data,
+            type: 'response',
+            context: 'SyncPushCardProgress',
+            reThrow: true,
+        });
+    },
+
+    /**
+     * One page of card progress changed after the cursor `since` (#289)
+     */
+    async getCardProgressChanges(since: number): Promise<CardProgressChanges> {
+        const data = await fetchJson(
+            `${BASE_API_URL}/progress/changes?since=${since}`,
+            { credentials: 'same-origin' }
+        );
+        return validate({
+            schema: CardProgressChangesSchema,
+            data,
+            type: 'response',
+            context: 'SyncGetCardProgressChanges',
             reThrow: true,
         });
     },

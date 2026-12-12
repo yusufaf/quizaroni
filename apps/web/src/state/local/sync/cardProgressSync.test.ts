@@ -1,0 +1,787 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+import {
+    type CardProgressChanges,
+    type CardProgressPush,
+    type CardProgressPushResult,
+    type CardProgressWire,
+    compareProgress,
+} from '@quizaroni/shared-types';
+import { getCardProgressVersion } from '../cardProgressChanges';
+import { getDatabase, hasPendingSync, type LocalCardProgress } from '../db';
+import { clearLocalData } from '../localData';
+import {
+    LOCAL_DATA_OWNER_KEY,
+    setClaimedOwner,
+    writeStoredOwner,
+} from '../owner';
+import { cardProgressRepository } from '../repositories/CardProgressRepository';
+import {
+    type CardProgressApi,
+    cardProgressCursorKey,
+    ensureCardProgressPulled,
+    flushCardProgress,
+    isCardProgressPulled,
+    pullCardProgress,
+    pushPendingCardProgress,
+} from './cardProgressSync';
+import { newProgress, reviewCard } from 'shared/utilities/srs';
+
+vi.mock('../api/syncApiClient', () => ({
+    syncApiClient: {
+        pushCardProgress: vi.fn(() => Promise.reject(new TypeError('offline'))),
+        getCardProgressChanges: vi.fn(() =>
+            Promise.reject(new TypeError('offline'))
+        ),
+    },
+}));
+
+const T = new Date('2026-11-10T10:00:00.000Z');
+const MIN = 60_000;
+const at = (ms: number) => new Date(T.getTime() + ms);
+const iso = (ms: number) => at(ms).toISOString();
+
+const WIRE_KEYS = [
+    'cardUUID',
+    'difficulty',
+    'lapses',
+    'lastStudied',
+    'learningSteps',
+    'masteryLevel',
+    'nextReview',
+    'reps',
+    'scheduledDays',
+    'stability',
+    'state',
+    'studysetUUID',
+];
+
+const wire = (
+    card: string,
+    set: string,
+    lastStudied: string,
+    over: Partial<CardProgressWire> = {}
+): CardProgressWire => ({
+    cardUUID: card,
+    studysetUUID: set,
+    lastStudied,
+    nextReview: iso(86_400_000),
+    stability: 3,
+    difficulty: 5,
+    state: 'Review',
+    reps: 2,
+    lapses: 0,
+    scheduledDays: 1,
+    learningSteps: 0,
+    masteryLevel: 'review',
+    ...over,
+});
+
+const local = (
+    row: CardProgressWire,
+    status: 'pending' | 'synced' = 'pending',
+    stamp = 1
+): LocalCardProgress => ({ ...row, _syncStatus: status, _lastModified: stamp });
+
+const graded = (card: string, set: string, ms: number) =>
+    cardProgressRepository.upsert(
+        reviewCard(newProgress(card), 'good', at(ms)),
+        set
+    );
+
+const page = (
+    over: Partial<CardProgressChanges> = {}
+): CardProgressChanges => ({
+    rows: [],
+    resets: [],
+    next: 0,
+    more: false,
+    latest: 0,
+    ...over,
+});
+
+const ok = (
+    over: Partial<CardProgressPushResult> = {}
+): CardProgressPushResult => ({
+    newer: [],
+    rejected: [],
+    ...over,
+});
+
+function fakeApi(
+    opts: {
+        push?: (batch: CardProgressPush) => Promise<CardProgressPushResult>;
+        changes?: (since: number) => Promise<CardProgressChanges>;
+    } = {}
+) {
+    const calls: string[] = [];
+    const pushes: CardProgressPush[] = [];
+    const sinces: number[] = [];
+    let active = 0;
+    let maxActive = 0;
+    const track = async <T>(fn: () => Promise<T>): Promise<T> => {
+        active++;
+        maxActive = Math.max(maxActive, active);
+        try {
+            return await fn();
+        } finally {
+            active--;
+        }
+    };
+    const api: CardProgressApi = {
+        push: (batch) =>
+            track(async () => {
+                calls.push('push');
+                pushes.push(structuredClone(batch));
+                return opts.push ? opts.push(batch) : ok();
+            }),
+        changes: (since) =>
+            track(async () => {
+                calls.push('changes');
+                sinces.push(since);
+                return opts.changes ? opts.changes(since) : page();
+            }),
+    };
+    return {
+        api,
+        calls,
+        pushes,
+        sinces,
+        maxActive: () => maxActive,
+    };
+}
+
+// The server's merge, for round trips.
+function fakeServer() {
+    let seq = 0;
+    const rows = new Map<string, CardProgressWire & { seq: number }>();
+    const api: CardProgressApi = {
+        push: async (batch) => {
+            const result = ok();
+            for (const row of batch.rows) {
+                const cur = rows.get(row.cardUUID);
+                if (!cur || compareProgress(row, cur) > 0) {
+                    rows.set(row.cardUUID, { ...row, seq: ++seq });
+                } else if (compareProgress(row, cur) < 0) {
+                    const { seq: _s, ...stored } = cur;
+                    result.newer.push(stored);
+                }
+            }
+            return result;
+        },
+        changes: async (since) => {
+            const out = [...rows.values()]
+                .filter((r) => r.seq > since)
+                .sort((a, b) => a.seq - b.seq);
+            return page({ rows: out, next: seq, latest: seq });
+        },
+    };
+    return { api, rows };
+}
+
+const db = () => getDatabase();
+const allRows = () => db().cardProgress.toArray();
+const status = async (card: string) =>
+    (await db().cardProgress.get(card))?._syncStatus;
+
+// A new account per test, so one test's finished pull doesn't count for
+// the next.
+let user = '';
+let users = 0;
+
+function claim(id = user) {
+    writeStoredOwner(id);
+    setClaimedOwner(id);
+}
+
+function deferred<T>() {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((r) => {
+        resolve = r;
+    });
+    return { promise, resolve };
+}
+
+beforeEach(async () => {
+    user = `u${++users}`;
+    claim();
+    await Promise.all(db().tables.map((t) => t.clear()));
+});
+
+afterEach(() => {
+    setClaimedOwner(null);
+    localStorage.removeItem(LOCAL_DATA_OWNER_KEY);
+    vi.restoreAllMocks();
+});
+
+describe('pushPendingCardProgress', () => {
+    it('sends pending rows with only the wire fields and marks them synced', async () => {
+        await graded('c1', 'S', 0);
+        await graded('c2', 'S', MIN);
+        await db().cardProgress.put(local(wire('c3', 'S', iso(0)), 'synced'));
+        const fake = fakeApi();
+
+        await pushPendingCardProgress(fake.api.push);
+
+        expect(fake.pushes).toHaveLength(1);
+        expect(fake.pushes[0]!.rows.map((r) => r.cardUUID).sort()).toEqual([
+            'c1',
+            'c2',
+        ]);
+        for (const row of fake.pushes[0]!.rows) {
+            expect(Object.keys(row).sort()).toEqual(WIRE_KEYS);
+        }
+        expect(await status('c1')).toBe('synced');
+        expect(await status('c2')).toBe('synced');
+        expect(await hasPendingSync()).toBe(false);
+    });
+
+    it('drops stray SM-2 keys from a row', async () => {
+        await db().cardProgress.put({
+            ...local(wire('c1', 'S', iso(0))),
+            easeFactor: 2.5,
+            interval: 3,
+        } as LocalCardProgress);
+        const fake = fakeApi();
+        await pushPendingCardProgress(fake.api.push);
+        expect(Object.keys(fake.pushes[0]!.rows[0]!).sort()).toEqual(WIRE_KEYS);
+    });
+
+    it('keeps a row graded during the push pending, then sends it', async () => {
+        await graded('c1', 'S', 0);
+        let first = true;
+        const fake = fakeApi({
+            push: async () => {
+                if (first) {
+                    first = false;
+                    await graded('c1', 'S', MIN);
+                }
+                return ok();
+            },
+        });
+
+        await pushPendingCardProgress(fake.api.push);
+
+        expect(fake.pushes).toHaveLength(2);
+        expect(fake.pushes[1]!.rows[0]!.lastStudied).toBe(iso(MIN));
+        expect(await status('c1')).toBe('synced');
+    });
+
+    it('takes a newer server row and ignores an older one', async () => {
+        await db().cardProgress.bulkPut([
+            local(wire('c1', 'S', iso(MIN))),
+            local(wire('c2', 'S', iso(MIN))),
+        ]);
+        const before = getCardProgressVersion();
+        const fake = fakeApi({
+            push: async () =>
+                ok({
+                    newer: [
+                        wire('c1', 'S', iso(2 * MIN), { reps: 9 }),
+                        wire('c2', 'S', iso(0), { reps: 9 }),
+                    ],
+                }),
+        });
+
+        await pushPendingCardProgress(fake.api.push);
+
+        const c1 = await db().cardProgress.get('c1');
+        expect(c1).toMatchObject({ reps: 9, _syncStatus: 'synced' });
+        expect((await db().cardProgress.get('c2'))?.reps).toBe(2);
+        expect(getCardProgressVersion()).toBeGreaterThan(before);
+    });
+
+    it('marks refused rows synced with a warning, and deletes reset ones', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        await db().cardProgress.bulkPut([
+            local(wire('bad', 'S', iso(0))),
+            local(wire('many', 'S', iso(0))),
+            local(wire('old', 'S', iso(0))),
+        ]);
+        const fake = fakeApi({
+            push: async () =>
+                ok({
+                    rejected: [
+                        { kind: 'row', id: 'bad', reason: 'invalid' },
+                        { kind: 'row', id: 'many', reason: 'too_many' },
+                        { kind: 'row', id: 'old', reason: 'reset' },
+                    ],
+                }),
+        });
+
+        await pushPendingCardProgress(fake.api.push);
+
+        expect(await status('bad')).toBe('synced');
+        expect(await status('many')).toBe('synced');
+        expect(await db().cardProgress.get('old')).toBeUndefined();
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0]![1]).toEqual([
+            { kind: 'row', id: 'bad', reason: 'invalid' },
+            { kind: 'row', id: 'many', reason: 'too_many' },
+        ]);
+    });
+
+    it('sends a queued reset and removes it', async () => {
+        await db().cardProgressResets.put({
+            studysetUUID: 'S',
+            resetAt: iso(0),
+        });
+        const fake = fakeApi();
+        await pushPendingCardProgress(fake.api.push);
+        expect(fake.pushes[0]!.resets).toEqual([
+            { studysetUUID: 'S', resetAt: iso(0) },
+        ]);
+        expect(await db().cardProgressResets.count()).toBe(0);
+    });
+
+    it('drops a refused reset with a warning', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        await db().cardProgressResets.put({
+            studysetUUID: 'S',
+            resetAt: iso(0),
+        });
+        const fake = fakeApi({
+            push: async () =>
+                ok({
+                    rejected: [{ kind: 'reset', id: 'S', reason: 'too_many' }],
+                }),
+        });
+        await pushPendingCardProgress(fake.api.push);
+        expect(await db().cardProgressResets.count()).toBe(0);
+        expect(warn).toHaveBeenCalled();
+    });
+
+    it('keeps a reset rewritten during the push', async () => {
+        await db().cardProgressResets.put({
+            studysetUUID: 'S',
+            resetAt: iso(0),
+        });
+        let first = true;
+        const fake = fakeApi({
+            push: async () => {
+                if (first) {
+                    first = false;
+                    await db().cardProgressResets.put({
+                        studysetUUID: 'S',
+                        resetAt: iso(MIN),
+                    });
+                }
+                return ok();
+            },
+        });
+        await pushPendingCardProgress(fake.api.push);
+        expect(fake.pushes[1]!.resets[0]!.resetAt).toBe(iso(MIN));
+        expect(await db().cardProgressResets.count()).toBe(0);
+    });
+
+    it('leaves rows pending when the upload fails', async () => {
+        await graded('c1', 'S', 0);
+        const fake = fakeApi({
+            push: () => Promise.reject(new TypeError('Failed to fetch')),
+        });
+        await expect(pushPendingCardProgress(fake.api.push)).rejects.toThrow(
+            'Failed to fetch'
+        );
+        expect(await status('c1')).toBe('pending');
+        await expect(flushCardProgress()).resolves.toBeUndefined();
+    });
+
+    it('sends 501 rows as 500 then 1', async () => {
+        await db().cardProgress.bulkPut(
+            Array.from({ length: 501 }, (_, i) =>
+                local(wire(`c${i}`, 'S', iso(0)))
+            )
+        );
+        const fake = fakeApi();
+        await pushPendingCardProgress(fake.api.push);
+        expect(fake.pushes.map((p) => p.rows.length)).toEqual([500, 1]);
+    });
+
+    it('sends nothing unclaimed or offline', async () => {
+        await graded('c1', 'S', 0);
+        const fake = fakeApi();
+
+        setClaimedOwner(null);
+        await pushPendingCardProgress(fake.api.push);
+
+        claim();
+        vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+        await pushPendingCardProgress(fake.api.push);
+
+        expect(fake.calls).toEqual([]);
+    });
+
+    it('writes nothing when the data is wiped during the push', async () => {
+        await graded('c1', 'S', 0);
+        const fake = fakeApi({
+            push: async () => {
+                await clearLocalData();
+                return ok({ newer: [wire('c1', 'S', iso(MIN))] });
+            },
+        });
+        await expect(
+            pushPendingCardProgress(fake.api.push)
+        ).resolves.toBeUndefined();
+        for (const table of db().tables) {
+            expect(await table.count()).toBe(0);
+        }
+    });
+});
+
+describe('pullCardProgress', () => {
+    it('pushes before it pulls', async () => {
+        await graded('c1', 'S', 0);
+        const fake = fakeApi();
+        await pullCardProgress(fake.api);
+        expect(fake.calls).toEqual(['push', 'changes']);
+    });
+
+    it('does not pull when the push fails', async () => {
+        await graded('c1', 'S', 0);
+        const fake = fakeApi({
+            push: () => Promise.reject(new TypeError('Failed to fetch')),
+        });
+        await expect(pullCardProgress(fake.api)).rejects.toThrow();
+        expect(fake.calls).toEqual(['push']);
+    });
+
+    it('walks every page and resumes from the saved cursor', async () => {
+        const fake = fakeApi({
+            changes: async (since) =>
+                since === 0
+                    ? page({
+                          rows: [{ ...wire('c1', 'S', iso(0)), seq: 1 }],
+                          next: 1,
+                          more: true,
+                          latest: 2,
+                      })
+                    : page({
+                          rows: [{ ...wire('c2', 'S', iso(0)), seq: 2 }],
+                          next: 2,
+                          latest: 2,
+                      }),
+        });
+        await pullCardProgress(fake.api);
+        expect(fake.sinces).toEqual([0, 1]);
+        expect((await allRows()).map((r) => r.cardUUID).sort()).toEqual([
+            'c1',
+            'c2',
+        ]);
+        expect(await status('c1')).toBe('synced');
+
+        await pullCardProgress(fake.api);
+        expect(fake.sinces).toEqual([0, 1, 2]);
+    });
+
+    it('takes a newer server row and keeps a newer local one', async () => {
+        await db().cardProgress.put(local(wire('c1', 'S', iso(MIN)), 'synced'));
+        const fake = fakeApi({
+            changes: async () => {
+                // Graded while the page was on its way.
+                await graded('c2', 'S', 3 * MIN);
+                return page({
+                    rows: [
+                        {
+                            ...wire('c1', 'S', iso(2 * MIN), { reps: 9 }),
+                            seq: 1,
+                        },
+                        { ...wire('c2', 'S', iso(0), { reps: 9 }), seq: 2 },
+                    ],
+                    next: 2,
+                    latest: 2,
+                });
+            },
+        });
+        await pullCardProgress(fake.api);
+        expect(await db().cardProgress.get('c1')).toMatchObject({
+            reps: 9,
+            _syncStatus: 'synced',
+        });
+        expect(await db().cardProgress.get('c2')).toMatchObject({
+            lastStudied: iso(3 * MIN),
+            _syncStatus: 'pending',
+        });
+    });
+
+    it('applies a reset to the set rows at or before it', async () => {
+        await db().cardProgress.bulkPut([
+            local(wire('a1', 'A', iso(0)), 'synced'),
+            local(wire('a2', 'A', iso(MIN)), 'synced'),
+            local(wire('a3', 'A', iso(2 * MIN)), 'synced'),
+            local(wire('b1', 'B', iso(0)), 'synced'),
+        ]);
+        const before = getCardProgressVersion();
+        const fake = fakeApi({
+            changes: async () =>
+                page({
+                    resets: [{ studysetUUID: 'A', resetAt: iso(MIN), seq: 5 }],
+                    next: 5,
+                    latest: 5,
+                }),
+        });
+        await pullCardProgress(fake.api);
+        expect((await allRows()).map((r) => r.cardUUID).sort()).toEqual([
+            'a3',
+            'b1',
+        ]);
+        expect(getCardProgressVersion()).toBeGreaterThan(before);
+    });
+
+    it('keeps a row that comes after a reset in the same page', async () => {
+        const fake = fakeApi({
+            changes: async () =>
+                page({
+                    rows: [{ ...wire('a1', 'A', iso(2 * MIN)), seq: 2 }],
+                    resets: [{ studysetUUID: 'A', resetAt: iso(MIN), seq: 1 }],
+                    next: 2,
+                    latest: 2,
+                }),
+        });
+        await pullCardProgress(fake.api);
+        expect((await allRows()).map((r) => r.cardUUID)).toEqual(['a1']);
+    });
+
+    it('drops a pulled row covered by a pending local reset, in any offset', async () => {
+        const fake = fakeApi({
+            changes: async () => {
+                // Reset while the page was on its way.
+                await db().cardProgressResets.put({
+                    studysetUUID: 'A',
+                    resetAt: '2026-11-10T10:00:00.000Z',
+                });
+                return page({
+                    rows: [
+                        {
+                            ...wire('a1', 'A', '2026-11-10T11:00:00+01:00'),
+                            seq: 1,
+                        },
+                    ],
+                    next: 1,
+                    latest: 1,
+                });
+            },
+        });
+        await pullCardProgress(fake.api);
+        expect(await db().cardProgress.get('a1')).toBeUndefined();
+    });
+
+    it('starts over and re-sends everything when the server went back', async () => {
+        await db().cardProgress.put(local(wire('c1', 'S', iso(0)), 'synced'));
+        await db().syncMeta.put({ key: cardProgressCursorKey(user), value: 9 });
+        const fake = fakeApi({
+            changes: async (since) =>
+                since === 9
+                    ? page({ latest: 3 })
+                    : page({ next: 3, latest: 3 }),
+        });
+        await pullCardProgress(fake.api);
+        expect(fake.sinces).toEqual([9, 0]);
+        expect(await status('c1')).toBe('pending');
+        expect(
+            (await db().syncMeta.get(cardProgressCursorKey(user)))?.value
+        ).toBe(3);
+    });
+
+    it('writes nothing when the data is wiped during a page', async () => {
+        const fake = fakeApi({
+            changes: async () => {
+                await clearLocalData();
+                return page({
+                    rows: [{ ...wire('c1', 'S', iso(0)), seq: 1 }],
+                    next: 1,
+                    latest: 1,
+                });
+            },
+        });
+        await expect(pullCardProgress(fake.api)).resolves.toBeUndefined();
+        expect(await db().cardProgress.count()).toBe(0);
+        expect(await db().syncMeta.count()).toBe(0);
+    });
+
+    it('writes nothing from a page in flight across a wipe and re-claim', async () => {
+        const fake = fakeApi({
+            changes: async (since) => {
+                if (since === 0) {
+                    return page({
+                        rows: [{ ...wire('c1', 'S', iso(0)), seq: 1 }],
+                        next: 1,
+                        more: true,
+                        latest: 2,
+                    });
+                }
+                await clearLocalData();
+                claim();
+                return page({
+                    rows: [{ ...wire('c2', 'S', iso(0)), seq: 2 }],
+                    next: 2,
+                    latest: 2,
+                });
+            },
+        });
+        await pullCardProgress(fake.api);
+        expect(await db().cardProgress.count()).toBe(0);
+        expect(
+            await db().syncMeta.get(cardProgressCursorKey(user))
+        ).toBeUndefined();
+
+        const again = fakeApi();
+        await pullCardProgress(again.api);
+        expect(again.sinces).toEqual([0]);
+    });
+
+    it('writes nothing when another tab moved the cursor', async () => {
+        const key = cardProgressCursorKey(user);
+        const fake = fakeApi({
+            changes: async () => {
+                await db().syncMeta.put({ key, value: 7 });
+                return page({
+                    rows: [{ ...wire('c1', 'S', iso(0)), seq: 1 }],
+                    next: 1,
+                    latest: 1,
+                });
+            },
+        });
+        await expect(pullCardProgress(fake.api)).resolves.toBeUndefined();
+        expect(await db().cardProgress.count()).toBe(0);
+        expect((await db().syncMeta.get(key))?.value).toBe(7);
+    });
+
+    it("ignores another account's cursor", async () => {
+        await db().syncMeta.put({
+            key: cardProgressCursorKey('u0'),
+            value: 40,
+        });
+        const fake = fakeApi();
+        await pullCardProgress(fake.api);
+        expect(fake.sinces).toEqual([0]);
+    });
+
+    it('never has two calls in flight with a push alongside', async () => {
+        await graded('c1', 'S', 0);
+        const fake = fakeApi({
+            push: async () => {
+                await new Promise((r) => setTimeout(r, 5));
+                return ok();
+            },
+            changes: async () => {
+                await new Promise((r) => setTimeout(r, 5));
+                return page();
+            },
+        });
+        const both = Promise.all([
+            pullCardProgress(fake.api),
+            (async () => {
+                await graded('c2', 'S', MIN);
+                await pushPendingCardProgress(fake.api.push);
+            })(),
+        ]);
+        await both;
+        expect(fake.maxActive()).toBe(1);
+    });
+
+    it('brings every row back after a sign-out and sign-in', async () => {
+        const server = fakeServer();
+        await graded('c1', 'S', 0);
+        await graded('c2', 'S', MIN);
+        await graded('c3', 'T', 2 * MIN);
+        const before = (await allRows()).map(
+            ({ _lastModified: _m, _syncStatus: _s, ...row }) => row
+        );
+
+        await pullCardProgress(server.api);
+        expect(server.rows.size).toBe(3);
+
+        await clearLocalData();
+        expect(await db().cardProgress.count()).toBe(0);
+        claim();
+
+        await pullCardProgress(server.api);
+        const after = await allRows();
+        expect(
+            after.map(({ _lastModified: _m, _syncStatus: _s, ...row }) => row)
+        ).toEqual(before);
+        expect(after.every((r) => r._syncStatus === 'synced')).toBe(true);
+    });
+});
+
+describe('ensureCardProgressPulled', () => {
+    it('does nothing unclaimed or offline', async () => {
+        const fake = fakeApi();
+        setClaimedOwner(null);
+        await ensureCardProgressPulled({ api: fake.api });
+        claim();
+        vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+        await ensureCardProgressPulled({ api: fake.api });
+        expect(fake.calls).toEqual([]);
+    });
+
+    it('waits for a pull in flight instead of starting another', async () => {
+        const gate = deferred<CardProgressChanges>();
+        const fake = fakeApi({ changes: () => gate.promise });
+        const pulling = pullCardProgress(fake.api);
+        await vi.waitFor(() => expect(fake.calls).toContain('changes'));
+
+        let done = false;
+        const waiting = ensureCardProgressPulled({ api: fake.api }).then(() => {
+            done = true;
+        });
+        await new Promise((r) => setTimeout(r, 5));
+        expect(done).toBe(false);
+
+        gate.resolve(
+            page({
+                rows: [{ ...wire('c1', 'S', iso(0)), seq: 1 }],
+                next: 1,
+                latest: 1,
+            })
+        );
+        await waiting;
+        await pulling;
+        expect(await db().cardProgress.get('c1')).toBeDefined();
+        expect(fake.sinces).toEqual([0]);
+    });
+
+    it('retries a failed pull, then makes no more calls', async () => {
+        const failing = fakeApi({
+            changes: () => Promise.reject(new TypeError('Failed to fetch')),
+        });
+        await expect(pullCardProgress(failing.api)).rejects.toThrow();
+        expect(isCardProgressPulled()).toBe(false);
+
+        const fake = fakeApi();
+        await ensureCardProgressPulled({ api: fake.api });
+        expect(fake.sinces).toEqual([0]);
+        expect(isCardProgressPulled()).toBe(true);
+
+        await ensureCardProgressPulled({ api: fake.api });
+        expect(fake.sinces).toEqual([0]);
+    });
+
+    it('gives up after the timeout', async () => {
+        const gate = deferred<CardProgressChanges>();
+        const fake = fakeApi({ changes: () => gate.promise });
+        await expect(
+            ensureCardProgressPulled({ api: fake.api, timeoutMs: 20 })
+        ).resolves.toBeUndefined();
+        expect(isCardProgressPulled()).toBe(false);
+        // Lets the pull end, so the next test's runs aren't queued behind it.
+        gate.resolve(page());
+        await vi.waitFor(() => expect(isCardProgressPulled()).toBe(true));
+    });
+
+    it('is not pulled for another account', async () => {
+        await pullCardProgress(fakeApi().api);
+        expect(isCardProgressPulled()).toBe(true);
+        await clearLocalData();
+        claim('u2');
+        expect(isCardProgressPulled()).toBe(false);
+    });
+});
