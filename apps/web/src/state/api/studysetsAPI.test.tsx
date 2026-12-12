@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test';
 import { renderHook, waitFor } from '@testing-library/react';
 import {
@@ -9,8 +10,11 @@ import {
 import {
     isCompleteStudyset,
     PublishStudysetError,
+    settleOfflineSetWrites,
+    useBatchDeleteStudysets,
     useCopyPublicStudyset,
     useCreateStudyset,
+    useDeleteStudyset,
     useGetAllStudysets,
     useGetStudyset,
     usePublishStudyset,
@@ -19,6 +23,9 @@ import {
 import { isHttpStatus } from './apiClient';
 import { EMPTY_CARD } from 'shared/constants';
 import en from 'i18n/locales/en/common.json';
+import { getDatabase, resetDatabase } from 'state/local/db';
+import { LOCAL_DATA_OWNER_KEY } from 'state/local/owner';
+import { offlineSetRepository } from 'state/local/repositories/OfflineSetRepository';
 import es from 'i18n/locales/es/common.json';
 
 vi.mock('react-i18next', () => ({
@@ -67,6 +74,10 @@ const validSet = {
 };
 
 const lastViewedStub = { lastViewed: NOW, updatedAt: NOW, updatedBy: OWNER };
+
+// A 404 drops the device copy whether or not anyone owns the device, so any
+// test can start a write that must finish before the next one.
+afterEach(() => settleOfflineSetWrites());
 
 describe('isCompleteStudyset', () => {
     it.each([
@@ -952,5 +963,165 @@ describe('useCreateStudyset', () => {
                 studyset: { studysetUUID: ID, title: 'T', cards: [] },
             })
         );
+    });
+});
+
+describe('offline set copies', () => {
+    const OTHER = '22222222-2222-4222-8222-222222222222';
+
+    beforeEach(() => {
+        localStorage.setItem(LOCAL_DATA_OWNER_KEY, OWNER);
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(async () => {
+        await settleOfflineSetWrites();
+        await resetDatabase();
+        localStorage.clear();
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    const json = (body: unknown, status = 200) =>
+        new Response(JSON.stringify(body), {
+            status,
+            headers: { 'Content-Type': 'application/json' },
+        });
+
+    const seedCopy = (overrides: Partial<typeof validSet> = {}) =>
+        getDatabase().offlineSets.put({
+            ...validSet,
+            ...overrides,
+            _cachedAt: 1,
+        } as never);
+
+    const client = () =>
+        new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
+
+    const wrapperFor =
+        (qc: QueryClient) =>
+        ({ children }: { children: React.ReactNode }) => (
+            <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+        );
+
+    const readSet = (respond: () => Promise<Response>) => {
+        vi.stubGlobal('fetch', vi.fn(respond));
+        const qc = client();
+        const { result } = renderHook(
+            () => useGetStudyset({ studysetUUID: ID }),
+            { wrapper: wrapperFor(qc) }
+        );
+        return { qc, result };
+    };
+
+    it('saves a fetched set on the device', async () => {
+        const { result } = readSet(() =>
+            Promise.resolve(json({ message: 'ok', studyset: validSet }))
+        );
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        await settleOfflineSetWrites();
+        expect(await offlineSetRepository.get(ID)).toEqual(validSet);
+    });
+
+    it('does not save a read that a save cancelled', async () => {
+        let respond: (response: Response) => void = () => {};
+        const { qc, result } = readSet(
+            () => new Promise<Response>((resolve) => (respond = resolve))
+        );
+        await waitFor(() =>
+            expect(result.current.fetchStatus).toBe('fetching')
+        );
+
+        await qc.cancelQueries({ queryKey: ['studysets', ID] });
+        respond(json({ message: 'ok', studyset: validSet }));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        await settleOfflineSetWrites();
+        expect(await offlineSetRepository.get(ID)).toBeUndefined();
+    });
+
+    it('drops the device copy when the set is gone', async () => {
+        await seedCopy();
+        const { result } = readSet(() => Promise.resolve(json({}, 404)));
+
+        await waitFor(() => expect(result.current.isError).toBe(true));
+        await settleOfflineSetWrites();
+        expect(await offlineSetRepository.get(ID)).toBeUndefined();
+    });
+
+    it('keeps the device copy when the fetch fails for another reason', async () => {
+        await seedCopy();
+        const { result } = readSet(() => Promise.resolve(json({}, 500)));
+
+        await waitFor(() => expect(result.current.isError).toBe(true));
+        await settleOfflineSetWrites();
+        expect(await offlineSetRepository.get(ID)).toEqual(validSet);
+    });
+
+    const saveTitled = async (title: string) => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() =>
+                Promise.resolve(
+                    json({ message: 'ok', studyset: { ...validSet, title } })
+                )
+            )
+        );
+        const { result } = renderHook(() => useUpdateStudyset(), {
+            wrapper: wrapperFor(client()),
+        });
+        await result.current.mutateAsync({
+            studysetUUID: ID,
+            updates: { title },
+        });
+        await settleOfflineSetWrites();
+    };
+
+    it('refreshes the device copy after a save', async () => {
+        await seedCopy({ title: 'Old' });
+
+        await saveTitled('New');
+        expect((await offlineSetRepository.get(ID))?.title).toBe('New');
+    });
+
+    it('does not save a copy of a set it was only saving', async () => {
+        await saveTitled('New');
+        expect(await offlineSetRepository.get(ID)).toBeUndefined();
+    });
+
+    it('deleting a set drops its device copy', async () => {
+        await seedCopy();
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => Promise.resolve(json({ message: 'ok' })))
+        );
+        const { result } = renderHook(() => useDeleteStudyset(), {
+            wrapper: wrapperFor(client()),
+        });
+
+        await result.current.mutateAsync({ studysetUUID: ID });
+        await settleOfflineSetWrites();
+        expect(await offlineSetRepository.get(ID)).toBeUndefined();
+    });
+
+    it('batch-deleting sets drops their device copies', async () => {
+        await seedCopy();
+        await seedCopy({ studysetUUID: OTHER });
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() =>
+                Promise.resolve(
+                    json({ message: 'ok', deleted: [ID, OTHER], failed: [] })
+                )
+            )
+        );
+        const { result } = renderHook(() => useBatchDeleteStudysets(), {
+            wrapper: wrapperFor(client()),
+        });
+
+        await result.current.mutateAsync({ studysetUUIDs: [ID, OTHER] });
+        await settleOfflineSetWrites();
+        expect(await getDatabase().offlineSets.count()).toBe(0);
     });
 });

@@ -30,6 +30,7 @@ import type { PublishError, SubjectId } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import type { ParseKeys } from 'i18next';
 import { toast } from 'react-toastify';
+import type { OfflineSetRepository } from 'state/local/repositories/OfflineSetRepository';
 
 /* Endpoints
     Studyset Operations
@@ -85,6 +86,31 @@ import {
     Updates,
 } from 'shared/types';
 
+// Copies of the caller's own sets for offline reading (#298). Loaded on
+// demand so Dexie stays out of chunks that only fetch; a failure never
+// affects the read or save that triggered it.
+const pendingOfflineSetWrites = new Set<Promise<void>>();
+const updateOfflineSets = (
+    change: (repo: OfflineSetRepository) => Promise<void>
+): void => {
+    const write: Promise<void> = import(
+        'state/local/repositories/OfflineSetRepository'
+    )
+        .then(({ offlineSetRepository }) => change(offlineSetRepository))
+        .catch((error: unknown) =>
+            console.error('Could not update the offline set copies', error)
+        )
+        .finally(() => pendingOfflineSetWrites.delete(write));
+    pendingOfflineSetWrites.add(write);
+};
+
+// For tests: resolves once every offline-copy write started so far is done.
+export const settleOfflineSetWrites = async (): Promise<void> => {
+    while (pendingOfflineSetWrites.size > 0) {
+        await Promise.all([...pendingOfflineSetWrites]);
+    }
+};
+
 // The list can include stub rows an upsert left behind with no cards or id (#127, #146).
 export const isCompleteStudyset = (item: unknown): item is Studyset =>
     typeof item === 'object' &&
@@ -131,20 +157,37 @@ export const useGetStudyset = (
 ) => {
     return useQuery({
         queryKey: ['studysets', studysetUUID],
-        queryFn: async () => {
-            const data = await fetchJson(
-                `${BASE_API_URL}/studysets/get-studyset`,
-                {
-                    ...(await getCommonPostRequestProps()),
-                    body: JSON.stringify({ studysetUUID }),
+        // The context isn't destructured: reading signal up front would make
+        // React Query cancel this read on unmount.
+        queryFn: async (context) => {
+            let data: unknown;
+            try {
+                data = await fetchJson(
+                    `${BASE_API_URL}/studysets/get-studyset`,
+                    {
+                        ...(await getCommonPostRequestProps()),
+                        body: JSON.stringify({ studysetUUID }),
+                    }
+                );
+            } catch (error) {
+                if (isHttpStatus(error, 404)) {
+                    updateOfflineSets((repo) => repo.remove([studysetUUID]));
                 }
-            );
-            return validate({
+                throw error;
+            }
+            const result = validate({
                 schema: GetStudysetResponseSchema,
                 data,
                 type: 'response',
                 context: 'GetStudyset',
             });
+            // A read cancelled by a save would overwrite the copy the save
+            // just refreshed.
+            const studyset = result?.studyset;
+            if (!context.signal.aborted && isCompleteStudyset(studyset)) {
+                updateOfflineSets((repo) => repo.save(studyset));
+            }
+            return result;
         },
         // A 404 means the set isn't in your library; retrying only delays the
         // public fallback in ViewStudySet.
@@ -246,8 +289,9 @@ export const useDeleteStudyset = () => {
                 context: 'DeleteStudyset',
             });
         },
-        onSuccess: () => {
+        onSuccess: (_data, { studysetUUID }) => {
             queryClient.invalidateQueries({ queryKey: ['studysets'] });
+            updateOfflineSets((repo) => repo.remove([studysetUUID]));
         },
     });
 };
@@ -270,8 +314,9 @@ export const useBatchDeleteStudysets = () => {
                 context: 'BatchDeleteStudysets',
             });
         },
-        onSuccess: () => {
+        onSuccess: (_data, { studysetUUIDs }) => {
             queryClient.invalidateQueries({ queryKey: ['studysets'] });
+            updateOfflineSets((repo) => repo.remove(studysetUUIDs));
         },
     });
 };
@@ -392,6 +437,7 @@ const isPatchable = (state: QueryState | undefined): state is QueryState =>
 // A save returns the whole set, so it replaces the cached copies instead of
 // refetching the library with every set's cards (#418).
 const putSavedStudyset = (queryClient: QueryClient, studyset: Studyset) => {
+    updateOfflineSets((repo) => repo.refresh(studyset));
     const setKey = ['studysets', studyset.studysetUUID];
     const set = queryClient.getQueryState(setKey);
     if (isPatchable(set)) {
