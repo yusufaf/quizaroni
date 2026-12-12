@@ -19,6 +19,7 @@ import {
 import { cardProgressRepository } from 'state/local/repositories';
 import { completeAnswerSession, enqueueAnswer } from 'state/local/answerQueue';
 import { flushPendingAnswers } from 'state/local/sync/answerSync';
+import { ensureCardProgressPulled } from 'state/local/sync/cardProgressSync';
 import { useGamificationStore } from './gamification';
 import { randomUUID } from 'shared/utilities/uuid';
 import { shuffle } from 'shared/utilities/shuffle';
@@ -385,6 +386,9 @@ export const useStudySessionStore = create<StudySessionStore>()(
                 if (!studysetUUID) return;
 
                 const write = (async () => {
+                    // Builds on the server's state for the card once it's
+                    // pulled, instead of starting the card over (#289).
+                    await ensureCardProgressPulled();
                     const existing =
                         await cardProgressRepository.getByCard(cardUUID);
                     const prev = existing ?? newProgress(cardUUID);
