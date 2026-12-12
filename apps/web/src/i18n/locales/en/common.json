@@ -967,6 +967,30 @@
                 "late": "Late",
                 "noStudents": "No students in this class yet.",
                 "loadFailed": "Couldn't load progress for this assignment.",
+                "exportCsv": "Export CSV",
+                "csv": {
+                    "student": "Student",
+                    "email": "Email",
+                    "status": "Status",
+                    "accuracy": "Best accuracy (%)",
+                    "minutes": "Time (minutes)",
+                    "late": "Late",
+                    "completedAt": "Completed at",
+                    "lastActivity": "Last activity",
+                    "yes": "Yes",
+                    "no": "No"
+                },
+                "missed": {
+                    "title": "Most-missed cards",
+                    "caption": "Counts each student's first answer to a card in each session.",
+                    "tableLabel": "Most-missed cards",
+                    "card": "Card",
+                    "missedBy": "Students who missed it",
+                    "missRate": "Missed",
+                    "deleted": "Deleted from set",
+                    "noText": "Card without text",
+                    "empty": "No missed cards yet."
+                },
                 "status": {
                     "notStarted": "Not started",
                     "inProgress": "In progress",

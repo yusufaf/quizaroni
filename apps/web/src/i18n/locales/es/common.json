@@ -967,6 +967,30 @@
                 "late": "Tarde",
                 "noStudents": "Aún no hay estudiantes en esta clase.",
                 "loadFailed": "No se pudo cargar el progreso de esta tarea.",
+                "exportCsv": "Exportar CSV",
+                "csv": {
+                    "student": "Estudiante",
+                    "email": "Correo electrónico",
+                    "status": "Estado",
+                    "accuracy": "Mejor precisión (%)",
+                    "minutes": "Tiempo (minutos)",
+                    "late": "Tarde",
+                    "completedAt": "Completada el",
+                    "lastActivity": "Última actividad",
+                    "yes": "Sí",
+                    "no": "No"
+                },
+                "missed": {
+                    "title": "Tarjetas más falladas",
+                    "caption": "Cuenta la primera respuesta de cada estudiante a una tarjeta en cada sesión.",
+                    "tableLabel": "Tarjetas más falladas",
+                    "card": "Tarjeta",
+                    "missedBy": "Estudiantes que la fallaron",
+                    "missRate": "Fallada",
+                    "deleted": "Eliminada del conjunto",
+                    "noText": "Tarjeta sin texto",
+                    "empty": "Aún no hay tarjetas falladas."
+                },
                 "status": {
                     "notStarted": "Sin empezar",
                     "inProgress": "En curso",
