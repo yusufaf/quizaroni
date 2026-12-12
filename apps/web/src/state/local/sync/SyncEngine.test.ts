@@ -11,6 +11,9 @@ import { getDatabase, hasPendingSync } from '../db';
 import { claimLocalData, clearLocalData } from '../localData';
 import { setClaimedOwner } from '../owner';
 import { studysetRepository, userRepository } from '../repositories';
+import { cardProgressRepository } from '../repositories/CardProgressRepository';
+import { newProgress, reviewCard } from 'shared/utilities/srs';
+import { pullCardProgress } from './cardProgressSync';
 import { SyncEngine, isRetryableSyncError } from './SyncEngine';
 
 afterEach(async () => {
@@ -185,6 +188,100 @@ describe('SyncEngine', () => {
             expect(await hasPendingSync()).toBe(true);
             // The session header and its answer.
             expect(engine.getState().pendingCount).toBe(2);
+        });
+    });
+
+    describe('card progress (#289)', () => {
+        // pulledFor is kept per account for the page load; a new account per
+        // test starts unpulled.
+        let accounts = 0;
+        const account = () => `progress-user-${++accounts}`;
+        const grade = (card: string) =>
+            cardProgressRepository.upsert(
+                reviewCard(newProgress(card), 'good', new Date()),
+                'set-1'
+            );
+        const emptyPage = {
+            rows: [],
+            resets: [],
+            next: 0,
+            more: false,
+            latest: 0,
+        };
+
+        it('uploads pending progress and counts it as pending until then', async () => {
+            await claimLocalData(account());
+            await grade('c1');
+            const pushCardProgress = vi.fn(async () => ({
+                newer: [],
+                rejected: [],
+            }));
+            const engine = new SyncEngine({
+                apiClient: { ...fakeApi(), pushCardProgress },
+            });
+
+            await engine.forceSync();
+
+            expect(pushCardProgress).toHaveBeenCalledOnce();
+            expect(await hasPendingSync()).toBe(false);
+            expect(engine.getState().pendingCount).toBe(0);
+        });
+
+        it('without a progress client the rows stay pending', async () => {
+            await claimLocalData(account());
+            await grade('c1');
+            const engine = new SyncEngine({ apiClient: fakeApi() });
+
+            await engine.forceSync();
+
+            expect(await hasPendingSync()).toBe(true);
+            expect(engine.getState().pendingCount).toBe(1);
+        });
+
+        it('does not count progress studied signed out', async () => {
+            await grade('c1');
+            const engine = new SyncEngine({ apiClient: fakeApi() });
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            expect(engine.getState().pendingCount).toBe(0);
+
+            await claimLocalData(account());
+            await engine.forceSync();
+            expect(engine.getState().pendingCount).toBe(1);
+        });
+
+        it('retries a failed pull on the next pass, then only pushes', async () => {
+            await claimLocalData(account());
+            await expect(
+                pullCardProgress({
+                    push: async () => ({ newer: [], rejected: [] }),
+                    changes: () => Promise.reject(new TypeError('offline')),
+                })
+            ).rejects.toThrow();
+
+            const calls: string[] = [];
+            const pushCardProgress = vi.fn(async () => {
+                calls.push('push');
+                return { newer: [], rejected: [] };
+            });
+            const getCardProgressChanges = vi.fn(async () => {
+                calls.push('changes');
+                return emptyPage;
+            });
+            const engine = new SyncEngine({
+                apiClient: {
+                    ...fakeApi(),
+                    pushCardProgress,
+                    getCardProgressChanges,
+                },
+            });
+
+            await grade('c1');
+            await engine.forceSync();
+            expect(calls).toEqual(['push', 'changes']);
+
+            await grade('c2');
+            await engine.forceSync();
+            expect(calls).toEqual(['push', 'changes', 'push']);
         });
     });
 

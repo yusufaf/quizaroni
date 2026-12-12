@@ -1,6 +1,9 @@
 import {
     type AnswerBatch,
     type AnswerBatchResult,
+    type CardProgressChanges,
+    type CardProgressPush,
+    type CardProgressPushResult,
     pickClientEditableUserMetadata,
 } from '@quizaroni/shared-types';
 import {
@@ -12,6 +15,11 @@ import {
 import { isClaimCurrent } from '../owner';
 import { studysetRepository, userRepository } from '../repositories';
 import { syncPendingAnswers } from './answerSync';
+import {
+    isCardProgressPulled,
+    pullCardProgress,
+    pushPendingCardProgress,
+} from './cardProgressSync';
 import type { Studyset, UUID } from 'shared/types';
 import { isHttpStatus, isRetryableSyncError } from 'state/api/apiClient';
 
@@ -45,6 +53,12 @@ export interface SyncOptions {
             updates: Record<string, unknown>
         ) => Promise<unknown>;
         uploadAnswers?: (batch: AnswerBatch) => Promise<AnswerBatchResult>;
+        pushCardProgress?: (
+            batch: CardProgressPush
+        ) => Promise<CardProgressPushResult>;
+        getCardProgressChanges?: (
+            since: number
+        ) => Promise<CardProgressChanges>;
     } | null;
     // Polling interval in ms (default: 30000 = 30s)
     pollInterval: number;
@@ -149,6 +163,7 @@ export class SyncEngine {
             () => this.syncPendingStudysets(errors),
             () => this.syncPendingUsers(errors),
             () => this.syncPendingAnswers(),
+            () => this.syncCardProgress(),
             () => this.updatePendingCount(),
         ];
         for (const phase of phases) {
@@ -203,17 +218,39 @@ export class SyncEngine {
 
     private async updatePendingCount(): Promise<void> {
         const db = getDatabase();
-        const [studysets, users, queue, headers, answers, failed] =
-            await Promise.all([
-                db.studysets.where('_syncStatus').equals('pending').count(),
-                db.users.where('_syncStatus').equals('pending').count(),
-                db.syncQueue.count(),
-                db.answerSessions.count(),
-                db.answerAttempts.count(),
-                db.studysets.where('_syncStatus').equals('failed').count(),
-            ]);
+        // Card progress studied signed out can't sync until sign-in, so it
+        // isn't shown as pending until then.
+        const claimed = isClaimCurrent();
+        const [
+            studysets,
+            users,
+            queue,
+            headers,
+            answers,
+            failed,
+            progress,
+            resets,
+        ] = await Promise.all([
+            db.studysets.where('_syncStatus').equals('pending').count(),
+            db.users.where('_syncStatus').equals('pending').count(),
+            db.syncQueue.count(),
+            db.answerSessions.count(),
+            db.answerAttempts.count(),
+            db.studysets.where('_syncStatus').equals('failed').count(),
+            claimed
+                ? db.cardProgress.where('_syncStatus').equals('pending').count()
+                : 0,
+            claimed ? db.cardProgressResets.count() : 0,
+        ]);
         this.setState({
-            pendingCount: studysets + users + queue + headers + answers,
+            pendingCount:
+                studysets +
+                users +
+                queue +
+                headers +
+                answers +
+                progress +
+                resets,
             failedCount: failed,
         });
     }
@@ -392,6 +429,19 @@ export class SyncEngine {
     private async syncPendingAnswers(): Promise<void> {
         const upload = this.options.apiClient?.uploadAnswers;
         if (upload) await syncPendingAnswers(upload);
+    }
+
+    // Pulls too until a pull has finished for this claim, so a failed pull
+    // at sign-in is retried.
+    private async syncCardProgress(): Promise<void> {
+        const push = this.options.apiClient?.pushCardProgress;
+        if (!push) return;
+        const changes = this.options.apiClient?.getCardProgressChanges;
+        if (changes && !isCardProgressPulled()) {
+            await pullCardProgress({ push, changes });
+        } else {
+            await pushPendingCardProgress(push);
+        }
     }
 
     private async syncPendingUsers(errors: unknown[]): Promise<void> {

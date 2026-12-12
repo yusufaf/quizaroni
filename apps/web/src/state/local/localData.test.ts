@@ -42,10 +42,19 @@ import { cardProgressRepository } from './repositories';
 import { gamificationRepository } from './repositories/GamificationRepository';
 import { pushGamificationToServer } from './sync/gamificationSync';
 import { syncPendingAnswers } from './sync/answerSync';
+import { pushPendingCardProgress } from './sync/cardProgressSync';
 
 vi.mock('./sync/answerSync', () => ({
     syncPendingAnswers: vi.fn(() => Promise.resolve()),
     flushPendingAnswers: vi.fn(() => Promise.resolve()),
+}));
+
+vi.mock('./sync/cardProgressSync', () => ({
+    pushPendingCardProgress: vi.fn(() => Promise.resolve()),
+    pullCardProgress: vi.fn(() => Promise.resolve()),
+    flushCardProgress: vi.fn(() => Promise.resolve()),
+    ensureCardProgressPulled: vi.fn(() => Promise.resolve()),
+    isCardProgressPulled: vi.fn(() => true),
 }));
 
 const queueAnswer = async (userId: string) => {
@@ -427,6 +436,50 @@ describe('local data ownership', () => {
         await hasUnsyncedLocalChanges({ timeoutMs: 2000 });
 
         expect(syncPendingAnswers).toHaveBeenCalledOnce();
+    });
+
+    it('a failed gamification push still lets card progress upload', async () => {
+        await claimLocalData('user-A');
+        vi.mocked(pushPendingCardProgress).mockClear();
+        vi.spyOn(
+            useGamificationStore.getState(),
+            'retryPendingSync'
+        ).mockRejectedValueOnce(new Error('offline'));
+
+        await hasUnsyncedLocalChanges({ timeoutMs: 2000 });
+
+        expect(pushPendingCardProgress).toHaveBeenCalledOnce();
+    });
+
+    it('pending card progress counts as unsynced; synced progress does not', async () => {
+        await claimLocalData('user-A');
+        const row = await cardProgressRepository.upsert(
+            newProgress('card-A'),
+            'set-A'
+        );
+
+        expect(await hasUnsyncedLocalChanges({ timeoutMs: 2000 })).toBe(true);
+
+        await getDatabase().cardProgress.put({ ...row, _syncStatus: 'synced' });
+        expect(await hasUnsyncedLocalChanges({ timeoutMs: 2000 })).toBe(false);
+    });
+
+    it('a queued set reset counts as unsynced until sign-out clears it', async () => {
+        await claimLocalData('user-A');
+        await getDatabase().cardProgressResets.put({
+            studysetUUID: 'set-A',
+            resetAt: '2026-06-05T12:00:00.000Z',
+        });
+        await getDatabase().syncMeta.put({
+            key: 'cardProgressSeq:user-A',
+            value: 3,
+        });
+
+        expect(await hasUnsyncedLocalChanges({ timeoutMs: 2000 })).toBe(true);
+
+        await clearLocalData();
+        expect(await getDatabase().cardProgressResets.count()).toBe(0);
+        expect(await getDatabase().syncMeta.count()).toBe(0);
     });
 });
 

@@ -6,6 +6,7 @@ import { useStudySessionStore } from 'state/stores/studySession';
 import { getDatabase, hasFailedSync, hasPendingSync } from './db';
 import { FILES_CACHE_NAME } from './pwa/cacheNames';
 import { syncPendingAnswers } from './sync/answerSync';
+import { pushPendingCardProgress } from './sync/cardProgressSync';
 import {
     handleOwnerStorageEvent,
     markStoredOwnerSignedOut,
@@ -97,6 +98,7 @@ export async function hasUnsyncedLocalChanges({
             await useGamificationStore.getState().retryPendingSync();
         })(),
         syncPendingAnswers(),
+        pushPendingCardProgress(),
     ]);
 
     let timer: ReturnType<typeof setTimeout> | undefined;
