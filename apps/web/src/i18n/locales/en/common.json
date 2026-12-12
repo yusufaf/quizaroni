@@ -513,6 +513,7 @@
     "viewStudySet": {
         "backToStudySets": "Back to Your Study Sets",
         "createdBy": "Created by {{username}}",
+        "offlineCopy": "Can't reach Quizaroni right now. This is the copy of this set saved on this device.",
         "noLabelsSelected": "No labels selected",
         "manageLabels": "Manage Labels",
         "card_one": "Card",

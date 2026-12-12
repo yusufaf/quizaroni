@@ -513,6 +513,7 @@
     "viewStudySet": {
         "backToStudySets": "Volver a Tus Sets de Estudio",
         "createdBy": "Creado por {{username}}",
+        "offlineCopy": "No se puede conectar con Quizaroni ahora mismo. Esta es la copia de este set guardada en este dispositivo.",
         "noLabelsSelected": "Sin etiquetas seleccionadas",
         "manageLabels": "Administrar Etiquetas",
         "card_one": "Tarjeta",

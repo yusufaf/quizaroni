@@ -86,6 +86,10 @@ import {
   useCachedClassSet,
   useClassStudyset,
 } from "state/local/hooks/useClassStudyset";
+import {
+  canUseOfflineCopy,
+  useOfflineSet,
+} from "state/local/hooks/useOfflineSet";
 import { useViewSetsStore } from "state/stores/viewSets";
 import { cardFilterFromTab } from "shared/utilities/studyCardFilter";
 import { useAIChatStore } from "state/stores/aiChat";
@@ -115,11 +119,17 @@ const ClassStudySetRoute = ({ studysetUUID }: { studysetUUID: string }) => {
   const userId = useSession().user?.id;
   const fresh = useClassStudyset(studysetUUID, true);
   const cached = useCachedClassSet(studysetUUID);
+  const ownCopy = useOfflineSet(studysetUUID, canUseOfflineCopy(fresh));
 
   if (fresh.data === null) return <OwnedStudySet />;
   const set = pickClassSet(fresh.data, cached.data);
   if (set && set.userUUID === userId) return <OwnedStudySet />;
   if (set) return <ClassStudySet studyset={set} />;
+  // Offline, your own set opened from a class: only OwnedStudySet reads its
+  // device copy (#298). The loading branch keeps the error below from
+  // flashing while the copy is read.
+  if (ownCopy.data) return <OwnedStudySet />;
+  if (ownCopy.isLoading) return <LoadingIndicator />;
   if (fresh.isPending) return <LoadingIndicator />;
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
@@ -172,21 +182,34 @@ const OwnedStudySet = (props: Props) => {
   const studysets = studysetsResponse?.studysets ?? [];
 
   // Always refetch on mount so the lastViewed gate below never trusts a cached
-  // copy of a set that has since been deleted.
-  const {
-    data: studysetResponse,
-    isLoading: isStudySetLoading,
-    isSuccess: isStudySetSuccess,
-    isFetchedAfterMount: isStudySetFetchedAfterMount,
-    error: studySetError,
-  } = useGetStudyset({ studysetUUID }, { refetchOnMount: "always" });
+  // copy of a set that has since been deleted. networkMode 'always': after an
+  // offline event a paused read would never fail, so the device copy would
+  // never show.
+  const serverRead = useGetStudyset(
+    { studysetUUID },
+    { refetchOnMount: "always", networkMode: "always" },
+  );
+  // With no network, the copy saved on this device the last time the set
+  // loaded (#298).
+  const offlineFallback = canUseOfflineCopy(serverRead);
+  const offlineCopy = useOfflineSet(studysetUUID, offlineFallback);
+  const deviceCopy = offlineFallback
+    ? (offlineCopy.data ?? undefined)
+    : undefined;
+  const studysetResponse =
+    serverRead.data ?? (deviceCopy && { studyset: deviceCopy });
+  const isStudySetLoading =
+    !studysetResponse &&
+    (serverRead.isLoading || (offlineFallback && offlineCopy.isLoading));
   const selectedStudyset = studysetResponse?.studyset ?? ({} as Studyset);
+  // The device copy never counts as loaded, so the lastViewed and layout
+  // writes only follow a server read.
   const isOwnedSetLoaded =
-    isStudySetSuccess &&
-    isStudySetFetchedAfterMount &&
-    studysetResponse?.studyset?.studysetUUID === studysetUUID;
+    serverRead.isSuccess &&
+    serverRead.isFetchedAfterMount &&
+    serverRead.data?.studyset?.studysetUUID === studysetUUID;
   // Someone else's set (or a missing one): show the read-only public view (#133).
-  const isOutsideLibrary = isHttpStatus(studySetError, 404);
+  const isOutsideLibrary = isHttpStatus(serverRead.error, 404);
 
   const { mutate: updateStudySet } = useUpdateStudyset();
   // lastViewed is a background write the user didn't ask for, so it fails
@@ -371,6 +394,12 @@ const OwnedStudySet = (props: Props) => {
           ...padding,
         }}
       >
+        {deviceCopy && (
+          // status, not MUI's default alert: the notice isn't urgent.
+          <Alert severity="info" role="status" sx={{ mb: 2 }}>
+            {t("viewStudySet.offlineCopy")}
+          </Alert>
+        )}
         <ViewFlashsetPaper elevation={6}>
           <ViewStudysetContainer>
             <ViewStudysetHeader id="viewStudysetHeader">

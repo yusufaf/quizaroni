@@ -476,6 +476,7 @@
     "viewStudySet": {
         "backToStudySets": "マイ学習セットに戻る",
         "createdBy": "作成者: {{username}}",
+        "offlineCopy": "現在Quizaroniに接続できません。このデバイスに保存されたこの学習セットのコピーを表示しています。",
         "noLabelsSelected": "ラベル未選択",
         "manageLabels": "ラベルの管理",
         "card_other": "カード",

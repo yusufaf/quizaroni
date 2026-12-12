@@ -483,6 +483,7 @@
     "viewStudySet": {
         "backToStudySets": "Retour à vos listes d'étude",
         "createdBy": "Créée par {{username}}",
+        "offlineCopy": "Impossible de joindre Quizaroni pour le moment. Ceci est la copie de cette liste enregistrée sur cet appareil.",
         "noLabelsSelected": "Aucune étiquette sélectionnée",
         "manageLabels": "Gérer les étiquettes",
         "card_one": "Carte",

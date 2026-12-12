@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
+import { settleOfflineSetWrites } from 'state/api/studysetsAPI';
 import { getDatabase, resetDatabase } from 'state/local/db';
 import { classSetRepository } from 'state/local/repositories/ClassSetRepository';
+import { offlineSetRepository } from 'state/local/repositories/OfflineSetRepository';
 import { useGlobalStore } from 'state/stores/global';
 import ViewStudySet from './ViewStudySet';
 
@@ -89,8 +91,11 @@ vi.mock('./StudysetActions/StudysetActions', () => ({ default: () => null }));
 vi.mock('./StudysetSettings/StudysetSettings', () => ({ default: () => null }));
 vi.mock('./ViewStudySetCard', () => ({ default: () => null }));
 vi.mock('./ViewStudySetCardGrid', () => ({ default: () => null }));
+// Only the layout toggle, so a test can change the view mode.
 vi.mock('./ViewStudysetFilters/ViewStudysetFilters', () => ({
-    default: () => null,
+    default: ({ setViewMode }: { setViewMode: (mode: string) => void }) => (
+        <button title="viewStudySet.gridView" onClick={() => setViewMode('grid')} />
+    ),
 }));
 vi.mock('./StudyModesGrid/StudyModesGrid', () => ({ default: () => null }));
 vi.mock('./NotesDrawer/NotesDrawer', () => ({ default: () => null }));
@@ -246,6 +251,8 @@ afterEach(async () => {
     useGlobalStore.getState().setLabelsDialogProps({ open: false });
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    // Every 404 drops the set's device copy, in the background.
+    await settleOfflineSetWrites();
     await resetDatabase();
 });
 
@@ -570,5 +577,139 @@ describe('ViewStudySet for a class set', () => {
         await screen.findByText('publicView.unavailableTitle');
         expect(screen.queryByText('classSet.readOnly')).toBeNull();
         expect(await getDatabase().classSets.count()).toBe(0);
+    });
+});
+
+describe('ViewStudySet offline', () => {
+    const offline = () => Promise.reject(new TypeError('Failed to fetch'));
+
+    const seedCopy = (overrides: Record<string, unknown> = {}) =>
+        getDatabase().offlineSets.put({
+            ...ownedSet(ID1, { userUUID: VIEWER, title: 'Saved copy' }),
+            ...overrides,
+            _cachedAt: 1,
+        } as never);
+
+    afterEach(() => {
+        routeState = null;
+    });
+
+    it('shows the copy saved on this device when the set cannot be fetched', async () => {
+        await seedCopy();
+        getStudyset = offline;
+        renderView();
+
+        await screen.findByText('Saved copy');
+        expect(screen.getByRole('status').textContent).toBe(
+            'viewStudySet.offlineCopy'
+        );
+    });
+
+    it('never records lastViewed or the layout from the device copy', async () => {
+        await seedCopy();
+        getStudyset = offline;
+        renderView();
+
+        await screen.findByText('Saved copy');
+        expect(updateCalls()).toHaveLength(0);
+
+        fireEvent.click(screen.getByTitle('viewStudySet.gridView'));
+        await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+        expect(updateCalls()).toHaveLength(0);
+    });
+
+    it("does not show another account's device copy", async () => {
+        await seedCopy({ userUUID: OWNER });
+        getStudyset = offline;
+        const { container } = renderView();
+
+        await waitFor(() =>
+            expect(container.querySelector('.MuiSkeleton-root')).toBeNull()
+        );
+        expect(screen.queryByText('Saved copy')).toBeNull();
+        expect(screen.queryByRole('status')).toBeNull();
+    });
+
+    it('prefers the server set and shows no offline notice when the fetch works', async () => {
+        await seedCopy();
+        getStudyset = () => json(200, { studyset: ownedSet(ID1) });
+        renderView();
+
+        await screen.findByText('Owned set');
+        expect(screen.queryByText('Saved copy')).toBeNull();
+        expect(screen.queryByText('viewStudySet.offlineCopy')).toBeNull();
+    });
+
+    it('still shows the set outside your library on a 404, not the device copy', async () => {
+        await seedCopy();
+        getStudyset = () => json(404, { message: 'not found' });
+        renderView();
+
+        await screen.findByText('publicView.unavailableTitle');
+        expect(screen.queryByText('Saved copy')).toBeNull();
+        await settleOfflineSetWrites();
+        expect(await offlineSetRepository.get(ID1)).toBeUndefined();
+    });
+
+    it('keeps the device copy on screen while the failed read refetches', async () => {
+        await seedCopy();
+        getStudyset = offline;
+        const { qc, container } = renderView();
+
+        await screen.findByText('Saved copy');
+        getStudyset = () => new Promise<Response>(() => {});
+        act(() => {
+            void qc.refetchQueries({ queryKey: ['studysets', ID1] });
+        });
+        await waitFor(() =>
+            expect(qc.getQueryState(['studysets', ID1])?.fetchStatus).toBe(
+                'fetching'
+            )
+        );
+        expect(screen.getByText('Saved copy')).toBeTruthy();
+        expect(container.querySelector('.MuiSkeleton-root')).toBeNull();
+    });
+
+    it('opens the device copy of your own set opened from a class', async () => {
+        routeState = { classId: 'c1' };
+        await seedCopy();
+        classStudyset = offline;
+        getStudyset = offline;
+        renderView();
+
+        await screen.findByText('Saved copy');
+        expect(screen.queryByText('classSet.loadFailed')).toBeNull();
+    });
+
+    it('still shows the class error for a class set with no device copy', async () => {
+        routeState = { classId: 'c1' };
+        classStudyset = offline;
+        getStudyset = offline;
+        renderView();
+
+        await screen.findByText('classSet.loadFailed');
+    });
+
+    it('does not flash the class error before the device copy opens', async () => {
+        routeState = { classId: 'c1' };
+        await seedCopy();
+        classStudyset = offline;
+        getStudyset = offline;
+        let flashed = false;
+        const observer = new MutationObserver(() => {
+            if (document.body.textContent?.includes('classSet.loadFailed')) {
+                flashed = true;
+            }
+        });
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+        });
+        renderView();
+
+        await screen.findByText('Saved copy');
+        observer.disconnect();
+        expect(flashed).toBe(false);
     });
 });

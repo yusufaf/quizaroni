@@ -483,6 +483,7 @@
     "viewStudySet": {
         "backToStudySets": "Zurück zu deinen Lernsets",
         "createdBy": "Erstellt von {{username}}",
+        "offlineCopy": "Quizaroni ist gerade nicht erreichbar. Das ist die auf diesem Gerät gespeicherte Kopie dieses Lernsets.",
         "noLabelsSelected": "Keine Labels ausgewählt",
         "manageLabels": "Labels verwalten",
         "card_one": "Karte",

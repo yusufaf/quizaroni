@@ -483,6 +483,7 @@
     "viewStudySet": {
         "backToStudySets": "Voltar para Seus Conjuntos de Estudo",
         "createdBy": "Criado por {{username}}",
+        "offlineCopy": "Não foi possível conectar ao Quizaroni agora. Esta é a cópia deste conjunto salva neste dispositivo.",
         "noLabelsSelected": "Nenhuma etiqueta selecionada",
         "manageLabels": "Gerenciar Etiquetas",
         "card_one": "Cartão",
