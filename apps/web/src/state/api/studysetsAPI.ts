@@ -107,7 +107,7 @@ const updateOfflineSets = (
 // For tests: resolves once every offline-copy write started so far is done.
 export const settleOfflineSetWrites = async (): Promise<void> => {
     while (pendingOfflineSetWrites.size > 0) {
-        await Promise.all([...pendingOfflineSetWrites]);
+        await Promise.all(pendingOfflineSetWrites);
     }
 };
 
