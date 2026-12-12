@@ -15,6 +15,7 @@ import { FileStore } from './files/store';
 import { UploadRegistry } from './files/uploads';
 import { apiRequestGuard } from './http/api-guard';
 import type { Mailer } from './mail/mailer';
+import { progressRoutes } from './progress/routes';
 import { publicRoutes } from './public/routes';
 import { toPublicStudyset } from './public/views';
 import {
@@ -126,6 +127,8 @@ export function createApp({
     app.route(AUTH_BASE_PATH, authRoutes({ db, auth, trustProxy, social }));
 
     app.route('/api/users', userRoutes({ db, auth, files }));
+
+    app.route('/api/progress', progressRoutes({ db, auth }));
 
     app.route('/api/studysets', studysetRoutes({ db, auth, files, classes }));
 
