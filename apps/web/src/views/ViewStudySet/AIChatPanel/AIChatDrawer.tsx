@@ -54,6 +54,8 @@ const AIChatDrawer = ({ selectedStudyset }: Props) => {
     useEffect(() => {
         const studysetUUID = selectedStudyset.studysetUUID;
         loadedSetRef.current = null;
+        // The view renders with an empty set while the set loads.
+        if (!studysetUUID) return;
         loadConversation(studysetUUID).then((messages) => {
             store.setMessages(messages);
             loadedSetRef.current = studysetUUID;
