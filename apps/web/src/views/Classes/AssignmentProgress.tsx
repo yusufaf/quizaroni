@@ -20,18 +20,10 @@ import { LoadingIndicator } from 'shared/components';
 import useBrowserTitle from 'shared/hooks/useBrowserTitle';
 import { formatDue, formatStudyTime } from 'shared/utilities/assignments';
 import { isHttpStatus } from 'state/api/apiClient';
-import {
-    type StudentProgress,
-    useAssignmentProgress,
-} from 'state/api/classesAPI';
+import { useAssignmentProgress } from 'state/api/classesAPI';
 import { useTeacherStatus } from 'state/api/teacherAPI';
 import NotFound from 'views/NotFound/NotFound';
-
-const STATUS_KEYS = {
-    not_started: 'classes.assignments.progress.status.notStarted',
-    in_progress: 'classes.assignments.progress.status.inProgress',
-    completed: 'classes.assignments.progress.status.completed',
-} as const satisfies Record<StudentProgress['status'], string>;
+import { STATUS_KEYS } from './assignmentResultsCsv';
 
 // A class manager's view of one assignment: each current student's
 // completion, best accuracy, study time and whether they were late.
