@@ -341,23 +341,40 @@ describe('applyProgressPush and listProgressChanges', () => {
         expect(stored('alice')).toHaveLength(0);
     });
 
-    test('a reset dated ahead counts from now', () => {
-        const yearAhead = new Date(
-            NOW.getTime() + 365 * 24 * 60 * MIN
-        ).toISOString();
+    test("a fast device's reset covers its own reviews", () => {
+        const ahead = (ms: number) =>
+            new Date(NOW.getTime() + ms).toISOString();
         push('alice', {
-            resets: [{ studysetUUID: SET_A, resetAt: yearAhead }],
+            rows: [row('c1', SET_A, ahead(2 * 60 * MIN))],
+        });
+        push('alice', {
+            resets: [
+                { studysetUUID: SET_A, resetAt: ahead(2 * 60 * MIN + MIN) },
+            ],
+        });
+        expect(stored('alice')).toHaveLength(0);
+        expect(pull('alice', 1).resets).toEqual([
+            { studysetUUID: SET_A, resetAt: ahead(2 * 60 * MIN + MIN), seq: 2 },
+        ]);
+    });
+
+    test('a reset dated far ahead is capped at a day from now', () => {
+        const day = 24 * 60 * MIN;
+        push('alice', {
+            resets: [
+                {
+                    studysetUUID: SET_A,
+                    resetAt: new Date(NOW.getTime() + 365 * day).toISOString(),
+                },
+            ],
         });
         expect(pull('alice').resets).toEqual([
-            { studysetUUID: SET_A, resetAt: NOW.toISOString(), seq: 1 },
+            {
+                studysetUUID: SET_A,
+                resetAt: new Date(NOW.getTime() + day).toISOString(),
+                seq: 1,
+            },
         ]);
-
-        const later = new Date(NOW.getTime() + MIN).toISOString();
-        expect(push('alice', { rows: [row('c1', SET_A, later)] })).toEqual({
-            newer: [],
-            rejected: [],
-        });
-        expect(stored('alice')).toHaveLength(1);
     });
 
     test('an offset time is stored as the same instant', () => {
