@@ -13,11 +13,8 @@ import {
 
 export const CARD_PROGRESS_PER_USER_MAX = 100_000;
 export const CARD_PROGRESS_RESETS_PER_USER_MAX = 10_000;
-// Device clocks aren't corrected, but only within this much ahead of the
-// server. A review dated further ahead is refused, since the latest review
-// wins and it would beat every real one; a reset is capped at it, so it
-// can't block reviews for longer than that. Rows and resets share the bound,
-// so a fast device's reset still covers its own reviews.
+// Device clocks aren't corrected, but a review dated further ahead than this
+// is refused: the latest review wins, so it would beat every real one.
 export const CARD_PROGRESS_FUTURE_MAX_MS = 24 * 60 * 60_000;
 
 type Reader = Pick<Db, 'select'>;
@@ -138,8 +135,6 @@ export function applyProgressPush(
         result.rejected
     );
 
-    const latestAllowed = new Date(now.getTime() + CARD_PROGRESS_FUTURE_MAX_MS);
-
     return db.transaction(
         (tx) => {
             let seq = maxProgressSeq(tx, userId);
@@ -171,8 +166,10 @@ export function applyProgressPush(
                     }
                     resetCount++;
                 }
+                // A reset can't reach past now, or it would delete reviews
+                // that haven't happened yet.
                 const sent = time(r.resetAt);
-                const incoming = sent > latestAllowed ? latestAllowed : sent;
+                const incoming = sent > now ? now : sent;
                 const resetAt =
                     existing && existing.resetAt > incoming
                         ? existing.resetAt
@@ -222,9 +219,10 @@ export function applyProgressPush(
                 return resetCache.get(studysetUUID) ?? null;
             };
 
+            const latestAllowed = now.getTime() + CARD_PROGRESS_FUTURE_MAX_MS;
             for (const r of rows) {
                 const lastStudied = time(r.lastStudied);
-                if (lastStudied > latestAllowed) {
+                if (lastStudied.getTime() > latestAllowed) {
                     reject('row', r.cardUUID, 'invalid');
                     continue;
                 }
