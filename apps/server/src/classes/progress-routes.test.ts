@@ -21,7 +21,7 @@ import {
     signUp,
 } from '../testing/route-harness';
 import { createSet, okJson } from '../testing/studysets';
-import type { StudentProgressView } from './progress';
+import type { MissedCardView, StudentProgressView } from './progress';
 
 let h: RouteHarness | undefined;
 afterEach(() => {
@@ -123,15 +123,21 @@ async function syncOk(
     return okJson<AnswerBatchResult>(sync(harness, cookie, batch));
 }
 
-async function progress(ctx: Setup): Promise<StudentProgressView[]> {
-    const body = await okJson<{ students: StudentProgressView[] }>(
+function progressBody(ctx: Setup) {
+    return okJson<{
+        students: StudentProgressView[];
+        missedCards: MissedCardView[];
+    }>(
         apiGet(
             ctx.h,
             `/api/classes/${ctx.classId}/assignments/${ctx.assignmentId}/progress`,
             { cookie: ctx.teacher.cookie }
         )
     );
-    return body.students;
+}
+
+async function progress(ctx: Setup): Promise<StudentProgressView[]> {
+    return (await progressBody(ctx)).students;
 }
 
 const of = (students: StudentProgressView[], userId: string) =>
@@ -173,6 +179,21 @@ describe('assignment answer sync', () => {
         expect(again.attempts.accepted).toHaveLength(3);
         expect(again.attempts.rejected).toEqual([]);
         expect(await progress(ctx)).toEqual(before);
+        const body = await progressBody(ctx);
+        // The set has no cards, so card 2's prompt is the answer's snapshot.
+        expect(body.missedCards).toEqual([
+            {
+                cardUUID: C2,
+                missedBy: 1,
+                misses: 1,
+                answers: 1,
+                prompt: 'Prompt card-2',
+                deleted: true,
+            },
+        ]);
+        expect(of(body.students, ctx.student1.id)?.email).toBe(
+            ctx.student1.email
+        );
 
         await syncOk(ctx.h, ctx.student1.cookie, {
             sessions: [{ ...s, completedAt: ago(6 * MIN) }],
