@@ -33,7 +33,7 @@ describe('Explore progress hooks reload after a pull (#289)', () => {
         act(() => notifyCardProgressChanged());
 
         await waitFor(() => expect(result.current?.get('A')).toBe(4));
-        expect(repo.getDueCountsBySet).toHaveBeenCalledTimes(2);
+        expect(repo.getDueCountsBySet.mock.calls).toHaveLength(2);
     });
 
     it('useLastStudiedBySet re-reads when card progress changes', async () => {
@@ -45,6 +45,6 @@ describe('Explore progress hooks reload after a pull (#289)', () => {
         act(() => notifyCardProgressChanged());
 
         await waitFor(() => expect(result.current?.get('A')).toBe(2));
-        expect(repo.getLastStudiedBySet).toHaveBeenCalledTimes(2);
+        expect(repo.getLastStudiedBySet.mock.calls).toHaveLength(2);
     });
 });
