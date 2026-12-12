@@ -1,0 +1,189 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test as base, type Page } from '@playwright/test';
+import { ADMIN } from './server';
+
+// Console errors from any watched page fail the test, as in classes.smoke.ts.
+// Once a page goes offline, its failed network calls are expected, so only
+// uncaught page errors count from then on.
+type Watch = (page: Page) => { goOffline(): void };
+
+const test = base.extend<{ problems: string[]; watch: Watch }>({
+    problems: [
+        async ({}, use) => {
+            const problems: string[] = [];
+            await use(problems);
+            expect(problems, problems.join('\n')).toEqual([]);
+        },
+        { auto: true },
+    ],
+    watch: async ({ problems }, use) => {
+        await use((page) => {
+            let offline = false;
+            page.on('pageerror', (e) =>
+                problems.push(`pageerror: ${e.message}`)
+            );
+            page.on('console', (m) => {
+                if (m.type() === 'error' && !offline) {
+                    problems.push(
+                        `console.error: ${m.text()} at ${m.location().url}`
+                    );
+                }
+            });
+            return {
+                goOffline() {
+                    offline = true;
+                },
+            };
+        });
+    },
+});
+
+// A valid 1x1 PNG: the server sniffs the bytes, not the name.
+const PNG_BASE64 =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+const OFFLINE_NOTICE =
+    "Can't reach Quizaroni right now. This is the copy of this set saved on this device.";
+
+test('an owned set and its card image open offline after a reload', async ({
+    page,
+    watch,
+}) => {
+    const pageWatch = watch(page);
+    await page.goto('/login');
+    await page.locator('#login-email').fill(ADMIN.email);
+    await page.locator('#login-password').fill(ADMIN.pass);
+    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await page.waitForURL('/');
+
+    const post = (path: string, body: unknown) =>
+        page.evaluate(
+            async ([p, b]) => {
+                const r = await fetch(`/api/${p}`, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(b),
+                });
+                if (!r.ok) throw new Error(`${p} ${r.status}`);
+                return r.json();
+            },
+            [path, body] as const
+        );
+
+    const { studyset } = await post('studysets/create-studyset', {});
+    const setId: string = studyset.studysetUUID;
+    const cardUUID = randomUUID();
+    await post('studysets/update-studyset', {
+        studysetUUID: setId,
+        updates: {
+            title: 'Smoke offline',
+            cards: [
+                {
+                    cardUUID,
+                    term: 'Photon',
+                    definition: 'A particle of light',
+                    categories: [],
+                    files: [],
+                    important: false,
+                    notes: [],
+                },
+            ],
+        },
+    });
+
+    // Attach an image to the card the way the editor does.
+    const { key, uploadId } = await post('files/initiate-multipart-upload', {
+        studysetUUID: setId,
+        fileName: 'dot.png',
+        contentType: 'image/png',
+    });
+    const { signedURLs } = await post('files/get-multipart-signed-upload-urls', {
+        key,
+        uploadId,
+        numParts: 1,
+    });
+    const etag = await page.evaluate(
+        async ([url, base64]) => {
+            const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+            const r = await fetch(url, {
+                method: 'PUT',
+                credentials: 'same-origin',
+                body: bytes,
+            });
+            if (!r.ok) throw new Error(`upload-part ${r.status}`);
+            return r.headers.get('ETag');
+        },
+        [signedURLs['0'] as string, PNG_BASE64] as const
+    );
+    await post('files/complete-multipart-upload', {
+        key,
+        uploadId,
+        parts: [{ PartNumber: 1, ETag: etag }],
+        studysetUUID: setId,
+        cardUUID,
+        association: 'term',
+        fileName: 'dot.png',
+    });
+
+    const image = page.locator('img[src^="/api/files/"]').first();
+    const imageLoaded = () =>
+        image.evaluate((img: HTMLImageElement) => img.naturalWidth > 0);
+
+    await page.goto(`/view/${setId}`);
+    await expect(page.getByText('Smoke offline', { exact: true })).toBeVisible();
+    await expect(image).toBeVisible();
+
+    // Let the service worker take control, so the reload caches the image.
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+    await expect(page.getByText('Smoke offline', { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(
+        true
+    );
+    await expect.poll(imageLoaded).toBe(true);
+
+    // The first load can land before the account claims the device, which
+    // skips the copy; the reload above saves it.
+    await expect
+        .poll(
+            () =>
+                page.evaluate(
+                    (id) =>
+                        new Promise<boolean>((resolve) => {
+                            const open = indexedDB.open('quizaroni_v1');
+                            open.onerror = () => resolve(false);
+                            open.onsuccess = () => {
+                                const db = open.result;
+                                if (!db.objectStoreNames.contains('offlineSets')) {
+                                    db.close();
+                                    resolve(false);
+                                    return;
+                                }
+                                const get = db
+                                    .transaction('offlineSets')
+                                    .objectStore('offlineSets')
+                                    .get(id);
+                                get.onsuccess = () => {
+                                    db.close();
+                                    resolve(get.result !== undefined);
+                                };
+                                get.onerror = () => {
+                                    db.close();
+                                    resolve(false);
+                                };
+                            };
+                        }),
+                    setId
+                ),
+            { timeout: 10_000 }
+        )
+        .toBe(true);
+
+    pageWatch.goOffline();
+    await page.context().setOffline(true);
+    await page.reload();
+    await expect(page.getByText('Smoke offline', { exact: true })).toBeVisible();
+    await expect(page.getByText(OFFLINE_NOTICE)).toBeVisible();
+    await expect.poll(imageLoaded).toBe(true);
+});
