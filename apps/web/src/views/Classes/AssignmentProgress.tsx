@@ -13,17 +13,25 @@ import {
     TableRow,
     Typography,
 } from '@mui/material';
-import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
+import {
+    ArrowBack as ArrowBackIcon,
+    Download as DownloadIcon,
+} from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { LoadingIndicator } from 'shared/components';
 import useBrowserTitle from 'shared/hooks/useBrowserTitle';
 import { formatDue, formatStudyTime } from 'shared/utilities/assignments';
+import { downloadFile } from 'shared/utilities/general';
 import { isHttpStatus } from 'state/api/apiClient';
 import { useAssignmentProgress } from 'state/api/classesAPI';
 import { useTeacherStatus } from 'state/api/teacherAPI';
 import NotFound from 'views/NotFound/NotFound';
-import { STATUS_KEYS } from './assignmentResultsCsv';
+import {
+    assignmentResultsCsv,
+    assignmentResultsFileName,
+    STATUS_KEYS,
+} from './assignmentResultsCsv';
 
 // A class manager's view of one assignment: each current student's
 // completion, best accuracy, study time and whether they were late.
@@ -54,11 +62,21 @@ const AssignmentProgress = () => {
         );
     }
 
-    const { assignment, students } = progress.data;
+    const { assignment, students, missedCards } = progress.data;
+    const exportCsv = () =>
+        downloadFile(
+            assignmentResultsCsv(students, t),
+            assignmentResultsFileName(assignment.title),
+            'text/csv;charset=utf-8'
+        );
     return (
         <Container maxWidth="md" sx={{ py: 4 }}>
             <Stack spacing={3}>
-                <div>
+                <Stack
+                    direction="row"
+                    justifyContent="space-between"
+                    alignItems="center"
+                >
                     <Button
                         component={RouterLink}
                         to={`/classes/${encodeURIComponent(classId)}`}
@@ -66,7 +84,15 @@ const AssignmentProgress = () => {
                     >
                         {t('classes.assignments.progress.back')}
                     </Button>
-                </div>
+                    <Button
+                        variant="outlined"
+                        startIcon={<DownloadIcon />}
+                        disabled={students.length === 0}
+                        onClick={exportCsv}
+                    >
+                        {t('classes.assignments.progress.exportCsv')}
+                    </Button>
+                </Stack>
                 <Stack spacing={1}>
                     <Typography variant="h4" component="h1">
                         {assignment.title}
@@ -161,6 +187,91 @@ const AssignmentProgress = () => {
                             </TableBody>
                         </Table>
                     </TableContainer>
+                )}
+                {students.length > 0 && (
+                    <Stack spacing={1}>
+                        <Typography variant="h6" component="h2">
+                            {t('classes.assignments.progress.missed.title')}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                            {t('classes.assignments.progress.missed.caption')}
+                        </Typography>
+                        {missedCards.length === 0 ? (
+                            <Typography color="text.secondary">
+                                {t('classes.assignments.progress.missed.empty')}
+                            </Typography>
+                        ) : (
+                            <TableContainer
+                                component={Paper}
+                                variant="outlined"
+                            >
+                                <Table
+                                    size="small"
+                                    aria-label={t(
+                                        'classes.assignments.progress.missed.tableLabel'
+                                    )}
+                                >
+                                    <TableHead>
+                                        <TableRow>
+                                            <TableCell>
+                                                {t(
+                                                    'classes.assignments.progress.missed.card'
+                                                )}
+                                            </TableCell>
+                                            <TableCell align="right">
+                                                {t(
+                                                    'classes.assignments.progress.missed.missedBy'
+                                                )}
+                                            </TableCell>
+                                            <TableCell align="right">
+                                                {t(
+                                                    'classes.assignments.progress.missed.missRate'
+                                                )}
+                                            </TableCell>
+                                        </TableRow>
+                                    </TableHead>
+                                    <TableBody>
+                                        {missedCards.map((card) => (
+                                            <TableRow key={card.cardUUID}>
+                                                <TableCell
+                                                    component="th"
+                                                    scope="row"
+                                                >
+                                                    {card.prompt || (
+                                                        <Typography
+                                                            component="span"
+                                                            fontStyle="italic"
+                                                            color="text.secondary"
+                                                        >
+                                                            {t(
+                                                                'classes.assignments.progress.missed.noText'
+                                                            )}
+                                                        </Typography>
+                                                    )}
+                                                    {card.deleted && (
+                                                        <Chip
+                                                            size="small"
+                                                            variant="outlined"
+                                                            label={t(
+                                                                'classes.assignments.progress.missed.deleted'
+                                                            )}
+                                                            sx={{ ml: 1 }}
+                                                        />
+                                                    )}
+                                                </TableCell>
+                                                <TableCell align="right">
+                                                    {card.missedBy}
+                                                </TableCell>
+                                                <TableCell align="right">
+                                                    {`${Math.round((card.misses / card.answers) * 100)}%`}
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </TableContainer>
+                        )}
+                    </Stack>
                 )}
             </Stack>
         </Container>

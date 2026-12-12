@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { HttpError } from 'state/api/apiClient';
 import AssignmentProgress from './AssignmentProgress';
@@ -29,6 +29,7 @@ const failed = (error: unknown): Query => ({
 const mocks = vi.hoisted(() => ({
     status: { isPending: true, isError: false } as Query,
     progress: { isPending: true, isError: false } as Query,
+    downloadFile: vi.fn(),
 }));
 
 vi.mock('react-i18next', () => ({
@@ -44,6 +45,11 @@ vi.mock('state/api/teacherAPI', () => ({
 
 vi.mock('state/api/classesAPI', () => ({
     useAssignmentProgress: () => mocks.progress,
+}));
+
+vi.mock('shared/utilities/general', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    downloadFile: mocks.downloadFile,
 }));
 
 vi.mock('views/NotFound/NotFound', () => ({
@@ -66,6 +72,7 @@ const ASSIGNMENT = {
 const student = (over: Record<string, unknown>) => ({
     userId: 'u',
     name: 'Ada',
+    email: 'ada@example.com',
     status: 'not_started',
     bestAccuracy: null,
     timeSpentSeconds: 0,
@@ -92,9 +99,20 @@ const cells = (name: string) =>
         .getAllByRole('cell')
         .map((c) => c.textContent);
 
+const missed = (over: Record<string, unknown>) => ({
+    cardUUID: 'c',
+    prompt: 'Mitosis',
+    deleted: false,
+    missedBy: 1,
+    misses: 1,
+    answers: 1,
+    ...over,
+});
+
 beforeEach(() => {
     mocks.status = done({ enabled: true });
     mocks.progress = { isPending: true, isError: false };
+    mocks.downloadFile.mockClear();
 });
 
 describe('AssignmentProgress', () => {
@@ -117,6 +135,7 @@ describe('AssignmentProgress', () => {
                     late: true,
                 }),
             ],
+            missedCards: [],
         });
         renderPage();
 
@@ -148,11 +167,110 @@ describe('AssignmentProgress', () => {
     });
 
     it('says when the class has no students', () => {
-        mocks.progress = done({ assignment: ASSIGNMENT, students: [] });
+        mocks.progress = done({
+            assignment: ASSIGNMENT,
+            students: [],
+            missedCards: [],
+        });
         renderPage();
         expect(
             screen.getByText('classes.assignments.progress.noStudents')
         ).toBeTruthy();
+        expect(
+            screen
+                .getByRole('button', {
+                    name: 'classes.assignments.progress.exportCsv',
+                })
+                .hasAttribute('disabled')
+        ).toBe(true);
+        expect(
+            screen.queryByText('classes.assignments.progress.missed.title')
+        ).toBeNull();
+    });
+
+    it('lists the most-missed cards in server order', () => {
+        mocks.progress = done({
+            assignment: ASSIGNMENT,
+            students: [student({ userId: 's1' })],
+            missedCards: [
+                missed({
+                    cardUUID: 'c1',
+                    prompt: 'Mitosis',
+                    missedBy: 2,
+                    misses: 2,
+                    answers: 4,
+                }),
+                missed({
+                    cardUUID: 'c2',
+                    prompt: 'Old card',
+                    deleted: true,
+                    misses: 1,
+                    answers: 3,
+                }),
+                missed({ cardUUID: 'c3', prompt: '' }),
+            ],
+        });
+        renderPage();
+
+        const table = screen.getByRole('table', {
+            name: 'classes.assignments.progress.missed.tableLabel',
+        });
+        const rows = within(table).getAllByRole('row').slice(1);
+        expect(
+            rows.map((r) =>
+                within(r)
+                    .getAllByRole('cell')
+                    .map((c) => c.textContent)
+            )
+        ).toEqual([
+            ['2', '50%'],
+            ['1', '33%'],
+            ['1', '100%'],
+        ]);
+        expect(rows.map((r) => r.querySelector('th')?.textContent)).toEqual([
+            'Mitosis',
+            'Old cardclasses.assignments.progress.missed.deleted',
+            'classes.assignments.progress.missed.noText',
+        ]);
+        expect(
+            within(table).getAllByText(
+                'classes.assignments.progress.missed.deleted'
+            )
+        ).toHaveLength(1);
+    });
+
+    it('says when no card has been missed yet', () => {
+        mocks.progress = done({
+            assignment: ASSIGNMENT,
+            students: [student({ userId: 's1' })],
+            missedCards: [],
+        });
+        renderPage();
+        expect(
+            screen.getByText('classes.assignments.progress.missed.empty')
+        ).toBeTruthy();
+    });
+
+    it('exports the results as a CSV file', () => {
+        mocks.progress = done({
+            assignment: ASSIGNMENT,
+            students: [student({ userId: 's1', name: 'Ada' })],
+            missedCards: [],
+        });
+        renderPage();
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'classes.assignments.progress.exportCsv',
+            })
+        );
+
+        expect(mocks.downloadFile).toHaveBeenCalledTimes(1);
+        const [content, fileName, mimeType] = mocks.downloadFile.mock
+            .calls[0] as [string, string, string];
+        expect(content.startsWith('\uFEFF')).toBe(true);
+        expect(content).toContain('Ada');
+        expect(fileName).toMatch(/^Quizaroni_Quiz 1_results_.*\.csv$/);
+        expect(mimeType).toBe('text/csv;charset=utf-8');
     });
 
     it('is not found for students, outsiders and unknown assignments', () => {
