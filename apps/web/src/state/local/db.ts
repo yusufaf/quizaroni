@@ -2,6 +2,7 @@ import Dexie, { type EntityTable, type Table } from 'dexie';
 import type {
     AnswerAttemptInput,
     AnswerSessionInput,
+    CardProgressResetWire,
 } from '@quizaroni/shared-types';
 import type {
     Note,
@@ -77,6 +78,17 @@ export interface ClassSetOverlay {
 export type LocalAnswerSession = AnswerSessionInput & { _updatedAt: number };
 export type LocalAnswerAttempt = AnswerAttemptInput & { _createdAt: number };
 
+// A set reset waiting for upload (#289), one per set with its latest time.
+// Deleted once the server has it.
+export type LocalCardProgressReset = CardProgressResetWire;
+
+// Small sync bookkeeping values, such as the card progress pull cursor.
+// Cleared at sign-out with everything else.
+export interface SyncMeta {
+    key: string;
+    value: number;
+}
+
 // Database tables interface
 interface QuizaroniDatabase extends Dexie {
     studysets: EntityTable<LocalStudyset, 'studysetUUID'>;
@@ -90,6 +102,8 @@ interface QuizaroniDatabase extends Dexie {
     classSetOverlays: Table<ClassSetOverlay, [string, string]>;
     answerSessions: EntityTable<LocalAnswerSession, 'id'>;
     answerAttempts: EntityTable<LocalAnswerAttempt, 'id'>;
+    cardProgressResets: EntityTable<LocalCardProgressReset, 'studysetUUID'>;
+    syncMeta: EntityTable<SyncMeta, 'key'>;
     syncQueue: EntityTable<
         {
             id: number;
@@ -105,7 +119,7 @@ interface QuizaroniDatabase extends Dexie {
 }
 
 const DB_NAME = 'quizaroni_v1';
-const DB_VERSION = 8;
+const DB_VERSION = 9;
 
 let dbInstance: QuizaroniDatabase | null = null;
 
@@ -217,6 +231,24 @@ export function getDatabase(): QuizaroniDatabase {
     });
 
     // v8: assignment answer queue (#278).
+    db.version(8).stores({
+        studysets:
+            'studysetUUID, userUUID, _syncStatus, _lastModified, labels, lastViewed',
+        users: 'userUUID, _syncStatus, _lastModified',
+        sessions: 'sessionUUID, studysetUUID, completedAt, _syncStatus',
+        cardProgress:
+            'cardUUID, studysetUUID, nextReview, _syncStatus, [studysetUUID+nextReview]',
+        gamification: 'id',
+        customAchievements: 'id, unlockedAt',
+        aiChatHistory: 'studysetUUID, updatedAt',
+        classSets: 'studysetUUID, _cachedAt',
+        classSetOverlays: '[userUUID+studysetUUID], userUUID',
+        answerSessions: 'id, userId',
+        answerAttempts: 'id, sessionId, userId, _createdAt',
+        syncQueue: '++id, entityType, entityId, createdAt',
+    });
+
+    // v9: card progress sync (#289).
     db.version(DB_VERSION).stores({
         studysets:
             'studysetUUID, userUUID, _syncStatus, _lastModified, labels, lastViewed',
@@ -231,6 +263,8 @@ export function getDatabase(): QuizaroniDatabase {
         classSetOverlays: '[userUUID+studysetUUID], userUUID',
         answerSessions: 'id, userId',
         answerAttempts: 'id, sessionId, userId, _createdAt',
+        cardProgressResets: 'studysetUUID',
+        syncMeta: 'key',
         syncQueue: '++id, entityType, entityId, createdAt',
     });
 
@@ -365,6 +399,8 @@ export async function hasPendingSync(): Promise<boolean> {
         db.syncQueue.count(),
         db.answerSessions.count(),
         db.answerAttempts.count(),
+        db.cardProgress.where('_syncStatus').equals('pending').count(),
+        db.cardProgressResets.count(),
     ]);
     return counts.some((n) => n > 0);
 }

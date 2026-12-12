@@ -1,7 +1,13 @@
+// @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { getDatabase, resetDatabase, type LocalCardProgress } from '../db';
 import { subscribeCardProgress } from '../cardProgressChanges';
+import {
+    setClaimedOwner,
+    LOCAL_DATA_OWNER_KEY,
+    writeStoredOwner,
+} from '../owner';
 import { CardProgressRepository } from './CardProgressRepository';
 import { newProgress, reviewCard } from 'shared/utilities/srs';
 
@@ -288,5 +294,74 @@ describe('CardProgressRepository.deleteForStudyset', () => {
         await repo.deleteForStudyset('A');
         unsubscribe();
         expect(listener).toHaveBeenCalled();
+    });
+});
+
+describe('CardProgressRepository reset queue', () => {
+    let repo: CardProgressRepository;
+
+    beforeEach(() => {
+        repo = new CardProgressRepository();
+        writeStoredOwner('u1');
+        setClaimedOwner('u1');
+    });
+
+    afterEach(async () => {
+        setClaimedOwner(null);
+        localStorage.removeItem(LOCAL_DATA_OWNER_KEY);
+        vi.useRealTimers();
+        await resetDatabase();
+    });
+
+    it('queues one reset for the set while claimed', async () => {
+        await seed([row('a1', 'A', PAST)]);
+        await repo.deleteForStudyset('A');
+        const resets = await getDatabase().cardProgressResets.toArray();
+        expect(resets).toHaveLength(1);
+        expect(resets[0]?.studysetUUID).toBe('A');
+        expect(new Date(resets[0]!.resetAt).toISOString()).toBe(
+            resets[0]!.resetAt
+        );
+    });
+
+    it('keeps a signed-out reset local', async () => {
+        writeStoredOwner('u1:signed-out');
+        setClaimedOwner(null);
+        await seed([row('a1', 'A', PAST)]);
+        expect(await repo.deleteForStudyset('A')).toBe(1);
+        expect(await getDatabase().cardProgressResets.count()).toBe(0);
+    });
+
+    it('queues nothing for an empty set id', async () => {
+        await repo.deleteForStudyset('');
+        expect(await getDatabase().cardProgressResets.count()).toBe(0);
+    });
+
+    it('keeps one row per set with the later time', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-10-18T12:00:00.000Z'));
+        await repo.deleteForStudyset('A');
+        vi.setSystemTime(new Date('2026-10-18T12:05:00.000Z'));
+        await repo.deleteForStudyset('A');
+        expect(await repo.getPendingResets(10)).toEqual([
+            { studysetUUID: 'A', resetAt: '2026-10-18T12:05:00.000Z' },
+        ]);
+    });
+
+    it('getPending returns only pending rows', async () => {
+        await seed([
+            row('a1', 'A', PAST),
+            { ...row('a2', 'A', PAST), _syncStatus: 'synced' },
+        ]);
+        const pending = await repo.getPending(10);
+        expect(pending.map((p) => p.cardUUID)).toEqual(['a1']);
+    });
+
+    it('gives back-to-back upserts of a card different stamps', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(now);
+        const first = await repo.upsert(newProgress('c1'), 'A');
+        const second = await repo.upsert(newProgress('c1'), 'A');
+        expect(second._lastModified).toBeGreaterThan(first._lastModified);
     });
 });
