@@ -22,7 +22,12 @@ import {
     useGamificationStore,
 } from 'state/stores/gamification';
 import { useStudySessionStore } from 'state/stores/studySession';
-import { getDatabase, type LocalClassSet, type LocalStudyset } from './db';
+import {
+    getDatabase,
+    type LocalClassSet,
+    type LocalOfflineSet,
+    type LocalStudyset,
+} from './db';
 import {
     claimLocalData,
     clearLocalData,
@@ -153,6 +158,13 @@ const seedUserA = async () => {
         updatedAt: 1,
     });
 };
+
+const offlineCopy = (userUUID: string) =>
+    ({
+        studysetUUID: 'own-set-A',
+        userUUID,
+        _cachedAt: 1,
+    }) as unknown as LocalOfflineSet;
 
 type FetchInit = { body: string };
 
@@ -480,6 +492,30 @@ describe('local data ownership', () => {
         await clearLocalData();
         expect(await getDatabase().cardProgressResets.count()).toBe(0);
         expect(await getDatabase().syncMeta.count()).toBe(0);
+    });
+
+    it('sign-out clears the offline set copies', async () => {
+        await claimLocalData('user-A');
+        await getDatabase().offlineSets.put(offlineCopy('user-A'));
+
+        await clearLocalData();
+        expect(await getDatabase().offlineSets.count()).toBe(0);
+    });
+
+    it("a different account signing in sees none of the previous account's offline sets", async () => {
+        await claimLocalData('user-A');
+        await getDatabase().offlineSets.put(offlineCopy('user-A'));
+
+        setClaimedOwner(null);
+        await claimLocalData('user-B');
+        expect(await getDatabase().offlineSets.count()).toBe(0);
+    });
+
+    it('offline set copies never count as unsynced', async () => {
+        await claimLocalData('user-A');
+        await getDatabase().offlineSets.put(offlineCopy('user-A'));
+
+        expect(await hasUnsyncedLocalChanges({ timeoutMs: 2000 })).toBe(false);
     });
 });
 

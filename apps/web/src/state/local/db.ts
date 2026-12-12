@@ -62,6 +62,10 @@ export interface LocalAIChatHistory {
 // this table, so nothing in it is ever pushed.
 export type LocalClassSet = Studyset & { _cachedAt: number };
 
+// A copy of one of the caller's own sets, saved when it loads so /view works
+// offline (#298). Read-only: SyncEngine never reads this table.
+export type LocalOfflineSet = Studyset & { _cachedAt: number };
+
 // One user's own notes, labels and favorite on a class set. Device-only, and
 // cleared at sign-out with the rest of the local data.
 export interface ClassSetOverlay {
@@ -100,6 +104,7 @@ interface QuizaroniDatabase extends Dexie {
     aiChatHistory: EntityTable<LocalAIChatHistory, 'studysetUUID'>;
     classSets: EntityTable<LocalClassSet, 'studysetUUID'>;
     classSetOverlays: Table<ClassSetOverlay, [string, string]>;
+    offlineSets: EntityTable<LocalOfflineSet, 'studysetUUID'>;
     answerSessions: EntityTable<LocalAnswerSession, 'id'>;
     answerAttempts: EntityTable<LocalAnswerAttempt, 'id'>;
     cardProgressResets: EntityTable<LocalCardProgressReset, 'studysetUUID'>;
@@ -119,7 +124,7 @@ interface QuizaroniDatabase extends Dexie {
 }
 
 const DB_NAME = 'quizaroni_v1';
-const DB_VERSION = 9;
+const DB_VERSION = 10;
 
 let dbInstance: QuizaroniDatabase | null = null;
 
@@ -249,6 +254,26 @@ export function getDatabase(): QuizaroniDatabase {
     });
 
     // v9: card progress sync (#289).
+    db.version(9).stores({
+        studysets:
+            'studysetUUID, userUUID, _syncStatus, _lastModified, labels, lastViewed',
+        users: 'userUUID, _syncStatus, _lastModified',
+        sessions: 'sessionUUID, studysetUUID, completedAt, _syncStatus',
+        cardProgress:
+            'cardUUID, studysetUUID, nextReview, _syncStatus, [studysetUUID+nextReview]',
+        gamification: 'id',
+        customAchievements: 'id, unlockedAt',
+        aiChatHistory: 'studysetUUID, updatedAt',
+        classSets: 'studysetUUID, _cachedAt',
+        classSetOverlays: '[userUUID+studysetUUID], userUUID',
+        answerSessions: 'id, userId',
+        answerAttempts: 'id, sessionId, userId, _createdAt',
+        cardProgressResets: 'studysetUUID',
+        syncMeta: 'key',
+        syncQueue: '++id, entityType, entityId, createdAt',
+    });
+
+    // v10: offline copies of owned sets (#298).
     db.version(DB_VERSION).stores({
         studysets:
             'studysetUUID, userUUID, _syncStatus, _lastModified, labels, lastViewed',
@@ -265,6 +290,7 @@ export function getDatabase(): QuizaroniDatabase {
         answerAttempts: 'id, sessionId, userId, _createdAt',
         cardProgressResets: 'studysetUUID',
         syncMeta: 'key',
+        offlineSets: 'studysetUUID, _cachedAt',
         syncQueue: '++id, entityType, entityId, createdAt',
     });
 

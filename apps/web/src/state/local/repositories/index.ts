@@ -14,3 +14,7 @@ export {
     ClassSetOverlayRepository,
     classSetOverlayRepository,
 } from './ClassSetRepository';
+export {
+    OfflineSetRepository,
+    offlineSetRepository,
+} from './OfflineSetRepository';
