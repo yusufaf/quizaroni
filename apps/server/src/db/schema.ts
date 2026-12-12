@@ -4,6 +4,7 @@ import {
     index,
     integer,
     primaryKey,
+    real,
     sqliteTable,
     text,
     uniqueIndex,
@@ -392,5 +393,59 @@ export const studyAttempt = sqliteTable(
     (t) => [
         index('study_attempt_session_idx').on(t.sessionId, t.answeredAt),
         index('study_attempt_user_idx').on(t.userId),
+    ]
+);
+
+// One user's FSRS state for one card (#289). No FK on the set: progress can
+// be for a class or public set, or a set not uploaded yet. seq orders the
+// user's changes for pulls; see card_progress_reset.
+export const cardProgress = sqliteTable(
+    'card_progress',
+    {
+        userId: text('user_id')
+            .notNull()
+            .references(() => user.id, { onDelete: 'cascade' }),
+        cardUUID: text('card_uuid').notNull(),
+        studysetUUID: text('studyset_uuid').notNull(),
+        lastStudied: integer('last_studied', {
+            mode: 'timestamp_ms',
+        }).notNull(),
+        nextReview: integer('next_review', { mode: 'timestamp_ms' }).notNull(),
+        stability: real('stability').notNull(),
+        difficulty: real('difficulty').notNull(),
+        state: text('state').notNull(),
+        reps: integer('reps').notNull(),
+        lapses: integer('lapses').notNull(),
+        scheduledDays: integer('scheduled_days').notNull(),
+        learningSteps: integer('learning_steps').notNull(),
+        masteryLevel: text('mastery_level').notNull(),
+        seq: integer('seq').notNull(),
+        updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+    },
+    (t) => [
+        primaryKey({ columns: [t.userId, t.cardUUID] }),
+        index('card_progress_user_seq_idx').on(t.userId, t.seq),
+        index('card_progress_user_set_idx').on(t.userId, t.studysetUUID),
+    ]
+);
+
+// A set's progress was started over at reset_at: older rows are gone and
+// stay gone. Kept so other devices pull the reset, and so a late push of an
+// older review can't bring a row back. Never deleted on its own, which keeps
+// max(seq) from going backwards.
+export const cardProgressReset = sqliteTable(
+    'card_progress_reset',
+    {
+        userId: text('user_id')
+            .notNull()
+            .references(() => user.id, { onDelete: 'cascade' }),
+        studysetUUID: text('studyset_uuid').notNull(),
+        resetAt: integer('reset_at', { mode: 'timestamp_ms' }).notNull(),
+        seq: integer('seq').notNull(),
+        updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+    },
+    (t) => [
+        primaryKey({ columns: [t.userId, t.studysetUUID] }),
+        index('card_progress_reset_user_seq_idx').on(t.userId, t.seq),
     ]
 );

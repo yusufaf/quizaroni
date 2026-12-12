@@ -697,6 +697,47 @@ export const AnswerBatchResultSchema = z.object({
     attempts: AnswerRowResultsSchema,
 });
 
+// Card review history sync (#289).
+export const CardProgressWireSchema = z.object({
+    cardUUID: z.string(),
+    studysetUUID: z.string(),
+    lastStudied: TimestampSchema,
+    nextReview: TimestampSchema,
+    stability: z.number(),
+    difficulty: z.number(),
+    state: z.enum(['New', 'Learning', 'Review', 'Relearning']),
+    reps: z.number().int(),
+    lapses: z.number().int(),
+    scheduledDays: z.number().int(),
+    learningSteps: z.number().int(),
+    masteryLevel: z.enum(['new', 'learning', 'review', 'mastered']),
+});
+
+export const CardProgressPushResultSchema = z.object({
+    newer: z.array(CardProgressWireSchema),
+    rejected: z.array(
+        z.object({
+            kind: z.enum(['row', 'reset']),
+            id: z.string(),
+            reason: z.enum(['invalid', 'too_many', 'reset']),
+        })
+    ),
+});
+
+export const CardProgressChangesSchema = z.object({
+    rows: z.array(CardProgressWireSchema.extend({ seq: z.number().int() })),
+    resets: z.array(
+        z.object({
+            studysetUUID: z.string(),
+            resetAt: TimestampSchema,
+            seq: z.number().int(),
+        })
+    ),
+    next: z.number().int(),
+    more: z.boolean(),
+    latest: z.number().int(),
+});
+
 export const ClassAssignmentsResponseSchema = z.object({
     assignments: z.array(ClassAssignmentSchema),
 });

@@ -11,6 +11,8 @@ const defaultApiClient: SyncOptions["apiClient"] = {
   deleteStudyset: syncApiClient.deleteStudyset,
   updateUserMetadata: syncApiClient.updateUserMetadata,
   uploadAnswers: syncApiClient.uploadAnswers,
+  pushCardProgress: syncApiClient.pushCardProgress,
+  getCardProgressChanges: syncApiClient.getCardProgressChanges,
 };
 
 interface GlobalSyncInitializerProps {

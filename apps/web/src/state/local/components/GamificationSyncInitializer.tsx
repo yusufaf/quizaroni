@@ -3,10 +3,11 @@ import { useEffect, useRef } from 'react';
 import { useGetUser } from 'state/api/usersAPI';
 import { useGamificationStore } from 'state/stores/gamification';
 import { claimLocalData } from 'state/local/localData';
+import { pullCardProgress } from 'state/local/sync/cardProgressSync';
 
 /**
- * Claims the device's local data for the signed-in user, then pulls gamification
- * from the server and retries pending pushes.
+ * Claims the device's local data for the signed-in user, then pulls card
+ * progress and gamification from the server and retries pending pushes.
  */
 export function GamificationSyncInitializer() {
     const { isAuthenticated: authenticated } = useAuth();
@@ -29,6 +30,9 @@ export function GamificationSyncInitializer() {
                     // memory before the claim cleared it.
                     await useGamificationStore.getState().hydrateFromDb();
                 }
+                void pullCardProgress().catch((error: unknown) =>
+                    console.error('Failed to sync card progress:', error)
+                );
                 await useGamificationStore.getState().syncFromServer(user);
             } catch (error) {
                 console.error(

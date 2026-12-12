@@ -14,6 +14,7 @@ import { DEFAULT_USER_DATA } from 'shared/constants';
 import type { User } from 'shared/types';
 import { useGamificationStore } from 'state/stores/gamification';
 import { claimLocalData } from 'state/local/localData';
+import { pullCardProgress } from 'state/local/sync/cardProgressSync';
 import { GamificationSyncInitializer } from './GamificationSyncInitializer';
 
 const userB: User = { ...DEFAULT_USER_DATA, userUUID: 'user-B' };
@@ -28,6 +29,10 @@ vi.mock('state/api/usersAPI', () => ({
 
 vi.mock('state/local/localData', () => ({
     claimLocalData: vi.fn(),
+}));
+
+vi.mock('state/local/sync/cardProgressSync', () => ({
+    pullCardProgress: vi.fn(() => Promise.resolve()),
 }));
 
 describe('GamificationSyncInitializer', () => {
@@ -46,6 +51,8 @@ describe('GamificationSyncInitializer', () => {
 
     afterEach(() => {
         vi.mocked(claimLocalData).mockReset();
+        vi.mocked(pullCardProgress).mockReset();
+        vi.mocked(pullCardProgress).mockResolvedValue(undefined);
         useGamificationStore.setState(
             useGamificationStore.getInitialState(),
             true
@@ -85,6 +92,39 @@ describe('GamificationSyncInitializer', () => {
 
         await waitFor(() => expect(consoleError).toHaveBeenCalled());
         expect(syncFromServer).not.toHaveBeenCalled();
+        expect(pullCardProgress).not.toHaveBeenCalled();
+        consoleError.mockRestore();
+    });
+
+    it('pulls card progress once, after the claim', async () => {
+        vi.mocked(claimLocalData).mockResolvedValue(false);
+
+        render(<GamificationSyncInitializer />);
+
+        await waitFor(() => expect(pullCardProgress).toHaveBeenCalledOnce());
+        expect(
+            vi.mocked(claimLocalData).mock.invocationCallOrder[0]!
+        ).toBeLessThan(
+            vi.mocked(pullCardProgress).mock.invocationCallOrder[0]!
+        );
+    });
+
+    it('still syncs gamification when the card progress pull fails', async () => {
+        vi.mocked(claimLocalData).mockResolvedValue(false);
+        vi.mocked(pullCardProgress).mockRejectedValue(new Error('offline'));
+        const consoleError = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => {});
+
+        render(<GamificationSyncInitializer />);
+
+        await waitFor(() => expect(syncFromServer).toHaveBeenCalledOnce());
+        await waitFor(() =>
+            expect(consoleError).toHaveBeenCalledWith(
+                'Failed to sync card progress:',
+                expect.any(Error)
+            )
+        );
         consoleError.mockRestore();
     });
 });

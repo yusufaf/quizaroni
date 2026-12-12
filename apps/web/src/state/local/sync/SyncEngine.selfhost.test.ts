@@ -153,7 +153,12 @@ describe('SyncEngine against a self-host server', () => {
         }
         await engine.forceSync();
 
-        expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+        // Card progress calls (#289) go to /api/progress; only set calls count.
+        expect(
+            fetchMock.mock.calls
+                .map((call) => call[0])
+                .filter((url) => String(url).startsWith('/api/studysets/'))
+        ).toEqual([
             '/api/studysets/update-studyset',
             '/api/studysets/update-studyset',
         ]);

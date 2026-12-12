@@ -1,5 +1,10 @@
 import { notifyCardProgressChanged } from '../cardProgressChanges';
-import { getDatabase, type LocalCardProgress } from '../db';
+import {
+    getDatabase,
+    type LocalCardProgress,
+    type LocalCardProgressReset,
+} from '../db';
+import { isClaimCurrent } from '../owner';
 import type { CardProgress, Studyset, UUID } from 'shared/types';
 import {
     masteryLevelOf,
@@ -11,8 +16,17 @@ import {
 const LEGACY_KEY = 'study-session-storage';
 const MIGRATION_FLAG = 'srs-progress-migrated-v1';
 
-// Repository for FSRS card progress - always hits local Dexie DB.
-// Local-only for now (no backend sync); rows are marked pending for a future sync layer.
+let lastStamp = 0;
+
+// _lastModified for a progress write. Strictly increasing within a tab, so the
+// sync's compare-and-set can tell two writes in the same millisecond apart.
+export function nextModifiedStamp(): number {
+    lastStamp = Math.max(Date.now(), lastStamp + 1);
+    return lastStamp;
+}
+
+// Repository for FSRS card progress - always hits local Dexie DB. Writes are
+// marked pending until sync/cardProgressSync uploads them (#289).
 export class CardProgressRepository {
     private db = getDatabase();
     private migrated = false;
@@ -118,7 +132,7 @@ export class CardProgressRepository {
             ...progress,
             studysetUUID,
             _syncStatus: 'pending',
-            _lastModified: Date.now(),
+            _lastModified: nextModifiedStamp(),
         };
         await this.db.cardProgress.put(local);
         notifyCardProgressChanged();
@@ -126,16 +140,48 @@ export class CardProgressRepository {
     }
 
     // Starts a set's progress over (#430). An empty id would match the
-    // legacy rows that have no set, so it deletes nothing.
+    // legacy rows that have no set, so it deletes nothing. While the data is
+    // claimed, the reset is also queued for the server so other devices drop
+    // the set's progress too. A signed-out reset stays local: the device was
+    // wiped at sign-out, so it only saw signed-out reviews, and it mustn't
+    // delete the account's history when that account signs back in.
     async deleteForStudyset(studysetUUID: UUID): Promise<number> {
         if (!studysetUUID) return 0;
         await this.ensureMigrated();
-        const deleted = await this.db.cardProgress
-            .where('studysetUUID')
-            .equals(studysetUUID)
-            .delete();
+        const deleted = await this.db.transaction(
+            'rw',
+            [this.db.cardProgress, this.db.cardProgressResets],
+            async () => {
+                const count = await this.db.cardProgress
+                    .where('studysetUUID')
+                    .equals(studysetUUID)
+                    .delete();
+                if (isClaimCurrent()) {
+                    await this.db.cardProgressResets.put({
+                        studysetUUID,
+                        resetAt: new Date().toISOString(),
+                    });
+                }
+                return count;
+            }
+        );
         notifyCardProgressChanged();
         return deleted;
+    }
+
+    // ===== Sync =====
+
+    async getPending(limit: number): Promise<LocalCardProgress[]> {
+        await this.ensureMigrated();
+        return await this.db.cardProgress
+            .where('_syncStatus')
+            .equals('pending')
+            .limit(limit)
+            .toArray();
+    }
+
+    async getPendingResets(limit: number): Promise<LocalCardProgressReset[]> {
+        return await this.db.cardProgressResets.limit(limit).toArray();
     }
 
     // ===== Migration (one-time, lazy, idempotent) =====
@@ -167,7 +213,7 @@ export class CardProgressRepository {
                             // studysetUUID was not tracked in the legacy Map; mark unknown.
                             studysetUUID: '',
                             _syncStatus: 'pending' as const,
-                            _lastModified: Date.now(),
+                            _lastModified: nextModifiedStamp(),
                         })
                     );
                 if (rows.length > 0) {

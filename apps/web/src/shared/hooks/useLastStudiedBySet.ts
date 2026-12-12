@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { cardProgressRepository } from 'state/local/repositories';
+import { useCardProgressVersion } from './useCardProgressVersion';
 
 // Latest study time per set from this device's card progress: undefined
 // while loading, null if the lookup failed. Callers shouldn't treat a failure
@@ -12,6 +13,8 @@ export function useLastStudiedBySet():
         string,
         number
     > | null>();
+    // Reload after a grade, a reset or a pull from the server (#289).
+    const version = useCardProgressVersion();
 
     useEffect(() => {
         let cancelled = false;
@@ -27,7 +30,7 @@ export function useLastStudiedBySet():
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [version]);
 
     return lastStudied;
 }

@@ -13,16 +13,23 @@ import { DEFAULT_STUDY_SETTINGS } from 'shared/constants';
 import { getDatabase } from 'state/local/db';
 import { setClaimedOwner } from 'state/local/owner';
 import { flushPendingAnswers } from 'state/local/sync/answerSync';
+import { ensureCardProgressPulled } from 'state/local/sync/cardProgressSync';
+import { newProgress, reviewCard } from 'shared/utilities/srs';
+import { cardProgressRepository } from 'state/local/repositories';
 import {
     missedCardUUIDs,
     reconcileSessionCards,
     reorderUpcoming,
     useStudySessionStore,
+    whenProgressSaved,
 } from './studySession';
 
 vi.mock('state/local/sync/answerSync', () => ({
     flushPendingAnswers: vi.fn(() => Promise.resolve()),
     syncPendingAnswers: vi.fn(() => Promise.resolve()),
+}));
+vi.mock('state/local/sync/cardProgressSync', () => ({
+    ensureCardProgressPulled: vi.fn(() => Promise.resolve()),
 }));
 vi.mock('state/local/sync/gamificationSync', () => ({
     pushGamificationToServer: vi.fn(async () => null),
@@ -494,5 +501,54 @@ describe('missedCardUUIDs (#427)', () => {
         store.recordAnswer(answer('c2'));
         const result = useStudySessionStore.getState().endSession();
         expect(result?.missedCardUUIDs).toEqual(['c1']);
+    });
+});
+
+describe('card progress after a pull (#289)', () => {
+    afterEach(async () => {
+        useStudySessionStore.getState().resetSession();
+        vi.restoreAllMocks();
+        vi.mocked(ensureCardProgressPulled).mockReset();
+        vi.mocked(ensureCardProgressPulled).mockResolvedValue(undefined);
+        const db = getDatabase();
+        await Promise.all(db.tables.map((t) => t.clear()));
+    });
+
+    it('reads the card only once the pull is done, and builds on it', async () => {
+        let release!: () => void;
+        vi.mocked(ensureCardProgressPulled).mockReturnValue(
+            new Promise<void>((resolve) => {
+                release = resolve;
+            })
+        );
+        const getByCard = vi.spyOn(cardProgressRepository, 'getByCard');
+        start();
+
+        useStudySessionStore.getState().updateCardProgress('c1', 4);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(getByCard).not.toHaveBeenCalled();
+
+        // What the pull wrote.
+        let pulled = newProgress('c1');
+        for (let day = 0; day < 5; day++) {
+            pulled = reviewCard(
+                pulled,
+                'good',
+                new Date(Date.UTC(2026, 0, 1 + day * 7))
+            );
+        }
+        await getDatabase().cardProgress.put({
+            ...pulled,
+            studysetUUID: 'set-1',
+            _syncStatus: 'synced',
+            _lastModified: 1,
+        });
+        release();
+        await whenProgressSaved();
+
+        expect(getByCard).toHaveBeenCalledWith('c1');
+        const saved = await getDatabase().cardProgress.get('c1');
+        expect(saved?.reps).toBe(pulled.reps + 1);
+        expect(saved?._syncStatus).toBe('pending');
     });
 });
