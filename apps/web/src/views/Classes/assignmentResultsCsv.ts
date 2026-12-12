@@ -57,8 +57,8 @@ export function assignmentResultsFileName(
     title: string,
     now = new Date()
 ): string {
-    const safe =
-        title.replace(UNSAFE_FILE_NAME, '_').trim().slice(0, 100) ||
-        'assignment';
+    // By code point, so an emoji isn't cut in half.
+    const chars = Array.from(title.replace(UNSAFE_FILE_NAME, '_').trim());
+    const safe = chars.slice(0, 100).join('') || 'assignment';
     return `Quizaroni_${safe}_results_${getDateKey(now)}.csv`;
 }

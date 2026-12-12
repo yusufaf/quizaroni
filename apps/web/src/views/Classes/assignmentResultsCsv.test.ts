@@ -71,6 +71,13 @@ describe('assignmentResultsFileName', () => {
         );
     });
 
+    it('cuts a long title without splitting a character', () => {
+        const name = assignmentResultsFileName(`${'a'.repeat(99)}😀😀`, day);
+        expect(name).toBe(
+            `Quizaroni_${'a'.repeat(99)}😀_results_2026-12-01.csv`
+        );
+    });
+
     it('falls back when the title is blank', () => {
         expect(assignmentResultsFileName('   ', day)).toBe(
             'Quizaroni_assignment_results_2026-12-01.csv'
