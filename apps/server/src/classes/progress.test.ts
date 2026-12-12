@@ -18,6 +18,8 @@ import {
     activeSeconds,
     assignmentProgress,
     batchSkewMs,
+    type MissedCardView,
+    rankMissedCards,
     recordAnswers,
     SESSIONS_PER_ASSIGNMENT_MAX,
     type ScoredAttempt,
@@ -188,7 +190,8 @@ function seedAttempt(
     userId: string,
     cardUUID: string,
     correct: boolean,
-    answeredAt: number
+    answeredAt: number,
+    prompt = 'p'
 ): void {
     db.insert(studyAttempt)
         .values({
@@ -196,7 +199,7 @@ function seedAttempt(
             sessionId,
             userId,
             cardUUID,
-            prompt: 'p',
+            prompt,
             correct,
             answeredAt: at(answeredAt),
             receivedAt: NOW,
@@ -211,6 +214,12 @@ function progressOf(now = NOW): StudentProgressView[] {
     const result = assignmentProgress(db, 'cls', 'teacher', assignmentId, now);
     if (typeof result === 'string') throw new Error(result);
     return result.students;
+}
+
+function missedOf(now = NOW): MissedCardView[] {
+    const result = assignmentProgress(db, 'cls', 'teacher', assignmentId, now);
+    if (typeof result === 'string') throw new Error(result);
+    return result.missedCards;
 }
 
 const byName = (students: StudentProgressView[], name: string) => {
@@ -325,6 +334,93 @@ describe('sessionAccuracy', () => {
 
     test('no answers is null', () => {
         expect(sessionAccuracy(4, [])).toBeNull();
+    });
+});
+
+describe('rankMissedCards', () => {
+    const scored = (
+        cardUUID: string,
+        correct: boolean,
+        ms: number
+    ): ScoredAttempt => ({ id: uid(), cardUUID, correct, answeredAt: at(ms) });
+
+    test('counts only the first answer to a card in a session', () => {
+        expect(
+            rankMissedCards([
+                {
+                    userId: 'alice',
+                    attempts: [scored(C1, false, 1), scored(C1, true, 2)],
+                },
+            ])
+        ).toEqual([{ cardUUID: C1, missedBy: 1, misses: 1, answers: 1 }]);
+    });
+
+    test('a student missing a card in two sessions is one student', () => {
+        expect(
+            rankMissedCards([
+                { userId: 'alice', attempts: [scored(C1, false, 1)] },
+                { userId: 'alice', attempts: [scored(C1, false, 2)] },
+            ])
+        ).toEqual([{ cardUUID: C1, missedBy: 1, misses: 2, answers: 2 }]);
+    });
+
+    test('ranks by students, then misses, then miss rate, then card', () => {
+        const ranked = rankMissedCards([
+            {
+                userId: 'alice',
+                attempts: [
+                    scored(C1, false, 1),
+                    scored(C2, false, 2),
+                    scored(C3, false, 3),
+                    scored(C4, false, 4),
+                ],
+            },
+            { userId: 'bob', attempts: [scored(C1, false, 1)] },
+            {
+                userId: 'alice',
+                attempts: [scored(C2, false, 1), scored(C4, true, 2)],
+            },
+            { userId: 'alice', attempts: [scored(C2, false, 1)] },
+        ]);
+        expect(ranked.map((c) => c.cardUUID)).toEqual([C1, C2, C3, C4]);
+        expect(ranked[0]).toMatchObject({ missedBy: 2, misses: 2 });
+        expect(ranked[1]).toMatchObject({ missedBy: 1, misses: 3 });
+        expect(ranked[2]).toMatchObject({ misses: 1, answers: 1 });
+        expect(ranked[3]).toMatchObject({ misses: 1, answers: 2 });
+    });
+
+    test('ties on every count go by card id', () => {
+        const ranked = rankMissedCards([
+            {
+                userId: 'alice',
+                attempts: [scored(C2, false, 1), scored(C1, false, 2)],
+            },
+        ]);
+        expect(ranked.map((c) => c.cardUUID)).toEqual([C1, C2]);
+    });
+
+    test('leaves out cards never missed and keeps the limit', () => {
+        const sessions = [
+            {
+                userId: 'alice',
+                attempts: [
+                    scored(C1, false, 1),
+                    scored(C2, false, 2),
+                    scored(C3, false, 3),
+                    scored(C4, true, 4),
+                ],
+            },
+        ];
+        expect(rankMissedCards(sessions).map((c) => c.cardUUID)).toEqual([
+            C1,
+            C2,
+            C3,
+        ]);
+        expect(rankMissedCards(sessions, 2).map((c) => c.cardUUID)).toEqual([
+            C1,
+            C2,
+        ]);
+        expect(rankMissedCards([])).toEqual([]);
     });
 });
 
@@ -861,6 +957,7 @@ describe('assignmentProgress', () => {
         expect(byName(students, 'alice')).toEqual({
             userId: 'alice',
             name: 'alice',
+            email: 'alice@example.com',
             status: 'completed',
             bestAccuracy: 75,
             timeSpentSeconds: 50 + 60,
@@ -884,6 +981,7 @@ describe('assignmentProgress', () => {
         expect(byName(students, 'dave')).toEqual({
             userId: 'dave',
             name: 'dave',
+            email: 'dave@example.com',
             status: 'not_started',
             bestAccuracy: null,
             timeSpentSeconds: 0,
@@ -906,6 +1004,78 @@ describe('assignmentProgress', () => {
             status: 'completed',
             bestAccuracy: 0,
         });
+    });
+
+    test('most-missed cards match the seeded data', () => {
+        seedAll();
+        expect(missedOf()).toEqual([
+            {
+                cardUUID: C2,
+                missedBy: 2,
+                misses: 2,
+                answers: 4,
+                prompt: 'Term 2',
+                deleted: false,
+            },
+            {
+                cardUUID: C1,
+                missedBy: 2,
+                misses: 2,
+                answers: 7,
+                prompt: 'Term 1',
+                deleted: false,
+            },
+            {
+                cardUUID: C4,
+                missedBy: 1,
+                misses: 1,
+                answers: 3,
+                prompt: 'Term 4',
+                deleted: false,
+            },
+        ]);
+    });
+
+    test('a card deleted from the set shows its latest prompt', () => {
+        db.update(studyset)
+            .set({
+                cards: [C1, C3, C4].map((cardUUID) => ({
+                    cardUUID,
+                    term: 'Kept',
+                    definition: 'Def',
+                })),
+            })
+            .where(eq(studyset.studysetUUID, SET_A))
+            .run();
+        const a = seedSession('alice', { startedAt: 0 });
+        seedAttempt(a, 'alice', C2, false, 10 * SEC, 'Old term');
+        const b = seedSession('bob', { startedAt: 0 });
+        seedAttempt(b, 'bob', C2, false, 20 * SEC, 'Newer term');
+        expect(missedOf()).toEqual([
+            {
+                cardUUID: C2,
+                missedBy: 2,
+                misses: 2,
+                answers: 2,
+                prompt: 'Newer term',
+                deleted: true,
+            },
+        ]);
+    });
+
+    test('a student who left the class is not counted', () => {
+        addUser('left');
+        addMember('cls', 'left', 'student');
+        const l = seedSession('left', { startedAt: 0 });
+        seedAttempt(l, 'left', C3, false, 10 * SEC);
+        db.delete(classroomMember)
+            .where(eq(classroomMember.userId, 'left'))
+            .run();
+        expect(missedOf()).toEqual([]);
+    });
+
+    test('no sessions means no missed cards', () => {
+        expect(missedOf()).toEqual([]);
     });
 
     test('before the due date nobody unfinished is late', () => {

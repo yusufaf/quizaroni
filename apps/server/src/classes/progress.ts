@@ -1,4 +1,12 @@
-import { and, asc, eq, inArray, type InferSelectModel, sql } from 'drizzle-orm';
+import {
+    and,
+    asc,
+    desc,
+    eq,
+    inArray,
+    type InferSelectModel,
+    sql,
+} from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db } from '../db';
 import {
@@ -27,6 +35,7 @@ export const SESSIONS_PER_ASSIGNMENT_MAX = 500;
 export const ATTEMPTS_PER_ASSIGNMENT_MAX = 20_000;
 // An idle open tab doesn't count as study time past this.
 export const IDLE_GAP_CAP_MS = 5 * 60_000;
+export const MISSED_CARDS_MAX = 10;
 export const STUDY_MODES = [
     'flashcards',
     'multiple-choice',
@@ -73,6 +82,7 @@ export type ScoredAttempt = {
 export type StudentProgressView = {
     userId: string;
     name: string;
+    email: string;
     status: 'not_started' | 'in_progress' | 'completed';
     // 0..100, over finished sessions only.
     bestAccuracy: number | null;
@@ -81,6 +91,20 @@ export type StudentProgressView = {
     // The first finished session.
     completedAt: string | null;
     lastActivityAt: string | null;
+};
+
+export type CardMissStats = {
+    cardUUID: string;
+    // Students with at least one miss.
+    missedBy: number;
+    misses: number;
+    answers: number;
+};
+
+export type MissedCardView = CardMissStats & {
+    prompt: string;
+    // No longer in the set: prompt is the latest snapshot.
+    deleted: boolean;
 };
 
 // Sum of the gaps between a session's events, each capped.
@@ -101,12 +125,8 @@ export function activeSeconds(
     return Math.round(ms / 1000);
 }
 
-// Each card's first answer counts; cards never answered count as missed.
-export function sessionAccuracy(
-    totalCards: number,
-    attempts: ScoredAttempt[]
-): number | null {
-    if (attempts.length === 0) return null;
+// One per card: the earliest answer, a tie going to the smaller id.
+export function firstAnswers(attempts: ScoredAttempt[]): ScoredAttempt[] {
     const first = new Map<string, ScoredAttempt>();
     for (const a of attempts) {
         const seen = first.get(a.cardUUID);
@@ -117,10 +137,65 @@ export function sessionAccuracy(
                 a.id < seen.id);
         if (earlier) first.set(a.cardUUID, a);
     }
-    let correct = 0;
-    for (const a of first.values()) if (a.correct) correct++;
-    const denominator = Math.max(totalCards, first.size);
+    return [...first.values()];
+}
+
+// Each card's first answer counts; cards never answered count as missed.
+export function sessionAccuracy(
+    totalCards: number,
+    attempts: ScoredAttempt[]
+): number | null {
+    if (attempts.length === 0) return null;
+    const first = firstAnswers(attempts);
+    const correct = first.filter((a) => a.correct).length;
+    const denominator = Math.max(totalCards, first.length);
     return Math.min(100, (correct / denominator) * 100);
+}
+
+// Per session, each card's first answer counts. Ranked by how many students
+// missed it, then total misses, then miss rate.
+export function rankMissedCards(
+    sessions: { userId: string; attempts: ScoredAttempt[] }[],
+    limit = MISSED_CARDS_MAX
+): CardMissStats[] {
+    const byCard = new Map<
+        string,
+        { misses: number; answers: number; students: Set<string> }
+    >();
+    for (const { userId, attempts } of sessions) {
+        for (const a of firstAnswers(attempts)) {
+            const card = byCard.get(a.cardUUID) ?? {
+                misses: 0,
+                answers: 0,
+                students: new Set<string>(),
+            };
+            card.answers++;
+            if (!a.correct) {
+                card.misses++;
+                card.students.add(userId);
+            }
+            byCard.set(a.cardUUID, card);
+        }
+    }
+    const ranked: CardMissStats[] = [];
+    for (const [cardUUID, c] of byCard) {
+        if (c.misses === 0) continue;
+        ranked.push({
+            cardUUID,
+            missedBy: c.students.size,
+            misses: c.misses,
+            answers: c.answers,
+        });
+    }
+    // Miss rates compared by cross-multiplying, without floats.
+    ranked.sort(
+        (a, b) =>
+            b.missedBy - a.missedBy ||
+            b.misses - a.misses ||
+            b.misses * a.answers - a.misses * b.answers ||
+            (a.cardUUID < b.cardUUID ? -1 : a.cardUUID > b.cardUUID ? 1 : 0)
+    );
+    return ranked.slice(0, limit);
 }
 
 // How far the batch's latest time is ahead of the server's clock. Shifting
@@ -443,7 +518,11 @@ export function assignmentProgress(
     assignmentId: string,
     now = new Date()
 ):
-    | { assignment: ClassAssignmentView; students: StudentProgressView[] }
+    | {
+          assignment: ClassAssignmentView;
+          students: StudentProgressView[];
+          missedCards: MissedCardView[];
+      }
     | 'not_member'
     | 'forbidden'
     | 'no_target' {
@@ -454,7 +533,7 @@ export function assignmentProgress(
     if (!assignment) return 'no_target';
 
     const students = db
-        .select({ userId: user.id, name: user.name })
+        .select({ userId: user.id, name: user.name, email: user.email })
         .from(classroomMember)
         .innerJoin(user, eq(user.id, classroomMember.userId))
         .where(
@@ -529,12 +608,60 @@ export function assignmentProgress(
     }
     const dueAt = assignment.dueAt ? new Date(assignment.dueAt) : null;
 
+    const ranked = rankMissedCards(
+        sessions.map((s) => ({
+            userId: s.userId,
+            attempts: attemptsBySession.get(s.id) ?? [],
+        }))
+    );
+    const terms =
+        ranked.length === 0
+            ? new Map<string, string>()
+            : cardTerms(
+                  db
+                      .select({ cards: studyset.cards })
+                      .from(studyset)
+                      .where(eq(studyset.studysetUUID, assignment.studysetUUID))
+                      .get()?.cards
+              );
+    const missedCards = ranked.map((stats): MissedCardView => {
+        const term = terms.get(stats.cardUUID);
+        // Not truthiness: an image-only card in the set has an empty term.
+        if (term !== undefined) {
+            return {
+                ...stats,
+                prompt: truncateText(term, ATTEMPT_PROMPT_MAX),
+                deleted: false,
+            };
+        }
+        const latest = db
+            .select({ prompt: studyAttempt.prompt })
+            .from(studyAttempt)
+            .innerJoin(
+                studySession,
+                eq(studySession.id, studyAttempt.sessionId)
+            )
+            .where(
+                and(
+                    eq(studySession.assignmentId, assignmentId),
+                    inArray(studySession.userId, studentIds),
+                    eq(studyAttempt.cardUUID, stats.cardUUID)
+                )
+            )
+            .orderBy(desc(studyAttempt.answeredAt), desc(studyAttempt.id))
+            .limit(1)
+            .get();
+        return { ...stats, prompt: latest?.prompt ?? '', deleted: true };
+    });
+
     return {
         assignment,
-        students: students.map(({ userId, name }) =>
+        missedCards,
+        students: students.map(({ userId, name, email }) =>
             studentProgress(
                 userId,
                 name,
+                email,
                 sessionsByUser.get(userId) ?? [],
                 attemptsBySession,
                 dueAt,
@@ -547,6 +674,7 @@ export function assignmentProgress(
 function studentProgress(
     userId: string,
     name: string,
+    email: string,
     sessions: SessionRecord[],
     attemptsBySession: Map<string, ScoredAttempt[]>,
     dueAt: Date | null,
@@ -586,6 +714,7 @@ function studentProgress(
     return {
         userId,
         name,
+        email,
         status,
         bestAccuracy,
         timeSpentSeconds,
