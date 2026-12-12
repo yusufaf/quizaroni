@@ -658,9 +658,11 @@ export const ClassAssignmentSchema = z.object({
     completedByViewer: z.boolean().default(false),
 });
 
+// The defaults below let a server one release behind still parse.
 export const StudentProgressSchema = z.object({
     userId: z.string(),
     name: z.string(),
+    email: z.string().default(''),
     status: z.enum(['not_started', 'in_progress', 'completed']),
     bestAccuracy: z.number().nullable(),
     timeSpentSeconds: z.number(),
@@ -669,9 +671,19 @@ export const StudentProgressSchema = z.object({
     lastActivityAt: TimestampSchema.nullable(),
 });
 
+export const MissedCardSchema = z.object({
+    cardUUID: z.string(),
+    prompt: z.string(),
+    deleted: z.boolean(),
+    missedBy: z.number(),
+    misses: z.number(),
+    answers: z.number(),
+});
+
 export const AssignmentProgressResponseSchema = z.object({
     assignment: ClassAssignmentSchema,
     students: z.array(StudentProgressSchema),
+    missedCards: z.array(MissedCardSchema).default([]),
 });
 
 const AnswerRowResultsSchema = z.object({

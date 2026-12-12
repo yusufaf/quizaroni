@@ -225,7 +225,7 @@ describe('assignments', () => {
         expect(result.current.data?.assignment.completedByViewer).toBe(false);
     });
 
-    it('loads per-student progress', async () => {
+    it('parses a server from before missed cards and emails', async () => {
         const student = {
             userId: 's1',
             name: 'Ada',
@@ -247,6 +247,47 @@ describe('assignments', () => {
         expect(fetch.mock.calls[0]![0]).toBe(
             '/api/classes/c1/assignments/a1/progress'
         );
+        expect(result.current.data?.students).toEqual([
+            { ...student, email: '' },
+        ]);
+        expect(result.current.data?.missedCards).toEqual([]);
+    });
+
+    it('loads missed cards and student emails', async () => {
+        const student = {
+            userId: 's1',
+            name: 'Ada',
+            email: 'ada@example.com',
+            status: 'in_progress',
+            bestAccuracy: null,
+            timeSpentSeconds: 60,
+            late: false,
+            completedAt: null,
+            lastActivityAt: '2026-12-02T10:00:00.000Z',
+        };
+        const missedCards = [
+            {
+                cardUUID: 'c1',
+                prompt: 'Mitosis',
+                deleted: true,
+                missedBy: 1,
+                misses: 2,
+                answers: 3,
+            },
+        ];
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue(
+                respond(200, {
+                    assignment: ASSIGNMENT,
+                    students: [student],
+                    missedCards,
+                })
+            )
+        );
+        const { result } = renderWith(() => useAssignmentProgress('c1', 'a1'));
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data?.students).toEqual([student]);
+        expect(result.current.data?.missedCards).toEqual(missedCards);
     });
 });

@@ -64,6 +64,9 @@ export type ClassAssignment = z.infer<
 export type StudentProgress = z.infer<
     typeof AssignmentProgressResponseSchema
 >['students'][number];
+export type MissedCard = z.infer<
+    typeof AssignmentProgressResponseSchema
+>['missedCards'][number];
 export type CreateAssignmentInput = {
     studysetUUID: string;
     title: string;
