@@ -25,6 +25,7 @@ import {
 } from '../owner';
 import { cardProgressRepository } from '../repositories/CardProgressRepository';
 import {
+    CARD_PROGRESS_PULL_RETRY_MS,
     type CardProgressApi,
     cardProgressCursorKey,
     ensureCardProgressPulled,
@@ -772,9 +773,36 @@ describe('ensureCardProgressPulled', () => {
             ensureCardProgressPulled({ api: fake.api, timeoutMs: 20 })
         ).resolves.toBeUndefined();
         expect(isCardProgressPulled()).toBe(false);
+        // The next grade saves at once instead of waiting on the hung pull.
+        const started = Date.now();
+        await ensureCardProgressPulled({ api: fake.api, timeoutMs: 5000 });
+        expect(Date.now() - started).toBeLessThan(1000);
         // Lets the pull end, so the next test's runs aren't queued behind it.
         gate.resolve(page());
         await vi.waitFor(() => expect(isCardProgressPulled()).toBe(true));
+    });
+
+    it('saves without waiting for a while after a wait fails', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(T);
+        try {
+            const failing = fakeApi({
+                changes: () => Promise.reject(new TypeError('Failed to fetch')),
+            });
+            await ensureCardProgressPulled({ api: failing.api });
+            expect(failing.sinces).toEqual([0]);
+
+            await ensureCardProgressPulled({ api: failing.api });
+            expect(failing.sinces).toEqual([0]);
+
+            vi.setSystemTime(at(CARD_PROGRESS_PULL_RETRY_MS + 1));
+            const fake = fakeApi();
+            await ensureCardProgressPulled({ api: fake.api });
+            expect(fake.sinces).toEqual([0]);
+            expect(isCardProgressPulled()).toBe(true);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('is not pulled for another account', async () => {

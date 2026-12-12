@@ -29,6 +29,9 @@ export type CardProgressApi = {
 
 // How long a grade waits for this claim's first pull before saving anyway.
 export const CARD_PROGRESS_PULL_WAIT_MS = 10_000;
+// After a wait that failed or timed out, grades save without waiting for this
+// long, so a down server doesn't hold up every grade. SyncEngine keeps retrying.
+export const CARD_PROGRESS_PULL_RETRY_MS = 60_000;
 
 // Bounds on loops against a server that keeps answering.
 const MAX_PUSH_ROUNDS = 1000;
@@ -317,24 +320,42 @@ export function isCardProgressPulled(): boolean {
     );
 }
 
+let noWait: { owner: string; until: number } | null = null;
+
 // Waits for this claim's first pull, starting it again if it failed, so a
 // grade builds on the server's FSRS state instead of starting the card over.
-// Gives up after timeoutMs; never rejects.
-export function ensureCardProgressPulled(
+// Gives up after timeoutMs, then skips waiting for CARD_PROGRESS_PULL_RETRY_MS.
+// Never rejects.
+export async function ensureCardProgressPulled(
     opts: { api?: CardProgressApi; timeoutMs?: number } = {}
 ): Promise<void> {
-    if (!isClaimCurrent() || !navigator.onLine || isCardProgressPulled()) {
-        return Promise.resolve();
+    const owner = getClaimedOwner();
+    if (
+        !owner ||
+        !isClaimCurrent() ||
+        !navigator.onLine ||
+        isCardProgressPulled() ||
+        (noWait?.owner === owner && Date.now() < noWait.until)
+    ) {
+        return;
     }
     const pull = inFlightPull ?? pullCardProgress(opts.api);
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<void>((resolve) => {
+    const timeout = new Promise<'timeout'>((resolve) => {
         timer = setTimeout(
-            resolve,
+            () => resolve('timeout'),
             opts.timeoutMs ?? CARD_PROGRESS_PULL_WAIT_MS
         );
     });
-    return Promise.race([pull.catch(() => {}), timeout]).finally(() =>
-        clearTimeout(timer)
-    );
+    const outcome = await Promise.race([
+        pull.then(
+            () => 'done' as const,
+            () => 'failed' as const
+        ),
+        timeout,
+    ]);
+    clearTimeout(timer);
+    if (outcome !== 'done') {
+        noWait = { owner, until: Date.now() + CARD_PROGRESS_PULL_RETRY_MS };
+    }
 }
