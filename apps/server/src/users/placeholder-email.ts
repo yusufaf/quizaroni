@@ -6,4 +6,4 @@ export const placeholderEmail = (userId: string): string =>
     `${userId}@${PLACEHOLDER_EMAIL_DOMAIN}`;
 
 export const isPlaceholderEmail = (email: string): boolean =>
-    email.endsWith(`@${PLACEHOLDER_EMAIL_DOMAIN}`);
+    email.toLowerCase().endsWith(`@${PLACEHOLDER_EMAIL_DOMAIN}`);
