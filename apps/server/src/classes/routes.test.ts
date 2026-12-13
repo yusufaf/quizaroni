@@ -133,6 +133,11 @@ describe('with the classes flag off', () => {
                 apiDelete(h, '/api/classes/x/invites/y', { cookie }),
                 apiGet(h, '/api/classes/join/invite/' + TOKEN, { cookie }),
                 apiRequest(h, '/api/classes/join/invite/' + TOKEN, { cookie }),
+                apiRequest(h, '/api/classes/x/name', {
+                    cookie,
+                    body: { name: 'Chemistry' },
+                }),
+                apiDelete(h, '/api/classes/x', { cookie }),
             ]);
             for (const res of calls) expect(res.status).toBe(404);
         }
@@ -160,6 +165,10 @@ describe('anonymous callers', () => {
             }),
             apiDelete(h, `/api/classes/${id}/invites/y`),
             apiRequest(h, `/api/classes/join/invite/${TOKEN}`),
+            apiRequest(h, `/api/classes/${id}/name`, {
+                body: { name: 'Chemistry' },
+            }),
+            apiDelete(h, `/api/classes/${id}`),
         ]);
         for (const res of calls) expect(res.status).toBe(401);
         expect((await preview(h, codeOf(h, id))).status).toBe(200);

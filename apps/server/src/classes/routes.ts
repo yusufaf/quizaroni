@@ -58,6 +58,7 @@ import {
 import {
     canManage,
     createClass,
+    deleteClass,
     findClassByCode,
     getClassFor,
     joinClass,
@@ -65,6 +66,7 @@ import {
     listClassesFor,
     listMembers,
     memberRole,
+    renameClass,
 } from './classes';
 import {
     type ControlResult,
@@ -104,7 +106,7 @@ export type JoinLimits = {
     };
 };
 
-const CreateClassSchema = z.strictObject({ name: z.string() });
+const ClassNameSchema = z.strictObject({ name: z.string() });
 const SetRoleSchema = z.strictObject({
     role: z.enum(['co_teacher', 'student']),
 });
@@ -300,7 +302,7 @@ export function classRoutes(deps: {
             if (body === INVALID_JSON) {
                 return c.json({ message: 'Invalid JSON' }, 400);
             }
-            const parsed = CreateClassSchema.safeParse(body);
+            const parsed = ClassNameSchema.safeParse(body);
             const name = parsed.success ? parsed.data.name.trim() : '';
             if (name.length < 1 || name.length > CLASS_NAME_MAX) {
                 return c.json({ message: 'Invalid request' }, 400);
@@ -573,6 +575,32 @@ export function classRoutes(deps: {
             regenerateJoinCode(db, c.req.param('classId'), c.get('userId'))
         )
     );
+
+    routes.post(
+        '/:classId/name',
+        requireSession(auth),
+        memberBodyLimit,
+        async (c) => {
+            const body = await readBody(c, ClassNameSchema);
+            const name = body?.name.trim() ?? '';
+            if (name.length < 1 || name.length > CLASS_NAME_MAX) {
+                return c.json({ message: 'Invalid request' }, 400);
+            }
+            return classResult(
+                c,
+                renameClass(db, c.req.param('classId'), c.get('userId'), name)
+            );
+        }
+    );
+
+    routes.delete('/:classId', requireSession(auth), (c) => {
+        const result = deleteClass(
+            db,
+            c.req.param('classId'),
+            c.get('userId')
+        );
+        return memberResult(c, result === 'deleted' ? 'ok' : result);
+    });
 
     routes.post(
         '/:classId/join-settings',
