@@ -910,6 +910,16 @@ describe('recordAnswers', () => {
             });
         });
 
+        test('a batch spends the attempts left in start order, whatever its order', () => {
+            limitTo(1);
+            const earlier = session('alice', { startedAt: iso(0) });
+            const later = session('alice', { startedAt: iso(MIN) });
+            expect(upload('alice', [later, earlier]).sessions).toEqual({
+                accepted: [earlier.id],
+                rejected: [{ id: later.id, reason: 'max_attempts' }],
+            });
+        });
+
         test('resending or completing an accepted session still works at the limit', () => {
             limitTo(1);
             const s = session('alice');
