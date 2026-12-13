@@ -99,14 +99,9 @@ describe('parseCsv', () => {
             [["O'Brien, Liam", 'obrien_l']],
         ],
         [
-            'an unquoted comma in a tab file',
-            'Lee, Bo\tbo_lee',
-            [['Lee, Bo', 'bo_lee']],
-        ],
-        [
-            'an unquoted comma in a semicolon file',
-            'Lee, Bo;bo_lee',
-            [['Lee, Bo', 'bo_lee']],
+            'a stray semicolon in a comma file',
+            'Smith; Jr.,sjr',
+            [['Smith; Jr.', 'sjr']],
         ],
     ])('handles %s', (_label, text, expected) => {
         expect(parseCsv(text)).toEqual(expected);

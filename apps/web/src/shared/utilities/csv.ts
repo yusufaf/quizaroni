@@ -20,11 +20,10 @@ export const csvCell = (value: CsvValue): string => {
 export const toCsv = (rows: CsvValue[][]): string =>
     BOM + rows.map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
 
-// Most specific first: names like "Lee, Bo" often sit unquoted in a
-// tab-separated paste or in European Excel's `;` files.
-const DELIMITERS = ['\t', ';', ','] as const;
+const DELIMITERS = [',', ';', '\t'] as const;
 
-// The first of DELIMITERS that appears in the first record outside quotes.
+// The first delimiter that appears in the first record outside quotes.
+// European Excel writes `;`, and a TSV paste uses tabs.
 const sniffDelimiter = (text: string): string => {
     const seen = new Set<string>();
     let quoted = false;
