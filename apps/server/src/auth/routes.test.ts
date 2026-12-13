@@ -15,6 +15,7 @@ import {
     registrationInvite,
     session,
     user,
+    userProfile,
     verification,
 } from '../db/schema';
 import { createInvite, revokeInvite } from '../invites/invites';
@@ -1090,5 +1091,181 @@ describe('new sign-up notices', () => {
             errors.mockRestore();
         }
         expect(notices(sent)).toEqual([]);
+    });
+});
+
+const RIVER_PASSWORD = 'river-pass-1';
+
+async function seedRiver(h: Harness, mustChangePassword = false) {
+    const now = new Date();
+    const id = crypto.randomUUID();
+    h.db
+        .insert(user)
+        .values({
+            id,
+            name: 'River',
+            email: 'river@example.com',
+            mustChangePassword,
+            createdAt: now,
+            updatedAt: now,
+        })
+        .run();
+    h.db
+        .insert(account)
+        .values({
+            id: crypto.randomUUID(),
+            accountId: id,
+            providerId: 'credential',
+            userId: id,
+            password: await hashPassword(RIVER_PASSWORD),
+            createdAt: now,
+            updatedAt: now,
+        })
+        .run();
+    h.db
+        .insert(userProfile)
+        .values({
+            userId: id,
+            username: 'river_song',
+            metadata: {},
+            labels: [],
+            updatedAt: now,
+        })
+        .run();
+    return id;
+}
+
+const signInRiver = (
+    h: Harness,
+    identifier: string,
+    password = RIVER_PASSWORD
+) => signIn(h, { body: { email: identifier, password } });
+
+async function mustChange(h: Harness, cookie: string) {
+    const res = await call(h, '/get-session', { method: 'GET', cookie });
+    const body = (await res.json()) as {
+        user: { mustChangePassword?: boolean };
+    };
+    return body.user.mustChangePassword;
+}
+
+const changePassword = (
+    h: Harness,
+    cookie: string,
+    currentPassword: string,
+    newPassword: string
+) =>
+    call(h, '/change-password', {
+        cookie,
+        body: { currentPassword, newPassword, revokeOtherSessions: true },
+    });
+
+describe('sign in by username', () => {
+    test('a username signs in, ignoring case', async () => {
+        const h = await harness();
+        const id = await seedRiver(h);
+        const res = await signInRiver(h, 'River_Song');
+        expect(res.status).toBe(200);
+        expect((await getSession(h, cookieFrom(res)))?.user.id).toBe(id);
+    });
+
+    test('an unknown username gets the same 401 as a wrong password', async () => {
+        const h = await harness();
+        await seedRiver(h);
+        const res = await signInRiver(h, 'nobody_here');
+        expect(res.status).toBe(401);
+        expect(await errorCode(res)).toBe('INVALID_EMAIL_OR_PASSWORD');
+        const wrong = await signInRiver(h, 'river_song', 'wrong-pass-1');
+        expect(wrong.status).toBe(401);
+        expect(await errorCode(wrong)).toBe('INVALID_EMAIL_OR_PASSWORD');
+    });
+
+    test('email sign-in still works for an account with a username', async () => {
+        const h = await harness();
+        await seedRiver(h);
+        expect((await signInRiver(h, 'river@example.com')).status).toBe(200);
+    });
+
+    test('a .invalid email cannot be registered', async () => {
+        const h = await harness();
+        setRegistrationMode(h.db, 'open');
+        const before = userCount(h.db);
+        for (const email of [
+            'unknown@sign-in.invalid',
+            'x@student.quizaroni.invalid',
+        ]) {
+            const res = await signUp(h, { email });
+            expect(res.status).toBe(400);
+            expect(await errorCode(res)).toBe('INVALID_EMAIL');
+        }
+        expect(userCount(h.db)).toBe(before);
+    });
+});
+
+describe('change password', () => {
+    test('changes the password for a signed-in user', async () => {
+        const h = await harness();
+        await seedRiver(h);
+        const cookie = cookieFrom(await signInRiver(h, 'river_song'));
+        const res = await changePassword(
+            h,
+            cookie,
+            RIVER_PASSWORD,
+            'river-pass-2'
+        );
+        expect(res.status).toBe(200);
+        expect((await signInRiver(h, 'river_song')).status).toBe(401);
+        expect(
+            (await signInRiver(h, 'river_song', 'river-pass-2')).status
+        ).toBe(200);
+    });
+
+    test('the same password again is refused', async () => {
+        const h = await harness();
+        await seedRiver(h);
+        const cookie = cookieFrom(await signInRiver(h, 'river_song'));
+        const res = await changePassword(
+            h,
+            cookie,
+            RIVER_PASSWORD,
+            RIVER_PASSWORD
+        );
+        expect(res.status).toBe(400);
+        expect(await errorCode(res)).toBe('PASSWORD_UNCHANGED');
+    });
+
+    test('clears the must-change flag', async () => {
+        const h = await harness();
+        await seedRiver(h, true);
+        const cookie = cookieFrom(await signInRiver(h, 'river_song'));
+        expect(await mustChange(h, cookie)).toBe(true);
+        const res = await changePassword(
+            h,
+            cookie,
+            RIVER_PASSWORD,
+            'river-pass-2'
+        );
+        expect(res.status).toBe(200);
+        expect(await mustChange(h, cookieFrom(res))).toBe(false);
+    });
+
+    test('a password reset clears the must-change flag', async () => {
+        const h = await harness();
+        const id = await seedRiver(h, true);
+        expect((await requestReset(h, 'river@example.com')).status).toBe(200);
+        await h.mailer.flush();
+        const reset = await call(h, '/reset-password', {
+            body: {
+                token: tokenOf(onlyOutboxLink(h)),
+                newPassword: 'river-pass-3',
+            },
+        });
+        expect(reset.status).toBe(200);
+        const row = h.db
+            .select({ flag: user.mustChangePassword })
+            .from(user)
+            .where(eq(user.id, id))
+            .get();
+        expect(row?.flag).toBe(false);
     });
 });

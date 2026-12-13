@@ -17,6 +17,7 @@ export const AUTH_ROUTES = [
     ['POST', '/request-password-reset'],
     ['POST', '/reset-password'],
     ['POST', '/delete-user'],
+    ['POST', '/change-password'],
 ] as const;
 
 const BODY_LIMIT_BYTES = 16 * 1024;

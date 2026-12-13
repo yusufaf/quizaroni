@@ -5,11 +5,17 @@ import {
     createAuthMiddleware,
     getSessionFromCtx,
 } from 'better-auth/api';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { normalizeEmail, PASSWORD_MAX, PASSWORD_MIN } from '../config';
 import type { Db } from '../db';
 import { sanitizeLogArg } from '../db/errors';
-import { account, session, user, verification } from '../db/schema';
+import {
+    account,
+    session,
+    user,
+    userProfile,
+    verification,
+} from '../db/schema';
 import type { FileStore } from '../files/store';
 import { claimInvite, findUsableInvite } from '../invites/invites';
 import type { Mailer } from '../mail/mailer';
@@ -33,6 +39,9 @@ export const RATE_LIMITS = {
     socialSignIn: { window: 60, max: 10 },
     socialCallback: { window: 60, max: 30 },
     deleteUser: { window: 600, max: 10 },
+    // Per IP, like the rest: a class behind one school network changes
+    // temporary passwords together on first sign-in.
+    changePassword: { window: 60, max: 30 },
 };
 // How recently a user without a password must have signed in to delete their
 // account; it is also Better Auth's freshAge, which /delete-user checks.
@@ -41,6 +50,10 @@ export const RESET_TOKEN_TTL_SECONDS = 3600;
 const SIGN_UP_PATH = '/sign-up/email';
 const SOCIAL_SIGN_IN_PATH = '/sign-in/social';
 const DELETE_USER_PATH = '/delete-user';
+const SIGN_IN_PATH = '/sign-in/email';
+const CHANGE_PASSWORD_PATH = '/change-password';
+// Reserved (RFC 2606), so no real address matches it and sign-up refuses it.
+export const UNKNOWN_SIGN_IN_EMAIL = 'unknown@sign-in.invalid';
 // Hooks see the route template, with the provider in ctx.params.id.
 const SOCIAL_CALLBACK_PATH = '/callback/:id';
 // Body fields of /sign-in/social that would let a caller pick scopes, skip the
@@ -178,6 +191,51 @@ async function gateDeleteUser(
     }
 }
 
+/**
+ * Maps a username to its account's email for sign-in; anything with an @ is
+ * taken as an email. An unknown username maps to an address no account can
+ * have, so Better Auth answers exactly as it does for an unknown email.
+ */
+export function resolveSignInEmail(db: Db, identifier: string): string {
+    if (identifier.includes('@')) return identifier;
+    const row = db
+        .select({ email: user.email })
+        .from(userProfile)
+        .innerJoin(user, eq(user.id, userProfile.userId))
+        .where(
+            sql`${userProfile.username} = ${identifier.trim()} COLLATE NOCASE`
+        )
+        .get();
+    return row?.email ?? UNKNOWN_SIGN_IN_EMAIL;
+}
+
+export function clearPasswordChange(db: Db, userId: string): void {
+    try {
+        db.update(user)
+            .set({ mustChangePassword: false, updatedAt: new Date() })
+            .where(and(eq(user.id, userId), eq(user.mustChangePassword, true)))
+            .run();
+    } catch (err) {
+        console.error(
+            '[auth] Could not clear a password-change flag:',
+            sanitizeLogArg(err)
+        );
+    }
+}
+
+function rejectUnchangedPassword(body: unknown): void {
+    const { currentPassword, newPassword } = (body ?? {}) as {
+        currentPassword?: unknown;
+        newPassword?: unknown;
+    };
+    if (typeof newPassword === 'string' && newPassword === currentPassword) {
+        throw APIError.from('BAD_REQUEST', {
+            code: 'PASSWORD_UNCHANGED',
+            message: 'Choose a password different from your current one.',
+        });
+    }
+}
+
 function authGate(db: Db) {
     return createAuthMiddleware(async (ctx) => {
         if (ctx.path === SOCIAL_SIGN_IN_PATH) {
@@ -188,7 +246,37 @@ function authGate(db: Db) {
             await gateDeleteUser(db, ctx);
             return;
         }
+        if (ctx.path === SIGN_IN_PATH) {
+            const identifier: unknown = ctx.body?.email;
+            if (typeof identifier === 'string' && !identifier.includes('@')) {
+                return {
+                    context: {
+                        body: {
+                            ...ctx.body,
+                            email: resolveSignInEmail(db, identifier),
+                        },
+                    },
+                };
+            }
+            return;
+        }
+        if (ctx.path === CHANGE_PASSWORD_PATH) {
+            rejectUnchangedPassword(ctx.body);
+            return;
+        }
         if (ctx.path !== SIGN_UP_PATH) return;
+        // Placeholder emails of teacher-created accounts and the unknown
+        // username address live under .invalid; registering one would let
+        // anyone probe which usernames exist.
+        const email = String(ctx.body?.email ?? '')
+            .trim()
+            .toLowerCase();
+        if (email.endsWith('.invalid')) {
+            throw APIError.from('BAD_REQUEST', {
+                code: 'INVALID_EMAIL',
+                message: 'Enter a valid email address.',
+            });
+        }
         // Checked before Better Auth looks the email up, so an outsider can't
         // learn which emails have accounts. The invite is claimed later, in
         // the user-create hook, so a failed sign-up doesn't use it up.
@@ -340,6 +428,7 @@ export function createAuth(cfg: AuthConfig) {
             },
             onPasswordReset: async ({ user: u }) => {
                 cfg.mailer.clearOutbox('password_reset', u.email);
+                clearPasswordChange(cfg.db, u.id);
             },
         },
         verification: { storeIdentifier: 'hashed' },
@@ -371,6 +460,12 @@ export function createAuth(cfg: AuthConfig) {
                     required: false,
                     input: false,
                     defaultValue: 'user',
+                },
+                mustChangePassword: {
+                    type: 'boolean',
+                    required: false,
+                    input: false,
+                    defaultValue: false,
                 },
             },
         },
@@ -440,6 +535,14 @@ export function createAuth(cfg: AuthConfig) {
                             ? undefined
                             : { data: { ...a, ...OAUTH_TOKEN_FIELDS } },
                 },
+                // /change-password stores the new hash through updateAccount.
+                update: {
+                    after: async (a) => {
+                        if (a?.providerId === 'credential') {
+                            clearPasswordChange(cfg.db, a.userId);
+                        }
+                    },
+                },
             },
         },
         advanced: {
@@ -462,6 +565,7 @@ export function createAuth(cfg: AuthConfig) {
                 '/sign-in/social': RATE_LIMITS.socialSignIn,
                 '/callback/*': RATE_LIMITS.socialCallback,
                 '/delete-user': RATE_LIMITS.deleteUser,
+                '/change-password': RATE_LIMITS.changePassword,
             },
         },
         hooks: { before: authGate(cfg.db) },
