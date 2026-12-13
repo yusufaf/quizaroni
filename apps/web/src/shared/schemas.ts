@@ -1,5 +1,14 @@
 import { z } from 'zod';
-import { SUBJECT_IDS } from '@quizaroni/shared-types';
+import {
+    ASSIGNABLE_STUDY_MODES,
+    ASSIGNMENT_MAX_ATTEMPTS_LIMIT,
+    ASSIGNMENT_TARGET_ACCURACY_MAX,
+    ASSIGNMENT_TARGET_ACCURACY_MIN,
+    ASSIGNMENT_TIME_PER_CARD_MAX,
+    ASSIGNMENT_TIME_PER_CARD_MIN,
+    DEFAULT_ASSIGNMENT_SETTINGS,
+    SUBJECT_IDS,
+} from '@quizaroni/shared-types';
 import type { PublishError } from '@quizaroni/shared-types';
 import {
     DARK_THEME_IDS,
@@ -644,6 +653,34 @@ export const ClassSetsResponseSchema = z.object({
     sets: z.array(ClassSetSummarySchema),
 });
 
+const nullableInt = (min: number, max: number) =>
+    z.number().int().min(min).max(max).nullable();
+
+// Each field falls back on its own, so one bad field never drops the rest.
+export const AssignmentStudySettingsSchema = z.object({
+    modes: z
+        .array(z.enum(ASSIGNABLE_STUDY_MODES))
+        .min(1)
+        .catch([...DEFAULT_ASSIGNMENT_SETTINGS.modes]),
+    shuffle: z.boolean().catch(DEFAULT_ASSIGNMENT_SETTINGS.shuffle),
+    timePerCard: nullableInt(
+        ASSIGNMENT_TIME_PER_CARD_MIN,
+        ASSIGNMENT_TIME_PER_CARD_MAX
+    ).catch(DEFAULT_ASSIGNMENT_SETTINGS.timePerCard),
+    maxAttempts: nullableInt(1, ASSIGNMENT_MAX_ATTEMPTS_LIMIT).catch(
+        DEFAULT_ASSIGNMENT_SETTINGS.maxAttempts
+    ),
+    hideResults: z.boolean().catch(DEFAULT_ASSIGNMENT_SETTINGS.hideResults),
+    targetAccuracy: nullableInt(
+        ASSIGNMENT_TARGET_ACCURACY_MIN,
+        ASSIGNMENT_TARGET_ACCURACY_MAX
+    ).catch(DEFAULT_ASSIGNMENT_SETTINGS.targetAccuracy),
+});
+
+export const AssignmentDefaultsResponseSchema = z.object({
+    defaults: AssignmentStudySettingsSchema,
+});
+
 export const ClassAssignmentSchema = z.object({
     id: z.string(),
     classId: z.string(),
@@ -656,6 +693,17 @@ export const ClassAssignmentSchema = z.object({
     createdByViewer: z.boolean(),
     // Defaults so a cached response from before #278 still parses.
     completedByViewer: z.boolean().default(false),
+    // Defaults so a server from before #280 still parses, as unrestricted.
+    settings: AssignmentStudySettingsSchema.default(() => ({
+        ...DEFAULT_ASSIGNMENT_SETTINGS,
+        modes: [...DEFAULT_ASSIGNMENT_SETTINGS.modes],
+    })),
+    attemptsByViewer: z.number().int().min(0).default(0),
+});
+
+export const StudyAssignmentResponseSchema = z.object({
+    assignment: ClassAssignmentSchema,
+    attemptSessionIds: z.array(z.string()).default([]),
 });
 
 // The defaults below let a server one release behind still parse.
@@ -699,7 +747,10 @@ const AnswerRowResultsSchema = z.object({
                 'set_mismatch',
                 'unknown_session',
                 'too_many',
-            ]),
+                'max_attempts',
+            ])
+            // A reason this client doesn't know must not wedge the queue.
+            .catch('invalid'),
         })
     ),
 });

@@ -21,6 +21,8 @@ import {
     settleGamificationSync,
     useGamificationStore,
 } from 'state/stores/gamification';
+import { DEFAULT_ASSIGNMENT_SETTINGS } from '@quizaroni/shared-types';
+import { useAssignmentSettingsCache } from 'state/stores/assignmentSettingsCache';
 import { useStudySessionStore } from 'state/stores/studySession';
 import {
     getDatabase,
@@ -240,6 +242,16 @@ describe('local data ownership', () => {
         expect(JSON.stringify(bodies[0])).not.toContain('A-ONLY-ACH');
         expect(JSON.stringify(bodies[0])).not.toContain('A-CUSTOM');
         expect(bodies[0].gamification.longestStreak).toBe(0);
+    });
+
+    it('clearLocalData empties the assignment settings cache', async () => {
+        useAssignmentSettingsCache.getState().save('user-A', 'a1', {
+            settings: DEFAULT_ASSIGNMENT_SETTINGS,
+            attemptsByViewer: 2,
+            attemptSessionIds: ['s1', 's2'],
+        });
+        await clearLocalData();
+        expect(useAssignmentSettingsCache.getState().byKey).toEqual({});
     });
 
     it('a different account signing in wipes data left by a session that never signed out', async () => {

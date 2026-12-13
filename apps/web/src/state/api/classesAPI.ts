@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { z } from 'zod';
+import type { AssignmentStudySettings } from '@quizaroni/shared-types';
 import { useSession } from 'shared/auth/session/SessionProvider';
 import {
+    AssignmentDefaultsResponseSchema,
     AssignmentProgressResponseSchema,
     ClassAssignmentResponseSchema,
     ClassAssignmentsResponseSchema,
@@ -15,9 +17,14 @@ import {
     InvitePreviewResponseSchema,
     JoinClassResponseSchema,
     JoinPreviewResponseSchema,
+    StudyAssignmentResponseSchema,
 } from 'shared/schemas';
 import type { Studyset } from 'shared/types';
 import { validate } from 'shared/validation';
+import {
+    type StudyAssignmentEntry,
+    useAssignmentSettingsCache,
+} from 'state/stores/assignmentSettingsCache';
 import {
     BASE_API_URL,
     fetchJson,
@@ -71,6 +78,9 @@ export type CreateAssignmentInput = {
     studysetUUID: string;
     title: string;
     dueAt: string | null;
+    // Only what the teacher changed: the server fills the rest from the
+    // instance defaults.
+    settings?: Partial<AssignmentStudySettings>;
 };
 
 // A prefix: every class query is cached per account.
@@ -378,6 +388,92 @@ export const useAssignmentProgress = (
         enabled,
         staleTime: 0,
         retry: false,
+    });
+};
+
+// What a new assignment's settings start from, for the create dialog.
+export const useAssignmentDefaults = (enabled: boolean) => {
+    const userId = useUserId();
+    return useQuery({
+        queryKey: [...CLASSES_KEY, userId, 'assignment-defaults'],
+        queryFn: async () =>
+            (
+                await get(
+                    `${BASE_API_URL}/classes/assignments/defaults`,
+                    AssignmentDefaultsResponseSchema,
+                    'AssignmentDefaults'
+                )
+            ).defaults,
+        enabled,
+    });
+};
+
+// A hung request would hold study on its loading screen; past this the
+// cached settings (or none) apply.
+export const STUDY_ASSIGNMENT_TIMEOUT_MS = 5_000;
+
+async function fetchStudyAssignment(
+    assignmentId: string,
+    signal: AbortSignal
+): Promise<StudyAssignmentEntry> {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    if (signal.aborted) abort();
+    signal.addEventListener('abort', abort, { once: true });
+    const timer = setTimeout(abort, STUDY_ASSIGNMENT_TIMEOUT_MS);
+    try {
+        const { assignment, attemptSessionIds } = validate({
+            schema: StudyAssignmentResponseSchema,
+            data: await fetchJson(
+                `${BASE_API_URL}/classes/assignments/${encodeURIComponent(assignmentId)}`,
+                { credentials: 'same-origin', signal: controller.signal }
+            ),
+            type: 'response',
+            context: 'StudyAssignment',
+            reThrow: true,
+        });
+        return {
+            settings: assignment.settings,
+            attemptsByViewer: assignment.attemptsByViewer,
+            attemptSessionIds,
+        };
+    } finally {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', abort);
+    }
+}
+
+// The settings and the viewer's attempts for an assignment session. Always
+// refetched on mount, so the study gate never decides on an older visit's
+// data. Falls back to the last copy saved on this device, like
+// useClassStudyset; null when the server says the assignment is gone.
+export const useStudyAssignment = (assignmentId: string | undefined) => {
+    const { isAuthenticated, user } = useSession();
+    const userId = user?.id ?? null;
+    return useQuery({
+        queryKey: [...assignmentsKey(userId), 'study', assignmentId],
+        queryFn: async ({ signal }): Promise<StudyAssignmentEntry | null> => {
+            const cache = useAssignmentSettingsCache.getState();
+            if (!userId || !assignmentId) return null;
+            try {
+                const entry = await fetchStudyAssignment(assignmentId, signal);
+                cache.save(userId, assignmentId, entry);
+                return entry;
+            } catch (error) {
+                if (isHttpStatus(error, 404)) {
+                    cache.remove(userId, assignmentId);
+                    return null;
+                }
+                const cached = cache.get(userId, assignmentId);
+                if (cached) return cached;
+                throw error;
+            }
+        },
+        enabled: isAuthenticated && !!assignmentId && !!userId,
+        networkMode: 'always',
+        retry: false,
+        staleTime: 0,
+        refetchOnMount: 'always',
     });
 };
 

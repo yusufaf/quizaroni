@@ -1,11 +1,25 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import {
+    type AssignmentStudySettings,
+    DEFAULT_ASSIGNMENT_SETTINGS,
+} from '@quizaroni/shared-types';
+import { useAssignmentSettingsCache } from 'state/stores/assignmentSettingsCache';
+import {
     type ClassDetail,
+    STUDY_ASSIGNMENT_TIMEOUT_MS,
     useAddClassSets,
+    useAssignmentDefaults,
     useAssignmentProgress,
     useCreateAssignment,
     useCreateClassInvite,
@@ -13,6 +27,7 @@ import {
     useLeaveClass,
     useRegenerateJoinCode,
     useRemoveClassSet,
+    useStudyAssignment,
 } from './classesAPI';
 
 vi.mock('shared/auth/session/SessionProvider', () => ({
@@ -148,6 +163,8 @@ const ASSIGNMENT = {
     createdAt: '2026-12-01T10:00:00.000Z',
     createdByViewer: true,
     completedByViewer: false,
+    settings: DEFAULT_ASSIGNMENT_SETTINGS,
+    attemptsByViewer: 0,
 };
 
 // Every assignments query (the class tab and the Due list) shares this prefix.
@@ -289,5 +306,200 @@ describe('assignments', () => {
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data?.students).toEqual([student]);
         expect(result.current.data?.missedCards).toEqual(missedCards);
+    });
+});
+
+describe('assignment study settings', () => {
+    const SETTINGS: AssignmentStudySettings = {
+        ...DEFAULT_ASSIGNMENT_SETTINGS,
+        modes: ['matching'],
+        maxAttempts: 2,
+    };
+    const entry = {
+        settings: SETTINGS,
+        attemptsByViewer: 1,
+        attemptSessionIds: ['s1'],
+    };
+    const studyResponse = () =>
+        respond(200, {
+            assignment: {
+                ...ASSIGNMENT,
+                settings: SETTINGS,
+                attemptsByViewer: 1,
+            },
+            attemptSessionIds: ['s1'],
+        });
+    const cache = () => useAssignmentSettingsCache.getState();
+
+    beforeEach(() => {
+        useAssignmentSettingsCache.setState(
+            useAssignmentSettingsCache.getInitialState(),
+            true
+        );
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('useStudyAssignment parses settings, attemptsByViewer and attemptSessionIds', async () => {
+        const fetch = vi.fn(async (_url: string) => studyResponse());
+        vi.stubGlobal('fetch', fetch);
+        const { result } = renderWith(() => useStudyAssignment('a1'));
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(fetch.mock.calls[0]![0]).toBe('/api/classes/assignments/a1');
+        expect(result.current.data).toEqual(entry);
+        expect(cache().get('u1', 'a1')).toEqual(entry);
+    });
+
+    it('a 404 resolves to null and clears the cache', async () => {
+        cache().save('u1', 'a1', entry);
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => respond(404, { message: 'Not found' }))
+        );
+        const { result } = renderWith(() => useStudyAssignment('a1'));
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data).toBeNull();
+        expect(cache().get('u1', 'a1')).toBeNull();
+    });
+
+    it('an old server response without settings or ids parses with defaults', async () => {
+        const {
+            settings: _settings,
+            attemptsByViewer: _attempts,
+            ...older
+        } = ASSIGNMENT;
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => respond(200, { assignment: older }))
+        );
+        const { result } = renderWith(() => useStudyAssignment('a1'));
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data).toEqual({
+            settings: DEFAULT_ASSIGNMENT_SETTINGS,
+            attemptsByViewer: 0,
+            attemptSessionIds: [],
+        });
+    });
+
+    it('a bad settings field falls back on its own', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () =>
+                respond(200, {
+                    assignment: {
+                        ...ASSIGNMENT,
+                        settings: { ...SETTINGS, maxAttempts: 0 },
+                    },
+                    attemptSessionIds: [],
+                })
+            )
+        );
+        const { result } = renderWith(() => useStudyAssignment('a1'));
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data?.settings).toEqual({
+            ...SETTINGS,
+            maxAttempts: null,
+        });
+    });
+
+    it('remounting refetches even with fresh cached data', async () => {
+        const fetch = vi.fn(async () => studyResponse());
+        vi.stubGlobal('fetch', fetch);
+        const client = new QueryClient({
+            defaultOptions: { queries: { staleTime: 5 * 60_000 } },
+        });
+        const wrapper = ({ children }: { children: ReactNode }) => (
+            <QueryClientProvider client={client}>
+                {children}
+            </QueryClientProvider>
+        );
+        const first = renderHook(() => useStudyAssignment('a1'), { wrapper });
+        await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
+        first.unmount();
+        const second = renderHook(() => useStudyAssignment('a1'), { wrapper });
+        expect(second.result.current.isFetchedAfterMount).toBe(false);
+        await waitFor(() =>
+            expect(second.result.current.isFetchedAfterMount).toBe(true)
+        );
+        expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('a failed fetch returns the cached entry', async () => {
+        cache().save('u1', 'a1', entry);
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => {
+                throw new TypeError('Failed to fetch');
+            })
+        );
+        const { result } = renderWith(() => useStudyAssignment('a1'));
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data).toEqual(entry);
+    });
+
+    it('a failed fetch with no cache errors', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => respond(500, { message: 'Down' }))
+        );
+        const { result } = renderWith(() => useStudyAssignment('a1'));
+        await waitFor(() => expect(result.current.isError).toBe(true));
+        expect(result.current.data).toBeUndefined();
+    });
+
+    it('a fetch that never settles times out and returns the cached entry', async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        cache().save('u1', 'a1', entry);
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(
+                (_url: string, init: RequestInit) =>
+                    new Promise((_resolve, reject) => {
+                        init.signal?.addEventListener('abort', () =>
+                            reject(new DOMException('Aborted', 'AbortError'))
+                        );
+                    })
+            )
+        );
+        const { result } = renderWith(() => useStudyAssignment('a1'));
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(STUDY_ASSIGNMENT_TIMEOUT_MS);
+        });
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data).toEqual(entry);
+    });
+
+    it("the cache is per account: another user's entry is not returned", async () => {
+        cache().save('u2', 'a1', entry);
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => {
+                throw new TypeError('Failed to fetch');
+            })
+        );
+        const { result } = renderWith(() => useStudyAssignment('a1'));
+        await waitFor(() => expect(result.current.isError).toBe(true));
+    });
+
+    it('useAssignmentDefaults reads the instance defaults', async () => {
+        const fetch = vi.fn(async (_url: string) =>
+            respond(200, { defaults: { ...SETTINGS } })
+        );
+        vi.stubGlobal('fetch', fetch);
+        const { result } = renderWith(() => useAssignmentDefaults(true));
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(fetch.mock.calls[0]![0]).toBe(
+            '/api/classes/assignments/defaults'
+        );
+        expect(result.current.data).toEqual(SETTINGS);
+    });
+
+    it('useAssignmentDefaults waits until enabled', () => {
+        const fetch = vi.fn();
+        vi.stubGlobal('fetch', fetch);
+        renderWith(() => useAssignmentDefaults(false));
+        expect(fetch).not.toHaveBeenCalled();
     });
 });

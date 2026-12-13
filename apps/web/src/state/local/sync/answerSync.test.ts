@@ -9,6 +9,7 @@ import {
     vi,
 } from 'vite-plus/test';
 import type { AnswerBatch, AnswerBatchResult } from '@quizaroni/shared-types';
+import { AnswerBatchResultSchema } from 'shared/schemas';
 import { HttpError } from 'state/api/apiClient';
 import { queryClient } from 'state/queryClient';
 import {
@@ -16,6 +17,7 @@ import {
     type LocalAnswerAttempt,
     type LocalAnswerSession,
 } from '../db';
+import { pendingAnswerSessionIds } from '../answerQueue';
 import { setClaimedOwner, writeStoredOwner } from '../owner';
 import {
     buildAnswerBatch,
@@ -253,6 +255,25 @@ describe('syncPendingAnswers', () => {
         expect(await remaining()).toEqual({ sessions: 0, attempts: 0 });
     });
 
+    it('a max_attempts rejection drops the session and its answers', async () => {
+        await seed([header('s1')], [attempt('s1')]);
+        const upload = vi.fn(async () => ({
+            sessions: {
+                accepted: [],
+                rejected: [{ id: 's1', reason: 'max_attempts' as const }],
+            },
+            attempts: {
+                accepted: [],
+                rejected: [
+                    { id: 'attempt-1', reason: 'unknown_session' as const },
+                ],
+            },
+        }));
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        await syncPendingAnswers(upload);
+        expect(await remaining()).toEqual({ sessions: 0, attempts: 0 });
+    });
+
     it('drops answers whose session row is gone', async () => {
         await seed([header('s1')], [attempt('s1'), attempt('lost')]);
         const server = fakeServer();
@@ -305,5 +326,56 @@ describe('syncPendingAnswers', () => {
         const broken = vi.fn(() => Promise.reject(new HttpError(500, 'boom')));
         await expect(syncPendingAnswers(broken)).rejects.toThrow('boom');
         expect(await remaining()).toEqual({ sessions: 1, attempts: 1 });
+    });
+});
+
+describe('AnswerBatchResultSchema', () => {
+    it('reads a reason this client does not know as invalid', () => {
+        const rows = {
+            accepted: [],
+            rejected: [
+                { id: 's1', reason: 'max_attempts' },
+                { id: 's2', reason: 'from_the_future' },
+            ],
+        };
+        expect(
+            AnswerBatchResultSchema.parse({ sessions: rows, attempts: rows })
+                .sessions.rejected
+        ).toEqual([
+            { id: 's1', reason: 'max_attempts' },
+            { id: 's2', reason: 'invalid' },
+        ]);
+    });
+});
+
+describe('pendingAnswerSessionIds', () => {
+    afterEach(async () => {
+        setClaimedOwner(null);
+        localStorage.clear();
+        const db = getDatabase();
+        await Promise.all(db.tables.map((t) => t.clear()));
+    });
+
+    it("lists this assignment's queued sessions for the owning account", async () => {
+        writeStoredOwner('u1');
+        setClaimedOwner('u1');
+        await seed(
+            [
+                header('s1'),
+                header('s2', { assignmentId: 'a2' }),
+                header('s3', { userId: 'other' }),
+                header('s4'),
+            ],
+            []
+        );
+        expect((await pendingAnswerSessionIds('a1')).sort()).toEqual([
+            's1',
+            's4',
+        ]);
+    });
+
+    it('is empty when no account owns local data', async () => {
+        await seed([header('s1')], []);
+        expect(await pendingAnswerSessionIds('a1')).toEqual([]);
     });
 });

@@ -2,6 +2,7 @@ import {
     settleGamificationSync,
     useGamificationStore,
 } from 'state/stores/gamification';
+import { useAssignmentSettingsCache } from 'state/stores/assignmentSettingsCache';
 import { useStudySessionStore } from 'state/stores/studySession';
 import { getDatabase, hasFailedSync, hasPendingSync } from './db';
 import { FILES_CACHE_NAME } from './pwa/cacheNames';
@@ -17,7 +18,7 @@ import {
 
 /**
  * Removes every account-specific piece of local data: all Dexie tables plus the
- * persisted gamification and study-session stores. Tables are cleared rather
+ * persisted gamification, study-session and assignment-settings stores. Tables are cleared rather
  * than the database deleted, because repositories cache their Dexie instance
  * and Dexie 4 `delete()` closes it for good.
  */
@@ -32,6 +33,10 @@ export async function clearLocalData(): Promise<void> {
 
     useGamificationStore.setState(useGamificationStore.getInitialState(), true);
     useStudySessionStore.setState(useStudySessionStore.getInitialState(), true);
+    useAssignmentSettingsCache.setState(
+        useAssignmentSettingsCache.getInitialState(),
+        true
+    );
 
     // Another user on this browser must not get these files offline.
     if ('caches' in globalThis) {

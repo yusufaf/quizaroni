@@ -100,3 +100,26 @@ export async function completeAnswerSession(
         console.error('Failed to queue an assignment completion', error);
     }
 }
+
+// Sessions of this assignment still queued on the device for the account
+// that owns local data. One can also be on the server already: enqueueAnswer
+// re-saves the header with each answer, so callers dedupe by id. Never
+// rejects.
+export async function pendingAnswerSessionIds(
+    assignmentId: string
+): Promise<string[]> {
+    const userId = answerOwner();
+    if (!userId) return [];
+    try {
+        const sessions = await getDatabase()
+            .answerSessions.where('userId')
+            .equals(userId)
+            .toArray();
+        return sessions
+            .filter((s) => s.assignmentId === assignmentId)
+            .map((s) => s.id);
+    } catch (error) {
+        console.error('Failed to read queued assignment sessions', error);
+        return [];
+    }
+}
