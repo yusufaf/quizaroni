@@ -17,10 +17,10 @@ import {
     user,
     userProfile,
 } from '../db/schema';
+import { isPlaceholderEmail } from '../users/placeholder-email';
 import {
     createStudentAccounts,
     generateTempPassword,
-    isPlaceholderEmail,
     pickUsername,
     usernameBase,
 } from './provisioning';

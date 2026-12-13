@@ -18,6 +18,7 @@ import {
     user,
 } from '../db/schema';
 import { isStudysetUUID } from '../studysets/updates';
+import { isPlaceholderEmail } from '../users/placeholder-email';
 import { type ClassAssignmentView, getAssignmentView } from './assignments';
 import { canManage, memberRole } from './classes';
 import {
@@ -683,7 +684,8 @@ export function assignmentProgress(
             studentProgress(
                 userId,
                 name,
-                email,
+                // A teacher-created account has no email to show or export.
+                isPlaceholderEmail(email) ? '' : email,
                 sessionsByUser.get(userId) ?? [],
                 attemptsBySession,
                 dueAt,

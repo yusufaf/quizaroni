@@ -12,6 +12,7 @@ import {
     user,
 } from '../db/schema';
 import { deleteAccountData } from '../users/delete-account';
+import { placeholderEmail } from '../users/placeholder-email';
 import { createAssignment } from './assignments';
 import {
     ATTEMPTS_PER_ASSIGNMENT_MAX,
@@ -1173,6 +1174,18 @@ describe('assignmentProgress', () => {
             .where(eq(classroomMember.userId, 'left'))
             .run();
         expect(missedOf()).toEqual([]);
+    });
+
+    test('a teacher-created account shows no email', () => {
+        addUser('pat');
+        db.update(user)
+            .set({ email: placeholderEmail('pat') })
+            .where(eq(user.id, 'pat'))
+            .run();
+        addMember('cls', 'pat', 'student');
+        const students = progressOf();
+        expect(byName(students, 'pat').email).toBe('');
+        expect(byName(students, 'bob').email).toBe('bob@example.com');
     });
 
     test('no sessions means no missed cards', () => {

@@ -55,6 +55,8 @@ export type AppDeps = {
     classes?: boolean;
     /** Tests only: the class-join rate limits. */
     classJoinLimits?: JoinLimits;
+    /** Tests only: the per-teacher limit on student-account uploads. */
+    classBulkStudentLimits?: { windowMs: number; max: number };
 };
 
 const REVALIDATE = 'public, max-age=0, must-revalidate';
@@ -103,6 +105,7 @@ export function createApp({
     ai = { enabled: false },
     classes = false,
     classJoinLimits,
+    classBulkStudentLimits,
 }: AppDeps): Hono {
     const app = new Hono();
 
@@ -150,6 +153,7 @@ export function createApp({
             enabled: classes,
             trustProxy,
             joinLimits: classJoinLimits,
+            bulkStudentLimits: classBulkStudentLimits,
         })
     );
 

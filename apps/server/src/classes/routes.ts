@@ -3,6 +3,7 @@ import {
     ANSWER_BATCH_SESSIONS_MAX,
     ASSIGNMENT_TITLE_MAX,
     type AssignmentStudySettings,
+    CLASS_BULK_STUDENTS_MAX,
     CLASS_INVITE_USES_MAX,
     CLASS_NAME_MAX,
     isValidAssignmentSettingsInput,
@@ -74,6 +75,7 @@ import {
     setJoinSettings,
 } from './joining';
 import { assignmentProgress, recordAnswers } from './progress';
+import { createStudentAccounts } from './provisioning';
 import {
     leaveClass,
     removeMember,
@@ -98,6 +100,10 @@ export const JOIN_LIMITS = {
     anonymousIp: { windowMs: WINDOW_MS, max: 50, maxKeys: IP_MAX_KEYS },
 } as const;
 
+// Each upload hashes up to CLASS_BULK_STUDENTS_MAX passwords.
+export const BULK_STUDENT_LIMITS = { windowMs: 60 * 60_000, max: 20 };
+const BULK_STUDENTS_BODY_LIMIT_BYTES = 64 * 1024;
+
 export type JoinLimits = {
     [K in keyof typeof JOIN_LIMITS]: {
         windowMs: number;
@@ -111,6 +117,17 @@ const SetRoleSchema = z.strictObject({
     role: z.enum(['co_teacher', 'student']),
 });
 const TransferSchema = z.strictObject({ userId: z.string().min(1) });
+const BulkStudentsSchema = z.strictObject({
+    students: z
+        .array(
+            z.strictObject({
+                name: z.string(),
+                username: z.string().nullable().optional(),
+            })
+        )
+        .min(1)
+        .max(CLASS_BULK_STUDENTS_MAX),
+});
 const Days = z.number().int().min(1).max(JOIN_EXPIRY_DAYS_MAX);
 const JoinSettingsSchema = z
     .strictObject({
@@ -163,12 +180,16 @@ export function classRoutes(deps: {
     enabled: boolean;
     trustProxy: boolean;
     joinLimits?: JoinLimits;
+    bulkStudentLimits?: { windowMs: number; max: number };
 }): Hono<SessionEnv> {
     const { db, auth, trustProxy } = deps;
     const limits = deps.joinLimits ?? JOIN_LIMITS;
     const perUser = new FixedWindowLimiter(limits.user);
     const signedInIp = new FixedWindowLimiter(limits.signedInIp);
     const anonymousIp = new FixedWindowLimiter(limits.anonymousIp);
+    const bulkStudents = new FixedWindowLimiter(
+        deps.bulkStudentLimits ?? BULK_STUDENT_LIMITS
+    );
     let warnedUntrustedProxy = false;
     const routes = new Hono<SessionEnv>();
 
@@ -498,6 +519,49 @@ export function classRoutes(deps: {
         maxSize: BODY_LIMIT_BYTES,
         onError: (c) => c.json({ message: 'Payload too large' }, 413),
     });
+
+    // Creates student accounts from a roster (#275). The 201 carries the
+    // temporary passwords, which exist nowhere else.
+    routes.post(
+        '/:classId/students',
+        requireSession(auth),
+        bodyLimit({
+            maxSize: BULK_STUDENTS_BODY_LIMIT_BYTES,
+            onError: (c) => c.json({ message: 'Payload too large' }, 413),
+        }),
+        async (c) => {
+            const userId = c.get('userId');
+            const slot = bulkStudents.take(userId);
+            if (!slot.ok) {
+                c.header('Retry-After', String(slot.retryAfterSeconds));
+                return c.json(
+                    { message: 'Too many uploads. Try again later.' },
+                    429
+                );
+            }
+            const body = await readBody(c, BulkStudentsSchema);
+            if (body === null) {
+                return c.json({ message: 'Invalid request' }, 400);
+            }
+            const result = await createStudentAccounts(
+                db,
+                c.req.param('classId'),
+                userId,
+                body.students
+            );
+            if (result === 'conflict') {
+                return c.json({ message: 'Please try again' }, 409);
+            }
+            if (typeof result === 'string') return memberResult(c, result);
+            if (result.status === 'invalid') {
+                return c.json(
+                    { message: 'Some rows need changes', errors: result.errors },
+                    409
+                );
+            }
+            return c.json({ students: result.students }, 201);
+        }
+    );
 
     routes.delete('/:classId/members/:userId', requireSession(auth), (c) =>
         memberResult(

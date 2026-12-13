@@ -7,7 +7,8 @@ import {
 import { and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { isUniqueViolation } from '../db/errors';
-import { classroom, classroomMember, user } from '../db/schema';
+import { classroom, classroomMember, user, userProfile } from '../db/schema';
+import { isPlaceholderEmail } from '../users/placeholder-email';
 
 const CREATE_ATTEMPTS = 5;
 
@@ -27,13 +28,15 @@ export type ClassDetail = ClassSummary & {
     joinCodeExpiresAt: string | null;
 };
 
-// `email` is present only in a teacher's view of the class.
+// `email` and `username` are present only in a teacher's view of the class;
+// an account a teacher created has no email to show.
 export type ClassMemberView = {
     userId: string;
     name: string;
     role: ClassRole;
     joinedAt: string;
     email?: string;
+    username?: string | null;
 };
 
 export type JoinTarget = {
@@ -195,21 +198,38 @@ export function listMembers(
         role: classroomMember.role,
         joinedAt: classroomMember.joinedAt,
     };
-    const query = (fields: typeof base & { email?: typeof user.email }) =>
-        db
-            .select(fields)
+    const order = [
+        roleOrder,
+        sql`${user.name} collate nocase`,
+        asc(user.id),
+    ] as const;
+    if (canManage(viewerRole)) {
+        return db
+            .select({
+                ...base,
+                email: user.email,
+                username: userProfile.username,
+            })
             .from(classroomMember)
             .innerJoin(user, eq(user.id, classroomMember.userId))
+            .leftJoin(userProfile, eq(userProfile.userId, user.id))
             .where(eq(classroomMember.classroomId, classId))
-            .orderBy(roleOrder, sql`${user.name} collate nocase`, asc(user.id))
-            .all();
-    if (canManage(viewerRole)) {
-        return query({ ...base, email: user.email }).map((m) => ({
-            ...m,
-            joinedAt: m.joinedAt.toISOString(),
-        }));
+            .orderBy(...order)
+            .all()
+            .map(({ email, ...m }) => ({
+                ...m,
+                ...(isPlaceholderEmail(email) ? {} : { email }),
+                joinedAt: m.joinedAt.toISOString(),
+            }));
     }
-    return query(base).map(({ userId, name, role, joinedAt }) => ({
+    const rows = db
+        .select(base)
+        .from(classroomMember)
+        .innerJoin(user, eq(user.id, classroomMember.userId))
+        .where(eq(classroomMember.classroomId, classId))
+        .orderBy(...order)
+        .all();
+    return rows.map(({ userId, name, role, joinedAt }) => ({
         userId,
         name,
         role,

@@ -22,18 +22,10 @@ import {
 } from '../db/schema';
 import { isTeacher } from '../teachers/teachers';
 import { DEFAULT_USER_METADATA, type JsonObject } from '../users/metadata';
+import { placeholderEmail } from '../users/placeholder-email';
 import { canManage, memberRole } from './classes';
 
 type Reader = Pick<Db, 'select'>;
-
-// Reserved (RFC 2606): mail to it can never be delivered.
-export const PLACEHOLDER_EMAIL_DOMAIN = 'student.quizaroni.invalid';
-
-export const placeholderEmail = (userId: string): string =>
-    `${userId}@${PLACEHOLDER_EMAIL_DOMAIN}`;
-
-export const isPlaceholderEmail = (email: string): boolean =>
-    email.endsWith(`@${PLACEHOLDER_EMAIL_DOMAIN}`);
 
 const PASSWORD_GROUPS = 3;
 const PASSWORD_GROUP_LENGTH = 4;
