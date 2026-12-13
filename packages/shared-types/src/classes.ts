@@ -1,3 +1,5 @@
+import { DISPLAY_NAME_MAX, isValidUsername } from './username';
+
 // Crockford base32 without 0 and 1: no O/0, I/L/1 or U to misread.
 export const JOIN_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
 export const JOIN_CODE_LENGTH = 8;
@@ -210,4 +212,63 @@ export type AnswerRowResults = {
 export type AnswerBatchResult = {
     sessions: AnswerRowResults;
     attempts: AnswerRowResults;
+};
+
+// Student accounts a teacher creates from a roster (#275).
+export const CLASS_BULK_STUDENTS_MAX = 100;
+
+// A missing or blank username is assigned from the name.
+export type BulkStudentInput = { name: string; username?: string | null };
+
+export type BulkStudentRowError = {
+    // 0-based index into the submitted rows.
+    row: number;
+    field: 'name' | 'username';
+    reason: 'invalid' | 'duplicate' | 'taken';
+};
+
+export type CreatedStudent = {
+    userId: string;
+    name: string;
+    username: string;
+    password: string;
+};
+
+export const normalizeBulkStudentRows = (
+    rows: BulkStudentInput[]
+): BulkStudentInput[] =>
+    rows.map((row) => ({
+        name: row.name.trim(),
+        username: row.username?.trim() || null,
+    }));
+
+const NAME_FORBIDDEN = /[\p{Cc}\p{Zl}\p{Zp}]/u;
+
+// Expects normalized rows. Only the second and later uses of a username
+// are marked, so the teacher sees which rows to change.
+export const validateBulkStudentRows = (
+    rows: BulkStudentInput[]
+): BulkStudentRowError[] => {
+    const errors: BulkStudentRowError[] = [];
+    const seen = new Set<string>();
+    rows.forEach((row, index) => {
+        if (
+            row.name.length < 1 ||
+            row.name.length > DISPLAY_NAME_MAX ||
+            NAME_FORBIDDEN.test(row.name)
+        ) {
+            errors.push({ row: index, field: 'name', reason: 'invalid' });
+        }
+        if (row.username == null) return;
+        if (!isValidUsername(row.username)) {
+            errors.push({ row: index, field: 'username', reason: 'invalid' });
+            return;
+        }
+        const key = row.username.toLowerCase();
+        if (seen.has(key)) {
+            errors.push({ row: index, field: 'username', reason: 'duplicate' });
+        }
+        seen.add(key);
+    });
+    return errors;
 };

@@ -1,4 +1,6 @@
-export const NAME_MAX = 100;
+import { DISPLAY_NAME_MAX } from '@quizaroni/shared-types';
+
+export const NAME_MAX = DISPLAY_NAME_MAX;
 const FALLBACK_NAME = 'Quizaroni user';
 
 const CONTROL_CHARS = /[\p{Cc}\p{Zl}\p{Zp}]/gu;

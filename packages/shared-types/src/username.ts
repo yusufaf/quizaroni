@@ -1,3 +1,5 @@
+export const DISPLAY_NAME_MAX = 100;
+
 export const USERNAME_MIN_LENGTH = 3;
 export const USERNAME_MAX_LENGTH = 32;
 
