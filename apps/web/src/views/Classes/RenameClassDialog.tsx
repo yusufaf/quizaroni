@@ -43,7 +43,7 @@ const RenameClassDialog = ({ open, onClose, classId, name }: Props) => {
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
-        if (!valid) return;
+        if (!valid || rename.isPending) return;
         try {
             await rename.mutateAsync(trimmed);
             toast.success(t('classes.rename.renamed', { name: trimmed }));

@@ -86,13 +86,18 @@ describe('RenameClassDialog', () => {
     it('can’t be closed or edited while the rename is pending', () => {
         mocks.pending = true;
         renderDialog();
+        // Read-only, not disabled, so the field keeps focus for a retry.
         expect(field().readOnly).toBe(true);
+        expect(field().disabled).toBe(false);
         const cancel = screen.getByRole('button', {
             name: 'buttons.cancel',
         }) as HTMLButtonElement;
         expect(cancel.disabled).toBe(true);
         fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
         expect(mocks.onClose).not.toHaveBeenCalled();
+        fireEvent.change(field(), { target: { value: 'Chemistry' } });
+        fireEvent.submit(field().closest('form')!);
+        expect(mocks.rename).not.toHaveBeenCalled();
     });
 
     it('a failed rename shows an error and stays open', async () => {
