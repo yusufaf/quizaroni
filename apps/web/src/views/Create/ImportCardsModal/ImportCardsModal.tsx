@@ -323,9 +323,9 @@ const ImportCardsModal = ({
             // accents; other text files keep readAsText, which honours a
             // UTF-16 BOM.
             if (format === 'quizlet' && /\.csv$/i.test(file.name)) {
-                setFieldSep(CSV_FIELD_SEPARATOR);
                 file.arrayBuffer()
                     .then((buffer) => {
+                        setFieldSep(CSV_FIELD_SEPARATOR);
                         setJsonInputText(decodeCsvBytes(buffer));
                         setLiveError(null);
                     })
@@ -334,6 +334,11 @@ const ImportCardsModal = ({
                         setSelectedFileName(null);
                     });
                 return;
+            }
+            // A CSV choice left over from an earlier .csv upload would
+            // misparse a Quizlet .txt/.tsv export; fall back to its default.
+            if (format === 'quizlet' && fieldSep === CSV_FIELD_SEPARATOR) {
+                setFieldSep('tab');
             }
 
             const reader = new FileReader();
@@ -360,7 +365,7 @@ const ImportCardsModal = ({
             };
             reader.readAsText(file);
         },
-        [format, t, resetPreview]
+        [format, fieldSep, t, resetPreview]
     );
 
     const handleFormatChange = useCallback(

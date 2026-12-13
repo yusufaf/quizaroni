@@ -272,6 +272,17 @@ describe('parseCsvCards', () => {
         ]);
     });
 
+    it('keeps quoting when the first field follows leading whitespace', () => {
+        const { cards, rowErrors } = parseCsvCards(
+            '\n  "Paris, France",Capital'
+        );
+        expect(cards[0]).toMatchObject({
+            term: 'Paris, France',
+            definition: 'Capital',
+        });
+        expect(rowErrors).toEqual([]);
+    });
+
     it('reads the app export with a Notes column', () => {
         const { cards } = parseCsvCards('Term, Definition, Notes\nA,1,\nB,2,n');
         expect(cards).toHaveLength(2);

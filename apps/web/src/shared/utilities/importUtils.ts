@@ -233,7 +233,9 @@ const CSV_NO_CARDS_ERROR =
  * columns 0 and 1 are used and the first row is data.
  */
 export const parseCsvCards = (text: string): ImportResult => {
-    const rows = parseCsv(text);
+    // A space before an opening quote would make the quote literal. Leading
+    // blank lines are dropped by parseCsv anyway, so numbering is unchanged.
+    const rows = parseCsv(text.trimStart());
     const first = rows[0];
     if (!first) {
         return { cards: [], error: CSV_NO_CARDS_ERROR, rowErrors: [] };

@@ -313,4 +313,36 @@ describe('ImportCardsModal preview step', () => {
         await screen.findByRole('table');
         expect(screen.getByText('Capital, France')).toBeTruthy();
     });
+
+    it('goes back to the tab separator when a .txt follows a .csv upload', async () => {
+        renderModal();
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'create.formatQuizlet' })
+        );
+        const input = document.querySelector(
+            'input[type="file"]'
+        ) as HTMLInputElement;
+        const separator = () =>
+            screen.getByRole('combobox', { name: 'create.termDefSeparator' })
+                .textContent;
+
+        fireEvent.change(input, {
+            target: { files: [new File(['a,b'], 'set.csv')] },
+        });
+        await waitFor(() => expect(separator()).toBe('create.sepCsv'));
+
+        fireEvent.change(input, {
+            target: { files: [new File(['Hello, world\tHi'], 'set.txt')] },
+        });
+        await waitFor(() => expect(separator()).toBe('create.sepTab'));
+
+        const textarea = screen.getByPlaceholderText(
+            'create.pastePlaceholderQuizlet'
+        ) as HTMLTextAreaElement;
+        await waitFor(() => expect(textarea.value).toContain('Hello'));
+        fireEvent.click(screen.getByRole('button', { name: 'create.preview' }));
+        await screen.findByRole('table');
+        expect(screen.getByText('Hello, world')).toBeTruthy();
+    });
 });
