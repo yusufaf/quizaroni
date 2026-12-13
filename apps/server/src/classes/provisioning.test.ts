@@ -20,7 +20,9 @@ describe('normalizeBulkStudentRows', () => {
     });
 
     test('is idempotent', () => {
-        const once = normalizeBulkStudentRows([{ name: ' A ', username: ' b ' }]);
+        const once = normalizeBulkStudentRows([
+            { name: ' A ', username: ' b ' },
+        ]);
         expect(normalizeBulkStudentRows(once)).toEqual(once);
     });
 });

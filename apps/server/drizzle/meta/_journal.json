@@ -113,6 +113,13 @@
       "when": 1797120737386,
       "tag": "0015_assignment_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1797142021709,
+      "tag": "0016_bulk_student_accounts",
+      "breakpoints": true
     }
   ]
 }

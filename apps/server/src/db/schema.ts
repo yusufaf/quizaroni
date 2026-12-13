@@ -31,6 +31,11 @@ export const user = sqliteTable('user', {
         .default(false),
     image: text('image'),
     role: text('role').notNull().default('user'),
+    // Set on accounts a teacher created with a temporary password (#275);
+    // cleared when the password is changed or reset.
+    mustChangePassword: integer('must_change_password', { mode: 'boolean' })
+        .notNull()
+        .default(false),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
 });
@@ -276,6 +281,21 @@ export const classroomMember = sqliteTable(
             .where(sql`${t.role} = 'owner'`),
     ]
 );
+
+// An account a teacher created from a class roster (#275). Kept so a later
+// teacher-reset feature can tell which class's teachers may manage it.
+export const provisionedAccount = sqliteTable('provisioned_account', {
+    userId: text('user_id')
+        .primaryKey()
+        .references(() => user.id, { onDelete: 'cascade' }),
+    classroomId: text('classroom_id').references(() => classroom.id, {
+        onDelete: 'set null',
+    }),
+    createdBy: text('created_by').references(() => user.id, {
+        onDelete: 'set null',
+    }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+});
 
 // Only a hash of the token is stored, like registration_invite. A row is
 // deleted when revoked; max_uses and expires_at null mean no limit.
