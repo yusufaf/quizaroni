@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { LOCAL_DATA_OWNER_KEY } from 'state/local/owner';
 import {
+    changePassword as changePasswordRequest,
     deleteAccount as deleteAccountRequest,
     getSession,
     type SessionUser,
@@ -38,6 +39,10 @@ export type SessionContextValue = {
         inviteToken?: string;
     }) => Promise<void>;
     signOut: () => Promise<void>;
+    changePassword: (input: {
+        currentPassword: string;
+        newPassword: string;
+    }) => Promise<void>;
     deleteAccount: (input: { password?: string }) => Promise<void>;
 };
 
@@ -54,6 +59,7 @@ const readCache = (): SessionUser | null => {
                   email: parsed.email,
                   name: String(parsed.name ?? ''),
                   role: typeof parsed.role === 'string' ? parsed.role : 'user',
+                  mustChangePassword: parsed.mustChangePassword === true,
               }
             : null;
     } catch {
@@ -136,6 +142,19 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
         window.location.assign('/');
     }, []);
 
+    const changePassword = useCallback<SessionContextValue['changePassword']>(
+        async (input) => {
+            await changePasswordRequest(input);
+            setState((prev) => {
+                if (!prev.user) return prev;
+                const user = { ...prev.user, mustChangePassword: false };
+                writeCache(user);
+                return { ...prev, user };
+            });
+        },
+        []
+    );
+
     const deletedId = state.user?.id;
     const deleteAccount = useCallback<SessionContextValue['deleteAccount']>(
         async (input) => {
@@ -185,9 +204,10 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
             signIn,
             signUp,
             signOut,
+            changePassword,
             deleteAccount,
         }),
-        [state, signIn, signUp, signOut, deleteAccount]
+        [state, signIn, signUp, signOut, changePassword, deleteAccount]
     );
 
     // Render nothing until the first answer, so RequireAuth never redirects a

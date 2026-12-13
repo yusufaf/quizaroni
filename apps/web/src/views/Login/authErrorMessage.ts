@@ -10,6 +10,8 @@ const BY_CODE: Record<string, ParseKeys<'auth'>> = {
     INVALID_NAME: 'errors.nameRequired',
     PASSWORD_TOO_SHORT: 'errors.passwordLength',
     PASSWORD_TOO_LONG: 'errors.passwordLength',
+    PASSWORD_UNCHANGED: 'changePassword.unchanged',
+    INVALID_PASSWORD: 'changePassword.wrongCurrent',
 };
 
 // Codes the OAuth callback puts in ?error=: Better Auth's own (lowercase) and

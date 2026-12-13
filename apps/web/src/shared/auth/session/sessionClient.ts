@@ -2,11 +2,14 @@
 // hand-written so the server library stays out of the web bundle.
 
 // `role` is 'admin' for the instance admin, otherwise 'user'.
+// `mustChangePassword` is set on accounts a teacher created (#275) until the
+// temporary password is changed.
 export type SessionUser = {
     id: string;
     email: string;
     name: string;
     role: string;
+    mustChangePassword: boolean;
 };
 
 export class AuthRequestError extends Error {
@@ -69,12 +72,16 @@ const authFetch = async (
 };
 
 const toSessionUser = (u: unknown): SessionUser => {
-    const { id, email, name, role } = u as Record<string, unknown>;
+    const { id, email, name, role, mustChangePassword } = u as Record<
+        string,
+        unknown
+    >;
     return {
         id: String(id),
         email: String(email),
         name: String(name ?? ''),
         role: typeof role === 'string' ? role : 'user',
+        mustChangePassword: mustChangePassword === true,
     };
 };
 
@@ -129,6 +136,17 @@ export const resetPassword = async (input: {
     newPassword: string;
 }): Promise<void> => {
     await authFetch('/reset-password', { method: 'POST', body: input });
+};
+
+// Other sessions are signed out; this one gets a fresh cookie.
+export const changePassword = async (input: {
+    currentPassword: string;
+    newPassword: string;
+}): Promise<void> => {
+    await authFetch('/change-password', {
+        method: 'POST',
+        body: { ...input, revokeOtherSessions: true },
+    });
 };
 
 export const deleteAccount = async (input: {

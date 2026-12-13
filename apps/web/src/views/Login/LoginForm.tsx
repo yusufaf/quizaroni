@@ -97,8 +97,8 @@ const LoginForm = () => {
                     >
                         <TextField
                             id="login-email"
-                            label={t('fields.email')}
-                            type="email"
+                            label={t('fields.emailOrUsername')}
+                            type="text"
                             autoComplete="username"
                             required
                             autoFocus

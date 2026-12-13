@@ -31,6 +31,19 @@ const AssignmentProgress = lazy(
     () => import('views/Classes/AssignmentProgress')
 );
 const JoinClass = lazy(() => import('views/Join/JoinClass'));
+const ChangePasswordForm = lazy(
+    () => import('views/ChangePassword/ChangePasswordForm')
+);
+
+const CHANGE_PASSWORD_PATH = '/change-password';
+// Signing in on one of these keeps the destination that led there, so the
+// return path after the change is never the login page itself.
+const AUTH_PAGES = new Set([
+    '/login',
+    '/signUp',
+    '/forgot-password',
+    '/reset-password',
+]);
 
 type RequireAuthProps = {
     children: ReactNode;
@@ -56,9 +69,28 @@ const RouteFallback = () => (
 );
 
 const AppRoutes = () => {
-    const { isAuthenticated: authenticated } = useAuth();
-    const { pathname } = useLocation();
+    const { isAuthenticated: authenticated, mustChangePassword } = useAuth();
+    const location = useLocation();
+    const { pathname } = location;
     useCanonical(pathname);
+
+    // A teacher-created account changes its temporary password first (#275).
+    if (
+        authenticated &&
+        mustChangePassword &&
+        pathname !== CHANGE_PASSWORD_PATH
+    ) {
+        const from: unknown = AUTH_PAGES.has(pathname)
+            ? location.state?.from
+            : pathname + location.search;
+        return (
+            <Navigate
+                to={CHANGE_PASSWORD_PATH}
+                state={from ? { from } : undefined}
+                replace
+            />
+        );
+    }
 
     const protectedRoutes = [
         { path: '/create', element: <CreateSet /> },
@@ -68,6 +100,7 @@ const AppRoutes = () => {
         { path: '/edit/:id', element: <CreateSet /> },
         { path: '/study/:studysetId/:mode', element: <StudyMode /> },
         { path: '/admin', element: <Admin /> },
+        { path: CHANGE_PASSWORD_PATH, element: <ChangePasswordForm /> },
         { path: '/classes', element: <Classes /> },
         { path: '/classes/:classId', element: <ClassPage /> },
         {

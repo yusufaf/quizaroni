@@ -18,6 +18,7 @@ import {
 import {
     AuthRequestError,
     deleteAccount,
+    getSession,
     signInEmail,
     type SessionUser,
 } from './sessionClient';
@@ -35,6 +36,7 @@ const ADA: SessionUser = {
     email: 'ada@example.com',
     name: 'Ada',
     role: 'user',
+    mustChangePassword: false,
 };
 
 const jsonResponse = (
@@ -198,6 +200,33 @@ describe('SessionProvider', () => {
         expect(assign).toHaveBeenCalledWith('/');
     });
 
+    it('changes the password and clears the must-change flag', async () => {
+        const flagged = { ...ADA, mustChangePassword: true };
+        localStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(flagged));
+        fetchMock.mockResolvedValue(jsonResponse({ user: flagged }));
+        renderProvider();
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+        expect(session?.user?.mustChangePassword).toBe(true);
+
+        fetchMock.mockResolvedValue(jsonResponse({ token: null }));
+        await act(() =>
+            session!.changePassword({
+                currentPassword: 'old-pass-1',
+                newPassword: 'new-pass-1',
+            })
+        );
+
+        const [url, init] = fetchMock.mock.calls[1]!;
+        expect(url).toBe('/api/auth/change-password');
+        expect(JSON.parse(String(init?.body))).toEqual({
+            currentPassword: 'old-pass-1',
+            newPassword: 'new-pass-1',
+            revokeOtherSessions: true,
+        });
+        expect(session?.user?.mustChangePassword).toBe(false);
+        expect(JSON.parse(cached()!)).toEqual(ADA);
+    });
+
     describe('deleteAccount', () => {
         const signedIn = async () => {
             localStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(ADA));
@@ -335,6 +364,17 @@ describe('sessionClient', () => {
             email: 'ada@example.com',
             password: 'pw-123456',
         });
+    });
+
+    it('reads the must-change flag only when it is true', async () => {
+        fetchMock.mockResolvedValue(
+            jsonResponse({ user: { ...ADA, mustChangePassword: true } })
+        );
+        expect((await getSession())?.mustChangePassword).toBe(true);
+        fetchMock.mockResolvedValue(
+            jsonResponse({ user: { ...ADA, mustChangePassword: 'yes' } })
+        );
+        expect((await getSession())?.mustChangePassword).toBe(false);
     });
 
     it('turns a 429 into an error carrying the retry delay', async () => {

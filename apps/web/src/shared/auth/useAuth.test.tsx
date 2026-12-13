@@ -16,7 +16,13 @@ import {
 } from './session/SessionProvider';
 import { useAuth } from './useAuth';
 
-const ADA = { id: 'u1', email: 'ada@example.com', name: 'Ada', role: 'user' };
+const ADA = {
+    id: 'u1',
+    email: 'ada@example.com',
+    name: 'Ada',
+    role: 'user',
+    mustChangePassword: false,
+};
 
 const wrapper = ({ children }: { children: ReactNode }) => (
     <SessionProvider>{children}</SessionProvider>
@@ -43,6 +49,22 @@ describe('useAuth', () => {
         const { result } = renderHook(() => useAuth(), { wrapper });
 
         expect(result.current.isAuthenticated).toBe(true);
+        expect(result.current.mustChangePassword).toBe(false);
+    });
+
+    it('passes on the must-change flag', () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => new Promise<Response>(() => {}))
+        );
+        localStorage.setItem(
+            SESSION_CACHE_KEY,
+            JSON.stringify({ ...ADA, mustChangePassword: true })
+        );
+
+        const { result } = renderHook(() => useAuth(), { wrapper });
+
+        expect(result.current.mustChangePassword).toBe(true);
     });
 
     it('is not authenticated when the server has no session', async () => {

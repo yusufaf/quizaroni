@@ -37,6 +37,7 @@ export const PAGE_TITLES = {
     PROFILE: 'Profile',
     FORGOT_PASSWORD: 'Forgot Password',
     RESET_PASSWORD: 'Reset Password',
+    CHANGE_PASSWORD: 'Change Password',
     ADMIN: 'Admin',
 };
 

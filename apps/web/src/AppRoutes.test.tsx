@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import AppRoutes from './AppRoutes';
 
-const auth = { isAuthenticated: false };
+const auth = { isAuthenticated: false, mustChangePassword: false };
 vi.mock('shared/auth/useAuth', () => ({
     useAuth: () => ({
         isAuthenticated: auth.isAuthenticated,
+        mustChangePassword: auth.mustChangePassword,
         signOut: vi.fn(),
     }),
 }));
@@ -38,19 +39,65 @@ vi.mock('views/Study/StudyMode', () => ({ default: () => 'study page' }));
 vi.mock('views/PublicStudySet/PublicStudySet', () => ({
     default: () => 'public set page',
 }));
+vi.mock('views/Classes/Classes', () => ({ default: () => 'classes page' }));
+vi.mock('views/ChangePassword/ChangePasswordForm', () => ({
+    default: function ChangePasswordStub() {
+        const state = useLocation().state as { from?: string } | null;
+        return `change password page from:${state?.from ?? 'none'}`;
+    },
+}));
 
-const renderAt = (path: string) =>
+const renderAt = (path: string, state?: unknown) =>
     render(
-        <MemoryRouter initialEntries={[path]}>
+        <MemoryRouter
+            initialEntries={[
+                state === undefined ? path : { pathname: path, state },
+            ]}
+        >
             <AppRoutes />
         </MemoryRouter>
     );
 
 beforeEach(() => {
     auth.isAuthenticated = false;
+    auth.mustChangePassword = false;
 });
 
 describe('AppRoutes', () => {
+    describe('a temporary password (#275)', () => {
+        beforeEach(() => {
+            auth.isAuthenticated = true;
+            auth.mustChangePassword = true;
+        });
+
+        it('sends the user to change it, remembering the page', async () => {
+            renderAt('/classes');
+            expect(
+                await screen.findByText('change password page from:/classes')
+            ).toBeTruthy();
+        });
+
+        it('passes on the destination that led to the login page', async () => {
+            renderAt('/login', { from: '/classes/c1' });
+            expect(
+                await screen.findByText('change password page from:/classes/c1')
+            ).toBeTruthy();
+        });
+
+        it('never returns to the login page itself', async () => {
+            renderAt('/login');
+            expect(
+                await screen.findByText('change password page from:none')
+            ).toBeTruthy();
+        });
+
+        it('leaves everyone else alone', async () => {
+            auth.mustChangePassword = false;
+            renderAt('/classes');
+            expect(await screen.findByText('classes page')).toBeTruthy();
+        });
+    });
+
     // #139
     it('serves Explore to a logged-out visitor', async () => {
         renderAt('/explore');
