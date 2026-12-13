@@ -1072,6 +1072,24 @@
             "left": "Saliste de {{name}}",
             "failed": "No se pudo salir de la clase. Inténtalo de nuevo."
         },
+        "manage": {
+            "label": "Opciones de la clase"
+        },
+        "rename": {
+            "action": "Cambiar nombre",
+            "title": "Cambiar el nombre de la clase",
+            "nameLabel": "Nombre de la clase",
+            "submit": "Guardar",
+            "renamed": "Nuevo nombre: {{name}}",
+            "failed": "No se pudo cambiar el nombre de la clase. Inténtalo de nuevo."
+        },
+        "delete": {
+            "action": "Eliminar clase",
+            "title": "¿Eliminar {{name}}?",
+            "body": "Todos los miembros de la clase pierden el acceso. El código para unirse y los enlaces de invitación dejan de funcionar, y se eliminan sus tareas y resultados. Los sets de estudio no se eliminan. Esta acción no se puede deshacer.",
+            "deleted": "Se eliminó {{name}}",
+            "failed": "No se pudo eliminar la clase. Inténtalo de nuevo."
+        },
         "create": {
             "open": "Crear clase",
             "title": "Crear una clase",

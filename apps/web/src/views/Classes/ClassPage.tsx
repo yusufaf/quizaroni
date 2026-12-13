@@ -9,11 +9,15 @@ import {
     DialogContent,
     DialogContentText,
     DialogTitle,
+    IconButton,
+    Menu,
+    MenuItem,
     Stack,
     Tab,
     Tabs,
     Typography,
 } from '@mui/material';
+import { MoreVert } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -21,7 +25,11 @@ import { useSession } from 'shared/auth/session/SessionProvider';
 import { LoadingIndicator } from 'shared/components';
 import useBrowserTitle from 'shared/hooks/useBrowserTitle';
 import { isHttpStatus } from 'state/api/apiClient';
-import { useClass, useLeaveClass } from 'state/api/classesAPI';
+import {
+    useClass,
+    useDeleteClass,
+    useLeaveClass,
+} from 'state/api/classesAPI';
 import { useTeacherStatus } from 'state/api/teacherAPI';
 import NotFound from 'views/NotFound/NotFound';
 import ClassAssignments from './ClassAssignments';
@@ -29,6 +37,7 @@ import ClassSets from './ClassSets';
 import ClassInvites from './ClassInvites';
 import InvitePanel from './InvitePanel';
 import People from './People';
+import RenameClassDialog from './RenameClassDialog';
 
 // Classrooms, still behind the instance's QZ_CLASSES flag.
 const ClassPage = () => {
@@ -38,10 +47,16 @@ const ClassPage = () => {
     const detail = useClass(classId);
     const navigate = useNavigate();
     const viewerId = useSession().user?.id ?? null;
-    // Kept here, not in a child: leaving makes this page's queries 404, and
-    // the navigation must still run.
+    // Kept here, not in a child: leaving or deleting makes this page's
+    // queries 404, and the navigation must still run.
     const leave = useLeaveClass(classId);
+    const remove = useDeleteClass(classId);
     const [leaving, setLeaving] = useState(false);
+    const [manageAnchor, setManageAnchor] = useState<HTMLElement | null>(
+        null
+    );
+    const [renaming, setRenaming] = useState(false);
+    const [deleting, setDeleting] = useState(false);
     const [tab, setTab] = useState(0);
     useBrowserTitle(detail.data?.name ?? t('pageTitles.class'));
 
@@ -84,7 +99,15 @@ const ClassPage = () => {
                     <Typography variant="h4" component="h1">
                         {cls.name}
                     </Typography>
-                    {cls.role !== 'owner' && (
+                    {cls.role === 'owner' ? (
+                        <IconButton
+                            aria-label={t('classes.manage.label')}
+                            aria-haspopup="menu"
+                            onClick={(e) => setManageAnchor(e.currentTarget)}
+                        >
+                            <MoreVert />
+                        </IconButton>
+                    ) : (
                         <Button
                             variant="outlined"
                             color="error"
@@ -164,6 +187,80 @@ const ClassPage = () => {
                     </Box>
                 </Box>
             </Stack>
+            <Menu
+                anchorEl={manageAnchor}
+                open={manageAnchor !== null}
+                onClose={() => setManageAnchor(null)}
+            >
+                <MenuItem
+                    onClick={() => {
+                        setManageAnchor(null);
+                        setRenaming(true);
+                    }}
+                >
+                    {t('classes.rename.action')}
+                </MenuItem>
+                <MenuItem
+                    onClick={() => {
+                        setManageAnchor(null);
+                        setDeleting(true);
+                    }}
+                    sx={{ color: 'error.main' }}
+                >
+                    {t('classes.delete.action')}
+                </MenuItem>
+            </Menu>
+            {cls.role === 'owner' && (
+                <RenameClassDialog
+                    open={renaming}
+                    onClose={() => setRenaming(false)}
+                    classId={cls.id}
+                    name={cls.name}
+                />
+            )}
+            <Dialog
+                open={deleting}
+                onClose={() => setDeleting(false)}
+                fullWidth
+                maxWidth="xs"
+            >
+                <DialogTitle>
+                    {t('classes.delete.title', { name: cls.name })}
+                </DialogTitle>
+                <DialogContent>
+                    <DialogContentText>
+                        {t('classes.delete.body')}
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setDeleting(false)}>
+                        {t('buttons.cancel')}
+                    </Button>
+                    <Button
+                        variant="contained"
+                        color="error"
+                        disabled={remove.isPending}
+                        onClick={() =>
+                            remove.mutate(undefined, {
+                                onSuccess: () => {
+                                    toast.success(
+                                        t('classes.delete.deleted', {
+                                            name: cls.name,
+                                        })
+                                    );
+                                    void navigate('/classes', {
+                                        replace: true,
+                                    });
+                                },
+                                onError: () =>
+                                    toast.error(t('classes.delete.failed')),
+                            })
+                        }
+                    >
+                        {t('classes.delete.action')}
+                    </Button>
+                </DialogActions>
+            </Dialog>
             <Dialog
                 open={leaving}
                 onClose={() => setLeaving(false)}

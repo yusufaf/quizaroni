@@ -1072,6 +1072,24 @@
             "left": "You left {{name}}",
             "failed": "Couldn't leave the class. Try again."
         },
+        "manage": {
+            "label": "Class options"
+        },
+        "rename": {
+            "action": "Rename",
+            "title": "Rename class",
+            "nameLabel": "Class name",
+            "submit": "Save",
+            "renamed": "Renamed to {{name}}",
+            "failed": "Couldn't rename the class. Try again."
+        },
+        "delete": {
+            "action": "Delete class",
+            "title": "Delete {{name}}?",
+            "body": "Everyone in the class loses access. The join code and invite links stop working, and its assignments and results are deleted. Study sets aren't deleted. This can't be undone.",
+            "deleted": "Deleted {{name}}",
+            "failed": "Couldn't delete the class. Try again."
+        },
         "create": {
             "open": "Create class",
             "title": "Create a class",

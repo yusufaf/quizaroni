@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
     status: { isPending: true, isError: false } as Query,
     detail: { isPending: true, isError: false } as Query,
     leave: vi.fn(),
+    remove: vi.fn(),
     toast: { success: vi.fn(), error: vi.fn() },
 }));
 
@@ -46,6 +47,8 @@ vi.mock('state/api/teacherAPI', () => ({
 vi.mock('state/api/classesAPI', () => ({
     useClass: () => mocks.detail,
     useLeaveClass: () => ({ mutate: mocks.leave, isPending: false }),
+    useDeleteClass: () => ({ mutate: mocks.remove, isPending: false }),
+    useRenameClass: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 vi.mock('./ClassSets', () => ({
@@ -89,6 +92,10 @@ beforeEach(() => {
     mocks.leave.mockImplementation(
         (_: unknown, opts: { onSuccess?: () => void }) => opts.onSuccess?.()
     );
+    mocks.remove.mockReset();
+    mocks.remove.mockImplementation(
+        (_: unknown, opts: { onSuccess?: () => void }) => opts.onSuccess?.()
+    );
     mocks.toast.success.mockClear();
     mocks.toast.error.mockClear();
 });
@@ -102,6 +109,19 @@ const renderPage = () =>
             </Routes>
         </MemoryRouter>
     );
+
+const openManage = () =>
+    fireEvent.click(
+        screen.getByRole('button', { name: 'classes.manage.label' })
+    );
+
+const openDelete = () => {
+    openManage();
+    fireEvent.click(
+        screen.getByRole('menuitem', { name: 'classes.delete.action' })
+    );
+    return screen.getByRole('dialog');
+};
 
 const openPeople = () =>
     fireEvent.click(screen.getByRole('tab', { name: 'classes.people.tab' }));
@@ -226,5 +246,90 @@ describe('ClassPage', () => {
                 'classes.leave.body classes.leave.setsUnshared'
             )
         ).toBeTruthy();
+    });
+
+    it('offers Rename and Delete to the owner only', () => {
+        mocks.detail = done({ ...CLASS, role: 'owner', joinCode: 'ABCDEFGH' });
+        const { unmount } = renderPage();
+        openManage();
+        expect(
+            screen.getByRole('menuitem', { name: 'classes.rename.action' })
+        ).toBeTruthy();
+        expect(
+            screen.getByRole('menuitem', { name: 'classes.delete.action' })
+        ).toBeTruthy();
+        unmount();
+
+        for (const role of ['co_teacher', 'student']) {
+            mocks.detail = done({ ...CLASS, role, joinCode: null });
+            const view = renderPage();
+            expect(
+                screen.queryByRole('button', { name: 'classes.manage.label' })
+            ).toBeNull();
+            view.unmount();
+        }
+    });
+
+    it('Rename opens the rename dialog with the current name', () => {
+        mocks.detail = done({ ...CLASS, role: 'owner', joinCode: 'ABCDEFGH' });
+        renderPage();
+        openManage();
+        fireEvent.click(
+            screen.getByRole('menuitem', { name: 'classes.rename.action' })
+        );
+        const dialog = screen.getByRole('dialog');
+        expect(within(dialog).getByText('classes.rename.title')).toBeTruthy();
+        expect(
+            (
+                within(dialog).getByRole('textbox', {
+                    name: /classes\.rename\.nameLabel/,
+                }) as HTMLInputElement
+            ).value
+        ).toBe('Biology');
+    });
+
+    it('the delete dialog names the class', () => {
+        mocks.detail = done({ ...CLASS, role: 'owner', joinCode: 'ABCDEFGH' });
+        renderPage();
+        const dialog = openDelete();
+        expect(
+            within(dialog).getByText('classes.delete.title:{"name":"Biology"}')
+        ).toBeTruthy();
+        expect(within(dialog).getByText('classes.delete.body')).toBeTruthy();
+        expect(mocks.remove).not.toHaveBeenCalled();
+    });
+
+    it('deleting goes back to the class list', () => {
+        mocks.detail = done({ ...CLASS, role: 'owner', joinCode: 'ABCDEFGH' });
+        renderPage();
+        const dialog = openDelete();
+        fireEvent.click(
+            within(dialog).getByRole('button', {
+                name: 'classes.delete.action',
+            })
+        );
+
+        expect(mocks.remove).toHaveBeenCalledTimes(1);
+        expect(screen.getByText('classes-list')).toBeTruthy();
+        expect(mocks.toast.success).toHaveBeenCalledWith(
+            'classes.delete.deleted:{"name":"Biology"}'
+        );
+    });
+
+    it('a failed delete shows an error', () => {
+        mocks.remove.mockImplementation(
+            (_: unknown, opts: { onError?: () => void }) => opts.onError?.()
+        );
+        mocks.detail = done({ ...CLASS, role: 'owner', joinCode: 'ABCDEFGH' });
+        renderPage();
+        const dialog = openDelete();
+        fireEvent.click(
+            within(dialog).getByRole('button', {
+                name: 'classes.delete.action',
+            })
+        );
+
+        expect(mocks.toast.error).toHaveBeenCalledWith('classes.delete.failed');
+        expect(screen.queryByText('classes-list')).toBeNull();
     });
 });
