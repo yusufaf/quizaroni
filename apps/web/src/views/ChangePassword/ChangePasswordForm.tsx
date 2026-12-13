@@ -54,7 +54,7 @@ const ChangePasswordForm = () => {
                 currentPassword: current,
                 newPassword: password,
             });
-            navigate(toReturnPath(location.state?.from) ?? '/', {
+            void navigate(toReturnPath(location.state?.from) ?? '/', {
                 replace: true,
             });
         } catch (err) {
