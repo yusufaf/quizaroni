@@ -283,6 +283,13 @@ describe('parseCsvCards', () => {
         expect(rowErrors).toEqual([]);
     });
 
+    it('keeps a leading empty cell in tab-delimited CSV', () => {
+        const { rowErrors } = parseCsvCards('\tCapital\nA\tB');
+        expect(rowErrors).toEqual([
+            { row: 1, reason: 'missingTerm', text: ', Capital' },
+        ]);
+    });
+
     it('reads the app export with a Notes column', () => {
         const { cards } = parseCsvCards('Term, Definition, Notes\nA,1,\nB,2,n');
         expect(cards).toHaveLength(2);

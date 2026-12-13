@@ -235,7 +235,10 @@ const CSV_NO_CARDS_ERROR =
 export const parseCsvCards = (text: string): ImportResult => {
     // A space before an opening quote would make the quote literal. Leading
     // blank lines are dropped by parseCsv anyway, so numbering is unchanged.
-    const rows = parseCsv(text.trimStart());
+    // Tabs stay: in a tab-delimited file a leading tab is an empty cell.
+    const rows = parseCsv(
+        text.replace(/^(?:[ \t]*(?:\r\n|\r|\n))+/, '').replace(/^ +/, '')
+    );
     const first = rows[0];
     if (!first) {
         return { cards: [], error: CSV_NO_CARDS_ERROR, rowErrors: [] };

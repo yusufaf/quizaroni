@@ -335,11 +335,6 @@ const ImportCardsModal = ({
                     });
                 return;
             }
-            // A CSV choice left over from an earlier .csv upload would
-            // misparse a Quizlet .txt/.tsv export; fall back to its default.
-            if (format === 'quizlet' && fieldSep === CSV_FIELD_SEPARATOR) {
-                setFieldSep('tab');
-            }
 
             const reader = new FileReader();
             reader.onload = (e) => {
@@ -355,6 +350,13 @@ const ImportCardsModal = ({
                         setLiveError(validateLive(text));
                     }
                 } else {
+                    // A CSV choice left over from an earlier .csv upload
+                    // would misparse a Quizlet .txt/.tsv export.
+                    if (format === 'quizlet') {
+                        setFieldSep((prev) =>
+                            prev === CSV_FIELD_SEPARATOR ? 'tab' : prev
+                        );
+                    }
                     setJsonInputText(text);
                     setLiveError(null);
                 }
@@ -365,7 +367,7 @@ const ImportCardsModal = ({
             };
             reader.readAsText(file);
         },
-        [format, fieldSep, t, resetPreview]
+        [format, t, resetPreview]
     );
 
     const handleFormatChange = useCallback(
