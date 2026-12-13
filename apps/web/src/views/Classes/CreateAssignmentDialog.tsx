@@ -196,6 +196,16 @@ const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
                                             {summary}
                                         </Typography>
                                     )}
+                                    {settings === null && (
+                                        <Typography
+                                            variant="body2"
+                                            color="error"
+                                        >
+                                            {t(
+                                                'classes.assignments.settings.invalid'
+                                            )}
+                                        </Typography>
+                                    )}
                                     {!defaults.isSuccess && (
                                         <Typography
                                             variant="caption"

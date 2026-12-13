@@ -1025,7 +1025,8 @@
                     "attempts_other": "{{count}} intentos",
                     "hidden": "Resultados ocultos",
                     "target": "Objetivo {{target}} %"
-                }
+                },
+                "invalid": "Corrige un ajuste de abajo antes de asignar."
             }
         },
         "people": {

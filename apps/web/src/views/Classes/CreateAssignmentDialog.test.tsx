@@ -400,6 +400,16 @@ describe('CreateAssignmentDialog study settings', () => {
         expect((submit() as HTMLButtonElement).disabled).toBe(false);
     });
 
+    it('says in the section header when a setting needs a fix', () => {
+        renderDialog();
+        choose('Cells');
+        openSettings();
+        const invalid = 'classes.assignments.settings.invalid';
+        expect(screen.queryByText(invalid)).toBeNull();
+        fireEvent.change(maxAttempts(), { target: { value: '500' } });
+        expect(screen.getByText(invalid)).toBeTruthy();
+    });
+
     it('shows the practice-not-secure-testing note', () => {
         renderDialog();
         openSettings();

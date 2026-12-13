@@ -1025,7 +1025,8 @@
                     "attempts_other": "{{count}} attempts",
                     "hidden": "Results hidden",
                     "target": "Target {{target}}%"
-                }
+                },
+                "invalid": "A setting below needs a fix before you can assign."
             }
         },
         "people": {
