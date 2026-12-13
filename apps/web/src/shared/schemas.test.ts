@@ -1,5 +1,6 @@
 import {
     CLIENT_EDITABLE_USER_METADATA_KEYS,
+    DEFAULT_ASSIGNMENT_SETTINGS,
     SERVER_MANAGED_USER_METADATA_KEYS,
 } from '@quizaroni/shared-types';
 import { describe, expect, it } from 'vite-plus/test';
@@ -8,6 +9,7 @@ import {
     DEFAULT_USER_DATA,
 } from 'shared/constants';
 import {
+    AssignmentStudySettingsSchema,
     AvatarMetadataSchema,
     CardFileMetadataSchema,
     CreateStudysetResponseSchema,
@@ -531,5 +533,26 @@ describe('class schemas', () => {
             ClassStudysetResponseSchema.parse({ studyset }).studyset.cards[0]
                 ?.files[0]?.signedURL
         ).toBe(`/api/files/${id}/${file}`);
+    });
+});
+
+describe('AssignmentStudySettingsSchema', () => {
+    const parseModes = (modes: unknown) =>
+        AssignmentStudySettingsSchema.parse({
+            ...DEFAULT_ASSIGNMENT_SETTINGS,
+            modes,
+        }).modes;
+
+    it('drops modes it does not know and keeps the rest', () => {
+        expect(parseModes(['matching', 'some-new-mode'])).toEqual(['matching']);
+    });
+
+    it('falls back to every mode when none is left', () => {
+        expect(parseModes(['some-new-mode'])).toEqual(
+            DEFAULT_ASSIGNMENT_SETTINGS.modes
+        );
+        expect(parseModes('matching')).toEqual(
+            DEFAULT_ASSIGNMENT_SETTINGS.modes
+        );
     });
 });

@@ -657,10 +657,18 @@ const nullableInt = (min: number, max: number) =>
     z.number().int().min(min).max(max).nullable();
 
 // Each field falls back on its own, so one bad field never drops the rest.
+// Modes this client doesn't know are dropped, as the server does, so a newer
+// server's mode can't widen the teacher's list to every mode.
+const knownModes = (value: unknown) =>
+    Array.isArray(value)
+        ? value.filter((mode) =>
+              (ASSIGNABLE_STUDY_MODES as readonly unknown[]).includes(mode)
+          )
+        : value;
+
 export const AssignmentStudySettingsSchema = z.object({
     modes: z
-        .array(z.enum(ASSIGNABLE_STUDY_MODES))
-        .min(1)
+        .preprocess(knownModes, z.array(z.enum(ASSIGNABLE_STUDY_MODES)).min(1))
         .catch([...DEFAULT_ASSIGNMENT_SETTINGS.modes]),
     shuffle: z.boolean().catch(DEFAULT_ASSIGNMENT_SETTINGS.shuffle),
     timePerCard: nullableInt(
