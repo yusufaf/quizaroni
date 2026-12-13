@@ -237,7 +237,10 @@ export const parseCsvCards = (text: string): ImportResult => {
     // blank lines are dropped by parseCsv anyway, so numbering is unchanged.
     // Tabs stay: in a tab-delimited file a leading tab is an empty cell.
     const rows = parseCsv(
-        text.replace(/^(?:[ \t]*(?:\r\n|\r|\n))+/, '').replace(/^ +/, '')
+        text
+            .replace(/^﻿/, '')
+            .replace(/^(?:[^\S\r\n]*(?:\r\n|\r|\n))+/, '')
+            .replace(/^[^\S\r\n\t]+/, '')
     );
     const first = rows[0];
     if (!first) {

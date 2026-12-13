@@ -283,6 +283,14 @@ describe('parseCsvCards', () => {
         expect(rowErrors).toEqual([]);
     });
 
+    it('strips a BOM and non-breaking spaces before a quoted first field', () => {
+        const { cards } = parseCsvCards(
+            '﻿  "Term","Definition"\n"a, b",c'
+        );
+        expect(cards).toHaveLength(1);
+        expect(cards[0]).toMatchObject({ term: 'a, b', definition: 'c' });
+    });
+
     it('keeps a leading empty cell in tab-delimited CSV', () => {
         const { rowErrors } = parseCsvCards('\tCapital\nA\tB');
         expect(rowErrors).toEqual([
