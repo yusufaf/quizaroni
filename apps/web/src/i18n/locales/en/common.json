@@ -996,6 +996,36 @@
                     "inProgress": "In progress",
                     "completed": "Completed"
                 }
+            },
+            "attemptsLeft_one": "{{count}} attempt left",
+            "attemptsLeft_other": "{{count}} attempts left",
+            "noAttemptsLeft": "No attempts left",
+            "resume": "Continue",
+            "chooseMode": "Choose a study mode",
+            "settings": {
+                "section": "Study settings",
+                "modes": "Allowed study modes",
+                "shuffle": "Shuffle cards",
+                "timer": "Time limit (multiple choice)",
+                "seconds": "Seconds per card",
+                "maxAttempts": "Max attempts",
+                "maxAttemptsHelp": "Leave empty for unlimited.",
+                "hideResults": "Hide results from students",
+                "targetAccuracy": "Target accuracy (%)",
+                "targetHelp": "Optional. Shown to students; it doesn't change completion.",
+                "rangeError": "Enter a whole number from {{min}} to {{max}}.",
+                "practiceNote": "These settings guide practice. They run on each student's device, so they aren't a secure test.",
+                "defaultsPending": "Fields you leave unchanged use this server's defaults.",
+                "noRestrictions": "No restrictions",
+                "metTarget": "Met target",
+                "summary": {
+                    "shuffled": "Shuffled",
+                    "timer": "{{seconds}} s per card",
+                    "attempts_one": "{{count}} attempt",
+                    "attempts_other": "{{count}} attempts",
+                    "hidden": "Results hidden",
+                    "target": "Target {{target}}%"
+                }
             }
         },
         "people": {

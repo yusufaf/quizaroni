@@ -1,5 +1,8 @@
 import { FormEvent, useState } from 'react';
 import {
+    Accordion,
+    AccordionDetails,
+    AccordionSummary,
     Alert,
     Button,
     Dialog,
@@ -11,10 +14,27 @@ import {
     TextField,
     Typography,
 } from '@mui/material';
-import { ASSIGNMENT_TITLE_MAX } from '@quizaroni/shared-types';
+import { ExpandMore as ExpandMoreIcon } from '@mui/icons-material';
+import {
+    ASSIGNMENT_TITLE_MAX,
+    DEFAULT_ASSIGNMENT_SETTINGS,
+} from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { useClassSets, useCreateAssignment } from 'state/api/classesAPI';
+import {
+    useAssignmentDefaults,
+    useClassSets,
+    useCreateAssignment,
+} from 'state/api/classesAPI';
+import AssignmentSettingsFields from './AssignmentSettingsFields';
+import {
+    applyDraftEdit,
+    changedSettings,
+    draftToSettings,
+    NO_EDITS,
+    settingsToDraft,
+} from './assignmentSettingsDraft';
+import { assignmentSettingsChips } from './assignmentSettingsSummary';
 
 type Props = { open: boolean; onClose: () => void; classId: string };
 
@@ -23,8 +43,14 @@ const titleFor = (setTitle: string) =>
 
 const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
     const { t } = useTranslation();
+    const { t: tStudy } = useTranslation('study');
     const sets = useClassSets(classId);
     const create = useCreateAssignment(classId);
+    const defaults = useAssignmentDefaults(open);
+    // Only the teacher's changes are kept: the shown settings are the
+    // instance defaults with these on top, and only these are sent, so the
+    // server applies its defaults to the rest even before they load here.
+    const [edits, setEdits] = useState(NO_EDITS);
     const [studysetUUID, setStudysetUUID] = useState('');
     const [title, setTitle] = useState('');
     // The title follows the chosen set until the teacher types their own.
@@ -38,7 +64,17 @@ const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
     const dueTime = due ? new Date(due).getTime() : null;
     // A set unshared since it was picked no longer counts as chosen.
     const chosen = options.some((s) => s.studysetUUID === studysetUUID);
+    const draft = {
+        ...settingsToDraft(defaults.data ?? DEFAULT_ASSIGNMENT_SETTINGS),
+        ...edits.edits,
+    };
+    const settings = draftToSettings(draft);
+    const summary = settings
+        ? assignmentSettingsChips(settings, t, tStudy).join(' · ') ||
+          t('classes.assignments.settings.noRestrictions')
+        : null;
     const valid =
+        settings !== null &&
         chosen &&
         trimmed.length >= 1 &&
         trimmed.length <= ASSIGNMENT_TITLE_MAX &&
@@ -49,6 +85,7 @@ const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
         setTitle('');
         setTitleEdited(false);
         setDue('');
+        setEdits(NO_EDITS);
     };
 
     // A create in flight keeps the dialog open; the form clears once the
@@ -69,13 +106,15 @@ const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
         e.preventDefault();
         // The form stays filled while the dialog fades out; it must not
         // submit again then.
-        if (!open || !valid || create.isPending) return;
+        if (!open || !valid || !settings || create.isPending) return;
+        const changed = changedSettings(settings, edits.dirty);
         try {
             await create.mutateAsync({
                 studysetUUID,
                 title: trimmed,
                 dueAt:
                     dueTime === null ? null : new Date(dueTime).toISOString(),
+                ...(changed ? { settings: changed } : {}),
             });
             onClose();
         } catch {
@@ -88,7 +127,7 @@ const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
             open={open}
             onClose={close}
             fullWidth
-            maxWidth="xs"
+            maxWidth="sm"
             PaperProps={{ component: 'form', onSubmit: handleSubmit }}
             TransitionProps={{ onExited: reset }}
         >
@@ -141,6 +180,50 @@ const CreateAssignmentDialog = ({ open, onClose, classId }: Props) => {
                             InputLabelProps={{ shrink: true }}
                             fullWidth
                         />
+                        <Accordion disableGutters variant="outlined">
+                            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                                <Stack spacing={0.25}>
+                                    <Typography fontWeight={600}>
+                                        {t(
+                                            'classes.assignments.settings.section'
+                                        )}
+                                    </Typography>
+                                    {summary && (
+                                        <Typography
+                                            variant="body2"
+                                            color="text.secondary"
+                                        >
+                                            {summary}
+                                        </Typography>
+                                    )}
+                                    {!defaults.isSuccess && (
+                                        <Typography
+                                            variant="caption"
+                                            color="text.secondary"
+                                        >
+                                            {t(
+                                                'classes.assignments.settings.defaultsPending'
+                                            )}
+                                        </Typography>
+                                    )}
+                                </Stack>
+                            </AccordionSummary>
+                            <AccordionDetails>
+                                <AssignmentSettingsFields
+                                    value={draft}
+                                    onChange={(next, changed) =>
+                                        setEdits((current) =>
+                                            applyDraftEdit(
+                                                current,
+                                                next,
+                                                changed
+                                            )
+                                        )
+                                    }
+                                    disabled={create.isPending}
+                                />
+                            </AccordionDetails>
+                        </Accordion>
                     </Stack>
                 )}
             </DialogContent>

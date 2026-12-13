@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { DEFAULT_ASSIGNMENT_SETTINGS } from '@quizaroni/shared-types';
 import { HttpError } from 'state/api/apiClient';
 import AssignmentProgress from './AssignmentProgress';
 
@@ -67,6 +68,8 @@ const ASSIGNMENT = {
     createdAt: '2026-12-01T10:00:00.000Z',
     createdByViewer: true,
     completedByViewer: false,
+    settings: DEFAULT_ASSIGNMENT_SETTINGS,
+    attemptsByViewer: 0,
 };
 
 const student = (over: Record<string, unknown>) => ({
@@ -164,6 +167,81 @@ describe('AssignmentProgress', () => {
                 })
                 .getAttribute('href')
         ).toBe('/classes/c1');
+    });
+
+    it('shows the settings summary', () => {
+        mocks.progress = done({
+            assignment: {
+                ...ASSIGNMENT,
+                settings: {
+                    ...DEFAULT_ASSIGNMENT_SETTINGS,
+                    modes: ['matching'],
+                    maxAttempts: 2,
+                    timePerCard: 20,
+                    hideResults: true,
+                    targetAccuracy: 80,
+                },
+            },
+            students: [],
+            missedCards: [],
+        });
+        renderPage();
+        for (const label of [
+            'modes.matching.title',
+            'classes.assignments.settings.summary.attempts:{"count":2}',
+            'classes.assignments.settings.summary.timer:{"seconds":20}',
+            'classes.assignments.settings.summary.hidden',
+            'classes.assignments.settings.summary.target:{"target":80}',
+        ]) {
+            expect(screen.getByText(label)).toBeTruthy();
+        }
+    });
+
+    it('an unrestricted assignment shows only its due chip', () => {
+        mocks.progress = done({
+            assignment: ASSIGNMENT,
+            students: [],
+            missedCards: [],
+        });
+        renderPage();
+        expect(
+            screen.queryByText(/classes\.assignments\.settings\.summary/)
+        ).toBeNull();
+    });
+
+    it("marks students who met the target without changing their status", () => {
+        mocks.progress = done({
+            assignment: {
+                ...ASSIGNMENT,
+                settings: { ...DEFAULT_ASSIGNMENT_SETTINGS, targetAccuracy: 80 },
+            },
+            students: [
+                student({
+                    userId: 's1',
+                    name: 'Ada',
+                    status: 'in_progress',
+                    bestAccuracy: 79.5,
+                }),
+                student({
+                    userId: 's2',
+                    name: 'Bo',
+                    status: 'completed',
+                    bestAccuracy: 79.4,
+                }),
+                student({ userId: 's3', name: 'Cy', bestAccuracy: null }),
+            ],
+            missedCards: [],
+        });
+        renderPage();
+        expect(cells('Ada').slice(0, 2)).toEqual([
+            'classes.assignments.progress.status.inProgress',
+            '80%classes.assignments.settings.metTarget',
+        ]);
+        expect(cells('Bo').slice(0, 2)).toEqual([
+            'classes.assignments.progress.status.completed',
+            '79%',
+        ]);
+        expect(cells('Cy')[1]).toBe('—');
     });
 
     it('says when the class has no students', () => {

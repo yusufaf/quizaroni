@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { ASSIGNMENT_TITLE_MAX } from '@quizaroni/shared-types';
+import {
+    ASSIGNMENT_TITLE_MAX,
+    type AssignmentStudySettings,
+    DEFAULT_ASSIGNMENT_SETTINGS,
+} from '@quizaroni/shared-types';
 import CreateAssignmentDialog from './CreateAssignmentDialog';
 
 const A = '00000000-0000-4000-8000-00000000000a';
@@ -9,6 +13,10 @@ const B = '00000000-0000-4000-8000-00000000000b';
 
 const mocks = vi.hoisted(() => ({
     sets: { data: [] as unknown[], isPending: false, isError: false },
+    defaults: {
+        data: undefined as AssignmentStudySettings | undefined,
+        isSuccess: false,
+    },
     create: vi.fn(),
     onClose: vi.fn(),
 }));
@@ -21,6 +29,7 @@ vi.mock('react-toastify', () => ({ toast: { error: vi.fn() } }));
 
 vi.mock('state/api/classesAPI', () => ({
     useClassSets: () => mocks.sets,
+    useAssignmentDefaults: () => mocks.defaults,
     useCreateAssignment: () => ({
         mutateAsync: mocks.create,
         isPending: false,
@@ -67,6 +76,7 @@ beforeEach(() => {
         isPending: false,
         isError: false,
     };
+    mocks.defaults = { data: undefined, isSuccess: false };
     mocks.create.mockReset().mockResolvedValue({});
     mocks.onClose.mockReset();
 });
@@ -194,5 +204,207 @@ describe('CreateAssignmentDialog', () => {
         renderDialog();
         expect(screen.queryByText('classes.assignments.noSets')).toBeNull();
         expect((submit() as HTMLButtonElement).disabled).toBe(true);
+    });
+});
+
+describe('CreateAssignmentDialog study settings', () => {
+    const INSTANCE: AssignmentStudySettings = {
+        ...DEFAULT_ASSIGNMENT_SETTINGS,
+        modes: ['flashcards', 'matching'],
+        maxAttempts: 3,
+    };
+    const loadDefaults = () => {
+        mocks.defaults = { data: INSTANCE, isSuccess: true };
+    };
+    const openSettings = () =>
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: /classes\.assignments\.settings\.section/,
+            })
+        );
+    const maxAttempts = () =>
+        screen.getByRole('textbox', {
+            name: 'classes.assignments.settings.maxAttempts',
+        }) as HTMLInputElement;
+    const mode = (name: string) =>
+        screen.getByRole('checkbox', { name }) as HTMLInputElement;
+    const hideResults = () =>
+        screen.getByRole('checkbox', {
+            name: 'classes.assignments.settings.hideResults',
+        }) as HTMLInputElement;
+    const sent = () => mocks.create.mock.calls[0]![0];
+
+    it('prefills from instance defaults', () => {
+        loadDefaults();
+        renderDialog();
+        openSettings();
+        expect(maxAttempts().value).toBe('3');
+        expect(mode('modes.flashcards.title').checked).toBe(true);
+        expect(mode('modes.multipleChoice.title').checked).toBe(false);
+        expect(mode('modes.matching.title').checked).toBe(true);
+    });
+
+    it('sends no settings when nothing changed', async () => {
+        loadDefaults();
+        renderDialog();
+        choose('Cells');
+        fireEvent.click(submit());
+        await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+        expect(sent()).not.toHaveProperty('settings');
+    });
+
+    it('sends only the settings the teacher changed', async () => {
+        loadDefaults();
+        renderDialog();
+        choose('Cells');
+        openSettings();
+        fireEvent.click(hideResults());
+        fireEvent.click(mode('modes.typeWrite.title'));
+        fireEvent.click(submit());
+        await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+        expect(sent().settings).toEqual({
+            hideResults: true,
+            modes: ['flashcards', 'matching', 'type-write'],
+        });
+    });
+
+    it('the timer switch and its seconds send timePerCard', async () => {
+        renderDialog();
+        choose('Cells');
+        openSettings();
+        fireEvent.click(
+            screen.getByRole('checkbox', {
+                name: 'classes.assignments.settings.timer',
+            })
+        );
+        fireEvent.change(
+            screen.getByRole('textbox', {
+                name: 'classes.assignments.settings.seconds',
+            }),
+            { target: { value: '45' } }
+        );
+        fireEvent.click(submit());
+        await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+        expect(sent().settings).toEqual({ timePerCard: 45 });
+    });
+
+    it('submitting while defaults are still loading sends only the edited fields', async () => {
+        renderDialog();
+        choose('Cells');
+        openSettings();
+        fireEvent.click(hideResults());
+        fireEvent.click(submit());
+        await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+        expect(sent().settings).toEqual({ hideResults: true });
+    });
+
+    it("a late defaults load keeps the teacher's edits", () => {
+        const { rerender } = renderDialog();
+        openSettings();
+        fireEvent.change(maxAttempts(), { target: { value: '5' } });
+        loadDefaults();
+        rerender(
+            <CreateAssignmentDialog open onClose={mocks.onClose} classId="c1" />
+        );
+        expect(maxAttempts().value).toBe('5');
+        expect(mode('modes.multipleChoice.title').checked).toBe(false);
+    });
+
+    it('reopening after Cancel still shows the instance defaults and no old edits', async () => {
+        loadDefaults();
+        const { rerender } = renderDialog();
+        openSettings();
+        fireEvent.change(maxAttempts(), { target: { value: '7' } });
+        fireEvent.click(screen.getByRole('button', { name: 'buttons.cancel' }));
+        rerender(
+            <CreateAssignmentDialog
+                open={false}
+                onClose={mocks.onClose}
+                classId="c1"
+            />
+        );
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('button', { name: 'buttons.cancel' })
+            ).toBeNull()
+        );
+        rerender(
+            <CreateAssignmentDialog open onClose={mocks.onClose} classId="c1" />
+        );
+        openSettings();
+        expect(maxAttempts().value).toBe('3');
+    });
+
+    it('reopening after Assign still shows the instance defaults', async () => {
+        loadDefaults();
+        const { rerender } = renderDialog();
+        choose('Cells');
+        openSettings();
+        fireEvent.change(maxAttempts(), { target: { value: '7' } });
+        fireEvent.click(submit());
+        await waitFor(() => expect(mocks.onClose).toHaveBeenCalled());
+        rerender(
+            <CreateAssignmentDialog
+                open={false}
+                onClose={mocks.onClose}
+                classId="c1"
+            />
+        );
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('button', { name: 'buttons.cancel' })
+            ).toBeNull()
+        );
+        rerender(
+            <CreateAssignmentDialog open onClose={mocks.onClose} classId="c1" />
+        );
+        openSettings();
+        expect(maxAttempts().value).toBe('3');
+    });
+
+    it('shows the defaults caption until defaults load', () => {
+        const { rerender } = renderDialog();
+        expect(
+            screen.getByText('classes.assignments.settings.defaultsPending')
+        ).toBeTruthy();
+        loadDefaults();
+        rerender(
+            <CreateAssignmentDialog open onClose={mocks.onClose} classId="c1" />
+        );
+        expect(
+            screen.queryByText('classes.assignments.settings.defaultsPending')
+        ).toBeNull();
+    });
+
+    it("can't uncheck the last mode", () => {
+        mocks.defaults = {
+            data: { ...DEFAULT_ASSIGNMENT_SETTINGS, modes: ['matching'] },
+            isSuccess: true,
+        };
+        renderDialog();
+        openSettings();
+        expect(mode('modes.matching.title').disabled).toBe(true);
+        expect(mode('modes.flashcards.title').disabled).toBe(false);
+    });
+
+    it('an out-of-range or non-numeric max attempts disables Assign and marks the field', () => {
+        renderDialog();
+        choose('Cells');
+        openSettings();
+        for (const value of ['0', '101', 'abc', '2.5']) {
+            fireEvent.change(maxAttempts(), { target: { value } });
+            expect((submit() as HTMLButtonElement).disabled).toBe(true);
+            expect(maxAttempts().getAttribute('aria-invalid')).toBe('true');
+        }
+        fireEvent.change(maxAttempts(), { target: { value: '' } });
+        expect((submit() as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('shows the practice-not-secure-testing note', () => {
+        renderDialog();
+        openSettings();
+        expect(
+            screen.getByText('classes.assignments.settings.practiceNote')
+        ).toBeTruthy();
     });
 });

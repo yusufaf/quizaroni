@@ -996,6 +996,36 @@
                     "inProgress": "En curso",
                     "completed": "Completada"
                 }
+            },
+            "attemptsLeft_one": "Queda {{count}} intento",
+            "attemptsLeft_other": "Quedan {{count}} intentos",
+            "noAttemptsLeft": "No quedan intentos",
+            "resume": "Continuar",
+            "chooseMode": "Elige un modo de estudio",
+            "settings": {
+                "section": "Ajustes de estudio",
+                "modes": "Modos de estudio permitidos",
+                "shuffle": "Mezclar tarjetas",
+                "timer": "Límite de tiempo (opción múltiple)",
+                "seconds": "Segundos por tarjeta",
+                "maxAttempts": "Intentos máximos",
+                "maxAttemptsHelp": "Déjalo vacío para no poner límite.",
+                "hideResults": "Ocultar los resultados a los estudiantes",
+                "targetAccuracy": "Precisión objetivo (%)",
+                "targetHelp": "Opcional. Se muestra a los estudiantes; no cambia si la tarea cuenta como completada.",
+                "rangeError": "Escribe un número entero del {{min}} al {{max}}.",
+                "practiceNote": "Estos ajustes guían la práctica. Se aplican en el dispositivo de cada estudiante, así que no son una prueba segura.",
+                "defaultsPending": "Los campos que no cambies usarán los valores predeterminados de este servidor.",
+                "noRestrictions": "Sin restricciones",
+                "metTarget": "Objetivo alcanzado",
+                "summary": {
+                    "shuffled": "Mezcladas",
+                    "timer": "{{seconds}} s por tarjeta",
+                    "attempts_one": "{{count}} intento",
+                    "attempts_other": "{{count}} intentos",
+                    "hidden": "Resultados ocultos",
+                    "target": "Objetivo {{target}} %"
+                }
             }
         },
         "people": {

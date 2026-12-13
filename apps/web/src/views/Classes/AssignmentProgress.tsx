@@ -17,6 +17,7 @@ import {
     ArrowBack as ArrowBackIcon,
     Download as DownloadIcon,
 } from '@mui/icons-material';
+import { meetsTarget } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { LoadingIndicator } from 'shared/components';
@@ -32,11 +33,13 @@ import {
     assignmentResultsFileName,
     STATUS_KEYS,
 } from './assignmentResultsCsv';
+import { assignmentSettingsChips } from './assignmentSettingsSummary';
 
 // A class manager's view of one assignment: each current student's
 // completion, best accuracy, study time and whether they were late.
 const AssignmentProgress = () => {
     const { t } = useTranslation();
+    const { t: tStudy } = useTranslation('study');
     const { classId = '', assignmentId = '' } = useParams();
     const status = useTeacherStatus();
     const progress = useAssignmentProgress(classId, assignmentId);
@@ -63,6 +66,7 @@ const AssignmentProgress = () => {
     }
 
     const { assignment, students, missedCards } = progress.data;
+    const { targetAccuracy } = assignment.settings;
     const exportCsv = () =>
         downloadFile(
             assignmentResultsCsv(students, t),
@@ -100,7 +104,7 @@ const AssignmentProgress = () => {
                     <Typography color="text.secondary">
                         {assignment.setTitle}
                     </Typography>
-                    <div>
+                    <Stack direction="row" spacing={0.5} useFlexGap flexWrap="wrap">
                         <Chip
                             size="small"
                             label={
@@ -111,7 +115,19 @@ const AssignmentProgress = () => {
                                     : t('classes.assignments.noDueDate')
                             }
                         />
-                    </div>
+                        {assignmentSettingsChips(
+                            assignment.settings,
+                            t,
+                            tStudy
+                        ).map((label) => (
+                            <Chip
+                                key={label}
+                                size="small"
+                                variant="outlined"
+                                label={label}
+                            />
+                        ))}
+                    </Stack>
                 </Stack>
                 {students.length === 0 ? (
                     <Typography color="text.secondary">
@@ -165,6 +181,20 @@ const AssignmentProgress = () => {
                                             {s.bestAccuracy === null
                                                 ? '—'
                                                 : `${Math.round(s.bestAccuracy)}%`}
+                                            {meetsTarget(
+                                                s.bestAccuracy,
+                                                targetAccuracy
+                                            ) && (
+                                                <Chip
+                                                    size="small"
+                                                    color="success"
+                                                    variant="outlined"
+                                                    sx={{ ml: 1 }}
+                                                    label={t(
+                                                        'classes.assignments.settings.metTarget'
+                                                    )}
+                                                />
+                                            )}
                                         </TableCell>
                                         <TableCell align="right">
                                             {formatStudyTime(
