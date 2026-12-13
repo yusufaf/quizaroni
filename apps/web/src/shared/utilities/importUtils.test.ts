@@ -297,7 +297,7 @@ describe('parseCsvCards', () => {
             { row: 1, reason: 'missingTerm', text: ', Capital' },
         ]);
 
-        const withBom = parseCsvCards('﻿\tCapital\nA\tB');
+        const withBom = parseCsvCards('\uFEFF\tCapital\nA\tB');
         expect(withBom.rowErrors?.map((e) => e.reason)).toEqual([
             'missingTerm',
         ]);
