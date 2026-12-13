@@ -86,7 +86,7 @@ describe('RenameClassDialog', () => {
     it('can’t be closed or edited while the rename is pending', () => {
         mocks.pending = true;
         renderDialog();
-        expect(field().disabled).toBe(true);
+        expect(field().readOnly).toBe(true);
         const cancel = screen.getByRole('button', {
             name: 'buttons.cancel',
         }) as HTMLButtonElement;

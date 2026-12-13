@@ -69,8 +69,11 @@ const RenameClassDialog = ({ open, onClose, classId, name }: Props) => {
                     label={t('classes.rename.nameLabel')}
                     value={value}
                     onChange={(e) => setValue(e.target.value)}
-                    disabled={rename.isPending}
-                    inputProps={{ maxLength: CLASS_NAME_MAX }}
+                    inputProps={{
+                        maxLength: CLASS_NAME_MAX,
+                        // Not disabled: that would drop focus before a retry.
+                        readOnly: rename.isPending,
+                    }}
                     fullWidth
                     required
                 />
