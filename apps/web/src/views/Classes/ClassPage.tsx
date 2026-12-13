@@ -220,7 +220,9 @@ const ClassPage = () => {
             )}
             <Dialog
                 open={deleting}
-                onClose={() => setDeleting(false)}
+                onClose={() => {
+                    if (!remove.isPending) setDeleting(false);
+                }}
                 fullWidth
                 maxWidth="xs"
             >
@@ -233,7 +235,10 @@ const ClassPage = () => {
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setDeleting(false)}>
+                    <Button
+                        onClick={() => setDeleting(false)}
+                        disabled={remove.isPending}
+                    >
                         {t('buttons.cancel')}
                     </Button>
                     <Button

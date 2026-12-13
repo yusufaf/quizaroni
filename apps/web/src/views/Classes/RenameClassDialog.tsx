@@ -35,6 +35,12 @@ const RenameClassDialog = ({ open, onClose, classId, name }: Props) => {
         trimmed.length <= CLASS_NAME_MAX &&
         trimmed !== name;
 
+    // A pending rename closes the dialog when it lands, so keep it open and
+    // the field fixed until then.
+    const close = () => {
+        if (!rename.isPending) onClose();
+    };
+
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
         if (!valid) return;
@@ -50,7 +56,7 @@ const RenameClassDialog = ({ open, onClose, classId, name }: Props) => {
     return (
         <Dialog
             open={open}
-            onClose={onClose}
+            onClose={close}
             fullWidth
             maxWidth="xs"
             PaperProps={{ component: 'form', onSubmit: handleSubmit }}
@@ -63,13 +69,16 @@ const RenameClassDialog = ({ open, onClose, classId, name }: Props) => {
                     label={t('classes.rename.nameLabel')}
                     value={value}
                     onChange={(e) => setValue(e.target.value)}
+                    disabled={rename.isPending}
                     inputProps={{ maxLength: CLASS_NAME_MAX }}
                     fullWidth
                     required
                 />
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>{t('buttons.cancel')}</Button>
+                <Button onClick={close} disabled={rename.isPending}>
+                    {t('buttons.cancel')}
+                </Button>
                 <Button
                     type="submit"
                     variant="contained"

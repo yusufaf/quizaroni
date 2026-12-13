@@ -5,6 +5,7 @@ import RenameClassDialog from './RenameClassDialog';
 
 const mocks = vi.hoisted(() => ({
     rename: vi.fn(),
+    pending: false,
     onClose: vi.fn(),
     toast: { success: vi.fn(), error: vi.fn() },
 }));
@@ -19,11 +20,15 @@ vi.mock('react-i18next', () => ({
 vi.mock('react-toastify', () => ({ toast: mocks.toast }));
 
 vi.mock('state/api/classesAPI', () => ({
-    useRenameClass: () => ({ mutateAsync: mocks.rename, isPending: false }),
+    useRenameClass: () => ({
+        mutateAsync: mocks.rename,
+        isPending: mocks.pending,
+    }),
 }));
 
 beforeEach(() => {
     mocks.rename.mockReset();
+    mocks.pending = false;
     mocks.onClose.mockReset();
     mocks.toast.success.mockClear();
     mocks.toast.error.mockClear();
@@ -76,6 +81,18 @@ describe('RenameClassDialog', () => {
         expect(mocks.toast.success).toHaveBeenCalledWith(
             'classes.rename.renamed:{"name":"Chemistry"}'
         );
+    });
+
+    it('can’t be closed or edited while the rename is pending', () => {
+        mocks.pending = true;
+        renderDialog();
+        expect(field().disabled).toBe(true);
+        const cancel = screen.getByRole('button', {
+            name: 'buttons.cancel',
+        }) as HTMLButtonElement;
+        expect(cancel.disabled).toBe(true);
+        fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+        expect(mocks.onClose).not.toHaveBeenCalled();
     });
 
     it('a failed rename shows an error and stays open', async () => {

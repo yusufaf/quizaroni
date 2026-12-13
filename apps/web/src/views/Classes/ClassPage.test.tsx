@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
     detail: { isPending: true, isError: false } as Query,
     leave: vi.fn(),
     remove: vi.fn(),
+    removePending: false,
     toast: { success: vi.fn(), error: vi.fn() },
 }));
 
@@ -47,7 +48,10 @@ vi.mock('state/api/teacherAPI', () => ({
 vi.mock('state/api/classesAPI', () => ({
     useClass: () => mocks.detail,
     useLeaveClass: () => ({ mutate: mocks.leave, isPending: false }),
-    useDeleteClass: () => ({ mutate: mocks.remove, isPending: false }),
+    useDeleteClass: () => ({
+        mutate: mocks.remove,
+        isPending: mocks.removePending,
+    }),
     useRenameClass: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
@@ -93,6 +97,7 @@ beforeEach(() => {
         (_: unknown, opts: { onSuccess?: () => void }) => opts.onSuccess?.()
     );
     mocks.remove.mockReset();
+    mocks.removePending = false;
     mocks.remove.mockImplementation(
         (_: unknown, opts: { onSuccess?: () => void }) => opts.onSuccess?.()
     );
@@ -314,6 +319,19 @@ describe('ClassPage', () => {
         expect(mocks.toast.success).toHaveBeenCalledWith(
             'classes.delete.deleted:{"name":"Biology"}'
         );
+    });
+
+    it('the delete dialog can’t be cancelled while deleting', () => {
+        mocks.detail = done({ ...CLASS, role: 'owner', joinCode: 'ABCDEFGH' });
+        mocks.removePending = true;
+        renderPage();
+        const dialog = openDelete();
+        const cancel = within(dialog).getByRole('button', {
+            name: 'buttons.cancel',
+        }) as HTMLButtonElement;
+        expect(cancel.disabled).toBe(true);
+        fireEvent.keyDown(dialog, { key: 'Escape' });
+        expect(screen.getByRole('dialog')).toBeTruthy();
     });
 
     it('a failed delete shows an error', () => {
