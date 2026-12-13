@@ -869,6 +869,97 @@ describe('recordAnswers', () => {
             });
         });
     });
+
+    describe('max attempts', () => {
+        function limitTo(maxAttempts: number): void {
+            db.update(classroomAssignment)
+                .set({ settings: { maxAttempts } })
+                .where(eq(classroomAssignment.id, assignmentId))
+                .run();
+        }
+
+        const upload = (
+            userId: string,
+            sessions: AnswerSessionInput[],
+            attempts: AnswerAttemptInput[] = []
+        ) => recordAnswers(db, userId, { sessions, attempts }, NOW);
+
+        test('a session past maxAttempts is rejected with max_attempts and its answers as unknown_session', () => {
+            limitTo(1);
+            const first = session('alice');
+            upload('alice', [first], [attempt(first)]);
+            const second = session('alice');
+            const answer = attempt(second);
+            const result = upload('alice', [second], [answer]);
+            expect(result.sessions.rejected).toEqual([
+                { id: second.id, reason: 'max_attempts' },
+            ]);
+            expect(result.attempts.rejected).toEqual([
+                { id: answer.id, reason: 'unknown_session' },
+            ]);
+            expect(sessionRows().map((r) => r.id)).toEqual([first.id]);
+        });
+
+        test('two new sessions in one batch: the one that fits is accepted, the next rejected', () => {
+            limitTo(1);
+            const a = session('alice');
+            const b = session('alice');
+            expect(upload('alice', [a, b]).sessions).toEqual({
+                accepted: [a.id],
+                rejected: [{ id: b.id, reason: 'max_attempts' }],
+            });
+        });
+
+        test('resending or completing an accepted session still works at the limit', () => {
+            limitTo(1);
+            const s = session('alice');
+            upload('alice', [s], [attempt(s)]);
+            const later = attempt(s, { cardUUID: C2, answeredAt: iso(MIN) });
+            const result = upload(
+                'alice',
+                [{ ...s, completedAt: iso(2 * MIN) }],
+                [later]
+            );
+            expect(result.sessions).toEqual({ accepted: [s.id], rejected: [] });
+            expect(result.attempts.accepted).toEqual([later.id]);
+            expect(sessionRows()[0]?.completedAt).toEqual(at(2 * MIN));
+        });
+
+        test("another student's sessions don't count", () => {
+            limitTo(1);
+            upload('bob', [session('bob')]);
+            const mine = session('alice');
+            expect(upload('alice', [mine]).sessions.accepted).toEqual([
+                mine.id,
+            ]);
+        });
+
+        test('an unfinished session counts as an attempt', () => {
+            limitTo(1);
+            const unfinished = session('alice');
+            upload('alice', [unfinished], [attempt(unfinished)]);
+            const next = session('alice', { completedAt: iso(MIN) });
+            expect(upload('alice', [next]).sessions.rejected).toEqual([
+                { id: next.id, reason: 'max_attempts' },
+            ]);
+        });
+
+        test('sessions in different modes share the limit', () => {
+            limitTo(2);
+            const cards = session('alice', { mode: 'flashcards' });
+            const match = session('alice', { mode: 'matching' });
+            const mc = session('alice', { mode: 'multiple-choice' });
+            expect(upload('alice', [cards, match, mc]).sessions).toEqual({
+                accepted: [cards.id, match.id],
+                rejected: [{ id: mc.id, reason: 'max_attempts' }],
+            });
+        });
+
+        test('no maxAttempts accepts sessions up to the general cap', () => {
+            const ids = [session('alice'), session('alice'), session('alice')];
+            expect(upload('alice', ids).sessions.accepted).toHaveLength(3);
+        });
+    });
 });
 
 describe('assignmentProgress', () => {
