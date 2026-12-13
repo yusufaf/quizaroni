@@ -238,7 +238,7 @@ export const parseCsvCards = (text: string): ImportResult => {
     // Tabs stay: in a tab-delimited file a leading tab is an empty cell.
     const rows = parseCsv(
         text
-            .replace(/^﻿/, '')
+            .replace(/^\uFEFF/, '')
             .replace(/^(?:[^\S\r\n]*(?:\r\n|\r|\n))+/, '')
             .replace(/^[^\S\r\n\t]+/, '')
     );

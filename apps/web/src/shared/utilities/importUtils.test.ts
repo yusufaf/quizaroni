@@ -285,7 +285,7 @@ describe('parseCsvCards', () => {
 
     it('strips a BOM and non-breaking spaces before a quoted first field', () => {
         const { cards } = parseCsvCards(
-            '﻿  "Term","Definition"\n"a, b",c'
+            '\uFEFF\u00A0 "Term","Definition"\n"a, b",c'
         );
         expect(cards).toHaveLength(1);
         expect(cards[0]).toMatchObject({ term: 'a, b', definition: 'c' });
@@ -296,6 +296,12 @@ describe('parseCsvCards', () => {
         expect(rowErrors).toEqual([
             { row: 1, reason: 'missingTerm', text: ', Capital' },
         ]);
+
+        const withBom = parseCsvCards('﻿\tCapital\nA\tB');
+        expect(withBom.rowErrors?.map((e) => e.reason)).toEqual([
+            'missingTerm',
+        ]);
+        expect(withBom.cards.map((c) => c.term)).toEqual(['A']);
     });
 
     it('reads the app export with a Notes column', () => {
