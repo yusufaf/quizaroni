@@ -1,6 +1,7 @@
 import { Card } from 'shared/types';
 import { EMPTY_CARD } from 'constants/index';
 import { randomUUID } from './uuid';
+import { parseCsv } from './csv';
 
 /**
  * Parses JSON string and returns parsed object or null on error
@@ -98,6 +99,28 @@ export const validateAndNormalizeCard = (rawCard: any): Card | null => {
 
 export type ImportFormat = 'json' | 'quizlet' | 'anki' | 'markdown' | 'apkg';
 
+export type ImportRowErrorReason =
+    | 'noSeparator'
+    | 'extraColumns'
+    | 'missingTerm'
+    | 'missingDefinition';
+
+/** A source row the parser skipped. `row` is 1-based in the source text. */
+export type ImportRowError = {
+    row: number;
+    text: string;
+    reason: ImportRowErrorReason;
+};
+
+export type ImportResult = {
+    cards: Card[];
+    error: string | null;
+    rowErrors?: ImportRowError[];
+};
+
+/** Term/definition separator value that selects the CSV parser. */
+export const CSV_FIELD_SEPARATOR = 'csv';
+
 /**
  * Named separators offered by the Quizlet/Anki export UIs, mapped to the actual
  * characters they represent.
@@ -136,7 +159,7 @@ export const parseDelimitedCards = (
     text: string,
     fieldSeparator: string,
     rowSeparator: string
-): { cards: Card[]; error: string | null } => {
+): ImportResult => {
     const fieldSep = resolveSeparator(fieldSeparator);
     const rowSep = resolveSeparator(rowSeparator);
 
@@ -152,18 +175,34 @@ export const parseDelimitedCards = (
     const rows = normalized.split(rowSep);
 
     const cards: Card[] = [];
+    const rowErrors: ImportRowError[] = [];
     let sawSeparator = false;
 
-    rows.forEach((rawRow) => {
-        const row = rawRow.trim();
-        if (!row) return;
+    // Blank segments still count toward `row`, so with a newline separator
+    // the reported number is the source line.
+    rows.forEach((rawRow, i) => {
+        const row = i + 1;
+        const line = rawRow.trim();
+        if (!line) return;
 
-        const sepIndex = row.indexOf(fieldSep);
-        if (sepIndex === -1) return;
+        const sepIndex = line.indexOf(fieldSep);
+        if (sepIndex === -1) {
+            rowErrors.push({ row, text: line, reason: 'noSeparator' });
+            return;
+        }
 
         sawSeparator = true;
-        const term = row.slice(0, sepIndex).trim();
-        const definition = row.slice(sepIndex + fieldSep.length).trim();
+        const term = line.slice(0, sepIndex).trim();
+        const definition = line.slice(sepIndex + fieldSep.length).trim();
+
+        if (!term) {
+            rowErrors.push({ row, text: line, reason: 'missingTerm' });
+            return;
+        }
+        if (!definition) {
+            rowErrors.push({ row, text: line, reason: 'missingDefinition' });
+            return;
+        }
 
         const normalizedCard = validateAndNormalizeCard({ term, definition });
         if (normalizedCard) {
@@ -177,10 +216,78 @@ export const parseDelimitedCards = (
             error: sawSeparator
                 ? 'No valid cards found. Each row needs both a term and a definition.'
                 : 'No rows contained the chosen separator between term and definition. Check your separator settings.',
+            rowErrors,
         };
     }
 
-    return { cards, error: null };
+    return { cards, error: null, rowErrors };
+};
+
+const CSV_NO_CARDS_ERROR =
+    'No valid cards found. Each CSV row needs a term column and a definition column.';
+
+/**
+ * Parses CSV (quoted fields, `,` `;` or tab delimited) into cards. A first
+ * row naming both a `Term` and a `Definition` column is a header and picks
+ * those columns, which also covers the app's own CSV export; otherwise
+ * columns 0 and 1 are used and the first row is data.
+ */
+export const parseCsvCards = (text: string): ImportResult => {
+    const rows = parseCsv(text);
+    const first = rows[0];
+    if (!first) {
+        return { cards: [], error: CSV_NO_CARDS_ERROR, rowErrors: [] };
+    }
+
+    const head = first.map((cell) => cell.trim().toLowerCase());
+    const termHeader = head.indexOf('term');
+    const defHeader = head.indexOf('definition');
+    const hasHeader = termHeader !== -1 && defHeader !== -1;
+    const termCol = hasHeader ? termHeader : 0;
+    const defCol = hasHeader ? defHeader : 1;
+    const lastCol = Math.max(termCol, defCol);
+    // A one-cell title row must not make every two-column row "too wide".
+    const expectedWidth = Math.max(first.length, lastCol + 1);
+
+    const cards: Card[] = [];
+    const rowErrors: ImportRowError[] = [];
+
+    rows.forEach((cells, i) => {
+        if (hasHeader && i === 0) return;
+        const row = i + 1;
+        const text = cells.map((cell) => cell.trim()).join(', ');
+
+        if (cells.length <= lastCol) {
+            rowErrors.push({ row, text, reason: 'noSeparator' });
+            return;
+        }
+        // Unquoted commas shift columns; flag rather than import shifted data.
+        if (cells.length > expectedWidth) {
+            rowErrors.push({ row, text, reason: 'extraColumns' });
+            return;
+        }
+
+        const term = (cells[termCol] ?? '').trim();
+        const definition = (cells[defCol] ?? '').trim();
+        if (!term) {
+            rowErrors.push({ row, text, reason: 'missingTerm' });
+            return;
+        }
+        if (!definition) {
+            rowErrors.push({ row, text, reason: 'missingDefinition' });
+            return;
+        }
+
+        const card = validateAndNormalizeCard({ term, definition });
+        if (card) {
+            cards.push(card);
+        }
+    });
+
+    if (cards.length === 0) {
+        return { cards: [], error: CSV_NO_CARDS_ERROR, rowErrors };
+    }
+    return { cards, error: null, rowErrors };
 };
 
 /**
@@ -188,9 +295,7 @@ export const parseDelimitedCards = (
  * `#`-prefixed header lines, honoring a `#separator:` directive if present
  * (defaults to tab). The first field is the term, the second the definition.
  */
-export const parseAnkiExport = (
-    text: string
-): { cards: Card[]; error: string | null } => {
+export const parseAnkiExport = (text: string): ImportResult => {
     const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
     const lines = normalized.split('\n');
 
@@ -203,6 +308,8 @@ export const parseAnkiExport = (
             if (match && match[1]) {
                 fieldSeparator = match[1].trim();
             }
+            // Keep a blank in its place so row errors match source lines.
+            contentLines.push('');
             return;
         }
         contentLines.push(line);
@@ -408,9 +515,12 @@ export const processImport = (
     text: string,
     format: ImportFormat,
     options?: { fieldSeparator?: string; rowSeparator?: string }
-): { cards: Card[]; error: string | null } => {
+): ImportResult => {
     switch (format) {
         case 'quizlet':
+            if (options?.fieldSeparator === CSV_FIELD_SEPARATOR) {
+                return parseCsvCards(text);
+            }
             return parseDelimitedCards(
                 text,
                 options?.fieldSeparator ?? 'tab',

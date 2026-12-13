@@ -3,6 +3,7 @@ import {
     resolveSeparator,
     parseDelimitedCards,
     parseAnkiExport,
+    parseCsvCards,
     parseMarkdownCards,
     processImport,
     processImportedCards,
@@ -89,6 +90,65 @@ describe('parseDelimitedCards (Quizlet)', () => {
         expect(cards).toHaveLength(0);
         expect(error).toMatch(/separator/i);
     });
+
+    it('reports rows missing a separator with their source row number', () => {
+        const text = 'Term1\tDef1\n\nOnlyTermNoTab\nTerm2\tDef2';
+        const { rowErrors } = parseDelimitedCards(text, 'tab', 'newline');
+
+        expect(rowErrors).toEqual([
+            { row: 3, text: 'OnlyTermNoTab', reason: 'noSeparator' },
+        ]);
+    });
+
+    it('reports a missing term or definition', () => {
+        const { cards, rowErrors } = parseDelimitedCards(
+            ',Image-only term\nLonely,\nOK,fine',
+            'comma',
+            'newline'
+        );
+
+        expect(cards.map((c) => c.term)).toEqual(['OK']);
+        expect(rowErrors?.map((e) => e.reason)).toEqual([
+            'missingTerm',
+            'missingDefinition',
+        ]);
+        expect(rowErrors?.map((e) => e.row)).toEqual([1, 2]);
+    });
+
+    it('still imports rows with a leading tab', () => {
+        const { cards, rowErrors } = parseDelimitedCards(
+            '\tTerm\tDef',
+            'tab',
+            'newline'
+        );
+
+        expect(cards[0]).toMatchObject({ term: 'Term', definition: 'Def' });
+        expect(rowErrors).toEqual([]);
+    });
+
+    it('numbers rows by segment for a custom row separator', () => {
+        const { rowErrors } = parseDelimitedCards(
+            'A - 1; bad; C - 3',
+            ' - ',
+            ';'
+        );
+
+        expect(rowErrors).toEqual([
+            { row: 2, text: 'bad', reason: 'noSeparator' },
+        ]);
+    });
+
+    it('still returns row errors when no card is valid', () => {
+        const { cards, error, rowErrors } = parseDelimitedCards(
+            'no tabs here\nnor here',
+            'tab',
+            'newline'
+        );
+
+        expect(cards).toHaveLength(0);
+        expect(error).not.toBeNull();
+        expect(rowErrors?.length).toBeGreaterThan(0);
+    });
 });
 
 describe('parseAnkiExport', () => {
@@ -120,6 +180,101 @@ describe('parseAnkiExport', () => {
         const text = '#html:true\nQ\tA';
         const { cards } = parseAnkiExport(text);
         expect(cards[0]).toMatchObject({ term: 'Q', definition: 'A' });
+    });
+
+    it('keeps source line numbers in row errors after header lines', () => {
+        const { rowErrors } = parseAnkiExport(
+            '#separator:tab\n#html:false\nQ\tA\nbroken'
+        );
+        expect(rowErrors?.[0]?.row).toBe(4);
+    });
+});
+
+describe('parseCsvCards', () => {
+    it('parses quoted commas and embedded newlines', () => {
+        const { cards, error } = parseCsvCards(
+            'Paris,"Capital of France, on the Seine"\n"Line\nbreak",two'
+        );
+
+        expect(error).toBeNull();
+        expect(cards[0]?.definition).toBe('Capital of France, on the Seine');
+        expect(cards[1]?.term).toBe('Line\nbreak');
+    });
+
+    it('skips a Term, Definition header row', () => {
+        const { cards } = parseCsvCards('Term, Definition\nA,1');
+        expect(cards).toHaveLength(1);
+        expect(cards[0]).toMatchObject({ term: 'A', definition: '1' });
+    });
+
+    it('maps columns by header name (app export with metadata)', () => {
+        const { cards } = parseCsvCards(
+            'Title, Description, Label, Downloaded on, Term, Definition\nT,D,L,2024,Hola,Hello\n#,#,#,#,Adios,Goodbye'
+        );
+        expect(cards.map((c) => c.term)).toEqual(['Hola', 'Adios']);
+        expect(cards[0]?.definition).toBe('Hello');
+    });
+
+    it('reads semicolon CSV', () => {
+        const { cards } = parseCsvCards('a;b\nc;d');
+        expect(cards).toHaveLength(2);
+        expect(cards[1]).toMatchObject({ term: 'c', definition: 'd' });
+    });
+
+    it('reports single-column and empty-cell rows', () => {
+        const { cards, rowErrors } = parseCsvCards(
+            'A,1\nlonely\n,orphan\nterm,'
+        );
+
+        expect(cards).toHaveLength(1);
+        expect(rowErrors?.map((e) => e.reason)).toEqual([
+            'noSeparator',
+            'missingTerm',
+            'missingDefinition',
+        ]);
+        expect(rowErrors?.map((e) => e.row)).toEqual([2, 3, 4]);
+    });
+
+    it('errors when no row has two columns', () => {
+        const { cards, error } = parseCsvCards('just text');
+        expect(cards).toHaveLength(0);
+        expect(error).toMatch(/column/);
+    });
+
+    it('flags rows with more cells than the header (unquoted commas)', () => {
+        const simple = parseCsvCards('Term, Definition\nA,b, c\nB,2');
+        expect(simple.cards.map((c) => c.term)).toEqual(['B']);
+        expect(simple.rowErrors).toEqual([
+            { row: 2, reason: 'extraColumns', text: 'A, b, c' },
+        ]);
+
+        const exported = parseCsvCards(
+            'Title, Description, Label, Downloaded on, Term, Definition\nT,Ch 3, vocab,L,2024,Hola,Hello\n#,#,#,#,Adios,Goodbye'
+        );
+        expect(exported.cards.map((c) => c.term)).toEqual(['Adios']);
+        expect(exported.rowErrors?.map((e) => [e.row, e.reason])).toEqual([
+            [2, 'extraColumns'],
+        ]);
+    });
+
+    it('treats a first row naming only one column as data', () => {
+        const { cards } = parseCsvCards(
+            'Definition,The meaning of a word\nNoun,a person or thing'
+        );
+        expect(cards.map((c) => c.term)).toEqual(['Definition', 'Noun']);
+    });
+
+    it('keeps two-column rows after a one-cell first row', () => {
+        const { cards, rowErrors } = parseCsvCards('My vocab\nA,1\nB,2');
+        expect(cards.map((c) => c.term)).toEqual(['A', 'B']);
+        expect(rowErrors).toEqual([
+            { row: 1, reason: 'noSeparator', text: 'My vocab' },
+        ]);
+    });
+
+    it('reads the app export with a Notes column', () => {
+        const { cards } = parseCsvCards('Term, Definition, Notes\nA,1,\nB,2,n');
+        expect(cards).toHaveLength(2);
     });
 });
 
@@ -285,6 +440,24 @@ describe('processImport (format dispatch)', () => {
             rowSeparator: 'newline',
         });
         expect(cards[0]).toMatchObject({ term: 'T', definition: 'D' });
+    });
+
+    it('routes quizlet with the csv separator to the CSV parser', () => {
+        const { cards } = processImport('a,"b, c"', 'quizlet', {
+            fieldSeparator: 'csv',
+            rowSeparator: 'newline',
+        });
+        expect(cards[0]).toMatchObject({ term: 'a', definition: 'b, c' });
+    });
+
+    it('returns an error, not a throw, for CSV with only empty cells', () => {
+        const result = processImport(',,,', 'quizlet', {
+            fieldSeparator: 'csv',
+            rowSeparator: 'newline',
+        });
+        expect(result.cards).toEqual([]);
+        expect(result.error).toMatch(/column/);
+        expect(result.rowErrors).toEqual([]);
     });
 
     it('routes anki to the Anki parser', () => {
