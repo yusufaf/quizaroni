@@ -293,6 +293,46 @@ export function joinClass(
     return inserted.length > 0 ? 'joined' : 'already_member';
 }
 
+export function renameClass(
+    db: Db,
+    classId: string,
+    actorId: string,
+    name: string
+): 'ok' | 'not_member' | 'forbidden' {
+    return db.transaction(
+        (tx) => {
+            const actor = memberRole(tx, classId, actorId);
+            if (actor === null) return 'not_member';
+            if (actor !== 'owner') return 'forbidden';
+            tx.update(classroom)
+                .set({ name })
+                .where(eq(classroom.id, classId))
+                .run();
+            return 'ok';
+        },
+        { behavior: 'immediate' }
+    );
+}
+
+// Members, invites, set links, assignments and their uploaded results
+// cascade; the study sets themselves stay with their owners.
+export function deleteClass(
+    db: Db,
+    classId: string,
+    actorId: string
+): 'deleted' | 'not_member' | 'forbidden' {
+    return db.transaction(
+        (tx) => {
+            const actor = memberRole(tx, classId, actorId);
+            if (actor === null) return 'not_member';
+            if (actor !== 'owner') return 'forbidden';
+            tx.delete(classroom).where(eq(classroom.id, classId)).run();
+            return 'deleted';
+        },
+        { behavior: 'immediate' }
+    );
+}
+
 // A class without its teacher can't be managed, so it goes with them;
 // members cascade.
 export function deleteOwnedClasses(

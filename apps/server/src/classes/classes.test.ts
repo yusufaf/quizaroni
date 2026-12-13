@@ -6,9 +6,19 @@ import {
 } from '@quizaroni/shared-types';
 import { eq } from 'drizzle-orm';
 import { closeDatabase, type Db, openMemoryDatabase } from '../db';
-import { classroom, classroomMember, user } from '../db/schema';
+import {
+    classroom,
+    classroomAssignment,
+    classroomInvite,
+    classroomMember,
+    classroomStudyset,
+    studyset,
+    studySession,
+    user,
+} from '../db/schema';
 import {
     createClass,
+    deleteClass,
     deleteOwnedClasses,
     findClassByCode,
     generateJoinCode,
@@ -17,6 +27,7 @@ import {
     listClassesFor,
     listMembers,
     memberRole,
+    renameClass,
 } from './classes';
 
 const T0 = new Date('2026-11-10T10:00:00.000Z');
@@ -334,5 +345,177 @@ describe('deleting users', () => {
                 .all()
         ).toEqual([]);
         expect(memberRole(db, theirs.id, 't1')).toBe('student');
+    });
+});
+
+// t1 owns Bio, co is a co-teacher, s1 a student, x a stranger.
+function setupClass() {
+    addUser('t1');
+    addUser('co');
+    addUser('s1');
+    addUser('x');
+    const cls = createClass(db, 't1', 'Bio', T0);
+    joinClass(db, cls.id, 'co', T1);
+    db.update(classroomMember)
+        .set({ role: 'co_teacher' })
+        .where(eq(classroomMember.userId, 'co'))
+        .run();
+    joinClass(db, cls.id, 's1', T1);
+    return cls;
+}
+
+describe('renameClass', () => {
+    test('the owner renames the class and members see the new name', () => {
+        const cls = setupClass();
+        expect(renameClass(db, cls.id, 't1', 'Biology')).toBe('ok');
+        expect(listClassesFor(db, 's1').map((c) => c.name)).toEqual([
+            'Biology',
+        ]);
+    });
+
+    test("a co-teacher or student can't rename; the name stays", () => {
+        const cls = setupClass();
+        expect(renameClass(db, cls.id, 'co', 'Nope')).toBe('forbidden');
+        expect(renameClass(db, cls.id, 's1', 'Nope')).toBe('forbidden');
+        expect(getClassFor(db, cls.id, 't1')?.name).toBe('Bio');
+    });
+
+    test('a non-member gets not_member', () => {
+        const cls = setupClass();
+        expect(renameClass(db, cls.id, 'x', 'Nope')).toBe('not_member');
+        expect(renameClass(db, 'missing', 't1', 'Nope')).toBe('not_member');
+    });
+});
+
+describe('deleteClass', () => {
+    const SET = '00000000-0000-4000-8000-00000000000a';
+
+    function rowsFor(classId: string) {
+        const count = (rows: unknown[]) => rows.length;
+        return {
+            members: count(
+                db
+                    .select()
+                    .from(classroomMember)
+                    .where(eq(classroomMember.classroomId, classId))
+                    .all()
+            ),
+            invites: count(
+                db
+                    .select()
+                    .from(classroomInvite)
+                    .where(eq(classroomInvite.classroomId, classId))
+                    .all()
+            ),
+            sets: count(
+                db
+                    .select()
+                    .from(classroomStudyset)
+                    .where(eq(classroomStudyset.classroomId, classId))
+                    .all()
+            ),
+            assignments: count(
+                db
+                    .select()
+                    .from(classroomAssignment)
+                    .where(eq(classroomAssignment.classroomId, classId))
+                    .all()
+            ),
+            sessions: count(db.select().from(studySession).all()),
+        };
+    }
+
+    test('the owner deletes the class with its members, invites, set links and assignments', () => {
+        const cls = setupClass();
+        db.insert(studyset)
+            .values({
+                studysetUUID: SET,
+                ownerId: 't1',
+                username: 't1',
+                title: 'Set',
+                description: '',
+                favorited: false,
+                cards: [],
+                categories: [],
+                labels: [],
+                metadata: {},
+                lastViewed: T0,
+                createdAt: T0,
+                updatedAt: T0,
+            })
+            .run();
+        db.insert(classroomInvite)
+            .values({
+                id: 'inv',
+                classroomId: cls.id,
+                tokenHash: 'hash',
+                role: 'student',
+                createdAt: T0,
+            })
+            .run();
+        db.insert(classroomStudyset)
+            .values({ classroomId: cls.id, studysetUUID: SET, addedAt: T0 })
+            .run();
+        db.insert(classroomAssignment)
+            .values({
+                id: 'asg',
+                classroomId: cls.id,
+                studysetUUID: SET,
+                title: 'Week 1',
+                createdAt: T0,
+            })
+            .run();
+        db.insert(studySession)
+            .values({
+                id: 'sess',
+                userId: 's1',
+                assignmentId: 'asg',
+                studysetUUID: SET,
+                mode: 'flashcards',
+                totalCards: 0,
+                startedAt: T1,
+                receivedAt: T1,
+            })
+            .run();
+        expect(rowsFor(cls.id)).toEqual({
+            members: 3,
+            invites: 1,
+            sets: 1,
+            assignments: 1,
+            sessions: 1,
+        });
+
+        expect(deleteClass(db, cls.id, 't1')).toBe('deleted');
+
+        expect(rowsFor(cls.id)).toEqual({
+            members: 0,
+            invites: 0,
+            sets: 0,
+            assignments: 0,
+            sessions: 0,
+        });
+        expect(getClassFor(db, cls.id, 't1')).toBeNull();
+        expect(findClassByCode(db, cls.joinCode!)).toBeNull();
+        expect(
+            db
+                .select()
+                .from(studyset)
+                .where(eq(studyset.studysetUUID, SET))
+                .all()
+        ).toHaveLength(1);
+    });
+
+    test("a co-teacher or student can't delete; the class stays", () => {
+        const cls = setupClass();
+        expect(deleteClass(db, cls.id, 'co')).toBe('forbidden');
+        expect(deleteClass(db, cls.id, 's1')).toBe('forbidden');
+        expect(getClassFor(db, cls.id, 't1')).not.toBeNull();
+    });
+
+    test('a non-member gets not_member', () => {
+        const cls = setupClass();
+        expect(deleteClass(db, cls.id, 'x')).toBe('not_member');
+        expect(deleteClass(db, 'missing', 't1')).toBe('not_member');
+        expect(getClassFor(db, cls.id, 't1')).not.toBeNull();
     });
 });
