@@ -1,0 +1,1 @@
+ALTER TABLE `classroom_assignment` ADD `settings` text DEFAULT '{}' NOT NULL;

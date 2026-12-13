@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import {
+    ASSIGNMENT_MAX_ATTEMPTS_LIMIT,
+    type AssignmentStudySettings,
+    DEFAULT_ASSIGNMENT_SETTINGS,
+    resolveAssignmentSettings,
+} from '@quizaroni/shared-types';
+import {
     and,
     asc,
     desc,
@@ -24,6 +30,7 @@ import {
     studyset,
     studySession,
 } from '../db/schema';
+import { getAssignmentDefaults } from '../settings';
 import { canManage, memberRole } from './classes';
 
 export const ASSIGNMENTS_PER_CLASS_MAX = 500;
@@ -45,6 +52,9 @@ export type ClassAssignmentView = {
     createdAt: string;
     createdByViewer: boolean;
     completedByViewer: boolean;
+    settings: AssignmentStudySettings;
+    // The viewer's sessions on it: their attempts so far.
+    attemptsByViewer: number;
 };
 
 type AssignmentRow = {
@@ -58,6 +68,8 @@ type AssignmentRow = {
     createdAt: Date;
     createdBy: string | null;
     completedByViewer: boolean;
+    settings: unknown;
+    attemptsByViewer: number;
 };
 
 function toView(row: AssignmentRow, viewerId: string): ClassAssignmentView {
@@ -72,6 +84,11 @@ function toView(row: AssignmentRow, viewerId: string): ClassAssignmentView {
         createdAt: row.createdAt.toISOString(),
         createdByViewer: row.createdBy === viewerId,
         completedByViewer: row.completedByViewer,
+        settings: resolveAssignmentSettings(
+            DEFAULT_ASSIGNMENT_SETTINGS,
+            row.settings
+        ),
+        attemptsByViewer: row.attemptsByViewer,
     };
 }
 
@@ -79,7 +96,12 @@ export function createAssignment(
     db: Db,
     classId: string,
     userId: string,
-    input: { studysetUUID: string; title: string; dueAt: Date | null },
+    input: {
+        studysetUUID: string;
+        title: string;
+        dueAt: Date | null;
+        settings?: Partial<AssignmentStudySettings>;
+    },
     now = new Date()
 ):
     | ClassAssignmentView
@@ -134,6 +156,12 @@ export function createAssignment(
                 dueAt: input.dueAt,
                 createdBy: userId,
                 createdAt: now,
+                // Instance defaults fill what the teacher left out, frozen
+                // now so changing the defaults later moves no assignment.
+                settings: resolveAssignmentSettings(
+                    getAssignmentDefaults(tx),
+                    input.settings
+                ),
             };
             tx.insert(classroomAssignment).values(row).run();
             return toView(
@@ -143,6 +171,7 @@ export function createAssignment(
                     className: cls.name,
                     setTitle: set.title,
                     completedByViewer: false,
+                    attemptsByViewer: 0,
                 },
                 userId
             );
@@ -192,6 +221,10 @@ function selectAssignments(
             completedByViewer: sql<boolean>`${exists(
                 finishedByUser(db, viewerId)
             )}`.mapWith(Boolean),
+            settings: classroomAssignment.settings,
+            attemptsByViewer: sql<number>`(select count(*) from ${studySession} where ${studySession.assignmentId} = ${classroomAssignment.id} and ${studySession.userId} = ${viewerId})`.mapWith(
+                Number
+            ),
         })
         .from(classroomAssignment)
         .innerJoin(classroom, eq(classroom.id, classroomAssignment.classroomId))
@@ -259,6 +292,50 @@ export function getAssignmentView(
         )
     )[0];
     return row ? toView(row, viewerId) : null;
+}
+
+// One assignment for any member of its class, with the visibility rule of
+// listClassAssignments, plus the viewer's session ids so the device can
+// count attempts without counting one twice. Capped: past the cap the viewer
+// is at or over any allowed maxAttempts either way.
+export function getAssignmentForMember(
+    db: Reader,
+    assignmentId: string,
+    viewerId: string
+): { assignment: ClassAssignmentView; attemptSessionIds: string[] } | null {
+    const row = selectAssignments(
+        db,
+        viewerId,
+        and(
+            eq(classroomAssignment.id, assignmentId),
+            inArray(
+                classroomAssignment.classroomId,
+                db
+                    .select({ id: classroomMember.classroomId })
+                    .from(classroomMember)
+                    .where(eq(classroomMember.userId, viewerId))
+            ),
+            or(
+                eq(studyset.ownerId, viewerId),
+                and(isNull(studyset.hiddenAt), isNull(classroom.archivedAt))
+            )
+        )
+    )[0];
+    if (!row) return null;
+    const attemptSessionIds = db
+        .select({ id: studySession.id })
+        .from(studySession)
+        .where(
+            and(
+                eq(studySession.assignmentId, assignmentId),
+                eq(studySession.userId, viewerId)
+            )
+        )
+        .orderBy(desc(studySession.startedAt), asc(studySession.id))
+        .limit(ASSIGNMENT_MAX_ATTEMPTS_LIMIT)
+        .all()
+        .map((r) => r.id);
+    return { assignment: toView(row, viewerId), attemptSessionIds };
 }
 
 // The Due list: assignments in classes where the user is a student, without

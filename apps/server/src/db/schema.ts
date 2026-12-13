@@ -1,5 +1,9 @@
 import { sql } from 'drizzle-orm';
-import type { ClassInviteRole, ClassRole } from '@quizaroni/shared-types';
+import type {
+    AssignmentStudySettings,
+    ClassInviteRole,
+    ClassRole,
+} from '@quizaroni/shared-types';
 import {
     index,
     integer,
@@ -336,6 +340,12 @@ export const classroomAssignment = sqliteTable(
             onDelete: 'set null',
         }),
         createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+        // A snapshot taken at creation (#280); '{}' on rows from before it
+        // reads as unrestricted.
+        settings: text('settings', { mode: 'json' })
+            .$type<Partial<AssignmentStudySettings>>()
+            .notNull()
+            .default({}),
     },
     (t) => [
         index('classroom_assignment_classroom_idx').on(t.classroomId, t.dueAt),

@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { ASSIGNMENT_TITLE_MAX } from '@quizaroni/shared-types';
-import { studyAttempt, studySession } from '../db/schema';
+import {
+    ASSIGNMENT_TITLE_MAX,
+    type AssignmentStudySettings,
+    DEFAULT_ASSIGNMENT_SETTINGS,
+} from '@quizaroni/shared-types';
+import { instanceSettings, studyAttempt, studySession } from '../db/schema';
 import {
     apiDelete,
     archiveClass,
@@ -286,7 +290,168 @@ describe('class assignments', () => {
                 dueAt: null,
             }),
             apiDelete(h, `${path}/x`, { cookie: u.cookie }),
+            apiGet(h, '/api/classes/assignments/defaults', {
+                cookie: u.cookie,
+            }),
+            apiGet(
+                h,
+                '/api/classes/assignments/00000000-0000-4000-8000-000000000001',
+                { cookie: u.cookie }
+            ),
         ]);
-        expect(results.map((r) => r.status)).toEqual([404, 404, 404, 404]);
+        expect(results.map((r) => r.status)).toEqual([
+            404, 404, 404, 404, 404, 404,
+        ]);
+    });
+});
+
+describe('assignment study settings', () => {
+    const setDefaults = (harness: RouteHarness, value: string) =>
+        harness.db
+            .insert(instanceSettings)
+            .values({
+                key: 'assignment_defaults',
+                value,
+                updatedAt: new Date(),
+            })
+            .run();
+
+    test('creates with settings and returns them', async () => {
+        const { h, teacher, classId, a } = await setup();
+        const res = await create(h, teacher.cookie, classId, {
+            studysetUUID: a,
+            title: 'Quiz',
+            dueAt: null,
+            settings: { modes: ['matching'], maxAttempts: 2 },
+        });
+        expect(res.status).toBe(201);
+        const { assignment } = (await res.json()) as {
+            assignment: { settings: AssignmentStudySettings };
+        };
+        expect(assignment.settings).toEqual({
+            ...DEFAULT_ASSIGNMENT_SETTINGS,
+            modes: ['matching'],
+            maxAttempts: 2,
+        });
+    });
+
+    test('rejects invalid settings', async () => {
+        const { h, teacher, classId, a } = await setup();
+        for (const settings of [
+            { extra: 1 },
+            { modes: [] },
+            { modes: ['review'] },
+            { timePerCard: 5 },
+            { maxAttempts: 0 },
+            { targetAccuracy: 101 },
+            'all',
+            null,
+        ]) {
+            const res = await create(h, teacher.cookie, classId, {
+                studysetUUID: a,
+                title: 'Quiz',
+                dueAt: null,
+                settings,
+            });
+            expect({ settings, status: res.status }).toEqual({
+                settings,
+                status: 400,
+            });
+        }
+    });
+
+    test('GET /assignments/defaults returns the instance defaults when set, else the built-in ones', async () => {
+        const { h, student } = await setup();
+        const read = async () =>
+            (
+                (await okJson(
+                    apiGet(h, '/api/classes/assignments/defaults', {
+                        cookie: student.cookie,
+                    })
+                )) as { defaults: AssignmentStudySettings }
+            ).defaults;
+        expect(await read()).toEqual(DEFAULT_ASSIGNMENT_SETTINGS);
+        setDefaults(h, '{"maxAttempts":3,"hideResults":true}');
+        expect(await read()).toEqual({
+            ...DEFAULT_ASSIGNMENT_SETTINGS,
+            maxAttempts: 3,
+            hideResults: true,
+        });
+        const anonymous = await apiGet(h, '/api/classes/assignments/defaults');
+        expect(anonymous.status).toBe(401);
+    });
+
+    test('instance defaults fill fields a create leaves out', async () => {
+        const { h, teacher, classId, a } = await setup();
+        setDefaults(h, '{"maxAttempts":3}');
+        const res = await create(h, teacher.cookie, classId, {
+            studysetUUID: a,
+            title: 'Quiz',
+            dueAt: null,
+        });
+        const { assignment } = (await res.json()) as {
+            assignment: { settings: AssignmentStudySettings };
+        };
+        expect(assignment.settings.maxAttempts).toBe(3);
+    });
+
+    test('GET /assignments/:id: a student reads it with their attempts; others get 404', async () => {
+        const { h, teacher, stranger, student, classId, a } = await setup();
+        const created = (await (
+            await create(h, teacher.cookie, classId, {
+                studysetUUID: a,
+                title: 'Quiz',
+                dueAt: null,
+                settings: { maxAttempts: 2 },
+            })
+        ).json()) as { assignment: { id: string } };
+        const id = created.assignment.id;
+        const sessionId = '00000000-0000-4000-8000-0000000000f1';
+        h.db.insert(studySession)
+            .values({
+                id: sessionId,
+                userId: userIdOf(h, student.email),
+                assignmentId: id,
+                studysetUUID: a,
+                mode: 'flashcards',
+                totalCards: 1,
+                startedAt: new Date(),
+                completedAt: null,
+                receivedAt: new Date(),
+            })
+            .run();
+        const body = (await okJson(
+            apiGet(h, `/api/classes/assignments/${id}`, {
+                cookie: student.cookie,
+            })
+        )) as {
+            assignment: {
+                id: string;
+                settings: AssignmentStudySettings;
+                attemptsByViewer: number;
+            };
+            attemptSessionIds: string[];
+        };
+        expect(body.assignment).toMatchObject({
+            id,
+            settings: { maxAttempts: 2 },
+            attemptsByViewer: 1,
+        });
+        expect(body.attemptSessionIds).toEqual([sessionId]);
+
+        const statuses = await Promise.all([
+            apiGet(h, `/api/classes/assignments/${id}`, {
+                cookie: stranger.cookie,
+            }),
+            apiGet(h, '/api/classes/assignments/not-a-uuid', {
+                cookie: student.cookie,
+            }),
+            apiGet(
+                h,
+                '/api/classes/assignments/00000000-0000-4000-8000-000000000001',
+                { cookie: student.cookie }
+            ),
+        ]);
+        expect(statuses.map((r) => r.status)).toEqual([404, 404, 404]);
     });
 });

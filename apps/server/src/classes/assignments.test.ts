@@ -6,6 +6,7 @@ import {
     classroomAssignment,
     classroomMember,
     classroomStudyset,
+    instanceSettings,
     studyAttempt,
     studyset,
     studySession,
@@ -16,11 +17,16 @@ import {
     ASSIGNMENTS_PER_CLASS_MAX,
     createAssignment,
     deleteAssignment,
+    getAssignmentForMember,
     listClassAssignments,
     listDueAssignments,
 } from './assignments';
 import { removeSetFromClass } from './class-sets';
-import type { ClassRole } from '@quizaroni/shared-types';
+import {
+    type AssignmentStudySettings,
+    type ClassRole,
+    DEFAULT_ASSIGNMENT_SETTINGS,
+} from '@quizaroni/shared-types';
 
 const T0 = new Date('2026-11-10T10:00:00.000Z');
 const T1 = new Date('2026-11-10T11:00:00.000Z');
@@ -471,5 +477,179 @@ describe('cascades', () => {
         assign('cls', 'co', A, 'Quiz');
         expect(deleteAccountData(db, 'co').status).toBe('deleted');
         expect(rows()).toMatchObject([{ title: 'Quiz', createdBy: null }]);
+    });
+});
+
+describe('assignment settings', () => {
+    function assignWith(settings?: Partial<AssignmentStudySettings>) {
+        const result = createAssignment(
+            db,
+            'cls',
+            'teacher',
+            { studysetUUID: A, title: 'Quiz', dueAt: null, settings },
+            T1
+        );
+        if (typeof result === 'string') throw new Error(result);
+        return result;
+    }
+
+    function setInstanceDefaults(value: string): void {
+        db.insert(instanceSettings)
+            .values({ key: 'assignment_defaults', value, updatedAt: T0 })
+            .run();
+    }
+
+    let sessionCounter = 0;
+    function addSession(assignmentId: string, userId: string, startedAt = T1) {
+        const id = `00000000-0000-4000-9000-${(++sessionCounter).toString(16).padStart(12, '0')}`;
+        db.insert(studySession)
+            .values({
+                id,
+                userId,
+                assignmentId,
+                studysetUUID: A,
+                mode: 'flashcards',
+                totalCards: 1,
+                startedAt,
+                completedAt: null,
+                receivedAt: startedAt,
+            })
+            .run();
+        return id;
+    }
+
+    test('a new assignment without settings gets the unrestricted defaults', () => {
+        const a = assignWith();
+        expect(a.settings).toEqual(DEFAULT_ASSIGNMENT_SETTINGS);
+        expect(rows()[0]?.settings).toEqual(DEFAULT_ASSIGNMENT_SETTINGS);
+    });
+
+    test('instance defaults fill what the teacher leaves out', () => {
+        setInstanceDefaults('{"maxAttempts":3,"modes":["matching"]}');
+        const a = assignWith({ hideResults: true });
+        expect(a.settings).toEqual({
+            ...DEFAULT_ASSIGNMENT_SETTINGS,
+            modes: ['matching'],
+            maxAttempts: 3,
+            hideResults: true,
+        });
+    });
+
+    test("a teacher's value beats the instance default", () => {
+        setInstanceDefaults('{"maxAttempts":3,"shuffle":true}');
+        const a = assignWith({ maxAttempts: null, shuffle: false });
+        expect(a.settings.maxAttempts).toBeNull();
+        expect(a.settings.shuffle).toBe(false);
+    });
+
+    test('a malformed instance default is ignored', () => {
+        setInstanceDefaults('{not json');
+        expect(assignWith().settings).toEqual(DEFAULT_ASSIGNMENT_SETTINGS);
+        db.delete(instanceSettings).run();
+        setInstanceDefaults(
+            '{"maxAttempts":0,"modes":["review"],"timePerCard":5,"targetAccuracy":80}'
+        );
+        expect(assignWith().settings).toEqual({
+            ...DEFAULT_ASSIGNMENT_SETTINGS,
+            targetAccuracy: 80,
+        });
+    });
+
+    test('changing the instance defaults later leaves existing assignments alone', () => {
+        const a = assignWith();
+        setInstanceDefaults('{"maxAttempts":3}');
+        expect(
+            listClassAssignments(db, 'cls', 'student').find(
+                (x) => x.id === a.id
+            )?.settings.maxAttempts
+        ).toBeNull();
+    });
+
+    test('a row from before settings reads as unrestricted', () => {
+        sqlite.run(
+            `insert into classroom_assignment (id, classroom_id, studyset_uuid, title, created_at) values ('legacy', 'cls', '${A}', 'Old', ${T1.getTime()})`
+        );
+        expect(
+            listClassAssignments(db, 'cls', 'student').find(
+                (x) => x.id === 'legacy'
+            )?.settings
+        ).toEqual(DEFAULT_ASSIGNMENT_SETTINGS);
+    });
+
+    test("attemptsByViewer counts only the viewer's sessions", () => {
+        addMember('cls', 'other', 'student');
+        const a = assignWith();
+        addSession(a.id, 'student');
+        addSession(a.id, 'student');
+        addSession(a.id, 'other');
+        const attempts = (viewer: string) =>
+            listClassAssignments(db, 'cls', viewer)[0]?.attemptsByViewer;
+        expect(attempts('student')).toBe(2);
+        expect(attempts('other')).toBe(1);
+        expect(attempts('teacher')).toBe(0);
+        expect(listDueAssignments(db, 'student', NOW)[0]?.attemptsByViewer).toBe(
+            2
+        );
+    });
+
+    test("getAssignmentForMember: members see it; outsiders, a hidden set or an archived class don't", () => {
+        const a = assignWith({ maxAttempts: 2 });
+        expect(getAssignmentForMember(db, a.id, 'student')).toMatchObject({
+            assignment: { id: a.id, settings: { maxAttempts: 2 } },
+            attemptSessionIds: [],
+        });
+        expect(getAssignmentForMember(db, a.id, 'teacher')).not.toBeNull();
+        expect(getAssignmentForMember(db, a.id, 'other')).toBeNull();
+        expect(getAssignmentForMember(db, 'missing', 'student')).toBeNull();
+
+        const hidden = createAssignment(
+            db,
+            'cls',
+            'teacher',
+            { studysetUUID: B, title: 'Later hidden', dueAt: null },
+            T1
+        );
+        if (typeof hidden === 'string') throw new Error(hidden);
+        db.update(studyset)
+            .set({ hiddenAt: T1 })
+            .where(eq(studyset.studysetUUID, B))
+            .run();
+        expect(getAssignmentForMember(db, hidden.id, 'student')).toBeNull();
+        expect(getAssignmentForMember(db, hidden.id, 'teacher')).not.toBeNull();
+
+        db.update(classroom)
+            .set({ archivedAt: T1 })
+            .where(eq(classroom.id, 'cls'))
+            .run();
+        expect(getAssignmentForMember(db, a.id, 'student')).toBeNull();
+        expect(getAssignmentForMember(db, a.id, 'teacher')).not.toBeNull();
+    });
+
+    test("getAssignmentForMember returns only the viewer's session ids, newest first, capped at 100", () => {
+        addMember('cls', 'other', 'student');
+        const a = assignWith();
+        const b = createAssignment(
+            db,
+            'cls',
+            'teacher',
+            { studysetUUID: B, title: 'Other', dueAt: null },
+            T1
+        );
+        if (typeof b === 'string') throw new Error(b);
+        const older = addSession(a.id, 'student', T0);
+        const newer = addSession(a.id, 'student', T1);
+        addSession(a.id, 'other');
+        addSession(b.id, 'student');
+        const result = getAssignmentForMember(db, a.id, 'student');
+        expect(result?.attemptSessionIds).toEqual([newer, older]);
+        expect(result?.assignment.attemptsByViewer).toBe(2);
+
+        for (let i = 0; i < 100; i++) {
+            addSession(a.id, 'student', new Date(T1.getTime() + (i + 1) * 1000));
+        }
+        const capped = getAssignmentForMember(db, a.id, 'student');
+        expect(capped?.attemptSessionIds).toHaveLength(100);
+        expect(capped?.attemptSessionIds).not.toContain(older);
+        expect(capped?.assignment.attemptsByViewer).toBe(102);
     });
 });

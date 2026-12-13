@@ -1,4 +1,9 @@
 import { randomBytes } from 'node:crypto';
+import {
+    type AssignmentStudySettings,
+    DEFAULT_ASSIGNMENT_SETTINGS,
+    resolveAssignmentSettings,
+} from '@quizaroni/shared-types';
 import { eq } from 'drizzle-orm';
 import type { Db } from './db';
 import { instanceSettings } from './db/schema';
@@ -9,6 +14,9 @@ export const SETTING = {
     publicUrl: 'public_url',
     setupCompletedAt: 'setup_completed_at',
     authSecret: 'auth_secret',
+    // JSON, partial: what a new assignment gets for fields its teacher leaves
+    // out (#280). No admin UI sets it yet (#285).
+    assignmentDefaults: 'assignment_defaults',
 } as const;
 
 export type SettingName = keyof typeof SETTING;
@@ -23,6 +31,22 @@ export function getSetting(
         .from(instanceSettings)
         .where(eq(instanceSettings.key, key))
         .get()?.value;
+}
+
+// Unreadable JSON or fields are ignored, never fatal.
+export function getAssignmentDefaults(
+    db: Pick<Db, 'select'>
+): AssignmentStudySettings {
+    const raw = getSetting(db, SETTING.assignmentDefaults);
+    let parsed: unknown;
+    if (raw !== undefined) {
+        try {
+            parsed = JSON.parse(raw);
+        } catch {
+            parsed = undefined;
+        }
+    }
+    return resolveAssignmentSettings(DEFAULT_ASSIGNMENT_SETTINGS, parsed);
 }
 
 // A plain insert, not an upsert: the primary key keeps settings such as

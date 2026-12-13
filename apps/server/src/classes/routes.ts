@@ -2,8 +2,10 @@ import {
     ANSWER_BATCH_ATTEMPTS_MAX,
     ANSWER_BATCH_SESSIONS_MAX,
     ASSIGNMENT_TITLE_MAX,
+    type AssignmentStudySettings,
     CLASS_INVITE_USES_MAX,
     CLASS_NAME_MAX,
+    isValidAssignmentSettingsInput,
     JOIN_EXPIRY_DAYS_MAX,
     normalizeJoinCode,
 } from '@quizaroni/shared-types';
@@ -25,6 +27,7 @@ import {
     sessionUnlessRead,
     type SessionEnv,
 } from '../http/session';
+import { getAssignmentDefaults } from '../settings';
 import { readAccess } from '../studysets/access';
 import { toClassView } from '../studysets/class-view';
 import {
@@ -35,6 +38,7 @@ import {
 import {
     createAssignment,
     deleteAssignment,
+    getAssignmentForMember,
     listClassAssignments,
     listDueAssignments,
 } from './assignments';
@@ -121,6 +125,8 @@ const CreateAssignmentSchema = z.strictObject({
     studysetUUID: z.string(),
     title: z.string(),
     dueAt: z.iso.datetime().nullable(),
+    // Checked strictly by isValidAssignmentSettingsInput.
+    settings: z.unknown().optional(),
 });
 // Rows are checked one by one in recordAnswers, so one bad row is reported
 // back instead of failing the batch.
@@ -330,6 +336,23 @@ export function classRoutes(deps: {
     routes.get('/assignments/due', requireSession(auth), (c) =>
         c.json({ assignments: listDueAssignments(db, c.get('userId')) })
     );
+
+    // What a new assignment's settings start from, so the dialog shows them.
+    // Before /assignments/:assignmentId, which would match it.
+    routes.get('/assignments/defaults', requireSession(auth), (c) =>
+        c.json({ defaults: getAssignmentDefaults(db) })
+    );
+
+    // One assignment for a member of its class: the study view reads its
+    // settings and the viewer's attempts from here.
+    routes.get('/assignments/:assignmentId', requireSession(auth), (c) => {
+        const id = c.req.param('assignmentId');
+        const result = isStudysetUUID(id)
+            ? getAssignmentForMember(db, id, c.get('userId'))
+            : null;
+        if (!result) return c.json({ message: 'Not found' }, 404);
+        return c.json(result);
+    });
 
     // Answers from assignment sessions, queued on the device. Idempotent.
     routes.post(
@@ -634,7 +657,9 @@ export function classRoutes(deps: {
                 body === null ||
                 !isStudysetUUID(body.studysetUUID) ||
                 title.length === 0 ||
-                title.length > ASSIGNMENT_TITLE_MAX
+                title.length > ASSIGNMENT_TITLE_MAX ||
+                (body.settings !== undefined &&
+                    !isValidAssignmentSettingsInput(body.settings))
             ) {
                 return c.json({ message: 'Invalid request' }, 400);
             }
@@ -646,6 +671,9 @@ export function classRoutes(deps: {
                     studysetUUID: body.studysetUUID,
                     title,
                     dueAt: body.dueAt ? new Date(body.dueAt) : null,
+                    settings: body.settings as
+                        | Partial<AssignmentStudySettings>
+                        | undefined,
                 }
             );
             if (typeof result === 'string') {
