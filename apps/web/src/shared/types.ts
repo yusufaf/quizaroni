@@ -214,6 +214,9 @@ export type StudySessionResult = {
     assignmentId?: UUID;
     // Cards whose first answer was wrong, in the order they were answered.
     missedCardUUIDs?: UUID[];
+    // Assignment sessions: accuracy by the teacher's rule (first answer per
+    // card), null with no answers (#280).
+    assignmentAccuracy?: number | null;
 };
 
 export type SrsState = 'New' | 'Learning' | 'Review' | 'Relearning';

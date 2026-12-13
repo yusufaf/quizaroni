@@ -131,7 +131,11 @@
         "backToSet": "Retour à la liste",
         "studyMissed_one": "Étudier {{count}} carte manquée",
         "studyMissed_other": "Étudier {{count}} cartes manquées",
-        "studyAgain": "Étudier à nouveau"
+        "studyAgain": "Étudier à nouveau",
+        "hiddenTitle": "Session terminée",
+        "hiddenBody": "Tes réponses ont été envoyées à ton enseignant.",
+        "targetReached": "Tu as atteint l'objectif de {{target}} % : {{score}} % du premier coup.",
+        "targetNotYet": "{{score}} % du premier coup. L'objectif est de {{target}} %."
     },
     "header": {
         "backToStudySet": "Retour à la liste d'étude",
@@ -181,7 +185,8 @@
         "secondsShort": "{{seconds}} s",
         "reviewSection": "Paramètres de révision",
         "newCardsPerSession": "Nouvelles cartes par session : {{limit}}",
-        "newCardsHint": "S'applique à partir de la prochaine session de révision."
+        "newCardsHint": "S'applique à partir de la prochaine session de révision.",
+        "setByTeacher": "Défini par ton enseignant"
     },
     "unavailable": {
         "noStarred": {
@@ -191,6 +196,10 @@
         "noCategory": {
             "title": "Aucune carte dans cette catégorie",
             "body": "Ajoutez des cartes à cette catégorie, ou étudiez toute la liste."
+        },
+        "noAttempts": {
+            "title": "Plus de tentatives",
+            "body": "Tu as utilisé toutes les tentatives que ton enseignant autorise pour ce devoir."
         }
     },
     "scope": {

@@ -1,8 +1,14 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import {
+    DEFAULT_ASSIGNMENT_SETTINGS,
+    type AssignmentStudySettings,
+} from '@quizaroni/shared-types';
+import type { StudySessionState } from 'shared/types';
 import { formatDue } from 'shared/utilities/assignments';
+import { useStudySessionStore } from 'state/stores/studySession';
 import DueAssignments from './DueAssignments';
 
 const SET = '00000000-0000-4000-8000-00000000000a';
@@ -39,7 +45,40 @@ const assignment = {
     createdAt: '2026-12-01T10:00:00.000Z',
     createdByViewer: false,
     completedByViewer: false,
+    settings: DEFAULT_ASSIGNMENT_SETTINGS as AssignmentStudySettings,
+    attemptsByViewer: 0,
 };
+
+const limited = (maxAttempts: number, attemptsByViewer: number) => ({
+    ...assignment,
+    settings: { ...DEFAULT_ASSIGNMENT_SETTINGS, maxAttempts },
+    attemptsByViewer,
+});
+
+const storeSession = (over: Partial<StudySessionState>) =>
+    useStudySessionStore.setState({
+        activeSession: {
+            studysetUUID: SET,
+            mode: 'matching',
+            cards: [],
+            currentCardIndex: 0,
+            answers: [
+                {
+                    cardUUID: 'c1',
+                    correct: true,
+                    timeSpent: 1,
+                    hintsUsed: 0,
+                },
+            ],
+            score: 0,
+            streak: 0,
+            maxStreak: 0,
+            startTime: '2026-12-01T10:00:00.000Z',
+            sessionId: 's1',
+            assignmentId: 'a1',
+            ...over,
+        } as StudySessionState,
+    });
 
 const renderDue = () =>
     render(
@@ -51,6 +90,7 @@ const renderDue = () =>
 beforeEach(() => {
     mocks.enabled = true;
     mocks.due = { data: [assignment], isError: false };
+    useStudySessionStore.setState({ activeSession: null });
 });
 
 describe('DueAssignments', () => {
@@ -65,10 +105,79 @@ describe('DueAssignments', () => {
             )
         ).toBeTruthy();
         expect(
+            screen.queryByText(/classes\.assignments\.(attemptsLeft|noAttemptsLeft)/)
+        ).toBeNull();
+    });
+
+    it('Start opens a menu of the allowed modes', () => {
+        mocks.due = {
+            data: [
+                {
+                    ...assignment,
+                    settings: {
+                        ...DEFAULT_ASSIGNMENT_SETTINGS,
+                        modes: ['flashcards', 'type-write'],
+                    },
+                },
+            ],
+            isError: false,
+        };
+        renderDue();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'classes.assignments.start' })
+        );
+        const items = screen.getAllByRole('menuitem');
+        expect(items.map((i) => i.getAttribute('href'))).toEqual([
+            `/study/${SET}/flashcards?assignment=a1`,
+            `/study/${SET}/type-write?assignment=a1`,
+        ]);
+    });
+
+    it('shows the attempts left', () => {
+        mocks.due = { data: [limited(3, 1)], isError: false };
+        renderDue();
+        expect(
+            screen.getByText(
+                `classes.assignments.attemptsLeft:${JSON.stringify({ count: 2 })}`
+            )
+        ).toBeTruthy();
+    });
+
+    it('no attempts left disables Start', () => {
+        mocks.due = { data: [limited(2, 2)], isError: false };
+        renderDue();
+        expect(screen.getByText('classes.assignments.noAttemptsLeft')).toBeTruthy();
+        const start = screen.getByRole('button', {
+            name: 'classes.assignments.start',
+        }) as HTMLButtonElement;
+        expect(start.disabled).toBe(true);
+    });
+
+    it("no attempts left with an answered unfinished session shows Continue to that session's mode", () => {
+        mocks.due = { data: [limited(1, 1)], isError: false };
+        storeSession({});
+        renderDue();
+        expect(
             screen
-                .getByRole('link', { name: 'classes.assignments.start' })
+                .getByRole('link', { name: 'classes.assignments.resume' })
                 .getAttribute('href')
-        ).toBe(`/study/${SET}/flashcards?assignment=a1`);
+        ).toBe(`/study/${SET}/matching?assignment=a1`);
+    });
+
+    it("a stored session for another assignment, or with no answers, doesn't enable Continue", () => {
+        mocks.due = { data: [limited(1, 1)], isError: false };
+        storeSession({ assignmentId: 'other' });
+        const first = renderDue();
+        expect(
+            screen.queryByRole('link', { name: 'classes.assignments.resume' })
+        ).toBeNull();
+        first.unmount();
+
+        storeSession({ answers: [] });
+        renderDue();
+        expect(
+            screen.queryByRole('link', { name: 'classes.assignments.resume' })
+        ).toBeNull();
     });
 
     it('renders nothing with classrooms off', () => {

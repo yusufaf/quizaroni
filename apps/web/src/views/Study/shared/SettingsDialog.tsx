@@ -17,6 +17,7 @@ import {
 import { Settings as SettingsIcon } from "@mui/icons-material";
 import { AnswerWith, StudySessionSettings } from "shared/types";
 import { useTranslation } from "react-i18next";
+import { useAssignmentSession } from "./AssignmentSessionContext";
 
 type SwitchSetting = {
   [K in keyof StudySessionSettings]-?: StudySessionSettings[K] extends boolean
@@ -41,6 +42,15 @@ const SettingsDialog = ({
   showNewCardLimit = false,
 }: Props) => {
   const { t } = useTranslation("study");
+  // An assignment's forced settings can't be changed in its sessions (#280).
+  const overrides = useAssignmentSession()?.overrides ?? {};
+  const shuffleLocked = "shuffleCards" in overrides;
+  const timerLocked = "timedMode" in overrides;
+  const setByTeacher = (
+    <Typography variant="caption" color="text.secondary" component="p">
+      {t("settings.setByTeacher")}
+    </Typography>
+  );
   const difficultyLabels: Record<"easy" | "medium" | "hard", string> = {
     easy: t("settings.difficultyEasy"),
     medium: t("settings.difficultyMedium"),
@@ -185,10 +195,12 @@ const SettingsDialog = ({
                     checked={localSettings.shuffleCards}
                     onChange={() => handleSwitchChange("shuffleCards")}
                     color="primary"
+                    disabled={shuffleLocked}
                   />
                 }
                 label={t("settings.shuffleCards")}
               />
+              {shuffleLocked && setByTeacher}
               <FormControlLabel
                 control={
                   <Switch
@@ -303,10 +315,12 @@ const SettingsDialog = ({
                   checked={localSettings.timedMode}
                   onChange={() => handleSwitchChange("timedMode")}
                   color="primary"
+                  disabled={timerLocked}
                 />
               }
               label={t("settings.timedMode")}
             />
+            {timerLocked && setByTeacher}
 
             {localSettings.timedMode && (
               <Box sx={{ mt: "1.5rem", px: "0.5rem" }}>
@@ -318,6 +332,7 @@ const SettingsDialog = ({
                 <Slider
                   value={localSettings.timePerCard || 30}
                   onChange={handleSliderChange}
+                  disabled={timerLocked}
                   min={10}
                   max={120}
                   step={5}

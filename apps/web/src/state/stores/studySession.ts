@@ -145,6 +145,26 @@ export const missedCardUUIDs = (answers: StudyAnswer[]): UUID[] => {
     return [...first].filter(([, correct]) => !correct).map(([uuid]) => uuid);
 };
 
+/**
+ * A session's accuracy as the teacher sees it (#280), mirroring the server's
+ * sessionAccuracy: each card's first answer counts, over the cards in the
+ * session or the cards answered, whichever is more. Null with no answers.
+ */
+export const firstAnswerAccuracy = (
+    totalCards: number,
+    answers: StudyAnswer[]
+): number | null => {
+    if (answers.length === 0) return null;
+    const first = new Map<UUID, boolean>();
+    for (const answer of answers) {
+        if (!first.has(answer.cardUUID)) {
+            first.set(answer.cardUUID, answer.correct);
+        }
+    }
+    const correct = [...first.values()].filter(Boolean).length;
+    return Math.min(100, (correct / Math.max(totalCards, first.size)) * 100);
+};
+
 const sameCard = (a: Card, b: Card) =>
     a === b || JSON.stringify(a) === JSON.stringify(b);
 
@@ -274,7 +294,13 @@ export const useStudySessionStore = create<StudySessionStore>()(
                     completedAt: endTime.toISOString(),
                     achievements: [],
                     ...(session.assignmentId
-                        ? { assignmentId: session.assignmentId }
+                        ? {
+                              assignmentId: session.assignmentId,
+                              assignmentAccuracy: firstAnswerAccuracy(
+                                  session.cards.length,
+                                  session.answers
+                              ),
+                          }
                         : {}),
                     missedCardUUIDs: missedCardUUIDs(session.answers),
                 };

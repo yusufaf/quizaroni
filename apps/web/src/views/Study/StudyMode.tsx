@@ -11,6 +11,7 @@ import {
     type StudyCardFilter,
 } from 'shared/utilities/studyCardFilter';
 import { useStudyableSet } from 'state/local/hooks/useClassStudyset';
+import AssignmentGate from './AssignmentGate';
 import FlashcardsStudy from './FlashcardsStudy';
 import MultipleChoiceStudy from './MultipleChoiceStudy';
 import MatchingStudy from './MatchingStudy';
@@ -80,18 +81,37 @@ const StudySetGate = ({
         cardFilter: filterKey,
     };
 
-    switch (mode) {
-        case STUDY_MODES.FLASHCARDS:
-            return <FlashcardsStudy key={key} {...props} />;
-        case STUDY_MODES.MULTIPLE_CHOICE:
-            return <MultipleChoiceStudy key={key} {...props} />;
-        case STUDY_MODES.MATCHING:
-            return <MatchingStudy key={key} {...props} />;
-        case STUDY_MODES.TYPE_WRITE:
-            return <TypeWriteStudy key={key} {...props} />;
-        case STUDY_MODES.REVIEW:
-            return <FlashcardsStudy key={key} {...props} reviewMode />;
-    }
+    const view = (() => {
+        switch (mode) {
+            case STUDY_MODES.FLASHCARDS:
+                return <FlashcardsStudy key={key} {...props} />;
+            case STUDY_MODES.MULTIPLE_CHOICE:
+                return <MultipleChoiceStudy key={key} {...props} />;
+            case STUDY_MODES.MATCHING:
+                return <MatchingStudy key={key} {...props} />;
+            case STUDY_MODES.TYPE_WRITE:
+                return <TypeWriteStudy key={key} {...props} />;
+            case STUDY_MODES.REVIEW:
+                return <FlashcardsStudy key={key} {...props} reviewMode />;
+        }
+    })();
+
+    // The route stays mounted across modes, so the key gives the gate one
+    // mount, and one attempts check, per mode entry.
+    return assignmentId ? (
+        <AssignmentGate
+            key={key}
+            assignmentId={assignmentId}
+            studysetId={studysetId}
+            mode={mode}
+            setCards={studyset.cards}
+            sessionCards={cards}
+        >
+            {view}
+        </AssignmentGate>
+    ) : (
+        view
+    );
 };
 
 const StudyMode = () => {

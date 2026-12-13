@@ -125,7 +125,11 @@
         "newAchievements": "🎉 新しい実績を解除しました！",
         "backToSet": "学習セットに戻る",
         "studyMissed_other": "間違えた{{count}}枚を学習する",
-        "studyAgain": "もう一度学習する"
+        "studyAgain": "もう一度学習する",
+        "hiddenTitle": "セッション終了",
+        "hiddenBody": "解答は先生に送信されました。",
+        "targetReached": "目標の{{target}}%に到達しました：初回正答率{{score}}%。",
+        "targetNotYet": "初回正答率{{score}}%。目標は{{target}}%です。"
     },
     "header": {
         "backToStudySet": "学習セットに戻る",
@@ -175,7 +179,8 @@
         "secondsShort": "{{seconds}}秒",
         "reviewSection": "復習の設定",
         "newCardsPerSession": "1回あたりの新規カード数: {{limit}}",
-        "newCardsHint": "次回の復習セッションから適用されます。"
+        "newCardsHint": "次回の復習セッションから適用されます。",
+        "setByTeacher": "先生が設定しています"
     },
     "unavailable": {
         "noStarred": {
@@ -185,6 +190,10 @@
         "noCategory": {
             "title": "このカテゴリーにカードがありません",
             "body": "このカテゴリーにカードを追加するか、セット全体を学習してください。"
+        },
+        "noAttempts": {
+            "title": "挑戦回数が残っていません",
+            "body": "この課題で先生が許可した挑戦回数をすべて使いました。"
         }
     },
     "scope": {

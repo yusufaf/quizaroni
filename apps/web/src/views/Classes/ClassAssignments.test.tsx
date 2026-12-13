@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { ClassRole } from '@quizaroni/shared-types';
+import {
+    type ClassRole,
+    DEFAULT_ASSIGNMENT_SETTINGS,
+} from '@quizaroni/shared-types';
 import { MemoryRouter } from 'react-router-dom';
 import ClassAssignments from './ClassAssignments';
 
@@ -51,6 +54,8 @@ const assignment = (over: Record<string, unknown> = {}) => ({
     createdAt: '2026-12-01T10:00:00.000Z',
     createdByViewer: false,
     completedByViewer: false,
+    settings: DEFAULT_ASSIGNMENT_SETTINGS,
+    attemptsByViewer: 0,
     ...over,
 });
 
@@ -71,18 +76,38 @@ beforeEach(() => {
 });
 
 describe('ClassAssignments', () => {
-    it('a student starts an assignment in flashcards, tagged with its ID', () => {
+    it('a student starts an assignment in a mode from a menu, tagged with its ID', () => {
         mocks.assignments = [assignment()];
         renderAs('student');
+        fireEvent.click(
+            screen.getByRole('button', { name: 'classes.assignments.start' })
+        );
         expect(
             screen
-                .getByRole('link', { name: 'classes.assignments.start' })
+                .getByRole('menuitem', { name: 'modes.flashcards.title' })
                 .getAttribute('href')
         ).toBe(`/study/${SET}/flashcards?assignment=a1`);
         expect(
             screen.queryByRole('button', { name: 'classes.assignments.new' })
         ).toBeNull();
         expect(deleteButtons()).toHaveLength(0);
+    });
+
+    it('with one allowed mode, Start links straight to it', () => {
+        mocks.assignments = [
+            assignment({
+                settings: {
+                    ...DEFAULT_ASSIGNMENT_SETTINGS,
+                    modes: ['matching'],
+                },
+            }),
+        ];
+        renderAs('student');
+        expect(
+            screen
+                .getByRole('link', { name: 'classes.assignments.start' })
+                .getAttribute('href')
+        ).toBe(`/study/${SET}/matching?assignment=a1`);
     });
 
     it('shows the set title, without the class name', () => {

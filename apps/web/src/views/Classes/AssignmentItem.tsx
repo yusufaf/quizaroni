@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import {
     Button,
     Chip,
     IconButton,
     ListItem,
+    Menu,
+    MenuItem,
     Stack,
     Typography,
 } from '@mui/material';
@@ -12,12 +15,16 @@ import {
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
+import type { AssignableStudyMode } from '@quizaroni/shared-types';
 import {
     assignmentStudyPath,
+    attemptsLeft,
     formatDue,
     isOverdue,
 } from 'shared/utilities/assignments';
 import type { ClassAssignment } from 'state/api/classesAPI';
+import { useStudySessionStore } from 'state/stores/studySession';
+import { modeLabel } from './assignmentSettingsSummary';
 
 type Props = {
     assignment: ClassAssignment;
@@ -28,6 +35,86 @@ type Props = {
     progressTo?: string;
     onDelete?: () => void;
     deleting?: boolean;
+};
+
+// Opens the allowed mode, or a menu of them. With no attempts left, only an
+// unfinished session that already has answers can be finished (#280).
+const StartButton = ({ assignment }: { assignment: ClassAssignment }) => {
+    const { t } = useTranslation();
+    const { t: tStudy } = useTranslation('study');
+    const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+    const { modes, maxAttempts } = assignment.settings;
+    // A mode string, so the selector's result stays stable.
+    const resumable = useStudySessionStore((s): AssignableStudyMode | null => {
+        const active = s.activeSession;
+        return active?.assignmentId === assignment.id &&
+            active.answers.length > 0 &&
+            (modes as readonly string[]).includes(active.mode)
+            ? (active.mode as AssignableStudyMode)
+            : null;
+    });
+    const left = attemptsLeft(maxAttempts, assignment.attemptsByViewer);
+
+    if (left === 0) {
+        return resumable ? (
+            <Button
+                variant="contained"
+                component={RouterLink}
+                to={assignmentStudyPath(assignment, resumable)}
+            >
+                {t('classes.assignments.resume')}
+            </Button>
+        ) : (
+            <Button variant="contained" disabled>
+                {t('classes.assignments.start')}
+            </Button>
+        );
+    }
+    if (modes.length === 1) {
+        return (
+            <Button
+                variant="contained"
+                component={RouterLink}
+                to={assignmentStudyPath(assignment, modes[0])}
+            >
+                {t('classes.assignments.start')}
+            </Button>
+        );
+    }
+    const menuId = `assignment-modes-${assignment.id}`;
+    return (
+        <>
+            <Button
+                variant="contained"
+                aria-haspopup="menu"
+                aria-controls={anchor ? menuId : undefined}
+                aria-expanded={anchor ? 'true' : undefined}
+                onClick={(e) => setAnchor(e.currentTarget)}
+            >
+                {t('classes.assignments.start')}
+            </Button>
+            <Menu
+                id={menuId}
+                anchorEl={anchor}
+                open={anchor !== null}
+                onClose={() => setAnchor(null)}
+                MenuListProps={{
+                    'aria-label': t('classes.assignments.chooseMode'),
+                }}
+            >
+                {modes.map((mode) => (
+                    <MenuItem
+                        key={mode}
+                        component={RouterLink}
+                        to={assignmentStudyPath(assignment, mode)}
+                        onClick={() => setAnchor(null)}
+                    >
+                        {modeLabel(mode, tStudy)}
+                    </MenuItem>
+                ))}
+            </Menu>
+        </>
+    );
 };
 
 const AssignmentItem = ({
@@ -42,6 +129,12 @@ const AssignmentItem = ({
     // Finished work isn't overdue from the student's side.
     const completed = assignment.completedByViewer;
     const overdue = !completed && isOverdue(assignment.dueAt);
+    const left = canStart
+        ? attemptsLeft(
+              assignment.settings.maxAttempts,
+              assignment.attemptsByViewer
+          )
+        : null;
     return (
         <ListItem
             disableGutters
@@ -105,6 +198,19 @@ const AssignmentItem = ({
                                 label={t('classes.assignments.overdue')}
                             />
                         )}
+                        {left !== null && (
+                            <Chip
+                                size="small"
+                                variant="outlined"
+                                label={
+                                    left === 0
+                                        ? t('classes.assignments.noAttemptsLeft')
+                                        : t('classes.assignments.attemptsLeft', {
+                                              count: left,
+                                          })
+                                }
+                            />
+                        )}
                     </Stack>
                 </Stack>
                 {progressTo && (
@@ -116,15 +222,7 @@ const AssignmentItem = ({
                         {t('classes.assignments.viewProgress')}
                     </Button>
                 )}
-                {canStart && (
-                    <Button
-                        variant="contained"
-                        component={RouterLink}
-                        to={assignmentStudyPath(assignment)}
-                    >
-                        {t('classes.assignments.start')}
-                    </Button>
-                )}
+                {canStart && <StartButton assignment={assignment} />}
             </Stack>
         </ListItem>
     );

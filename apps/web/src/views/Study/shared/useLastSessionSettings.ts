@@ -4,17 +4,24 @@ import type {
     StudySessionSettings,
     StudySessionState,
 } from 'shared/types';
+import { resolveStudySettings } from 'shared/utilities/studySettings';
 import { getRememberedSettings } from 'state/stores/studySettings';
+import { useAssignmentSession } from './AssignmentSessionContext';
 
 // Holds the settings of the most recent session so the next one (Study again,
 // or the restart after a session ends) starts with them. Before any session,
-// it holds what the student last saved in this mode (#425).
+// it holds what the student last saved in this mode (#425), with whatever an
+// assignment forces on top (#280).
 export const useLastSessionSettings = (
     mode: StudyMode,
     session: StudySessionState | null
 ) => {
+    const assignment = useAssignmentSession();
     const last = useRef<StudySessionSettings | null>(null);
-    last.current ??= getRememberedSettings(mode);
+    last.current ??= resolveStudySettings(
+        getRememberedSettings(mode),
+        assignment?.overrides
+    );
     useEffect(() => {
         if (session) last.current = session.settings;
     }, [session?.settings]);

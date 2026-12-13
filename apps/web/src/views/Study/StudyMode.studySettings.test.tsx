@@ -151,6 +151,30 @@ vi.mock('state/local/sync/gamificationSync', () => ({
 vi.mock('state/local/answerQueue', () => ({
     enqueueAnswer: vi.fn(() => Promise.resolve()),
     completeAnswerSession: vi.fn(() => Promise.resolve()),
+    pendingAnswerSessionIds: vi.fn(() => Promise.resolve([])),
+}));
+// An assignment's study settings (#280): unrestricted, no attempts yet.
+vi.mock('state/api/classesAPI', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('state/api/classesAPI')>()),
+    useStudyAssignment: () => ({
+        data: {
+            settings: {
+                modes: ['flashcards', 'multiple-choice', 'matching', 'type-write'],
+                shuffle: false,
+                timePerCard: null,
+                maxAttempts: null,
+                hideResults: false,
+                targetAccuracy: null,
+            },
+            attemptsByViewer: 0,
+            attemptSessionIds: [],
+        },
+        isFetchedAfterMount: true,
+        isError: false,
+    }),
+}));
+vi.mock('state/local/hooks/usePendingAnswerSessionIds', () => ({
+    usePendingAnswerSessionIds: () => ({ data: [], isFetchedAfterMount: true }),
 }));
 vi.mock('state/local/sync/answerSync', () => ({
     flushPendingAnswers: vi.fn(() => Promise.resolve()),

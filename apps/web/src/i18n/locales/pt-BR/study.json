@@ -131,7 +131,11 @@
         "backToSet": "Voltar ao Conjunto",
         "studyMissed_one": "Estudar {{count}} cartão errado",
         "studyMissed_other": "Estudar {{count}} cartões errados",
-        "studyAgain": "Estudar Novamente"
+        "studyAgain": "Estudar Novamente",
+        "hiddenTitle": "Sessão concluída",
+        "hiddenBody": "Suas respostas foram enviadas ao seu professor.",
+        "targetReached": "Você atingiu a meta de {{target}}%: {{score}}% na primeira tentativa.",
+        "targetNotYet": "{{score}}% na primeira tentativa. A meta é {{target}}%."
     },
     "header": {
         "backToStudySet": "Voltar ao Conjunto de Estudo",
@@ -181,7 +185,8 @@
         "secondsShort": "{{seconds}}s",
         "reviewSection": "Configurações de revisão",
         "newCardsPerSession": "Cartões novos por sessão: {{limit}}",
-        "newCardsHint": "Vale a partir da próxima sessão de revisão."
+        "newCardsHint": "Vale a partir da próxima sessão de revisão.",
+        "setByTeacher": "Definido pelo seu professor"
     },
     "unavailable": {
         "noStarred": {
@@ -191,6 +196,10 @@
         "noCategory": {
             "title": "Nenhum cartão nesta categoria",
             "body": "Adicione cartões a esta categoria ou estude o conjunto inteiro."
+        },
+        "noAttempts": {
+            "title": "Nenhuma tentativa restante",
+            "body": "Você usou todas as tentativas que seu professor permite nesta tarefa."
         }
     },
     "scope": {

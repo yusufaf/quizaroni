@@ -122,7 +122,11 @@
             "title": "No hay tarjetas en esta categoría",
             "body": "Agrega tarjetas a esta categoría o estudia el set completo."
         },
-        "home": "Volver al inicio"
+        "home": "Volver al inicio",
+        "noAttempts": {
+            "title": "No quedan intentos",
+            "body": "Ya usaste todos los intentos que tu profesor permite para esta tarea."
+        }
     },
     "typeWriteStudy": {
         "typeDefinitionBelow": "Escribe la definición abajo:",
@@ -154,7 +158,11 @@
         "backToSet": "Volver al Set",
         "studyMissed_one": "Estudiar {{count}} tarjeta fallada",
         "studyMissed_other": "Estudiar {{count}} tarjetas falladas",
-        "studyAgain": "Estudiar de Nuevo"
+        "studyAgain": "Estudiar de Nuevo",
+        "hiddenTitle": "Sesión terminada",
+        "hiddenBody": "Tus respuestas se enviaron a tu profesor.",
+        "targetReached": "Alcanzaste el objetivo del {{target}} %: {{score}} % al primer intento.",
+        "targetNotYet": "{{score}} % al primer intento. El objetivo es del {{target}} %."
     },
     "header": {
         "backToStudySet": "Volver al conjunto de estudio",
@@ -204,7 +212,8 @@
         "secondsShort": "{{seconds}} s",
         "reviewSection": "Ajustes de repaso",
         "newCardsPerSession": "Tarjetas nuevas por sesión: {{limit}}",
-        "newCardsHint": "Se aplica a partir de la próxima sesión de repaso."
+        "newCardsHint": "Se aplica a partir de la próxima sesión de repaso.",
+        "setByTeacher": "Lo decide tu profesor"
     },
     "scope": {
         "starred": "Los modos de estudio usan solo tus tarjetas importantes.",

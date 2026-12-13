@@ -122,7 +122,11 @@
             "title": "No cards in this category",
             "body": "Add cards to this category, or study the whole set."
         },
-        "home": "Back to home"
+        "home": "Back to home",
+        "noAttempts": {
+            "title": "No attempts left",
+            "body": "You've used every attempt your teacher allows for this assignment."
+        }
     },
     "typeWriteStudy": {
         "typeDefinitionBelow": "Type the definition below:",
@@ -154,7 +158,11 @@
         "backToSet": "Back to Set",
         "studyMissed_one": "Study {{count}} missed card",
         "studyMissed_other": "Study {{count}} missed cards",
-        "studyAgain": "Study Again"
+        "studyAgain": "Study Again",
+        "hiddenTitle": "Session complete",
+        "hiddenBody": "Your answers were sent to your teacher.",
+        "targetReached": "You reached the {{target}}% target: {{score}}% on first tries.",
+        "targetNotYet": "{{score}}% on first tries. The target is {{target}}%."
     },
     "header": {
         "backToStudySet": "Back to Study Set",
@@ -204,7 +212,8 @@
         "secondsShort": "{{seconds}}s",
         "reviewSection": "Review Settings",
         "newCardsPerSession": "New cards per session: {{limit}}",
-        "newCardsHint": "Applies to your next Review session."
+        "newCardsHint": "Applies to your next Review session.",
+        "setByTeacher": "Set by your teacher"
     },
     "scope": {
         "starred": "Study modes use only your important cards.",

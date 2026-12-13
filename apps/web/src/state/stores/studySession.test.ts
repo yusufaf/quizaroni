@@ -17,6 +17,7 @@ import { ensureCardProgressPulled } from 'state/local/sync/cardProgressSync';
 import { newProgress, reviewCard } from 'shared/utilities/srs';
 import { cardProgressRepository } from 'state/local/repositories';
 import {
+    firstAnswerAccuracy,
     missedCardUUIDs,
     reconcileSessionCards,
     reorderUpcoming,
@@ -473,6 +474,31 @@ describe('updateSettings (#425)', () => {
             .getState()
             .updateSettings(DEFAULT_STUDY_SETTINGS, CARDS);
         expect(useStudySessionStore.getState().activeSession).toBeNull();
+    });
+});
+
+describe('firstAnswerAccuracy (#280)', () => {
+    it('is null with no answers', () => {
+        expect(firstAnswerAccuracy(3, [])).toBeNull();
+    });
+
+    it("counts each card's first answer over the session's cards", () => {
+        expect(
+            firstAnswerAccuracy(4, [
+                answer('c1', false),
+                answer('c1', true),
+                answer('c2', true),
+            ])
+        ).toBe(25);
+    });
+
+    it('uses the answered cards when there are more of them, capped at 100', () => {
+        expect(
+            firstAnswerAccuracy(1, [answer('c1', true), answer('c2', true)])
+        ).toBe(100);
+        expect(
+            firstAnswerAccuracy(1, [answer('c1', true), answer('c2', false)])
+        ).toBe(50);
     });
 });
 

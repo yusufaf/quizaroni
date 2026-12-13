@@ -12,6 +12,7 @@ import {
 import { alpha } from '@mui/material/styles';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useAssignmentSession } from './AssignmentSessionContext';
 
 type Props = {
     studysetTitle: string;
@@ -38,6 +39,8 @@ const StudyHeader = ({
 }: Props) => {
     const navigate = useNavigate();
     const { t } = useTranslation('study');
+    // An assignment can hide the score from students (#280).
+    const hideResults = useAssignmentSession()?.settings.hideResults ?? false;
     const progress = totalCards > 0 ? (currentCard / totalCards) * 100 : 0;
     const barRef = useRef<HTMLElement>(null);
 
@@ -117,7 +120,7 @@ const StudyHeader = ({
                         justifyContent: 'center',
                     }}
                 >
-                    {streak > 0 && (
+                    {!hideResults && streak > 0 && (
                         <Box
                             sx={{
                                 display: 'flex',
@@ -142,6 +145,7 @@ const StudyHeader = ({
                         </Box>
                     )}
 
+                    {!hideResults && (
                     <Box
                         sx={{
                             display: 'flex',
@@ -160,6 +164,7 @@ const StudyHeader = ({
                             {t('header.score', { score })}
                         </Typography>
                     </Box>
+                    )}
 
                     <Typography variant="body1" sx={{ fontWeight: 500 }}>
                         {t('header.progress', { current: currentCard, total: totalCards })}

@@ -14,26 +14,28 @@ export const StudyLoading = () => {
 };
 
 // noStarred / noCategory: the set has cards, but none in the chosen subset
-// (#424).
+// (#424). noAttempts: the assignment's attempts are used up (#280).
 export type StudyUnavailableReason =
     | StudyableSetFailure
     | 'empty'
     | 'noStarred'
-    | 'noCategory';
+    | 'noCategory'
+    | 'noAttempts';
 
 type StudyUnavailableProps = {
     reason: StudyUnavailableReason;
     studysetId: string;
 };
 
-// A missing set's page would only say the same, so that one links home.
+// A missing set's page would only say the same, so that one links home, as
+// does a used-up assignment, back to the Due list.
 export const StudyUnavailable = ({
     reason,
     studysetId,
 }: StudyUnavailableProps) => {
     const { t } = useTranslation('study');
     const action =
-        reason === 'notFound'
+        reason === 'notFound' || reason === 'noAttempts'
             ? { to: '/', label: t('unavailable.home') }
             : { to: `/view/${studysetId}`, label: t('results.backToSet') };
 

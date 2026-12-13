@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { DEFAULT_ASSIGNMENT_SETTINGS } from '@quizaroni/shared-types';
 import {
+    assignmentOverrides,
     assignmentStudyPath,
+    attemptsLeft,
     formatStudyTime,
     isOverdue,
     readAssignmentParam,
@@ -26,6 +29,44 @@ describe('assignmentStudyPath', () => {
         expect(assignmentStudyPath({ id: ID, studysetUUID: SET })).toBe(
             `/study/${SET}/flashcards?assignment=${ID}`
         );
+    });
+
+    it("opens the first allowed mode, or the one asked for", () => {
+        const a = {
+            id: ID,
+            studysetUUID: SET,
+            settings: {
+                ...DEFAULT_ASSIGNMENT_SETTINGS,
+                modes: ['matching' as const, 'type-write' as const],
+            },
+        };
+        expect(assignmentStudyPath(a)).toBe(
+            `/study/${SET}/matching?assignment=${ID}`
+        );
+        expect(assignmentStudyPath(a, 'type-write')).toBe(
+            `/study/${SET}/type-write?assignment=${ID}`
+        );
+    });
+});
+
+describe('assignmentOverrides', () => {
+    it('forces only what the teacher set', () => {
+        expect(assignmentOverrides(DEFAULT_ASSIGNMENT_SETTINGS)).toEqual({});
+        expect(
+            assignmentOverrides({
+                ...DEFAULT_ASSIGNMENT_SETTINGS,
+                shuffle: true,
+                timePerCard: 45,
+            })
+        ).toEqual({ shuffleCards: true, timedMode: true, timePerCard: 45 });
+    });
+});
+
+describe('attemptsLeft', () => {
+    it('is null with no limit and never below zero', () => {
+        expect(attemptsLeft(null, 7)).toBeNull();
+        expect(attemptsLeft(3, 1)).toBe(2);
+        expect(attemptsLeft(2, 5)).toBe(0);
     });
 });
 

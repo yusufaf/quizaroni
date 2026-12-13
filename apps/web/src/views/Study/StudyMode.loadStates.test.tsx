@@ -94,6 +94,7 @@ vi.mock('state/local/sync/gamificationSync', () => ({
 vi.mock('state/local/answerQueue', () => ({
     enqueueAnswer: vi.fn(() => Promise.resolve()),
     completeAnswerSession: vi.fn(() => Promise.resolve()),
+    pendingAnswerSessionIds: vi.fn(() => Promise.resolve([])),
 }));
 vi.mock('state/local/sync/answerSync', () => ({
     flushPendingAnswers: vi.fn(() => Promise.resolve()),

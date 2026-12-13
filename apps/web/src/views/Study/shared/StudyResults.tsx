@@ -15,8 +15,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { fireConfetti } from 'shared/utilities/confetti';
 import { StudySessionResult } from 'shared/types';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+import { meetsTarget } from '@quizaroni/shared-types';
 import { PRESET_ACHIEVEMENTS } from 'shared/constants';
 import { useGamificationStore } from 'state/stores/gamification';
+import { useAssignmentSession } from './AssignmentSessionContext';
 
 type Props = {
     open: boolean;
@@ -35,6 +38,15 @@ const StudyResults = ({
     onRetryMissed,
 }: Props) => {
     const { t } = useTranslation(['study', 'profile']);
+    const navigate = useNavigate();
+    // An assignment's settings (#280): hidden results leave out every score,
+    // and after the last attempt the only way on is home, so the session
+    // that starts behind this dialog never becomes a refused attempt.
+    const assignment = useAssignmentSession();
+    const hideResults = assignment?.settings.hideResults ?? false;
+    const target = assignment?.settings.targetAccuracy ?? null;
+    const lastAttempt = assignment?.attemptsLeft === 0;
+    const close = lastAttempt ? () => navigate('/') : onClose;
     const getAchievementById = useGamificationStore(
         (s) => s.getAchievementById
     );
@@ -61,7 +73,7 @@ const StudyResults = ({
     };
 
     useEffect(() => {
-        if (open && result && result.accuracy >= 80) {
+        if (open && result && !hideResults && result.accuracy >= 80) {
             // Trigger confetti for high scores
             fireConfetti({
                 particleCount: 100,
@@ -70,7 +82,7 @@ const StudyResults = ({
                 colors: ['#FFA000', '#FF6B6B', '#4ECDC4', '#FFD93D', '#95E1D3'],
             });
         }
-    }, [open, result]);
+    }, [open, result, hideResults]);
 
     if (!result) return null;
 
@@ -84,6 +96,9 @@ const StudyResults = ({
         achievements,
     } = result;
     const missedCount = result.missedCardUUIDs?.length ?? 0;
+    const firstTry = result.assignmentAccuracy;
+    const showTarget =
+        !hideResults && target !== null && typeof firstTry === 'number';
 
     const getPerformanceMessage = () => {
         if (accuracy >= 95) return t('results.outstanding');
@@ -101,7 +116,7 @@ const StudyResults = ({
     return (
         <Dialog
             open={open}
-            onClose={onClose}
+            onClose={close}
             fullWidth
             maxWidth="sm"
             PaperProps={{
@@ -124,7 +139,9 @@ const StudyResults = ({
                         sx={{ fontSize: '2rem', color: 'primary.main' }}
                     />
                     <Typography variant="h5" sx={{ fontWeight: 700 }}>
-                        {getPerformanceMessage()}
+                        {hideResults
+                            ? t('results.hiddenTitle')
+                            : getPerformanceMessage()}
                     </Typography>
                 </Box>
             </DialogTitle>
@@ -138,7 +155,13 @@ const StudyResults = ({
                         py: '1rem',
                     }}
                 >
+                    {hideResults && (
+                        <Typography color="text.secondary" textAlign="center">
+                            {t('results.hiddenBody')}
+                        </Typography>
+                    )}
                     {/* Score Display */}
+                    {!hideResults && (
                     <Box
                         sx={{
                             display: 'flex',
@@ -160,6 +183,7 @@ const StudyResults = ({
                             {score}
                         </Typography>
                     </Box>
+                    )}
 
                     {/* Statistics Grid */}
                     <Box
@@ -170,6 +194,7 @@ const StudyResults = ({
                         }}
                     >
                         {/* Correct Answers */}
+                        {!hideResults && (
                         <Box
                             sx={{
                                 display: 'flex',
@@ -191,8 +216,10 @@ const StudyResults = ({
                                 {t('results.correct')}
                             </Typography>
                         </Box>
+                        )}
 
                         {/* Accuracy */}
+                        {!hideResults && (
                         <Box
                             sx={{
                                 display: 'flex',
@@ -220,6 +247,7 @@ const StudyResults = ({
                                 {t('results.accuracy')}
                             </Typography>
                         </Box>
+                        )}
 
                         {/* Time Spent */}
                         <Box
@@ -245,6 +273,7 @@ const StudyResults = ({
                         </Box>
 
                         {/* Streak */}
+                        {!hideResults && (
                         <Box
                             sx={{
                                 display: 'flex',
@@ -266,11 +295,24 @@ const StudyResults = ({
                                 {t('results.bestStreak')}
                             </Typography>
                         </Box>
+                        )}
                     </Box>
+
+                    {/* Informational only: completion never reads it. */}
+                    {showTarget && (
+                        <Typography textAlign="center">
+                            {t(
+                                meetsTarget(firstTry, target)
+                                    ? 'results.targetReached'
+                                    : 'results.targetNotYet',
+                                { target, score: Math.round(firstTry) }
+                            )}
+                        </Typography>
+                    )}
 
                     {/* New Achievements */}
                     <AnimatePresence>
-                        {achievements.length > 0 && (
+                        {!hideResults && achievements.length > 0 && (
                             <Box
                                 component={motion.div}
                                 initial={{ opacity: 0, y: 20 }}
@@ -319,8 +361,8 @@ const StudyResults = ({
             </DialogContent>
 
             <DialogActions sx={{ px: '1.5rem', pb: '1rem' }}>
-                <Button onClick={onClose} variant="outlined" size="large">
-                    {t('results.backToSet')}
+                <Button onClick={close} variant="outlined" size="large">
+                    {t(lastAttempt ? 'unavailable.home' : 'results.backToSet')}
                 </Button>
                 {onRetryMissed && missedCount > 0 && (
                     <Button
@@ -331,9 +373,15 @@ const StudyResults = ({
                         {t('results.studyMissed', { count: missedCount })}
                     </Button>
                 )}
-                <Button onClick={onStudyAgain} variant="contained" size="large">
-                    {t('results.studyAgain')}
-                </Button>
+                {!lastAttempt && (
+                    <Button
+                        onClick={onStudyAgain}
+                        variant="contained"
+                        size="large"
+                    >
+                        {t('results.studyAgain')}
+                    </Button>
+                )}
             </DialogActions>
         </Dialog>
     );
