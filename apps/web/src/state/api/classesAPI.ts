@@ -1,9 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { z } from 'zod';
-import type { AssignmentStudySettings } from '@quizaroni/shared-types';
+import type {
+    AssignmentStudySettings,
+    BulkStudentInput,
+    BulkStudentRowError,
+    CreatedStudent,
+} from '@quizaroni/shared-types';
 import { useSession } from 'shared/auth/session/SessionProvider';
 import {
     AssignmentDefaultsResponseSchema,
+    BulkStudentErrorsSchema,
     AssignmentProgressResponseSchema,
     ClassAssignmentResponseSchema,
     ClassAssignmentsResponseSchema,
@@ -14,6 +20,7 @@ import {
     ClassSetsResponseSchema,
     ClassStudysetResponseSchema,
     CreateClassInviteResponseSchema,
+    CreatedStudentsResponseSchema,
     InvitePreviewResponseSchema,
     JoinClassResponseSchema,
     JoinPreviewResponseSchema,
@@ -29,6 +36,7 @@ import {
     BASE_API_URL,
     fetchJson,
     getCommonPostRequestProps,
+    HttpError,
     isHttpStatus,
 } from './apiClient';
 import { useClassesEnabled } from './teacherAPI';
@@ -739,6 +747,52 @@ export const useClassInvites = (classId: string, enabled: boolean) => {
                 )
             ).invites,
         enabled,
+    });
+};
+
+export type CreateStudentsResult =
+    | { kind: 'created'; students: CreatedStudent[] }
+    | { kind: 'invalid'; errors: BulkStudentRowError[] };
+
+// A 409 with row errors is a result the dialog shows, not a failure.
+export const useCreateStudents = (classId: string) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (
+            students: BulkStudentInput[]
+        ): Promise<CreateStudentsResult> => {
+            const url = `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/students`;
+            const res = await fetch(url, {
+                ...(await getCommonPostRequestProps()),
+                body: JSON.stringify({ students }),
+            });
+            const body: unknown = await res.json().catch(() => null);
+            if (res.status === 201) {
+                const data = validate({
+                    schema: CreatedStudentsResponseSchema,
+                    data: body,
+                    type: 'response',
+                    context: 'CreateStudents',
+                    reThrow: true,
+                });
+                return { kind: 'created', students: data.students };
+            }
+            if (res.status === 409) {
+                const parsed = BulkStudentErrorsSchema.safeParse(body);
+                if (parsed.success) {
+                    return { kind: 'invalid', errors: parsed.data.errors };
+                }
+            }
+            throw new HttpError(
+                res.status,
+                `Request to ${url} failed with status ${res.status}`
+            );
+        },
+        onSuccess: (result) => {
+            if (result.kind === 'created') {
+                void queryClient.invalidateQueries({ queryKey: CLASSES_KEY });
+            }
+        },
     });
 };
 

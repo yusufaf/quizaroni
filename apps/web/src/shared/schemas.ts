@@ -607,13 +607,38 @@ export const CreateClassInviteResponseSchema = z.object({
     token: z.string(),
 });
 
-// `email` is present only in a teacher's view of the class.
+// `email` and `username` are present only in a teacher's view of the class;
+// a teacher-created account has a username but no email.
 export const ClassMemberSchema = z.object({
     userId: z.string(),
     name: z.string(),
     role: ClassRoleSchema,
     joinedAt: z.string(),
     email: z.string().optional(),
+    username: z.string().nullable().optional(),
+});
+
+// The temporary passwords come back once, at creation (#275).
+export const CreatedStudentsResponseSchema = z.object({
+    students: z.array(
+        z.object({
+            userId: z.string(),
+            name: z.string(),
+            username: z.string(),
+            password: z.string(),
+        })
+    ),
+});
+
+export const BulkStudentErrorsSchema = z.object({
+    message: z.string(),
+    errors: z.array(
+        z.object({
+            row: z.number(),
+            field: z.enum(['name', 'username']),
+            reason: z.enum(['invalid', 'duplicate', 'taken']),
+        })
+    ),
 });
 
 export const ClassMembersResponseSchema = z.object({

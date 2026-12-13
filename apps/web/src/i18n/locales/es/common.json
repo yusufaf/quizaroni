@@ -1061,7 +1061,38 @@
             },
             "setsUnshared": "Los sets que compartió con esta clase se quitan de ella.",
             "notTeacher": "Solo los profesores aprobados pueden ser coprofesores.",
-            "actionFailed": "No se pudo actualizar a este miembro. Inténtalo de nuevo."
+            "actionFailed": "No se pudo actualizar a este miembro. Inténtalo de nuevo.",
+            "addStudents": {
+                "button": "Agregar estudiantes desde CSV",
+                "title": "Agregar estudiantes desde un archivo CSV",
+                "formatHint": "Usa una fila por estudiante. La fila de encabezado con las columnas name y username es opcional; deja username en blanco para crear uno a partir del nombre. Cada estudiante recibe una contraseña temporal que cambiará al iniciar sesión por primera vez. Hasta 100 estudiantes a la vez.",
+                "chooseFile": "Elegir archivo CSV",
+                "chooseAnother": "Elegir otro archivo",
+                "columns": {
+                    "row": "#",
+                    "name": "Nombre",
+                    "username": "Nombre de usuario"
+                },
+                "autoUsername": "Asignado automáticamente",
+                "submit_one": "Crear {{count}} cuenta",
+                "submit_other": "Crear {{count}} cuentas",
+                "rowErrors_one": "{{count}} fila necesita cambios. Corrige el archivo y vuelve a elegirlo.",
+                "rowErrors_other": "{{count}} filas necesitan cambios. Corrige el archivo y vuelve a elegirlo.",
+                "errors": {
+                    "invalidName": "Escribe un nombre de hasta 100 caracteres.",
+                    "invalidUsername": "Los nombres de usuario tienen de 3 a 32 letras, dígitos o guiones bajos y no pueden empezar con un dígito.",
+                    "duplicate": "Una fila anterior ya usa este nombre de usuario.",
+                    "taken": "Este nombre de usuario ya está en uso.",
+                    "empty": "Ese archivo no tiene estudiantes.",
+                    "tooMany": "Ese archivo tiene más de 100 estudiantes. Divídelo y sube cada parte.",
+                    "failed": "No se pudieron crear las cuentas. Inténtalo de nuevo.",
+                    "rateLimited": "Demasiadas cargas. Inténtalo más tarde."
+                },
+                "created_one": "Se creó {{count}} cuenta y se agregó a la clase.",
+                "created_other": "Se crearon {{count}} cuentas y se agregaron a la clase.",
+                "printSlips": "Imprimir fichas",
+                "onlyOnce": "Estas contraseñas solo se muestran ahora. Imprime las fichas antes de cerrar."
+            }
         },
         "leave": {
             "button": "Salir de la clase",
@@ -1187,6 +1218,12 @@
             "tooManyAnonymous": "Hubo demasiados intentos desde tu red, así que ahora no podemos mostrar esta clase. Inicia sesión o regístrate y lo intentaremos de nuevo.",
             "notTeacher": "Solo los docentes aprobados pueden unirse como codocentes. Primero solicita acceso de docente desde tu perfil.",
             "coTeacherInvite": "Te invitan a dar esta clase como codocente."
+        },
+        "slips": {
+            "username": "Nombre de usuario",
+            "password": "Contraseña temporal",
+            "signInAt": "Inicia sesión en",
+            "changeNote": "Elegirás una contraseña nueva la primera vez que inicies sesión."
         }
     },
     "classSet": {

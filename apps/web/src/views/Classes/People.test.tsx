@@ -31,6 +31,7 @@ vi.mock('state/api/classesAPI', () => ({
     useRemoveMember: () => ({ mutate: mocks.remove, isPending: false }),
     useSetMemberRole: () => ({ mutate: mocks.setRole, isPending: false }),
     useTransferClass: () => ({ mutate: mocks.transfer, isPending: false }),
+    useCreateStudents: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 const member = (
@@ -98,6 +99,29 @@ describe('People', () => {
         for (const name of ['Ms Teacher', 'Mr Co', 'Bea']) {
             expect(menuFor(name)).toBeNull();
         }
+    });
+
+    it('shows the username of an account without an email', () => {
+        mocks.members = [
+            ...OWNER_VIEW,
+            { ...member('s2', 'Cy', 'student'), username: 'cy_c' },
+        ];
+        renderPeople('owner', 't1');
+        expect(screen.getByText('classes.roles.student · @cy_c')).toBeTruthy();
+    });
+
+    it('lets teachers, not students, add students from a CSV', () => {
+        const button = () =>
+            screen.queryByRole('button', {
+                name: 'classes.people.addStudents.button',
+            });
+        const { unmount } = renderPeople('co_teacher', 'c1');
+        fireEvent.click(button()!);
+        expect(screen.getByRole('dialog')).toBeTruthy();
+        unmount();
+        mocks.members = STUDENT_VIEW;
+        renderPeople('student', 's1');
+        expect(button()).toBeNull();
     });
 
     it('gives the owner a menu on every other member', () => {

@@ -1061,7 +1061,38 @@
             },
             "setsUnshared": "Sets they shared with this class are removed from it.",
             "notTeacher": "Only approved teachers can be co-teachers.",
-            "actionFailed": "Couldn't update this member. Try again."
+            "actionFailed": "Couldn't update this member. Try again.",
+            "addStudents": {
+                "button": "Add students from CSV",
+                "title": "Add students from a CSV file",
+                "formatHint": "Use one row per student. A header row with name and username columns is optional; leave username blank to have one made from the name. Each student gets a temporary password to change on first sign-in. Up to 100 students at a time.",
+                "chooseFile": "Choose CSV file",
+                "chooseAnother": "Choose another file",
+                "columns": {
+                    "row": "#",
+                    "name": "Name",
+                    "username": "Username"
+                },
+                "autoUsername": "Assigned automatically",
+                "submit_one": "Create {{count}} account",
+                "submit_other": "Create {{count}} accounts",
+                "rowErrors_one": "{{count}} row needs changes. Fix the file and choose it again.",
+                "rowErrors_other": "{{count}} rows need changes. Fix the file and choose it again.",
+                "errors": {
+                    "invalidName": "Enter a name of up to 100 characters.",
+                    "invalidUsername": "Usernames are 3 to 32 letters, digits or underscores and can't start with a digit.",
+                    "duplicate": "This username is used by an earlier row.",
+                    "taken": "This username is already taken.",
+                    "empty": "That file has no students in it.",
+                    "tooMany": "That file has more than 100 students. Split it and upload each part.",
+                    "failed": "Couldn't create the accounts. Try again.",
+                    "rateLimited": "Too many uploads. Try again later."
+                },
+                "created_one": "Created {{count}} account and added it to the class.",
+                "created_other": "Created {{count}} accounts and added them to the class.",
+                "printSlips": "Print slips",
+                "onlyOnce": "These passwords are shown only now. Print the slips before closing."
+            }
         },
         "leave": {
             "button": "Leave class",
@@ -1187,6 +1218,12 @@
             "tooManyAnonymous": "Too many attempts from your network, so we can't show this class right now. Sign in or sign up and we'll try again.",
             "notTeacher": "Only approved teachers can join as co-teachers. Ask for teacher access from your profile first.",
             "coTeacherInvite": "You're invited to teach this class as a co-teacher."
+        },
+        "slips": {
+            "username": "Username",
+            "password": "Temporary password",
+            "signInAt": "Sign in at",
+            "changeNote": "You'll choose a new password the first time you sign in."
         }
     },
     "classSet": {
