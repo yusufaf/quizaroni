@@ -64,7 +64,14 @@ beforeEach(() => {
 });
 
 const renderPeople = (viewerRole: ClassRole, viewerId: string) =>
-    render(<People classId="c" viewerRole={viewerRole} viewerId={viewerId} />);
+    render(
+        <People
+            classId="c"
+            className="Biology"
+            viewerRole={viewerRole}
+            viewerId={viewerId}
+        />
+    );
 
 const menuFor = (name: string) =>
     screen.queryByRole('button', {

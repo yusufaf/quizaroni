@@ -26,6 +26,7 @@ import { toast } from 'react-toastify';
 import { decodeCsvBytes, parseCsv } from 'shared/utilities/csv';
 import { isHttpStatus } from 'state/api/apiClient';
 import { useCreateStudents } from 'state/api/classesAPI';
+import CredentialSlips from './CredentialSlips';
 import { rosterFromCsv } from './studentRoster';
 
 type Step =
@@ -46,17 +47,24 @@ const errorKey = (e: BulkStudentRowError) =>
 
 type Props = {
     classId: string;
+    className: string;
     open: boolean;
     onClose: () => void;
 };
 
 // Choose a CSV, check the rows, create the accounts, then show the
 // temporary passwords once (#275). People.tsx remounts it on every open.
-const AddStudentsDialog = ({ classId, open, onClose }: Props) => {
+const AddStudentsDialog = ({ classId, className, open, onClose }: Props) => {
     const { t } = useTranslation();
     const create = useCreateStudents(classId);
     const [step, setStep] = useState<Step>({ kind: 'choose', fileError: null });
     const [serverErrors, setServerErrors] = useState<BulkStudentRowError[]>([]);
+    // Bumped by each Print click, so the slips can be printed again (say on
+    // Letter, then on A4).
+    const [printSeq, setPrintSeq] = useState(0);
+    useEffect(() => {
+        if (printSeq > 0) window.print();
+    }, [printSeq]);
 
     const rows = step.kind === 'preview' ? step.rows : null;
     const clientErrors = useMemo(
@@ -230,9 +238,23 @@ const AddStudentsDialog = ({ classId, open, onClose }: Props) => {
                                 count: step.students.length,
                             })}
                         </Typography>
-                        <Alert severity="warning">
+                        <Alert severity="warning" sx={{ mb: 2 }}>
                             {t('classes.people.addStudents.onlyOnce')}
                         </Alert>
+                        <Button
+                            variant="contained"
+                            size="large"
+                            onClick={() => setPrintSeq((n) => n + 1)}
+                        >
+                            {t('classes.people.addStudents.printSlips')}
+                        </Button>
+                        {printSeq > 0 && (
+                            <CredentialSlips
+                                className={className}
+                                students={step.students}
+                                signInUrl={`${window.location.origin}/login`}
+                            />
+                        )}
                     </>
                 )}
             </DialogContent>

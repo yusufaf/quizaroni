@@ -60,11 +60,12 @@ const memberDetail = (role: string, m: ClassMember): string => {
 
 type Props = {
     classId: string;
+    className: string;
     viewerRole: ClassRole;
     viewerId: string | null;
 };
 
-const People = ({ classId, viewerRole, viewerId }: Props) => {
+const People = ({ classId, className, viewerRole, viewerId }: Props) => {
     const { t } = useTranslation();
     const members = useClassMembers(classId, true);
     const removeMember = useRemoveMember(classId);
@@ -267,6 +268,7 @@ const People = ({ classId, viewerRole, viewerId }: Props) => {
                 <AddStudentsDialog
                     key={addKey}
                     classId={classId}
+                    className={className}
                     open={addOpen}
                     onClose={() => setAddOpen(false)}
                 />

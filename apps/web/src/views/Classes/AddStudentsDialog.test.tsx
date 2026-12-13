@@ -33,7 +33,14 @@ beforeEach(() => {
 });
 
 const renderDialog = () =>
-    render(<AddStudentsDialog classId="c1" open onClose={mocks.onClose} />);
+    render(
+        <AddStudentsDialog
+            classId="c1"
+            className="Biology"
+            open
+            onClose={mocks.onClose}
+        />
+    );
 
 const fileInput = () =>
     document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -85,6 +92,33 @@ describe('AddStudentsDialog', () => {
         expect(mocks.onClose).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole('button', { name: 'buttons.done' }));
         expect(mocks.onClose).toHaveBeenCalled();
+    });
+
+    it('prints the slips on every click, one per student', async () => {
+        mocks.create.mockResolvedValue(CREATED);
+        const print = vi.spyOn(window, 'print').mockImplementation(() => {});
+        renderDialog();
+        await upload('Ada\nBo\nCy\n');
+        fireEvent.click(submitButton());
+        const button = await screen.findByRole('button', {
+            name: 'classes.people.addStudents.printSlips',
+        });
+        expect(document.querySelector('.qz-slips')).toBeNull();
+
+        fireEvent.click(button);
+        await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+        const slips = screen.getAllByTestId('credential-slip');
+        expect(slips).toHaveLength(3);
+        expect(slips[1]!.textContent).toContain('bo');
+        expect(slips[1]!.textContent).toContain('pw-2');
+        expect(slips[1]!.textContent).toContain('Biology');
+        expect(slips[1]!.textContent).toContain(
+            `${window.location.origin}/login`
+        );
+
+        fireEvent.click(button);
+        await waitFor(() => expect(print).toHaveBeenCalledTimes(2));
+        print.mockRestore();
     });
 
     it('reads a Windows-1252 file', async () => {

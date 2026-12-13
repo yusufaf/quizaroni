@@ -180,6 +180,7 @@ const ClassPage = () => {
                         {tab === 2 && (
                             <People
                                 classId={cls.id}
+                                className={cls.name}
                                 viewerRole={cls.role}
                                 viewerId={viewerId}
                             />
