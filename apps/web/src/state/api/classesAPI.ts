@@ -624,6 +624,34 @@ export const useLeaveClass = (classId: string) => {
     });
 };
 
+// Like leaving: the deleted class 404s, so its queries go stale without
+// refetching while the owner navigates back to the list.
+export const useDeleteClass = (classId: string) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async () => {
+            try {
+                await fetchJson(
+                    `${BASE_API_URL}/classes/${encodeURIComponent(classId)}`,
+                    {
+                        ...(await getCommonPostRequestProps()),
+                        method: 'DELETE',
+                    }
+                );
+            } catch (error) {
+                // Deleted already, in another tab say.
+                if (!isHttpStatus(error, 404)) throw error;
+            }
+        },
+        onSuccess: () => {
+            void queryClient.invalidateQueries({
+                queryKey: CLASSES_KEY,
+                refetchType: 'none',
+            });
+        },
+    });
+};
+
 const readClass = (data: unknown, context: string) =>
     validate({
         schema: ClassResponseSchema,
@@ -633,8 +661,8 @@ const readClass = (data: unknown, context: string) =>
         reThrow: true,
     }).class;
 
-// Both answer with the class, so the page shows the new code or settings at
-// once; the list refetches for anything else that changed.
+// These answer with the class, so the page shows the new code, settings or
+// name at once; the list refetches for anything else that changed.
 export const useRegenerateJoinCode = (classId: string) => {
     const queryClient = useQueryClient();
     const userId = useUserId();
@@ -668,6 +696,28 @@ export const useJoinSettings = (classId: string) => {
                     }
                 ),
                 'JoinSettings'
+            ),
+        onSuccess: (cls) => {
+            queryClient.setQueryData(classKey(userId, classId), cls);
+            void queryClient.invalidateQueries({ queryKey: CLASSES_KEY });
+        },
+    });
+};
+
+export const useRenameClass = (classId: string) => {
+    const queryClient = useQueryClient();
+    const userId = useUserId();
+    return useMutation({
+        mutationFn: async (name: string) =>
+            readClass(
+                await fetchJson(
+                    `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/name`,
+                    {
+                        ...(await getCommonPostRequestProps()),
+                        body: JSON.stringify({ name }),
+                    }
+                ),
+                'RenameClass'
             ),
         onSuccess: (cls) => {
             queryClient.setQueryData(classKey(userId, classId), cls);

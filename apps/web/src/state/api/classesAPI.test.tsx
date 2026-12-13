@@ -24,9 +24,11 @@ import {
     useCreateAssignment,
     useCreateClassInvite,
     useDeleteAssignment,
+    useDeleteClass,
     useLeaveClass,
     useRegenerateJoinCode,
     useRemoveClassSet,
+    useRenameClass,
     useStudyAssignment,
 } from './classesAPI';
 
@@ -101,6 +103,61 @@ const CLASS: ClassDetail = {
     joinCodeEnabled: true,
     joinCodeExpiresAt: null,
 };
+
+describe('useRenameClass', () => {
+    it('posts the name and updates the cached class', async () => {
+        const renamed = { ...CLASS, name: 'Chemistry' };
+        const fetch = vi
+            .fn()
+            .mockResolvedValue(respond(200, { class: renamed }));
+        vi.stubGlobal('fetch', fetch);
+        const { client, result } = renderWith(() => useRenameClass('c1'));
+        client.setQueryData(['classes', 'u1', 'class', 'c1'], CLASS);
+        act(() => result.current.mutate('Chemistry'));
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        const [url, init] = fetch.mock.calls[0]!;
+        expect(url).toBe('/api/classes/c1/name');
+        expect(JSON.parse(init.body)).toEqual({ name: 'Chemistry' });
+        expect(client.getQueryData(['classes', 'u1', 'class', 'c1'])).toEqual(
+            renamed
+        );
+    });
+});
+
+describe('useDeleteClass', () => {
+    const renderDelete = () => renderWith(() => useDeleteClass('c1'));
+
+    it('sends DELETE to the class', async () => {
+        const fetch = vi.fn().mockResolvedValue(respond(200, { ok: true }));
+        vi.stubGlobal('fetch', fetch);
+        const { result } = renderDelete();
+        act(() => result.current.mutate());
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        const [url, init] = fetch.mock.calls[0]!;
+        expect(url).toBe('/api/classes/c1');
+        expect(init.method).toBe('DELETE');
+    });
+
+    it('counts a 404 as deleted: the class is already gone', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue(respond(404, { message: 'Not found' }))
+        );
+        const { result } = renderDelete();
+        act(() => result.current.mutate());
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    });
+
+    it('fails on any other error', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue(respond(403, { message: 'Forbidden' }))
+        );
+        const { result } = renderDelete();
+        act(() => result.current.mutate());
+        await waitFor(() => expect(result.current.isError).toBe(true));
+    });
+});
 
 describe('join controls', () => {
     it('regenerating updates the cached class', async () => {
