@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vite-plus/test';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import {
+    render,
+    screen,
+    fireEvent,
+    waitFor,
+    within,
+} from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import ImportCardsModal from './ImportCardsModal';
 import { Card } from 'shared/types';
@@ -226,5 +232,85 @@ describe('ImportCardsModal preview step', () => {
             await screen.findByText(/No rows contained the chosen separator/)
         ).toBeTruthy();
         expect(screen.queryByRole('table')).toBeNull();
+    });
+
+    it('lists rows that failed to parse beside the preview', async () => {
+        const { onImportCards } = renderModal();
+
+        pasteQuizletText('Mitochondria\tPowerhouse\nno tab here\nalso bad');
+        fireEvent.click(screen.getByRole('button', { name: 'create.preview' }));
+        await screen.findByRole('table');
+
+        expect(screen.getByText('create.previewRowErrors')).toBeTruthy();
+        expect(screen.getByText('no tab here')).toBeTruthy();
+        expect(screen.getByText('also bad')).toBeTruthy();
+        expect(screen.getAllByText('create.rowErrorNoSeparator')).toHaveLength(
+            2
+        );
+        expect(screen.getAllByText('create.rowErrorRow')).toHaveLength(2);
+
+        fireEvent.click(
+            screen.getByRole('button', { name: /create\.previewImportCount/ })
+        );
+        const imported = onImportCards.mock.calls[0]?.[0] as Card[];
+        expect(imported.map((c) => c.term)).toEqual(['Mitochondria']);
+    });
+
+    it('parses CSV when the CSV separator is chosen and hides the row separator', async () => {
+        renderModal();
+
+        pasteQuizletText('Paris,"Capital, France"');
+        expect(
+            screen.getByRole('combobox', { name: 'create.rowSeparatorLabel' })
+        ).toBeTruthy();
+
+        fireEvent.mouseDown(
+            screen.getByRole('combobox', { name: 'create.termDefSeparator' })
+        );
+        fireEvent.click(
+            within(screen.getByRole('listbox')).getByRole('option', {
+                name: 'create.sepCsv',
+            })
+        );
+
+        expect(
+            screen.queryByRole('combobox', {
+                name: 'create.rowSeparatorLabel',
+                hidden: true,
+            })
+        ).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: 'create.preview' }));
+        await screen.findByRole('table');
+        expect(screen.getByText('Capital, France')).toBeTruthy();
+    });
+
+    it('switches to CSV when a .csv file is uploaded', async () => {
+        renderModal();
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'create.formatQuizlet' })
+        );
+        const input = document.querySelector(
+            'input[type="file"]'
+        ) as HTMLInputElement;
+        fireEvent.change(input, {
+            target: {
+                files: [new File(['Paris,"Capital, France"'], 'set.csv')],
+            },
+        });
+
+        const textarea = screen.getByPlaceholderText(
+            'create.pastePlaceholderQuizlet'
+        ) as HTMLTextAreaElement;
+        await waitFor(() => expect(textarea.value).toContain('Paris'));
+        expect(
+            screen.getByRole('combobox', { name: 'create.termDefSeparator' })
+                .textContent
+        ).toBe('create.sepCsv');
+
+        fireEvent.click(screen.getByRole('button', { name: 'create.preview' }));
+        await screen.findByRole('table');
+        expect(screen.getByText('Capital, France')).toBeTruthy();
     });
 });
