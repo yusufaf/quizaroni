@@ -105,7 +105,9 @@ describe('DueAssignments', () => {
             )
         ).toBeTruthy();
         expect(
-            screen.queryByText(/classes\.assignments\.(attemptsLeft|noAttemptsLeft)/)
+            screen.queryByText(
+                /classes\.assignments\.(attemptsLeft|noAttemptsLeft)/
+            )
         ).toBeNull();
     });
 
@@ -146,7 +148,9 @@ describe('DueAssignments', () => {
     it('no attempts left disables Start', () => {
         mocks.due = { data: [limited(2, 2)], isError: false };
         renderDue();
-        expect(screen.getByText('classes.assignments.noAttemptsLeft')).toBeTruthy();
+        expect(
+            screen.getByText('classes.assignments.noAttemptsLeft')
+        ).toBeTruthy();
         const start = screen.getByRole('button', {
             name: 'classes.assignments.start',
         }) as HTMLButtonElement;

@@ -739,18 +739,19 @@ const AnswerRowResultsSchema = z.object({
     rejected: z.array(
         z.object({
             id: z.string(),
-            reason: z.enum([
-                'invalid',
-                'wrong_user',
-                'no_assignment',
-                'not_student',
-                'set_mismatch',
-                'unknown_session',
-                'too_many',
-                'max_attempts',
-            ])
-            // A reason this client doesn't know must not wedge the queue.
-            .catch('invalid'),
+            reason: z
+                .enum([
+                    'invalid',
+                    'wrong_user',
+                    'no_assignment',
+                    'not_student',
+                    'set_mismatch',
+                    'unknown_session',
+                    'too_many',
+                    'max_attempts',
+                ])
+                // A reason this client doesn't know must not wedge the queue.
+                .catch('invalid'),
         })
     ),
 });

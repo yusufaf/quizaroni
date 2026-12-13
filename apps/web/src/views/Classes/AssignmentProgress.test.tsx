@@ -209,11 +209,14 @@ describe('AssignmentProgress', () => {
         ).toBeNull();
     });
 
-    it("marks students who met the target without changing their status", () => {
+    it('marks students who met the target without changing their status', () => {
         mocks.progress = done({
             assignment: {
                 ...ASSIGNMENT,
-                settings: { ...DEFAULT_ASSIGNMENT_SETTINGS, targetAccuracy: 80 },
+                settings: {
+                    ...DEFAULT_ASSIGNMENT_SETTINGS,
+                    targetAccuracy: 80,
+                },
             },
             students: [
                 student({

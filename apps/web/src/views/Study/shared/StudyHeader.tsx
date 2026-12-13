@@ -146,24 +146,27 @@ const StudyHeader = ({
                     )}
 
                     {!hideResults && (
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.5rem',
-                            px: '1rem',
-                            py: '0.5rem',
-                            borderRadius: '1.5rem',
-                            backgroundColor: (theme) =>
-                                alpha(theme.palette.primary.main, 0.1),
-                            border: (theme) =>
-                                `0.0625rem solid ${alpha(theme.palette.primary.main, 0.3)}`,
-                        }}
-                    >
-                        <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                            {t('header.score', { score })}
-                        </Typography>
-                    </Box>
+                        <Box
+                            sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.5rem',
+                                px: '1rem',
+                                py: '0.5rem',
+                                borderRadius: '1.5rem',
+                                backgroundColor: (theme) =>
+                                    alpha(theme.palette.primary.main, 0.1),
+                                border: (theme) =>
+                                    `0.0625rem solid ${alpha(theme.palette.primary.main, 0.3)}`,
+                            }}
+                        >
+                            <Typography
+                                variant="body1"
+                                sx={{ fontWeight: 600 }}
+                            >
+                                {t('header.score', { score })}
+                            </Typography>
+                        </Box>
                     )}
 
                     <Typography variant="body1" sx={{ fontWeight: 500 }}>

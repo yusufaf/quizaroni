@@ -8,7 +8,9 @@ import {
 
 describe('resolveAssignmentSettings', () => {
     test('no layers gives the unrestricted defaults', () => {
-        expect(resolveAssignmentSettings()).toEqual(DEFAULT_ASSIGNMENT_SETTINGS);
+        expect(resolveAssignmentSettings()).toEqual(
+            DEFAULT_ASSIGNMENT_SETTINGS
+        );
     });
 
     test('later layers win field by field', () => {
@@ -68,12 +70,11 @@ describe('resolveAssignmentSettings', () => {
 
     test('unknown keys, bad booleans and non-object layers are skipped', () => {
         expect(
-            resolveAssignmentSettings(
-                null,
-                'x',
-                [1],
-                { extra: true, shuffle: 'yes', hideResults: 1 }
-            )
+            resolveAssignmentSettings(null, 'x', [1], {
+                extra: true,
+                shuffle: 'yes',
+                hideResults: 1,
+            })
         ).toEqual(DEFAULT_ASSIGNMENT_SETTINGS);
     });
 

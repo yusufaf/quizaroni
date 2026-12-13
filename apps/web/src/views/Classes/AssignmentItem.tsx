@@ -204,10 +204,15 @@ const AssignmentItem = ({
                                 variant="outlined"
                                 label={
                                     left === 0
-                                        ? t('classes.assignments.noAttemptsLeft')
-                                        : t('classes.assignments.attemptsLeft', {
-                                              count: left,
-                                          })
+                                        ? t(
+                                              'classes.assignments.noAttemptsLeft'
+                                          )
+                                        : t(
+                                              'classes.assignments.attemptsLeft',
+                                              {
+                                                  count: left,
+                                              }
+                                          )
                                 }
                             />
                         )}

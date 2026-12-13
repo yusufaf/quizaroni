@@ -587,9 +587,9 @@ describe('assignment settings', () => {
         expect(attempts('student')).toBe(2);
         expect(attempts('other')).toBe(1);
         expect(attempts('teacher')).toBe(0);
-        expect(listDueAssignments(db, 'student', NOW)[0]?.attemptsByViewer).toBe(
-            2
-        );
+        expect(
+            listDueAssignments(db, 'student', NOW)[0]?.attemptsByViewer
+        ).toBe(2);
     });
 
     test("getAssignmentForMember: members see it; outsiders, a hidden set or an archived class don't", () => {
@@ -645,7 +645,11 @@ describe('assignment settings', () => {
         expect(result?.assignment.attemptsByViewer).toBe(2);
 
         for (let i = 0; i < 100; i++) {
-            addSession(a.id, 'student', new Date(T1.getTime() + (i + 1) * 1000));
+            addSession(
+                a.id,
+                'student',
+                new Date(T1.getTime() + (i + 1) * 1000)
+            );
         }
         const capped = getAssignmentForMember(db, a.id, 'student');
         expect(capped?.attemptSessionIds).toHaveLength(100);

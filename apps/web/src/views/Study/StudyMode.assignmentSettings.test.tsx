@@ -21,11 +21,7 @@ import {
 } from '@quizaroni/shared-types';
 import { DEFAULT_STUDY_SETTINGS } from 'shared/constants';
 import { ShortcutProvider } from 'shared/keyboard/ShortcutRegistry';
-import type {
-    Card,
-    StudySessionResult,
-    StudySessionState,
-} from 'shared/types';
+import type { Card, StudySessionResult, StudySessionState } from 'shared/types';
 import { useStudySessionStore } from 'state/stores/studySession';
 import { useStudySettingsStore } from 'state/stores/studySettings';
 import StudyMode from './StudyMode';
@@ -85,9 +81,7 @@ vi.mock('react-router-dom', () => ({
     useNavigate: () => gate.navigate,
     useParams: () => gate.route,
     useSearchParams: () => [
-        new URLSearchParams(
-            'assignment=33333333-3333-4333-8333-333333333333'
-        ),
+        new URLSearchParams('assignment=33333333-3333-4333-8333-333333333333'),
         vi.fn(),
     ],
     Navigate: ({ to }: { to: string }) => <p data-testid="navigate">{to}</p>,

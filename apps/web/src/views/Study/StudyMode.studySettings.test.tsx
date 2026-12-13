@@ -159,7 +159,12 @@ vi.mock('state/api/classesAPI', async (importOriginal) => ({
     useStudyAssignment: () => ({
         data: {
             settings: {
-                modes: ['flashcards', 'multiple-choice', 'matching', 'type-write'],
+                modes: [
+                    'flashcards',
+                    'multiple-choice',
+                    'matching',
+                    'type-write',
+                ],
                 shuffle: false,
                 timePerCard: null,
                 maxAttempts: null,

@@ -162,27 +162,27 @@ const StudyResults = ({
                     )}
                     {/* Score Display */}
                     {!hideResults && (
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            gap: '0.5rem',
-                        }}
-                    >
-                        <Typography variant="body2" color="text.secondary">
-                            {t('results.totalScore')}
-                        </Typography>
-                        <Typography
-                            variant="h3"
+                        <Box
                             sx={{
-                                fontWeight: 800,
-                                color: 'primary.main',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                gap: '0.5rem',
                             }}
                         >
-                            {score}
-                        </Typography>
-                    </Box>
+                            <Typography variant="body2" color="text.secondary">
+                                {t('results.totalScore')}
+                            </Typography>
+                            <Typography
+                                variant="h3"
+                                sx={{
+                                    fontWeight: 800,
+                                    color: 'primary.main',
+                                }}
+                            >
+                                {score}
+                            </Typography>
+                        </Box>
                     )}
 
                     {/* Statistics Grid */}
@@ -195,58 +195,73 @@ const StudyResults = ({
                     >
                         {/* Correct Answers */}
                         {!hideResults && (
-                        <Box
-                            sx={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                gap: '0.5rem',
-                                p: '1rem',
-                                borderRadius: '0.75rem',
-                                backgroundColor: 'rgba(76, 175, 80, 0.1)',
-                            }}
-                        >
-                            <CheckCircle
-                                sx={{ fontSize: '2rem', color: 'success.main' }}
-                            />
-                            <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                                {correctAnswers}/{totalCards}
-                            </Typography>
-                            <Typography variant="body2" color="text.secondary">
-                                {t('results.correct')}
-                            </Typography>
-                        </Box>
+                            <Box
+                                sx={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    alignItems: 'center',
+                                    gap: '0.5rem',
+                                    p: '1rem',
+                                    borderRadius: '0.75rem',
+                                    backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                                }}
+                            >
+                                <CheckCircle
+                                    sx={{
+                                        fontSize: '2rem',
+                                        color: 'success.main',
+                                    }}
+                                />
+                                <Typography
+                                    variant="h6"
+                                    sx={{ fontWeight: 600 }}
+                                >
+                                    {correctAnswers}/{totalCards}
+                                </Typography>
+                                <Typography
+                                    variant="body2"
+                                    color="text.secondary"
+                                >
+                                    {t('results.correct')}
+                                </Typography>
+                            </Box>
                         )}
 
                         {/* Accuracy */}
                         {!hideResults && (
-                        <Box
-                            sx={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                gap: '0.5rem',
-                                p: '1rem',
-                                borderRadius: '0.75rem',
-                                backgroundColor: 'rgba(255, 160, 0, 0.1)',
-                            }}
-                        >
-                            <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                                {accuracy}%
-                            </Typography>
-                            <LinearProgress
-                                variant="determinate"
-                                value={accuracy}
+                            <Box
                                 sx={{
-                                    width: '100%',
-                                    height: '0.5rem',
-                                    borderRadius: '0.25rem',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    alignItems: 'center',
+                                    gap: '0.5rem',
+                                    p: '1rem',
+                                    borderRadius: '0.75rem',
+                                    backgroundColor: 'rgba(255, 160, 0, 0.1)',
                                 }}
-                            />
-                            <Typography variant="body2" color="text.secondary">
-                                {t('results.accuracy')}
-                            </Typography>
-                        </Box>
+                            >
+                                <Typography
+                                    variant="h6"
+                                    sx={{ fontWeight: 600 }}
+                                >
+                                    {accuracy}%
+                                </Typography>
+                                <LinearProgress
+                                    variant="determinate"
+                                    value={accuracy}
+                                    sx={{
+                                        width: '100%',
+                                        height: '0.5rem',
+                                        borderRadius: '0.25rem',
+                                    }}
+                                />
+                                <Typography
+                                    variant="body2"
+                                    color="text.secondary"
+                                >
+                                    {t('results.accuracy')}
+                                </Typography>
+                            </Box>
                         )}
 
                         {/* Time Spent */}
@@ -274,27 +289,33 @@ const StudyResults = ({
 
                         {/* Streak */}
                         {!hideResults && (
-                        <Box
-                            sx={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                gap: '0.5rem',
-                                p: '1rem',
-                                borderRadius: '0.75rem',
-                                backgroundColor: 'rgba(255, 107, 107, 0.1)',
-                            }}
-                        >
-                            <Whatshot
-                                sx={{ fontSize: '2rem', color: '#FF6B6B' }}
-                            />
-                            <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                                {streak}
-                            </Typography>
-                            <Typography variant="body2" color="text.secondary">
-                                {t('results.bestStreak')}
-                            </Typography>
-                        </Box>
+                            <Box
+                                sx={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    alignItems: 'center',
+                                    gap: '0.5rem',
+                                    p: '1rem',
+                                    borderRadius: '0.75rem',
+                                    backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                                }}
+                            >
+                                <Whatshot
+                                    sx={{ fontSize: '2rem', color: '#FF6B6B' }}
+                                />
+                                <Typography
+                                    variant="h6"
+                                    sx={{ fontWeight: 600 }}
+                                >
+                                    {streak}
+                                </Typography>
+                                <Typography
+                                    variant="body2"
+                                    color="text.secondary"
+                                >
+                                    {t('results.bestStreak')}
+                                </Typography>
+                            </Box>
                         )}
                     </Box>
 

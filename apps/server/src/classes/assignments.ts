@@ -222,9 +222,10 @@ function selectAssignments(
                 finishedByUser(db, viewerId)
             )}`.mapWith(Boolean),
             settings: classroomAssignment.settings,
-            attemptsByViewer: sql<number>`(select count(*) from ${studySession} where ${studySession.assignmentId} = ${classroomAssignment.id} and ${studySession.userId} = ${viewerId})`.mapWith(
-                Number
-            ),
+            attemptsByViewer:
+                sql<number>`(select count(*) from ${studySession} where ${studySession.assignmentId} = ${classroomAssignment.id} and ${studySession.userId} = ${viewerId})`.mapWith(
+                    Number
+                ),
         })
         .from(classroomAssignment)
         .innerJoin(classroom, eq(classroom.id, classroomAssignment.classroomId))

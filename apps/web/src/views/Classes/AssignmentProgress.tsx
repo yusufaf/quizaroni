@@ -104,7 +104,12 @@ const AssignmentProgress = () => {
                     <Typography color="text.secondary">
                         {assignment.setTitle}
                     </Typography>
-                    <Stack direction="row" spacing={0.5} useFlexGap flexWrap="wrap">
+                    <Stack
+                        direction="row"
+                        spacing={0.5}
+                        useFlexGap
+                        flexWrap="wrap"
+                    >
                         <Chip
                             size="small"
                             label={

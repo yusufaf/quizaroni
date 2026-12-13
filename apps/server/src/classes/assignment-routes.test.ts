@@ -407,7 +407,8 @@ describe('assignment study settings', () => {
         ).json()) as { assignment: { id: string } };
         const id = created.assignment.id;
         const sessionId = '00000000-0000-4000-8000-0000000000f1';
-        h.db.insert(studySession)
+        h.db
+            .insert(studySession)
             .values({
                 id: sessionId,
                 userId: userIdOf(h, student.email),

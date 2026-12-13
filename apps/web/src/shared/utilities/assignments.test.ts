@@ -31,7 +31,7 @@ describe('assignmentStudyPath', () => {
         );
     });
 
-    it("opens the first allowed mode, or the one asked for", () => {
+    it('opens the first allowed mode, or the one asked for', () => {
         const a = {
             id: ID,
             studysetUUID: SET,
