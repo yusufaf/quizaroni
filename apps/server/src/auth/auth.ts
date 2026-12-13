@@ -23,6 +23,7 @@ import { passwordResetMessage } from '../mail/messages';
 import type { SignupEvent, SignupMethod } from '../mail/signup-notice';
 import { getSetting, SETTING } from '../settings';
 import { deleteAccountData, hasPassword } from '../users/delete-account';
+import { isPlaceholderEmail } from '../users/placeholder-email';
 import { displayName, NAME_MAX } from './display-name';
 import type { SocialConfig } from './social-config';
 
@@ -414,6 +415,8 @@ export function createAuth(cfg: AuthConfig) {
             // unknown one, and a request over the per-recipient limit
             // (applied by the mailer) as fast as any other.
             sendResetPassword: async ({ user: u, token }) => {
+                // A teacher-created account has no address to send to.
+                if (isPlaceholderEmail(u.email)) return;
                 cfg.mailer.enqueue(
                     passwordResetMessage({
                         to: u.email,

@@ -24,6 +24,7 @@ import { createSignupNotifier } from '../mail/signup-notice';
 import { SETTING } from '../settings';
 import { applyImport } from '../import/apply';
 import { bootstrapAdmin, completeSetup, SetupGate } from '../setup/setup';
+import { placeholderEmail } from '../users/placeholder-email';
 import { hashPassword } from './auth';
 import { fakeTransport, ipEnv, nextTestIp, testAuth } from './testing';
 
@@ -1247,6 +1248,16 @@ describe('change password', () => {
         );
         expect(res.status).toBe(200);
         expect(await mustChange(h, cookieFrom(res))).toBe(false);
+    });
+
+    test('a teacher-created account gets no reset message', async () => {
+        const h = await harness();
+        const id = await seedRiver(h);
+        const email = placeholderEmail(id);
+        h.db.update(user).set({ email }).where(eq(user.id, id)).run();
+        expect((await requestReset(h, email)).status).toBe(200);
+        await h.mailer.flush();
+        expect(h.db.select().from(mailOutbox).all()).toHaveLength(0);
     });
 
     test('a password reset clears the must-change flag', async () => {
