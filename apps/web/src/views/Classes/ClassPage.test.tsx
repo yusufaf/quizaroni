@@ -61,6 +61,10 @@ vi.mock('./ClassSets', () => ({
     ),
 }));
 
+vi.mock('./ClassStream', () => ({
+    default: ({ classId }: { classId: string }) => <p>stream:{classId}</p>,
+}));
+
 vi.mock('./ClassAssignments', () => ({
     default: ({ viewerRole }: { viewerRole: string }) => (
         <p>assignments:{viewerRole}</p>
@@ -193,6 +197,29 @@ describe('ClassPage', () => {
         mocks.detail = done({ ...CLASS, role: 'student', joinCode: null });
         renderPage();
         expect(screen.getByText('sets:student')).toBeTruthy();
+    });
+
+    it('without the stream flag there is no Stream tab', () => {
+        mocks.detail = done({ ...CLASS, role: 'student', joinCode: null });
+        renderPage();
+        expect(
+            screen.queryByRole('tab', { name: 'classes.stream.tab' })
+        ).toBeNull();
+        expect(screen.queryByText(/stream:/)).toBeNull();
+    });
+
+    it('with the stream flag, opens on the Stream tab, listed first', () => {
+        mocks.status = done({ ...ON.data as object, stream: true });
+        mocks.detail = done({ ...CLASS, role: 'student', joinCode: null });
+        renderPage();
+        const tabs = screen.getAllByRole('tab');
+        expect(tabs[0]!.textContent).toBe('classes.stream.tab');
+        expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
+        expect(screen.getByText('stream:c1')).toBeTruthy();
+        expect(screen.queryByText(/sets:/)).toBeNull();
+        fireEvent.click(screen.getByRole('tab', { name: 'classes.sets.tab' }));
+        expect(screen.getByText('sets:student')).toBeTruthy();
+        expect(screen.queryByText(/stream:/)).toBeNull();
     });
 
     it('the Assignments tab passes the viewer’s role', () => {

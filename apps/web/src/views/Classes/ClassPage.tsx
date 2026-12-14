@@ -34,10 +34,13 @@ import { useTeacherStatus } from 'state/api/teacherAPI';
 import NotFound from 'views/NotFound/NotFound';
 import ClassAssignments from './ClassAssignments';
 import ClassSets from './ClassSets';
+import ClassStream from './ClassStream';
 import ClassInvites from './ClassInvites';
 import InvitePanel from './InvitePanel';
 import People from './People';
 import RenameClassDialog from './RenameClassDialog';
+
+type TabKey = 'stream' | 'sets' | 'assignments' | 'people';
 
 // Classrooms, still behind the instance's QZ_CLASSES flag.
 const ClassPage = () => {
@@ -57,7 +60,7 @@ const ClassPage = () => {
     );
     const [renaming, setRenaming] = useState(false);
     const [deleting, setDeleting] = useState(false);
-    const [tab, setTab] = useState(0);
+    const [tab, setTab] = useState<TabKey | null>(null);
     useBrowserTitle(detail.data?.name ?? t('pageTitles.class'));
 
     if (status.isPending || (status.data?.enabled && detail.isPending)) {
@@ -86,6 +89,16 @@ const ClassPage = () => {
     }
     const cls = detail.data;
     if (!cls) return <LoadingIndicator />;
+    // The status has loaded by now, so the default tab never flips.
+    const streamOn = status.data.stream === true;
+    const current: TabKey = tab ?? (streamOn ? 'stream' : 'sets');
+    const panel = (key: TabKey) => ({
+        role: 'tabpanel',
+        id: `class-tabpanel-${key}`,
+        'aria-labelledby': `class-tab-${key}`,
+        hidden: current !== key,
+        sx: { pt: 2 },
+    });
 
     return (
         <Container maxWidth="md" sx={{ py: 4 }}>
@@ -125,59 +138,62 @@ const ClassPage = () => {
                 )}
                 <Box>
                     <Tabs
-                        value={tab}
-                        onChange={(_, value: number) => setTab(value)}
+                        value={current}
+                        onChange={(_, value: TabKey) => setTab(value)}
                         aria-label={t('classes.tabsLabel')}
                     >
+                        {streamOn && (
+                            <Tab
+                                value="stream"
+                                label={t('classes.stream.tab')}
+                                id="class-tab-stream"
+                                aria-controls="class-tabpanel-stream"
+                            />
+                        )}
                         <Tab
+                            value="sets"
                             label={t('classes.sets.tab')}
                             id="class-tab-sets"
                             aria-controls="class-tabpanel-sets"
                         />
                         <Tab
+                            value="assignments"
                             label={t('classes.assignments.tab')}
                             id="class-tab-assignments"
                             aria-controls="class-tabpanel-assignments"
                         />
                         <Tab
+                            value="people"
                             label={t('classes.people.tab')}
                             id="class-tab-people"
                             aria-controls="class-tabpanel-people"
                         />
                     </Tabs>
-                    <Box
-                        role="tabpanel"
-                        id="class-tabpanel-sets"
-                        aria-labelledby="class-tab-sets"
-                        hidden={tab !== 0}
-                        sx={{ pt: 2 }}
-                    >
-                        {tab === 0 && (
+                    {streamOn && (
+                        <Box {...panel('stream')}>
+                            {/* Keyed: the route reuses this page when only
+                                the class id changes, and each class needs
+                                its own live connection. */}
+                            {current === 'stream' && (
+                                <ClassStream key={cls.id} classId={cls.id} />
+                            )}
+                        </Box>
+                    )}
+                    <Box {...panel('sets')}>
+                        {current === 'sets' && (
                             <ClassSets classId={cls.id} viewerRole={cls.role} />
                         )}
                     </Box>
-                    <Box
-                        role="tabpanel"
-                        id="class-tabpanel-assignments"
-                        aria-labelledby="class-tab-assignments"
-                        hidden={tab !== 1}
-                        sx={{ pt: 2 }}
-                    >
-                        {tab === 1 && (
+                    <Box {...panel('assignments')}>
+                        {current === 'assignments' && (
                             <ClassAssignments
                                 classId={cls.id}
                                 viewerRole={cls.role}
                             />
                         )}
                     </Box>
-                    <Box
-                        role="tabpanel"
-                        id="class-tabpanel-people"
-                        aria-labelledby="class-tab-people"
-                        hidden={tab !== 2}
-                        sx={{ pt: 2 }}
-                    >
-                        {tab === 2 && (
+                    <Box {...panel('people')}>
+                        {current === 'people' && (
                             <People
                                 classId={cls.id}
                                 className={cls.name}

@@ -928,6 +928,43 @@
         "memberCount_other": "{{count}} miembros",
         "peopleCount_one": "{{count}} persona",
         "peopleCount_other": "{{count}} personas",
+        "stream": {
+            "tab": "Tablón",
+            "heading": "Tablón de la clase",
+            "announceLabel": "Publica un anuncio para tu clase",
+            "postLabel": "Comparte algo con tu clase",
+            "submit": "Publicar",
+            "commentLabel": "Añade un comentario",
+            "commentSubmit": "Comentar",
+            "comments": "Comentarios",
+            "announcement": "Anuncio",
+            "pinned": "Fijado",
+            "pinnedHeading": "Anuncios fijados",
+            "pin": "Fijar",
+            "unpin": "Desfijar",
+            "empty": "Aún no hay publicaciones.",
+            "older": "Ver publicaciones anteriores",
+            "loadFailed": "No se pudo cargar el tablón.",
+            "postFailed": "No se pudo publicar. Inténtalo de nuevo.",
+            "commentFailed": "No se pudo añadir el comentario. Inténtalo de nuevo.",
+            "pinFailed": "No se pudo cambiar el fijado. Inténtalo de nuevo.",
+            "policyFailed": "No se pudo cambiar quién puede publicar. Inténtalo de nuevo.",
+            "commentOnlyNote": "Solo los docentes pueden publicar aquí. Puedes comentar las publicaciones.",
+            "teacherOnlyNote": "Solo los docentes pueden publicar y comentar aquí.",
+            "policy": {
+                "label": "Quién puede publicar",
+                "all": "Los estudiantes pueden publicar y comentar",
+                "comment_only": "Los estudiantes solo pueden comentar",
+                "teacher_only": "Solo los docentes pueden publicar y comentar"
+            },
+            "live": {
+                "announcement": "Nuevo anuncio de {{name}}",
+                "post": "Nueva publicación de {{name}}",
+                "comment": "Nuevo comentario de {{name}}",
+                "many_one": "{{count}} publicación nueva",
+                "many_other": "{{count}} publicaciones nuevas"
+            }
+        },
         "tabsLabel": "Secciones de la clase",
         "sets": {
             "tab": "Sets",

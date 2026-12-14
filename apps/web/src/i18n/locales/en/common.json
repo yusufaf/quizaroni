@@ -928,6 +928,43 @@
         "memberCount_other": "{{count}} members",
         "peopleCount_one": "{{count}} person",
         "peopleCount_other": "{{count}} people",
+        "stream": {
+            "tab": "Stream",
+            "heading": "Class stream",
+            "announceLabel": "Announce something to your class",
+            "postLabel": "Share something with your class",
+            "submit": "Post",
+            "commentLabel": "Add a comment",
+            "commentSubmit": "Comment",
+            "comments": "Comments",
+            "announcement": "Announcement",
+            "pinned": "Pinned",
+            "pinnedHeading": "Pinned announcements",
+            "pin": "Pin",
+            "unpin": "Unpin",
+            "empty": "No posts yet.",
+            "older": "Show older posts",
+            "loadFailed": "Couldn't load the stream.",
+            "postFailed": "Couldn't post. Try again.",
+            "commentFailed": "Couldn't add the comment. Try again.",
+            "pinFailed": "Couldn't change the pin. Try again.",
+            "policyFailed": "Couldn't change who can post. Try again.",
+            "commentOnlyNote": "Only teachers can post here. You can comment on posts.",
+            "teacherOnlyNote": "Only teachers can post and comment here.",
+            "policy": {
+                "label": "Who can post",
+                "all": "Students can post and comment",
+                "comment_only": "Students can only comment",
+                "teacher_only": "Only teachers can post and comment"
+            },
+            "live": {
+                "announcement": "New announcement from {{name}}",
+                "post": "New post from {{name}}",
+                "comment": "New comment from {{name}}",
+                "many_one": "{{count}} new post",
+                "many_other": "{{count}} new posts"
+            }
+        },
         "tabsLabel": "Class sections",
         "sets": {
             "tab": "Sets",
