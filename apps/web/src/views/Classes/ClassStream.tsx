@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { LoadingIndicator } from 'shared/components';
 import { VisuallyHidden } from 'shared/components/VisuallyHidden/VisuallyHidden';
+import { isHttpStatus } from 'state/api/apiClient';
 import {
     type StreamPolicy,
     type StreamPostEvent,
@@ -73,8 +74,12 @@ const ClassStream = ({ classId }: { classId: string }) => {
             </>
         );
     }
-    // A failed refresh keeps what was loaded on screen.
-    if (!first) {
+    // A failed refresh keeps what was loaded on screen, unless the user
+    // has lost access to the class or the stream.
+    const lostAccess = [401, 403, 404].some((status) =>
+        isHttpStatus(stream.error, status)
+    );
+    if (!first || lostAccess) {
         return (
             <>
                 {liveRegion}
@@ -101,9 +106,14 @@ const ClassStream = ({ classId }: { classId: string }) => {
             <Typography variant="h2" sx={{ typography: 'h6' }}>
                 {t('classes.stream.heading')}
             </Typography>
-            {stream.isError && (
-                <Alert severity="warning">
+            {stream.isRefetchError && (
+                <Alert severity="warning" role="alert">
                     {t('classes.stream.refreshFailed')}
+                </Alert>
+            )}
+            {stream.isFetchNextPageError && (
+                <Alert severity="warning" role="alert">
+                    {t('classes.stream.loadFailed')}
                 </Alert>
             )}
             {first.canModerate && (

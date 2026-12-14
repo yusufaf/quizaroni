@@ -6,6 +6,7 @@ import type {
     StreamPost,
     StreamPostEvent,
 } from 'state/api/classStreamAPI';
+import { HttpError } from 'state/api/apiClient';
 import ClassStream from './ClassStream';
 
 const mocks = vi.hoisted(() => ({
@@ -222,11 +223,38 @@ describe('ClassStream', () => {
     it('keeps loaded posts on screen when a refresh fails', () => {
         loaded([page({ posts: [post(2, { body: 'still here' })] })], {
             isError: true,
+            isRefetchError: true,
+            error: new HttpError(502, 'Bad gateway'),
         });
         render(<ClassStream classId="c1" />);
         expect(screen.getByText('still here')).toBeTruthy();
         expect(screen.getByText('classes.stream.refreshFailed')).toBeTruthy();
         expect(screen.queryByText('classes.stream.loadFailed')).toBeNull();
+    });
+
+    it('drops loaded posts once the user has lost access', () => {
+        loaded([page({ posts: [post(2, { body: 'gone' })] })], {
+            isError: true,
+            isRefetchError: true,
+            error: new HttpError(404, 'Not found'),
+        });
+        render(<ClassStream classId="c1" />);
+        expect(screen.queryByText('gone')).toBeNull();
+        expect(screen.getByRole('alert').textContent).toBe(
+            'classes.stream.loadFailed'
+        );
+    });
+
+    it('says when older posts failed to load', () => {
+        loaded([page({ posts: [post(2)] })], {
+            isError: true,
+            isFetchNextPageError: true,
+        });
+        render(<ClassStream classId="c1" />);
+        expect(screen.getByRole('alert').textContent).toBe(
+            'classes.stream.loadFailed'
+        );
+        expect(screen.queryByText('classes.stream.refreshFailed')).toBeNull();
     });
 
     it('says when there are no posts, and when loading failed', () => {
