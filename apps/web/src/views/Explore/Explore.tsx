@@ -8,7 +8,7 @@ import { QUERY_PARAMS } from 'shared/constants';
 import { exploreFeedOptions, useFeaturedSets } from 'state/api/exploreAPI';
 import { HomeContainer, HomePage, HomePaper } from 'views/Home/HomeStyles';
 import CommunitySection from './CommunitySection';
-import { VisuallyHidden } from './ExploreStyles';
+import { VisuallyHidden } from 'shared/components/VisuallyHidden/VisuallyHidden';
 import ExploreSearchField from './ExploreSearchField';
 import FeaturedSection from './FeaturedSection';
 import PersonalSection from './PersonalSection';

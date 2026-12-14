@@ -3,7 +3,8 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ForYouTileData, forYouTileKey } from './forYou';
 import ForYouTile from './ForYouTile';
-import { ForYouGrid, ForYouItem, VisuallyHidden } from './ExploreStyles';
+import { VisuallyHidden } from 'shared/components/VisuallyHidden/VisuallyHidden';
+import { ForYouGrid, ForYouItem } from './ExploreStyles';
 
 type Props = {
     tiles: ForYouTileData[];
