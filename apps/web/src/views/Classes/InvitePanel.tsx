@@ -91,10 +91,13 @@ const InvitePanel = ({ cls }: Props) => {
     const newCode = () => {
         if (busy) return;
         const revokeStudentInvites = liveStudentLinks > 0 && revokeLinks;
-        regenerate.mutate({ revokeStudentInvites }, {
-            onError: () => toast.error(t('classes.invite.newCodeFailed')),
-            onSettled: () => setConfirmingNewCode(false),
-        });
+        regenerate.mutate(
+            { revokeStudentInvites },
+            {
+                onError: () => toast.error(t('classes.invite.newCodeFailed')),
+                onSettled: () => setConfirmingNewCode(false),
+            }
+        );
     };
 
     const expiryText = () => {
@@ -277,9 +280,12 @@ const InvitePanel = ({ cls }: Props) => {
                                         }
                                     />
                                 }
-                                label={t('classes.invite.revokeStudentInvites', {
-                                    count: liveStudentLinks,
-                                })}
+                                label={t(
+                                    'classes.invite.revokeStudentInvites',
+                                    {
+                                        count: liveStudentLinks,
+                                    }
+                                )}
                             />
                             <Typography variant="body2" color="text.secondary">
                                 {t('classes.invite.revokeStudentInvitesHint')}

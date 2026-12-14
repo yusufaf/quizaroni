@@ -240,9 +240,9 @@ describe('the join code', () => {
             })
         );
         expect((await joinCode(h, code, student.cookie)).status).toBe(404);
-        expect(
-            (await joinInvite(h, studentToken, student.cookie)).status
-        ).toBe(404);
+        expect((await joinInvite(h, studentToken, student.cookie)).status).toBe(
+            404
+        );
         expect((await previewInvite(h, coToken)).status).toBe(200);
         expect(await inviteIds(h, owner.cookie, classId)).toEqual([coId]);
     });
