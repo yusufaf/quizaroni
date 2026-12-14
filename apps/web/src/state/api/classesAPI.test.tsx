@@ -171,9 +171,32 @@ describe('join controls', () => {
         act(() => result.current.mutate());
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(fetch.mock.calls[0]![0]).toBe('/api/classes/c1/join-code');
+        expect(fetch.mock.calls[0]![1].body).toBe('{}');
         expect(client.getQueryData(['classes', 'u1', 'class', 'c1'])).toEqual(
             fresh
         );
+    });
+
+    it('regenerating with revokeStudentInvites sends it and refetches the invite links', async () => {
+        const fetch = vi
+            .fn()
+            .mockResolvedValue(
+                respond(200, { class: { ...CLASS, joinCode: 'BBBBBBBB' } })
+            );
+        vi.stubGlobal('fetch', fetch);
+        const { client, result } = renderWith(() =>
+            useRegenerateJoinCode('c1')
+        );
+        client.setQueryData(['classes', 'u1', 'invites', 'c1'], []);
+        act(() => result.current.mutate({ revokeStudentInvites: true }));
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(JSON.parse(fetch.mock.calls[0]![1].body)).toEqual({
+            revokeStudentInvites: true,
+        });
+        expect(
+            client.getQueryState(['classes', 'u1', 'invites', 'c1'])
+                ?.isInvalidated
+        ).toBe(true);
     });
 
     it('creating an invite returns its token', async () => {

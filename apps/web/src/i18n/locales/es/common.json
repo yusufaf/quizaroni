@@ -1171,6 +1171,9 @@
             "newCode": "Código nuevo",
             "newCodeTitle": "¿Crear un código de clase nuevo?",
             "newCodeBody": "Quien tenga el código o el enlace para unirse anterior ya no podrá unirse. Quienes ya están en la clase se quedan. Los enlaces de invitación siguen funcionando hasta que los revoques.",
+            "revokeStudentInvites_one": "Revocar también el enlace de invitación de estudiante activo",
+            "revokeStudentInvites_other": "Revocar también los {{count}} enlaces de invitación de estudiante activos",
+            "revokeStudentInvitesHint": "Los estudiantes que quitaste no podrán usarlos para volver a unirse. Los enlaces de invitación de codocente siguen funcionando.",
             "newCodeFailed": "No se pudo crear un código nuevo. Inténtalo de nuevo.",
             "settingsFailed": "No se pudieron cambiar los ajustes para unirse. Inténtalo de nuevo."
         },

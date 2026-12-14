@@ -3,6 +3,7 @@ import {
     Alert,
     Box,
     Button,
+    Checkbox,
     Dialog,
     DialogActions,
     DialogContent,
@@ -25,6 +26,7 @@ import { useCopyText } from 'shared/hooks/useCopyText';
 import {
     type ClassDetail,
     type JoinSettingsInput,
+    useClassInvites,
     useJoinSettings,
     useRegenerateJoinCode,
 } from 'state/api/classesAPI';
@@ -44,6 +46,12 @@ const InvitePanel = ({ cls }: Props) => {
     const regenerate = useRegenerateJoinCode(cls.id);
     const [expiryMenu, setExpiryMenu] = useState<HTMLElement | null>(null);
     const [confirmingNewCode, setConfirmingNewCode] = useState(false);
+    const [revokeLinks, setRevokeLinks] = useState(false);
+    const invites = useClassInvites(cls.id, true);
+    const liveStudentLinks =
+        invites.data?.filter(
+            (i) => i.role === 'student' && i.status === 'active'
+        ).length ?? 0;
     const codeRef = useRef<HTMLParagraphElement>(null);
     const linkFieldRef = useRef<HTMLInputElement>(null);
     const copyCode = useCopyText({
@@ -71,9 +79,19 @@ const InvitePanel = ({ cls }: Props) => {
         });
     };
 
+    // Unticked each time: New code is also for a leaked code, and a revoked
+    // link can't be brought back. The refetch catches links made elsewhere
+    // since the list was loaded.
+    const openNewCode = () => {
+        setRevokeLinks(false);
+        setConfirmingNewCode(true);
+        void invites.refetch();
+    };
+
     const newCode = () => {
         if (busy) return;
-        regenerate.mutate(undefined, {
+        const revokeStudentInvites = liveStudentLinks > 0 && revokeLinks;
+        regenerate.mutate({ revokeStudentInvites }, {
             onError: () => toast.error(t('classes.invite.newCodeFailed')),
             onSettled: () => setConfirmingNewCode(false),
         });
@@ -209,7 +227,7 @@ const InvitePanel = ({ cls }: Props) => {
                     <Button
                         variant="outlined"
                         disabled={busy}
-                        onClick={() => setConfirmingNewCode(true)}
+                        onClick={openNewCode}
                     >
                         {t('classes.invite.newCode')}
                     </Button>
@@ -247,6 +265,27 @@ const InvitePanel = ({ cls }: Props) => {
                     <DialogContentText>
                         {t('classes.invite.newCodeBody')}
                     </DialogContentText>
+                    {liveStudentLinks > 0 && (
+                        <Stack spacing={1} sx={{ mt: 2 }}>
+                            <FormControlLabel
+                                control={
+                                    <Checkbox
+                                        checked={revokeLinks}
+                                        disabled={busy}
+                                        onChange={(e) =>
+                                            setRevokeLinks(e.target.checked)
+                                        }
+                                    />
+                                }
+                                label={t('classes.invite.revokeStudentInvites', {
+                                    count: liveStudentLinks,
+                                })}
+                            />
+                            <Typography variant="body2" color="text.secondary">
+                                {t('classes.invite.revokeStudentInvitesHint')}
+                            </Typography>
+                        </Stack>
+                    )}
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={() => setConfirmingNewCode(false)}>

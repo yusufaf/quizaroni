@@ -66,6 +66,8 @@ export type CreateClassInviteInput = {
     expiresInDays: number | null;
     maxUses: number | null;
 };
+export type RegenerateJoinCodeInput = { revokeStudentInvites?: boolean };
+
 export type JoinSettingsInput = {
     enabled?: boolean;
     expiresInDays?: number | null;
@@ -675,11 +677,14 @@ export const useRegenerateJoinCode = (classId: string) => {
     const queryClient = useQueryClient();
     const userId = useUserId();
     return useMutation({
-        mutationFn: async () =>
+        mutationFn: async (input: RegenerateJoinCodeInput | void) =>
             readClass(
                 await fetchJson(
                     `${BASE_API_URL}/classes/${encodeURIComponent(classId)}/join-code`,
-                    { ...(await getCommonPostRequestProps()), body: '{}' }
+                    {
+                        ...(await getCommonPostRequestProps()),
+                        body: JSON.stringify(input ?? {}),
+                    }
                 ),
                 'RegenerateJoinCode'
             ),

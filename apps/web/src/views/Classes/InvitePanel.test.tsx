@@ -22,6 +22,8 @@ const mocks = vi.hoisted(() => ({
     settings: vi.fn(),
     regenerate: vi.fn(),
     regenerating: false,
+    invites: [] as { role: string; status: string }[],
+    refetchInvites: vi.fn(),
 }));
 
 vi.mock('state/api/classesAPI', () => ({
@@ -29,6 +31,10 @@ vi.mock('state/api/classesAPI', () => ({
     useRegenerateJoinCode: () => ({
         mutate: mocks.regenerate,
         isPending: mocks.regenerating,
+    }),
+    useClassInvites: () => ({
+        data: mocks.invites,
+        refetch: mocks.refetchInvites,
     }),
 }));
 
@@ -69,6 +75,8 @@ beforeEach(() => {
     mocks.settings.mockReset();
     mocks.regenerate.mockReset();
     mocks.regenerating = false;
+    mocks.invites = [];
+    mocks.refetchInvites.mockReset();
     vi.mocked(toast.success).mockReset();
     vi.mocked(toast.error).mockReset();
 });
@@ -80,6 +88,28 @@ afterEach(() => {
 
 const renderPanel = (cls: Partial<ClassDetail> = {}) =>
     render(<InvitePanel cls={{ ...CLS, ...cls }} />);
+
+const invite = (role: 'student' | 'co_teacher', status = 'active') => ({
+    id: crypto.randomUUID(),
+    role,
+    status,
+    uses: 0,
+    maxUses: null,
+    createdAt: '2026-12-01T10:00:00.000Z',
+    expiresAt: null,
+});
+
+const openNewCodeDialog = () => {
+    fireEvent.click(
+        screen.getByRole('button', { name: 'classes.invite.newCode' })
+    );
+    return screen.getByRole('dialog');
+};
+
+const confirmNewCode = (dialog: HTMLElement) =>
+    fireEvent.click(
+        within(dialog).getByRole('button', { name: 'classes.invite.newCode' })
+    );
 
 describe('InvitePanel', () => {
     it('shows the code large, the link and a labelled QR code', () => {
@@ -186,6 +216,70 @@ describe('InvitePanel', () => {
         fireEvent.click(screen.getByRole('button', { name: 'buttons.cancel' }));
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
         expect(mocks.regenerate).not.toHaveBeenCalled();
+    });
+
+    it('offers to revoke the active student invite links with a new code', () => {
+        mocks.invites = [
+            invite('student'),
+            invite('student'),
+            invite('co_teacher'),
+            invite('student', 'expired'),
+        ];
+        renderPanel();
+        const dialog = openNewCodeDialog();
+        const box = within(dialog).getByRole('checkbox', {
+            name: 'classes.invite.revokeStudentInvites:{"count":2}',
+        }) as HTMLInputElement;
+        expect(box.checked).toBe(false);
+        expect(dialog.textContent).toContain(
+            'classes.invite.revokeStudentInvitesHint'
+        );
+        fireEvent.click(box);
+        confirmNewCode(dialog);
+        expect(mocks.regenerate.mock.calls[0]![0]).toEqual({
+            revokeStudentInvites: true,
+        });
+    });
+
+    it('makes a new code without revoking by default', () => {
+        mocks.invites = [invite('student')];
+        renderPanel();
+        confirmNewCode(openNewCodeDialog());
+        expect(mocks.regenerate.mock.calls[0]![0]).toEqual({
+            revokeStudentInvites: false,
+        });
+    });
+
+    it('hides the option when no student invite link is active', () => {
+        mocks.invites = [
+            invite('co_teacher'),
+            invite('student', 'expired'),
+            invite('student', 'used_up'),
+        ];
+        renderPanel();
+        const dialog = openNewCodeDialog();
+        expect(within(dialog).queryByRole('checkbox')).toBeNull();
+    });
+
+    it('starts the option unticked each time the dialog opens', async () => {
+        mocks.invites = [invite('student')];
+        renderPanel();
+        let dialog = openNewCodeDialog();
+        fireEvent.click(within(dialog).getByRole('checkbox'));
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'buttons.cancel' })
+        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        dialog = openNewCodeDialog();
+        expect(
+            (within(dialog).getByRole('checkbox') as HTMLInputElement).checked
+        ).toBe(false);
+    });
+
+    it('refreshes the invite links when the dialog opens', () => {
+        renderPanel();
+        openNewCodeDialog();
+        expect(mocks.refetchInvites).toHaveBeenCalledTimes(1);
     });
 
     it('turns joining with the code off', () => {

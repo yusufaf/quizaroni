@@ -1171,6 +1171,9 @@
             "newCode": "New code",
             "newCodeTitle": "Make a new class code?",
             "newCodeBody": "Anyone with the old code or join link can't join any more. People already in the class stay. Invite links keep working until you revoke them.",
+            "revokeStudentInvites_one": "Also revoke the active student invite link",
+            "revokeStudentInvites_other": "Also revoke all {{count}} active student invite links",
+            "revokeStudentInvitesHint": "Removed students can't use them to rejoin. Co-teacher invite links keep working.",
             "newCodeFailed": "Couldn't make a new code. Try again.",
             "settingsFailed": "Couldn't change the join settings. Try again."
         },
