@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import pkg from '../package.json';
 import { createApp } from './app';
 import { createAuth, lazyAuth, scrubAuthEnv } from './auth/auth';
+import { StreamHub } from './classes/stream-hub';
 import {
     describeSocial,
     parseSocialConfig,
@@ -248,6 +249,7 @@ const auth = lazyAuth(() => {
     };
 });
 
+const streamHub = new StreamHub();
 const app = createApp({
     sqlite,
     db,
@@ -266,6 +268,7 @@ const app = createApp({
     ai: { enabled: config.aiChat },
     classes: config.classes,
     stream: config.stream,
+    streamHub,
 });
 
 try {
@@ -346,6 +349,8 @@ async function shutdown(): Promise<void> {
     stopping = true;
     let exitCode = 0;
     try {
+        // Open streams would otherwise hold server.stop() for the whole grace.
+        streamHub.closeAll();
         await Promise.race([
             Promise.all([server.stop(), mailer.flush()]),
             Bun.sleep(SHUTDOWN_GRACE_MS),
