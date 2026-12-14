@@ -272,3 +272,16 @@ export const validateBulkStudentRows = (
     });
     return errors;
 };
+
+// Class stream (#281): who may write there, set per class by its teachers.
+// Teachers can always post and comment.
+export const STREAM_POLICIES = ['all', 'comment_only', 'teacher_only'] as const;
+export type StreamPolicy = (typeof STREAM_POLICIES)[number];
+export const isStreamPolicy = (value: unknown): value is StreamPolicy =>
+    (STREAM_POLICIES as readonly unknown[]).includes(value);
+
+// Top-level posts are announcements (by a teacher) or posts (by a student).
+export type StreamPostKind = 'announcement' | 'post' | 'comment';
+// UTF-16 units after trimming, as a text field's maxLength counts them.
+export const STREAM_TEXT_MAX = 5000;
+export const STREAM_PAGE_SIZE = 30;

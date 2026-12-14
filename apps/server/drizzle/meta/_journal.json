@@ -120,6 +120,13 @@
       "when": 1797142021709,
       "tag": "0016_bulk_student_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797227922033,
+      "tag": "0017_class_stream",
+      "breakpoints": true
     }
   ]
 }

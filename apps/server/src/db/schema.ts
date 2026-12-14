@@ -3,8 +3,11 @@ import type {
     AssignmentStudySettings,
     ClassInviteRole,
     ClassRole,
+    StreamPolicy,
+    StreamPostKind,
 } from '@quizaroni/shared-types';
 import {
+    type AnySQLiteColumn,
     index,
     integer,
     primaryKey,
@@ -258,6 +261,11 @@ export const classroom = sqliteTable('classroom', {
     joinCodeDisabledAt: integer('join_code_disabled_at', {
         mode: 'timestamp_ms',
     }),
+    // Who may write on the class stream (#281).
+    postPolicy: text('post_policy')
+        .$type<StreamPolicy>()
+        .notNull()
+        .default('all'),
 });
 
 export const classroomMember = sqliteTable(
@@ -279,6 +287,34 @@ export const classroomMember = sqliteTable(
         uniqueIndex('classroom_member_owner_unique')
             .on(t.classroomId)
             .where(sql`${t.role} = 'owner'`),
+    ]
+);
+
+// Class stream posts and their comments in one table, so a row id is the
+// stream's event id and a reconnect can replay everything after it.
+export const classroomPost = sqliteTable(
+    'classroom_post',
+    {
+        id: integer('id').primaryKey({ autoIncrement: true }),
+        classroomId: text('classroom_id')
+            .notNull()
+            .references(() => classroom.id, { onDelete: 'cascade' }),
+        // Null on a top-level post; a comment's post otherwise.
+        parentId: integer('parent_id').references(
+            (): AnySQLiteColumn => classroomPost.id,
+            { onDelete: 'cascade' }
+        ),
+        authorId: text('author_id')
+            .notNull()
+            .references(() => user.id, { onDelete: 'cascade' }),
+        kind: text('kind').$type<StreamPostKind>().notNull(),
+        body: text('body').notNull(),
+        pinnedAt: integer('pinned_at', { mode: 'timestamp_ms' }),
+        createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    },
+    (t) => [
+        index('classroom_post_classroom_idx').on(t.classroomId, t.id),
+        index('classroom_post_parent_idx').on(t.parentId, t.id),
     ]
 );
 
