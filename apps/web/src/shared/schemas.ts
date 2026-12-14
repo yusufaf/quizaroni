@@ -538,6 +538,8 @@ export const TeacherStatusResponseSchema = z.discriminatedUnion('enabled', [
     z.object({ enabled: z.literal(false) }),
     z.object({
         enabled: z.literal(true),
+        // Optional so a newer web app tolerates an older server.
+        stream: z.boolean().optional(),
         policy: z.enum(['admin_approved', 'self_declared']),
         status: TeacherStatusSchema,
     }),
@@ -846,6 +848,57 @@ export const ClassAssignmentResponseSchema = z.object({
 // A class member's read-only view of a teacher's set.
 export const ClassStudysetResponseSchema = z.object({
     studyset: StudysetSchema,
+});
+
+// Class stream (#281).
+export const StreamPolicySchema = z.enum(['all', 'comment_only', 'teacher_only']);
+
+export const StreamCommentSchema = z.object({
+    id: z.number().int(),
+    authorId: z.string(),
+    authorName: z.string(),
+    // Null once the author has left the class.
+    authorRole: ClassRoleSchema.nullable(),
+    body: z.string(),
+    createdAt: TimestampSchema,
+});
+
+export const StreamPostSchema = StreamCommentSchema.extend({
+    kind: z.enum(['announcement', 'post']),
+    pinnedAt: TimestampSchema.nullable(),
+    comments: z.array(StreamCommentSchema),
+});
+
+export const ClassStreamResponseSchema = z.object({
+    stream: z.object({
+        policy: StreamPolicySchema,
+        canPost: z.boolean(),
+        canComment: z.boolean(),
+        canModerate: z.boolean(),
+        pinned: z.array(StreamPostSchema),
+        posts: z.array(StreamPostSchema),
+        nextBefore: z.number().int().nullable(),
+        cursor: z.number().int(),
+    }),
+});
+
+export const StreamPostResponseSchema = z.object({ post: StreamPostSchema });
+
+export const StreamCommentResponseSchema = z.object({
+    comment: StreamCommentSchema,
+});
+
+export const StreamPolicyResponseSchema = z.object({
+    policy: StreamPolicySchema,
+});
+
+// A live or replayed post or comment.
+export const StreamPostEventSchema = z.object({
+    id: z.number().int(),
+    postId: z.number().int(),
+    kind: z.enum(['announcement', 'post', 'comment']),
+    authorId: z.string(),
+    authorName: z.string(),
 });
 // #endregion
 

@@ -53,6 +53,12 @@ export const useTeacherStatus = () => {
 export const useClassesEnabled = (): boolean =>
     useTeacherStatus().data?.enabled === true;
 
+// The class stream needs both the classrooms and the stream flags.
+export const useClassStreamEnabled = (): boolean => {
+    const { data } = useTeacherStatus();
+    return data?.enabled === true && data.stream === true;
+};
+
 // False while loading or offline, so teacher UI never flashes for others.
 export const useIsTeacher = (): boolean => {
     const { data } = useTeacherStatus();
