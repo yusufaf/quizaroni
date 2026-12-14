@@ -7,12 +7,7 @@ import {
 } from '@quizaroni/shared-types';
 import { eq } from 'drizzle-orm';
 import { closeDatabase, type Db, openMemoryDatabase } from '../db';
-import {
-    classroom,
-    classroomMember,
-    classroomPost,
-    user,
-} from '../db/schema';
+import { classroom, classroomMember, classroomPost, user } from '../db/schema';
 import {
     createStreamComment,
     createStreamPost,
@@ -150,9 +145,7 @@ describe('createStreamPost', () => {
 
     test('a non-member or missing class is not_member', () => {
         expect(createStreamPost(db, 'cls', 'other', 'x')).toBe('not_member');
-        expect(createStreamPost(db, 'nope', 'teacher', 'x')).toBe(
-            'not_member'
-        );
+        expect(createStreamPost(db, 'nope', 'teacher', 'x')).toBe('not_member');
     });
 
     test('an archived class refuses posts and comments from everyone', () => {
@@ -177,9 +170,9 @@ describe('createStreamComment', () => {
         expect(c.event).toMatchObject({ postId: p.post.id, kind: 'comment' });
         expect(c.event.id).toBeGreaterThan(p.post.id);
         setPolicy('teacher_only');
-        expect(
-            createStreamComment(db, 'cls', 'student', p.post.id, 'x')
-        ).toBe('forbidden');
+        expect(createStreamComment(db, 'cls', 'student', p.post.id, 'x')).toBe(
+            'forbidden'
+        );
         expect(typeof comment('cls', 'co', p.post.id)).toBe('object');
     });
 
@@ -187,9 +180,9 @@ describe('createStreamComment', () => {
         const p = post('cls', 'teacher');
         comment('cls', 'student', p.post.id);
         setPolicy('teacher_only');
-        expect(
-            createStreamComment(db, 'cls', 'student', p.post.id, 'x')
-        ).toBe('forbidden');
+        expect(createStreamComment(db, 'cls', 'student', p.post.id, 'x')).toBe(
+            'forbidden'
+        );
         setPolicy('all');
         expect(typeof comment('cls', 'student', p.post.id)).toBe('object');
     });

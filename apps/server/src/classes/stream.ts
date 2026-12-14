@@ -18,12 +18,7 @@ import {
     sql,
 } from 'drizzle-orm';
 import type { Db } from '../db';
-import {
-    classroom,
-    classroomMember,
-    classroomPost,
-    user,
-} from '../db/schema';
+import { classroom, classroomMember, classroomPost, user } from '../db/schema';
 import { canManage, memberRole } from './classes';
 
 type Reader = Pick<Db, 'select'>;
@@ -304,7 +299,13 @@ export function createStreamPost(
                     pinnedAt: null,
                     comments: [],
                 },
-                event: { id, postId: id, kind, authorId: userId, authorName: name },
+                event: {
+                    id,
+                    postId: id,
+                    kind,
+                    authorId: userId,
+                    authorName: name,
+                },
             };
         },
         { behavior: 'immediate' }

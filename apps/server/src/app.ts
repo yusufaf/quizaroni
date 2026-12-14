@@ -7,6 +7,7 @@ import { AUTH_BASE_PATH, type AuthHandle } from './auth/auth';
 import { authRoutes } from './auth/routes';
 import type { SocialProviderId } from './auth/social-config';
 import { classRoutes, type JoinLimits } from './classes/routes';
+import { StreamHub } from './classes/stream-hub';
 import type { Db } from './db';
 import { sanitizeLogArg } from './db/errors';
 import { studyset } from './db/schema';
@@ -55,6 +56,10 @@ export type AppDeps = {
     classes?: boolean;
     /** The class stream, still in development; needs classes. Omitted means off. */
     stream?: boolean;
+    /** Fans out live stream updates; the caller keeps it to close streams on shutdown. */
+    streamHub?: StreamHub;
+    /** Tests only: the stream heartbeat interval. */
+    streamHeartbeatMs?: number;
     /** Tests only: the class-join rate limits. */
     classJoinLimits?: JoinLimits;
     /** Tests only: the per-teacher limit on student-account uploads. */
@@ -107,6 +112,8 @@ export function createApp({
     ai = { enabled: false },
     classes = false,
     stream = false,
+    streamHub = new StreamHub(),
+    streamHeartbeatMs,
     classJoinLimits,
     classBulkStudentLimits,
 }: AppDeps): Hono {
@@ -158,6 +165,9 @@ export function createApp({
             trustProxy,
             joinLimits: classJoinLimits,
             bulkStudentLimits: classBulkStudentLimits,
+            streamEnabled: streamOn,
+            streamHub,
+            streamHeartbeatMs,
         })
     );
 

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { AiDeps, UpstreamFetch } from '../ai/routes';
 import { createApp } from '../app';
 import type { JoinLimits } from '../classes/routes';
+import { StreamHub } from '../classes/stream-hub';
 import { diskWebAssets } from '../web-assets';
 import { hashPassword } from '../auth/auth';
 import { ipEnv, nextTestIp, testAuth } from '../auth/testing';
@@ -30,6 +31,7 @@ export type RouteHarness = {
     webDir: string;
     dataDir: string;
     mailer: Mailer;
+    streamHub: StreamHub;
     close(): void;
 };
 
@@ -42,6 +44,7 @@ export async function createRouteHarness(
         ai?: AiDeps;
         classes?: boolean;
         stream?: boolean;
+        streamHeartbeatMs?: number;
         classJoinLimits?: JoinLimits;
         classBulkStudentLimits?: { windowMs: number; max: number };
     } = {}
@@ -76,6 +79,7 @@ export async function createRouteHarness(
     files.resetStaging();
     const uploads = new UploadRegistry(files);
     const mailer = new Mailer(opened.db, undefined);
+    const streamHub = new StreamHub();
     const app = createApp({
         sqlite: opened.sqlite,
         db: opened.db,
@@ -94,6 +98,8 @@ export async function createRouteHarness(
         ai: o.ai ?? { enabled: true, fetch: refuseFetch },
         classes: o.classes ?? false,
         stream: o.stream ?? false,
+        streamHub,
+        streamHeartbeatMs: o.streamHeartbeatMs,
         classJoinLimits: o.classJoinLimits,
         classBulkStudentLimits: o.classBulkStudentLimits,
     });
@@ -105,6 +111,7 @@ export async function createRouteHarness(
         webDir,
         dataDir,
         mailer,
+        streamHub,
         close() {
             closeDatabase(opened.sqlite);
             rmSync(root, { recursive: true, force: true });

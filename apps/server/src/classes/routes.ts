@@ -76,6 +76,8 @@ import {
 } from './joining';
 import { assignmentProgress, recordAnswers } from './progress';
 import { createStudentAccounts } from './provisioning';
+import type { StreamHub } from './stream-hub';
+import { streamRoutes } from './stream-routes';
 import {
     leaveClass,
     removeMember,
@@ -184,6 +186,11 @@ export function classRoutes(deps: {
     trustProxy: boolean;
     joinLimits?: JoinLimits;
     bulkStudentLimits?: { windowMs: number; max: number };
+    // The class stream (#281), off unless both flags are on.
+    streamEnabled?: boolean;
+    streamHub: StreamHub;
+    /** Tests only: the stream heartbeat interval. */
+    streamHeartbeatMs?: number;
 }): Hono<SessionEnv> {
     const { db, auth, trustProxy } = deps;
     const limits = deps.joinLimits ?? JOIN_LIMITS;
@@ -828,6 +835,17 @@ export function classRoutes(deps: {
     // Takes no input; membership is the session's user.
     routes.post('/:classId/leave', requireSession(auth), (c) =>
         memberResult(c, leaveClass(db, c.req.param('classId'), c.get('userId')))
+    );
+
+    routes.route(
+        '/',
+        streamRoutes({
+            db,
+            auth,
+            enabled: deps.streamEnabled ?? false,
+            hub: deps.streamHub,
+            heartbeatMs: deps.streamHeartbeatMs,
+        })
     );
 
     return routes;
