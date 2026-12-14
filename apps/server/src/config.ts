@@ -13,6 +13,7 @@ export type ServerConfig = {
     insecureCookies: boolean;
     aiChat: boolean;
     classes: boolean;
+    stream: boolean;
     openBrowser: boolean;
 };
 
@@ -57,6 +58,7 @@ Options (each can also be set with the QZ_* environment variable shown):
   --insecure-cookies <bool>  Allow session cookies over plain HTTP, for a trusted LAN without HTTPS (QZ_INSECURE_COOKIES, default false)
   --ai-chat <bool>     Let signed-in users chat with an AI provider through this server, using their own API key (QZ_AI_CHAT, default true)
   --classes <bool>     Turn on classrooms, still in development: teacher roles and approvals (QZ_CLASSES, default false)
+  --stream <bool>      Turn on the class stream, still in development: posts, comments and live updates; needs --classes (QZ_STREAM, default false)
   --open-browser <bool>  Open the app in a browser once started (QZ_OPEN_BROWSER, default true for the standalone binary on a desktop, else false)
   --help               Show this help
 
@@ -94,6 +96,7 @@ const ENV_NAMES = {
     'insecure-cookies': 'QZ_INSECURE_COOKIES',
     'ai-chat': 'QZ_AI_CHAT',
     classes: 'QZ_CLASSES',
+    stream: 'QZ_STREAM',
     'open-browser': 'QZ_OPEN_BROWSER',
 } as const;
 
@@ -125,6 +128,7 @@ function parseFlags(argv: string[]): Partial<Record<OptionName, string>> {
                 'insecure-cookies': { type: 'string' },
                 'ai-chat': { type: 'string' },
                 classes: { type: 'string' },
+                stream: { type: 'string' },
                 'open-browser': { type: 'string' },
                 help: { type: 'boolean' },
             },
@@ -359,6 +363,7 @@ export function loadConfig(
     const insecureCookies = setting('insecure-cookies');
     const aiChat = setting('ai-chat');
     const classes = setting('classes');
+    const stream = setting('stream');
     const openBrowser = setting('open-browser');
 
     return {
@@ -373,6 +378,7 @@ export function loadConfig(
             : false,
         aiChat: aiChat ? parseBoolean(aiChat) : true,
         classes: classes ? parseBoolean(classes) : false,
+        stream: stream ? parseBoolean(stream) : false,
         openBrowser: openBrowser
             ? parseBoolean(openBrowser)
             : defaults.openBrowser,

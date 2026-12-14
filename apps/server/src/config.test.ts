@@ -42,6 +42,7 @@ describe('loadConfig', () => {
             insecureCookies: false,
             aiChat: true,
             classes: false,
+            stream: false,
             openBrowser: false,
         });
     });
@@ -68,6 +69,7 @@ describe('loadConfig', () => {
             insecureCookies: false,
             aiChat: true,
             classes: false,
+            stream: false,
             openBrowser: false,
         });
     });
@@ -105,6 +107,7 @@ describe('loadConfig', () => {
             insecureCookies: false,
             aiChat: true,
             classes: false,
+            stream: false,
             openBrowser: false,
         });
     });
@@ -122,6 +125,7 @@ describe('loadConfig', () => {
                 QZ_INSECURE_COOKIES: '',
                 QZ_AI_CHAT: '',
                 QZ_CLASSES: '',
+                QZ_STREAM: '',
                 QZ_OPEN_BROWSER: '',
             },
             CWD
@@ -521,6 +525,27 @@ describe('classes toggle', () => {
     });
 });
 
+describe('stream toggle', () => {
+    test('is off by default', () => {
+        expect(loadConfig([], {}, CWD).stream).toBe(false);
+    });
+
+    test('can be turned on from env or flags, flags winning', () => {
+        expect(loadConfig([], { QZ_STREAM: 'true' }, CWD).stream).toBe(true);
+        expect(loadConfig(['--stream', 'yes'], {}, CWD).stream).toBe(true);
+        expect(
+            loadConfig(['--stream', 'false'], { QZ_STREAM: '1' }, CWD).stream
+        ).toBe(false);
+    });
+
+    test('rejects a value that is not a boolean, naming the source', () => {
+        expect(
+            configError(() => loadConfig([], { QZ_STREAM: 'maybe' }, CWD))
+                .message
+        ).toContain('QZ_STREAM');
+    });
+});
+
 describe('binary defaults', () => {
     const binary = {
         dataDir: resolve('/app/data'),
@@ -590,6 +615,11 @@ describe('USAGE', () => {
 
     test('documents the classes toggle', () => {
         expect(USAGE).toContain('QZ_CLASSES');
+    });
+
+    test('documents the stream toggle', () => {
+        expect(USAGE).toContain('--stream');
+        expect(USAGE).toContain('QZ_STREAM');
     });
 
     test('documents the browser launch setting', () => {

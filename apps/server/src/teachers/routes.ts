@@ -17,8 +17,10 @@ export function teacherRoutes(deps: {
     db: Db;
     auth: AuthHandle;
     enabled: boolean;
+    // The class stream (#281); only meaningful while enabled.
+    stream?: boolean;
 }): Hono<SessionEnv> {
-    const { db, enabled } = deps;
+    const { db, enabled, stream = false } = deps;
     const routes = new Hono<SessionEnv>();
 
     routes.use('*', noStore());
@@ -38,6 +40,7 @@ export function teacherRoutes(deps: {
         if (!enabled) return c.json({ enabled: false });
         return c.json({
             enabled: true,
+            stream,
             policy: teacherPolicy(db),
             status: getTeacherStatus(db, c.get('userId')),
         });

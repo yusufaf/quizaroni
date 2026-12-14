@@ -19,8 +19,8 @@ afterEach(() => {
     h = undefined;
 });
 
-async function setup(classes: boolean) {
-    h = await createRouteHarness({ classes });
+async function setup(classes: boolean, stream = false) {
+    h = await createRouteHarness({ classes, stream });
     const admin = await signIn(h, ADMIN_EMAIL, ADMIN_PASSWORD);
     return { h, admin };
 }
@@ -100,6 +100,15 @@ describe('with the classes flag off', () => {
 });
 
 describe('with the classes flag on', () => {
+    test('status reports the stream flag', async () => {
+        const { h } = await setup(true, true);
+        const u = await signUp(h);
+        expect(await (await status(h, u.cookie)).json()).toMatchObject({
+            enabled: true,
+            stream: true,
+        });
+    });
+
     test('status, request and classes need a session', async () => {
         const { h } = await setup(true);
         for (const res of await Promise.all([
@@ -117,6 +126,7 @@ describe('with the classes flag on', () => {
         const u = await signUp(h);
         expect(await (await status(h, u.cookie)).json()).toEqual({
             enabled: true,
+            stream: false,
             policy: 'self_declared',
             status: 'none',
         });

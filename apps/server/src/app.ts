@@ -53,6 +53,8 @@ export type AppDeps = {
     ai?: AiDeps;
     /** Classrooms, still in development; omitted means off. */
     classes?: boolean;
+    /** The class stream, still in development; needs classes. Omitted means off. */
+    stream?: boolean;
     /** Tests only: the class-join rate limits. */
     classJoinLimits?: JoinLimits;
     /** Tests only: the per-teacher limit on student-account uploads. */
@@ -104,10 +106,12 @@ export function createApp({
     social,
     ai = { enabled: false },
     classes = false,
+    stream = false,
     classJoinLimits,
     classBulkStudentLimits,
 }: AppDeps): Hono {
     const app = new Hono();
+    const streamOn = classes && stream;
 
     app.get('/api/health', (c) => {
         try {
@@ -143,7 +147,7 @@ export function createApp({
 
     // Mounted even while off: they answer 404, and the client-endpoints test
     // needs every route the web app calls to exist.
-    app.route('/api/teacher', teacherRoutes({ db, auth, enabled: classes }));
+    app.route('/api/teacher', teacherRoutes({ db, auth, enabled: classes, stream: streamOn }));
 
     app.route(
         '/api/classes',

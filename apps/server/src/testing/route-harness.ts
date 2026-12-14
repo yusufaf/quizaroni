@@ -41,6 +41,7 @@ export async function createRouteHarness(
     o: {
         ai?: AiDeps;
         classes?: boolean;
+        stream?: boolean;
         classJoinLimits?: JoinLimits;
         classBulkStudentLimits?: { windowMs: number; max: number };
     } = {}
@@ -92,6 +93,7 @@ export async function createRouteHarness(
         mailer,
         ai: o.ai ?? { enabled: true, fetch: refuseFetch },
         classes: o.classes ?? false,
+        stream: o.stream ?? false,
         classJoinLimits: o.classJoinLimits,
         classBulkStudentLimits: o.classBulkStudentLimits,
     });
