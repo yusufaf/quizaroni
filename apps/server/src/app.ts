@@ -154,7 +154,10 @@ export function createApp({
 
     // Mounted even while off: they answer 404, and the client-endpoints test
     // needs every route the web app calls to exist.
-    app.route('/api/teacher', teacherRoutes({ db, auth, enabled: classes, stream: streamOn }));
+    app.route(
+        '/api/teacher',
+        teacherRoutes({ db, auth, enabled: classes, stream: streamOn })
+    );
 
     app.route(
         '/api/classes',

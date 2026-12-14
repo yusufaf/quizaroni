@@ -851,7 +851,11 @@ export const ClassStudysetResponseSchema = z.object({
 });
 
 // Class stream (#281).
-export const StreamPolicySchema = z.enum(['all', 'comment_only', 'teacher_only']);
+export const StreamPolicySchema = z.enum([
+    'all',
+    'comment_only',
+    'teacher_only',
+]);
 
 export const StreamCommentSchema = z.object({
     id: z.number().int(),

@@ -209,7 +209,7 @@ describe('ClassPage', () => {
     });
 
     it('with the stream flag, opens on the Stream tab, listed first', () => {
-        mocks.status = done({ ...ON.data as object, stream: true });
+        mocks.status = done({ ...(ON.data as object), stream: true });
         mocks.detail = done({ ...CLASS, role: 'student', joinCode: null });
         renderPage();
         const tabs = screen.getAllByRole('tab');
