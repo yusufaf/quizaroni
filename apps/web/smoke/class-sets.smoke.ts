@@ -97,12 +97,14 @@ test('a student studies a class set offline', async ({
     ).toBeVisible();
     const joinLink = await page.getByLabel('Join link').inputValue();
 
+    // The class opens on its Stream tab.
+    await page.getByRole('tab', { name: 'Sets' }).click();
     await page.getByRole('button', { name: 'Add sets' }).click();
     await page.getByRole('checkbox', { name: 'Smoke atoms' }).check();
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(page.getByRole('link', { name: 'Smoke atoms' })).toBeVisible();
 
-    // A new student joins from the link and lands on the Sets tab.
+    // A new student joins from the link and lands on the class page.
     const studentContext = await browser.newContext();
     const student = await studentContext.newPage();
     const studentWatch = watch(student);
@@ -116,6 +118,7 @@ test('a student studies a class set offline', async ({
     await student.locator('#signup-confirm').fill('smoke-student-pw-1');
     await student.getByRole('button', { name: 'Create account' }).click();
     await student.waitForURL(/\/classes\/[^/]+$/);
+    await student.getByRole('tab', { name: 'Sets' }).click();
 
     // Opening the set online saves it on the device.
     await student.getByRole('link', { name: 'Smoke atoms' }).click();

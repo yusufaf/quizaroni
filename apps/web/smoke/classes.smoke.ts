@@ -2,7 +2,7 @@ import { expect, test as base } from '@playwright/test';
 import { ADMIN } from './server';
 
 // Fails the test on any console error or uncaught page error, as in
-// render.smoke.ts. The smoke server runs with QZ_CLASSES on.
+// render.smoke.ts. The smoke server runs with QZ_CLASSES and QZ_STREAM on.
 const test = base.extend<{ problems: string[] }>({
     problems: [
         async ({ page }, use) => {
@@ -74,7 +74,7 @@ test('a student with no account joins a class from its link', async ({
     await expect(
         student.getByRole('heading', { level: 1, name: 'Smoke Biology' })
     ).toBeVisible();
-    // The class opens on its Sets tab.
+    // The class opens on its Stream tab.
     await student.getByRole('tab', { name: 'People' }).click();
     await expect(student.getByText('Smoke Student')).toBeVisible();
     // Students see names only, never the teacher's email.
