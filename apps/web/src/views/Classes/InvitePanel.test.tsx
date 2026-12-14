@@ -89,8 +89,9 @@ afterEach(() => {
 const renderPanel = (cls: Partial<ClassDetail> = {}) =>
     render(<InvitePanel cls={{ ...CLS, ...cls }} />);
 
+let inviteSeq = 0;
 const invite = (role: 'student' | 'co_teacher', status = 'active') => ({
-    id: crypto.randomUUID(),
+    id: `i${++inviteSeq}`,
     role,
     status,
     uses: 0,
