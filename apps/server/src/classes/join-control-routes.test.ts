@@ -91,8 +91,23 @@ const previewInvite = (
 const joinInvite = (harness: RouteHarness, token: string, cookie?: string) =>
     apiRequest(harness, `/api/classes/join/invite/${token}`, { cookie });
 
-const regenerate = (harness: RouteHarness, cookie: string, classId: string) =>
-    apiRequest(harness, `${base(classId)}/join-code`, { cookie });
+const regenerate = (
+    harness: RouteHarness,
+    cookie: string,
+    classId: string,
+    body: unknown = {}
+) => apiRequest(harness, `${base(classId)}/join-code`, { cookie, body });
+
+const inviteIds = async (
+    harness: RouteHarness,
+    cookie: string,
+    classId: string
+) => {
+    const { invites } = await okJson<{ invites: { id: string }[] }>(
+        apiGet(harness, `${base(classId)}/invites`, { cookie })
+    );
+    return invites.map((i) => i.id).sort();
+};
 
 const settings = (
     harness: RouteHarness,
@@ -196,6 +211,40 @@ describe('the join code', () => {
         });
         await okJson(regenerate(h, owner.cookie, classId));
         expect((await joinCode(h, code, student.cookie)).status).toBe(404);
+    });
+
+    test('one new code with revokeStudentInvites keeps a removed student out, and co-teacher invites keep working', async () => {
+        const { h, owner, classId, student } = await setup();
+        const { token: studentToken } = await createInviteAs(
+            h,
+            owner.cookie,
+            classId,
+            { role: 'student', expiresInDays: null, maxUses: null }
+        );
+        const { id: coId, token: coToken } = await createInviteAs(
+            h,
+            owner.cookie,
+            classId,
+            { role: 'co_teacher', expiresInDays: 7, maxUses: 1 }
+        );
+        const code = codeOf(h, classId);
+        const removed = await apiDelete(
+            h,
+            `${base(classId)}/members/${student.id}`,
+            { cookie: owner.cookie }
+        );
+        expect(removed.status).toBe(200);
+        await okJson(
+            regenerate(h, owner.cookie, classId, {
+                revokeStudentInvites: true,
+            })
+        );
+        expect((await joinCode(h, code, student.cookie)).status).toBe(404);
+        expect(
+            (await joinInvite(h, studentToken, student.cookie)).status
+        ).toBe(404);
+        expect((await previewInvite(h, coToken)).status).toBe(200);
+        expect(await inviteIds(h, owner.cookie, classId)).toEqual([coId]);
     });
 
     test('the class detail shows join settings to teachers only', async () => {
@@ -416,6 +465,13 @@ describe('who controls joining', () => {
                 })
             ).status
         ).toBe(200);
+        await createInviteAs(h, co.cookie, classId, STUDENT_INVITE);
+        await okJson(
+            regenerate(h, co.cookie, classId, { revokeStudentInvites: true })
+        );
+        expect(await inviteIds(h, owner.cookie, classId)).toEqual([
+            ownersCo.id,
+        ]);
     });
 
     test('says when there are too many invites', async () => {
@@ -459,6 +515,15 @@ describe('who controls joining', () => {
         ]) {
             expect(
                 (await createInvite(h, owner.cookie, classId, body)).status
+            ).toBe(400);
+        }
+        for (const body of [
+            { revokeStudentInvites: 'yes' },
+            { revokeStudentInvites: null },
+            { extra: 1 },
+        ]) {
+            expect(
+                (await regenerate(h, owner.cookie, classId, body)).status
             ).toBe(400);
         }
     });
@@ -538,6 +603,14 @@ describe('an archived class', () => {
         const refused = await regenerate(h, owner.cookie, classId);
         expect(refused.status).toBe(409);
         expect(await refused.json()).toEqual({ message: 'Class is archived' });
+        expect(
+            (
+                await regenerate(h, owner.cookie, classId, {
+                    revokeStudentInvites: true,
+                })
+            ).status
+        ).toBe(409);
+        expect(await inviteIds(h, owner.cookie, classId)).toEqual([id]);
         const change = async (body: unknown) =>
             (await settings(h, owner.cookie, classId, body)).status;
         expect(await change({ enabled: false })).toBe(200);

@@ -3,6 +3,7 @@ import type { ClassRole } from '@quizaroni/shared-types';
 import { eq } from 'drizzle-orm';
 import { closeDatabase, type Db, openMemoryDatabase } from '../db';
 import { classroom, classroomMember, user } from '../db/schema';
+import { createClassInvite, listClassInvites } from './class-invites';
 import { findClassByCode } from './classes';
 import { regenerateJoinCode, setJoinSettings } from './joining';
 
@@ -285,5 +286,95 @@ describe('on an archived class', () => {
         expect(
             setJoinSettings(db, 'c1', 'outsider', { enabled: true }, T0)
         ).toBe('not_member');
+    });
+});
+
+describe('regenerateJoinCode with revokeStudentInvites', () => {
+    function invite(
+        role: 'student' | 'co_teacher',
+        actor = 'owner',
+        classId = 'c1'
+    ): void {
+        const result = createClassInvite(
+            db,
+            classId,
+            actor,
+            { role, expiresInDays: null, maxUses: null },
+            T0
+        );
+        if (typeof result === 'string') throw new Error(result);
+    }
+    const roles = (classId = 'c1') =>
+        listClassInvites(db, classId, T1).map((i) => i.role);
+
+    test("the owner's new code also deletes the class's student invites, not co-teacher invites or other classes'", () => {
+        invite('student');
+        invite('student');
+        invite('co_teacher');
+        addClass('c2', 'CCCCCCCC');
+        addMember('c2', 'owner', 'owner');
+        invite('student', 'owner', 'c2');
+        expect(
+            regenerateJoinCode(db, 'c1', 'owner', fixedCodes('BBBBBBBB'), {
+                revokeStudentInvites: true,
+            })
+        ).toBe('ok');
+        expect(row().joinCode).toBe('BBBBBBBB');
+        expect(roles()).toEqual(['co_teacher']);
+        expect(roles('c2')).toEqual(['student']);
+    });
+
+    test("a co-teacher's new code deletes student invites and leaves the owner's co-teacher invite", () => {
+        invite('student', 'co');
+        invite('student');
+        invite('co_teacher');
+        expect(
+            regenerateJoinCode(db, 'c1', 'co', fixedCodes('BBBBBBBB'), {
+                revokeStudentInvites: true,
+            })
+        ).toBe('ok');
+        expect(roles()).toEqual(['co_teacher']);
+    });
+
+    test('without the option, invites stay', () => {
+        invite('student');
+        expect(
+            regenerateJoinCode(db, 'c1', 'owner', fixedCodes('BBBBBBBB'))
+        ).toBe('ok');
+        expect(roles()).toEqual(['student']);
+    });
+
+    test('a refused regenerate deletes nothing', () => {
+        invite('student');
+        const revoke = { revokeStudentInvites: true };
+        expect(
+            regenerateJoinCode(
+                db,
+                'c1',
+                'student',
+                fixedCodes('BBBBBBBB'),
+                revoke
+            )
+        ).toBe('forbidden');
+        expect(
+            regenerateJoinCode(
+                db,
+                'c1',
+                'outsider',
+                fixedCodes('BBBBBBBB'),
+                revoke
+            )
+        ).toBe('not_member');
+        archive();
+        expect(
+            regenerateJoinCode(
+                db,
+                'c1',
+                'owner',
+                fixedCodes('BBBBBBBB'),
+                revoke
+            )
+        ).toBe('archived');
+        expect(roles()).toEqual(['student']);
     });
 });

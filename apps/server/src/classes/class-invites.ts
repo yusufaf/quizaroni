@@ -215,6 +215,21 @@ export function revokeClassInvite(
     );
 }
 
+// Leaves co-teacher invites alone: only the owner revokes those.
+export function deleteStudentInvites(
+    tx: Pick<Db, 'delete'>,
+    classId: string
+): void {
+    tx.delete(classroomInvite)
+        .where(
+            and(
+                eq(classroomInvite.classroomId, classId),
+                eq(classroomInvite.role, 'student')
+            )
+        )
+        .run();
+}
+
 type InviteTarget = JoinTarget & { inviteId: string; role: ClassInviteRole };
 
 function findUsable(db: Reader, token: string, now: Date): InviteTarget | null {

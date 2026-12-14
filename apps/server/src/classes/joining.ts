@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import type { Db } from '../db';
 import { classroom } from '../db/schema';
+import { deleteStudentInvites } from './class-invites';
 import {
     canControlJoining,
     generateJoinCode,
@@ -35,13 +36,17 @@ function widensJoining(
     return next == null || next > current.expiresAt;
 }
 
+export type RegenerateOptions = { revokeStudentInvites?: boolean };
+
 // Swaps the code only: whether it is on, and when it expires, stay as they
-// were.
+// were. With revokeStudentInvites it also deletes the class's student invite
+// links in the same transaction, so a removed student is shut out in one step.
 export function regenerateJoinCode(
     db: Db,
     classId: string,
     actorId: string,
-    code: () => string = generateJoinCode
+    code: () => string = generateJoinCode,
+    o: RegenerateOptions = {}
 ): ControlResult {
     return withFreshCode(code, (joinCode) =>
         db.transaction(
@@ -63,6 +68,7 @@ export function regenerateJoinCode(
                     .set({ joinCode })
                     .where(eq(classroom.id, classId))
                     .run();
+                if (o.revokeStudentInvites) deleteStudentInvites(tx, classId);
                 return 'ok';
             },
             { behavior: 'immediate' }

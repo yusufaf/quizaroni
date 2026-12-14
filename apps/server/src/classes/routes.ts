@@ -135,6 +135,9 @@ const JoinSettingsSchema = z
         expiresInDays: Days.nullable().optional(),
     })
     .refine((b) => b.enabled !== undefined || b.expiresInDays !== undefined);
+const RegenerateCodeSchema = z.strictObject({
+    revokeStudentInvites: z.boolean().optional(),
+});
 const CreateInviteSchema = z.strictObject({
     role: z.enum(['student', 'co_teacher']),
     expiresInDays: Days.nullable(),
@@ -633,11 +636,26 @@ export function classRoutes(deps: {
         return c.json({ class: detail });
     };
 
-    routes.post('/:classId/join-code', requireSession(auth), (c) =>
-        classResult(
-            c,
-            regenerateJoinCode(db, c.req.param('classId'), c.get('userId'))
-        )
+    routes.post(
+        '/:classId/join-code',
+        requireSession(auth),
+        memberBodyLimit,
+        async (c) => {
+            const body = await readBody(c, RegenerateCodeSchema);
+            if (body === null) {
+                return c.json({ message: 'Invalid request' }, 400);
+            }
+            return classResult(
+                c,
+                regenerateJoinCode(
+                    db,
+                    c.req.param('classId'),
+                    c.get('userId'),
+                    undefined,
+                    { revokeStudentInvites: body.revokeStudentInvites === true }
+                )
+            );
+        }
     );
 
     routes.post(
