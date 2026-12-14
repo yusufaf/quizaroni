@@ -372,7 +372,7 @@ export function createStreamComment(
 
 function topLevelPost(db: Reader, classId: string, postId: number) {
     return db
-        .select({ kind: classroomPost.kind })
+        .select({ kind: classroomPost.kind, pinnedAt: classroomPost.pinnedAt })
         .from(classroomPost)
         .where(
             and(
@@ -400,6 +400,9 @@ export function setStreamPin(
             const target = topLevelPost(tx, classId, postId);
             if (!target) return 'no_target';
             if (target.kind !== 'announcement') return 'not_announcement';
+            // Pinning again keeps the first pin's time, so a retry or a
+            // stale page can't reorder the pinned list.
+            if (pinned && target.pinnedAt !== null) return 'ok';
             tx.update(classroomPost)
                 .set({ pinnedAt: pinned ? now : null })
                 .where(eq(classroomPost.id, postId))

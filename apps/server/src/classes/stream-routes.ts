@@ -30,6 +30,9 @@ export const HEARTBEAT_MS = 15_000;
 export const REPLAY_MAX = 100;
 // Each open stream holds a socket with no idle timeout.
 export const STREAM_CONNECTIONS_PER_USER = 8;
+// A client that stops reading: past this many unsent messages they are
+// dropped for one reset event, so its queue can't grow without bound.
+export const PENDING_MAX = 100;
 
 const TextSchema = z.strictObject({ body: z.string() });
 const PinSchema = z.strictObject({ pinned: z.boolean() });
@@ -157,11 +160,17 @@ export function streamRoutes(deps: {
     ): Promise<void> {
         const pending: StreamMessage[] = [];
         let closing = false;
+        let overflowed = false;
         let wakeUp: (why: 'wake' | 'beat') => void = () => {};
         let timer: ReturnType<typeof setTimeout> | undefined;
         const unsubscribe = hub.subscribe(classId, {
             send: (message) => {
-                pending.push(message);
+                if (pending.length >= PENDING_MAX) {
+                    overflowed = true;
+                    pending.length = 0;
+                } else {
+                    pending.push(message);
+                }
                 wakeUp('wake');
             },
             close: () => {
@@ -199,6 +208,19 @@ export function streamRoutes(deps: {
             }
             const isMember = () => memberRole(db, classId, userId) !== null;
             while (!stream.aborted && !closing) {
+                if (overflowed) {
+                    overflowed = false;
+                    pending.length = 0;
+                    if (!isMember()) return;
+                    const latest = latestStreamId(db, classId);
+                    await stream.writeSSE({
+                        event: 'reset',
+                        id: String(latest),
+                        data: '{}',
+                    });
+                    sentId = latest;
+                    continue;
+                }
                 const message = pending.shift();
                 if (message) {
                     // Already sent in the backlog.

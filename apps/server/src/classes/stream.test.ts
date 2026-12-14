@@ -222,6 +222,27 @@ describe('setStreamPin', () => {
         expect(setStreamPin(db, 'cls', 'co', a.post.id, true)).toBe('ok');
     });
 
+    test('pinning a pinned post again keeps its place', () => {
+        const a = post('cls', 'teacher', 'first');
+        const b = post('cls', 'teacher', 'second');
+        const later = new Date(T0.getTime() + 60_000);
+        setStreamPin(db, 'cls', 'teacher', a.post.id, true, T0);
+        setStreamPin(db, 'cls', 'teacher', b.post.id, true, later);
+        expect(
+            setStreamPin(
+                db,
+                'cls',
+                'co',
+                a.post.id,
+                true,
+                new Date(later.getTime() + 60_000)
+            )
+        ).toBe('ok');
+        const view = getClassStream(db, 'cls', 'student')!;
+        expect(view.pinned.map((p) => p.body)).toEqual(['second', 'first']);
+        expect(view.pinned[1]!.pinnedAt).toBe(T0.toISOString());
+    });
+
     test('pinning moves a post from the feed to pinned and back', () => {
         const a = post('cls', 'teacher', 'first');
         post('cls', 'teacher', 'second');

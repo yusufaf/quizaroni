@@ -587,6 +587,31 @@ describe('live stream', () => {
         expect(await s.next({ timeoutMs: 100 })).toBe('timeout');
     });
 
+    test('a client that stops reading gets one reset instead of a backlog', async () => {
+        const { h, teacher, student, classId } = await setup({
+            heartbeatMs: null,
+        });
+        const id = directPost(h, classId, teacher.id);
+        const s = await openStream(h, classId, { cookie: student.cookie });
+        // Nothing is read yet, so the stream can't drain its queue.
+        for (let i = 0; i < 150; i++) {
+            h.streamHub.publish(classId, {
+                event: 'policy',
+                data: { policy: 'all' },
+            });
+        }
+        const event = await nextEvent(s);
+        expect(event).toMatchObject({ event: 'reset', id: String(id) });
+        const rest: SseEvent[] = [];
+        for (;;) {
+            const next = await s.next({ timeoutMs: 100 });
+            if (next === null || next === 'timeout') break;
+            rest.push(next);
+        }
+        expect(rest.length).toBeLessThan(150);
+        expect(rest.every((e) => e.event === 'policy')).toBe(true);
+    });
+
     test('pin and policy changes arrive without an id', async () => {
         const { h, teacher, student, classId } = await setup();
         const a = await createdPost(
