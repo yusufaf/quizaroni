@@ -73,7 +73,8 @@ const ClassStream = ({ classId }: { classId: string }) => {
             </>
         );
     }
-    if (stream.isError || !first) {
+    // A failed refresh keeps what was loaded on screen.
+    if (!first) {
         return (
             <>
                 {liveRegion}
@@ -84,7 +85,7 @@ const ClassStream = ({ classId }: { classId: string }) => {
         );
     }
 
-    const posts = stream.data.pages.flatMap((page) => page.posts);
+    const posts = (stream.data?.pages ?? []).flatMap((page) => page.posts);
     const studentNote =
         first.canModerate || first.canPost
             ? null
@@ -100,6 +101,11 @@ const ClassStream = ({ classId }: { classId: string }) => {
             <Typography variant="h2" sx={{ typography: 'h6' }}>
                 {t('classes.stream.heading')}
             </Typography>
+            {stream.isError && (
+                <Alert severity="warning">
+                    {t('classes.stream.refreshFailed')}
+                </Alert>
+            )}
             {first.canModerate && (
                 <TextField
                     select

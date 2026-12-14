@@ -303,6 +303,24 @@ describe('useClassStreamLive', () => {
         expect(latest().url).toBe('/api/classes/c1/stream/events?after=9');
     });
 
+    it('refetches on becoming visible when it started hidden', () => {
+        hidden = true;
+        const { invalidate } = renderLive();
+        expect(sources()).toHaveLength(0);
+        hidden = false;
+        act(() => {
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+        expect(sources()).toHaveLength(1);
+        act(() => {
+            latest().emit('open');
+            vi.advanceTimersByTime(300);
+        });
+        expect(invalidate).toHaveBeenCalledWith({
+            queryKey: streamKey('u1', 'c1'),
+        });
+    });
+
     it('never opens a second source when the cursor changes', () => {
         const { rerender } = renderLive(5);
         rerender({ cursor: 12 });

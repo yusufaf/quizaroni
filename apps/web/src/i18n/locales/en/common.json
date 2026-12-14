@@ -945,6 +945,7 @@
             "empty": "No posts yet.",
             "older": "Show older posts",
             "loadFailed": "Couldn't load the stream.",
+            "refreshFailed": "Couldn't refresh the stream. Showing what was loaded.",
             "postFailed": "Couldn't post. Try again.",
             "commentFailed": "Couldn't add the comment. Try again.",
             "pinFailed": "Couldn't change the pin. Try again.",

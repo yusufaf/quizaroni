@@ -296,6 +296,9 @@ export const useClassStreamLive = (
                 clearTimeout(flushTimer);
                 flushTimer = undefined;
             } else if (!source && reconnectTimer === undefined) {
+                // Refetch once open: events while hidden were missed, and
+                // the first connect may have been skipped while hidden.
+                opened = true;
                 connect();
             }
         };

@@ -219,6 +219,16 @@ describe('ClassStream', () => {
         expect(mocks.fetchNextPage).toHaveBeenCalled();
     });
 
+    it('keeps loaded posts on screen when a refresh fails', () => {
+        loaded([page({ posts: [post(2, { body: 'still here' })] })], {
+            isError: true,
+        });
+        render(<ClassStream classId="c1" />);
+        expect(screen.getByText('still here')).toBeTruthy();
+        expect(screen.getByText('classes.stream.refreshFailed')).toBeTruthy();
+        expect(screen.queryByText('classes.stream.loadFailed')).toBeNull();
+    });
+
     it('says when there are no posts, and when loading failed', () => {
         const { unmount } = render(<ClassStream classId="c1" />);
         expect(screen.getByText('classes.stream.empty')).toBeTruthy();
