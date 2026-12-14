@@ -76,9 +76,9 @@ const ClassStream = ({ classId }: { classId: string }) => {
     }
     // A failed refresh keeps what was loaded on screen, unless the user
     // has lost access to the class or the stream.
-    const lostAccess = [401, 403, 404].some((status) =>
-        isHttpStatus(stream.error, status)
-    );
+    const lostAccess =
+        stream.isRefetchError &&
+        [401, 403, 404].some((status) => isHttpStatus(stream.error, status));
     if (!first || lostAccess) {
         return (
             <>
@@ -106,14 +106,13 @@ const ClassStream = ({ classId }: { classId: string }) => {
             <Typography variant="h2" sx={{ typography: 'h6' }}>
                 {t('classes.stream.heading')}
             </Typography>
-            {stream.isRefetchError && (
+            {(stream.isRefetchError || stream.isFetchNextPageError) && (
                 <Alert severity="warning" role="alert">
-                    {t('classes.stream.refreshFailed')}
-                </Alert>
-            )}
-            {stream.isFetchNextPageError && (
-                <Alert severity="warning" role="alert">
-                    {t('classes.stream.loadFailed')}
+                    {t(
+                        stream.isRefetchError
+                            ? 'classes.stream.refreshFailed'
+                            : 'classes.stream.olderFailed'
+                    )}
                 </Alert>
             )}
             {first.canModerate && (

@@ -245,16 +245,31 @@ describe('ClassStream', () => {
         );
     });
 
-    it('says when older posts failed to load', () => {
-        loaded([page({ posts: [post(2)] })], {
+    it('says when older posts failed to load, and keeps the rest', () => {
+        loaded([page({ posts: [post(2, { body: 'kept' })] })], {
             isError: true,
             isFetchNextPageError: true,
+            error: new HttpError(404, 'Not found'),
         });
         render(<ClassStream classId="c1" />);
+        expect(screen.getByText('kept')).toBeTruthy();
         expect(screen.getByRole('alert').textContent).toBe(
-            'classes.stream.loadFailed'
+            'classes.stream.olderFailed'
         );
-        expect(screen.queryByText('classes.stream.refreshFailed')).toBeNull();
+    });
+
+    it('shows one warning when a refresh and older posts both failed', () => {
+        loaded([page({ posts: [post(2)] })], {
+            isError: true,
+            isRefetchError: true,
+            isFetchNextPageError: true,
+            error: new HttpError(502, 'Bad gateway'),
+        });
+        render(<ClassStream classId="c1" />);
+        expect(screen.getAllByRole('alert')).toHaveLength(1);
+        expect(screen.getByRole('alert').textContent).toBe(
+            'classes.stream.refreshFailed'
+        );
     });
 
     it('says when there are no posts, and when loading failed', () => {

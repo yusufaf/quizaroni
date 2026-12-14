@@ -946,6 +946,7 @@
             "older": "Ver publicaciones anteriores",
             "loadFailed": "No se pudo cargar el tablón.",
             "refreshFailed": "No se pudo actualizar el tablón. Se muestra lo que ya se cargó.",
+            "olderFailed": "No se pudieron cargar las publicaciones anteriores.",
             "postFailed": "No se pudo publicar. Inténtalo de nuevo.",
             "commentFailed": "No se pudo añadir el comentario. Inténtalo de nuevo.",
             "pinFailed": "No se pudo cambiar el fijado. Inténtalo de nuevo.",
