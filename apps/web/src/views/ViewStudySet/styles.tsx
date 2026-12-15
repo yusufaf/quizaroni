@@ -129,24 +129,28 @@ export const StudysetDescription = styled(Typography)(({ theme }) => ({
 export const StudyModesSection = styled('section')(({ theme }) => ({
     display: 'flex',
     flexDirection: 'column',
+    // The tile grid picks its columns from this section's width, which the
+    // notes and AI panels narrow without changing the viewport (#529).
+    containerType: 'inline-size',
     paddingLeft: 0,
     [theme.breakpoints.up('md')]: {
         paddingLeft: '1.25rem',
     },
 }));
 
-export const StudyModeGrid = styled('div')(({ theme }) => ({
+export const StudyModeGrid = styled('div')({
     flex: 1,
     display: 'grid',
-    // Two columns on phones, three from `sm` up. `minmax(0, 1fr)` lets tiles
-    // shrink so labels wrap instead of clipping against the tile edge.
+    // Three columns only once each tile fits the longest one-word label
+    // ("Zuordnungsspiel"), so labels wrap between words, not inside them.
+    // `minmax(0, 1fr)` lets tiles shrink so labels wrap instead of clipping.
     gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
     gridAutoRows: '1fr',
     gap: '0.75rem',
-    [theme.breakpoints.up('sm')]: {
+    '@container (min-width: 30rem)': {
         gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
     },
-}));
+});
 
 export const MasteryList = styled('ul')({
     listStyle: 'none',
@@ -170,7 +174,7 @@ export const StudyModePaper = styled(Paper)(({ theme }) => ({
     flexDirection: 'column',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: '0.75rem',
+    padding: '0.75rem 0.5rem',
     userSelect: 'none',
     cursor: 'pointer',
     minHeight: '6rem',
@@ -204,6 +208,11 @@ export const StudyModeTitle = styled(BoldTypography)({
     overflowWrap: 'anywhere',
     wordBreak: 'break-word',
     hyphens: 'auto',
+    // Phone-width columns: "Zuordnungsspiel" fits a two-column tile only at
+    // this size.
+    '@container (max-width: 20rem)': {
+        fontSize: '0.8125rem',
+    },
 }) as typeof Typography;
 
 export const CategoryTab = styled(Tab)({
