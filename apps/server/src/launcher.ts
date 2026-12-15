@@ -56,6 +56,10 @@ export function browserCommand(
     return env.DISPLAY || env.WAYLAND_DISPLAY ? ['xdg-open', url] : undefined;
 }
 
+export function canOpenBrowser(platform: NodeJS.Platform, env: Env): boolean {
+    return browserCommand(platform, env, 'http://localhost') !== undefined;
+}
+
 type Spawn = (
     cmd: string[],
     opts: { stdin: 'ignore'; stdout: 'ignore'; stderr: 'ignore' }

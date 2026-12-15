@@ -36,7 +36,8 @@ import { FileStore } from './files/store';
 import { runHealthcheck } from './healthcheck';
 import { runClaimLinks } from './import/claim-links';
 import { runImport } from './import/cli';
-import { binaryDataDir, openBrowser } from './launcher';
+import { binaryDataDir, canOpenBrowser, openBrowser } from './launcher';
+import { bindServer, portFallbackAllowed, storedPublicUrlFor } from './listen';
 import {
     describeSmtp,
     parseSignupNotifyEmail,
@@ -218,12 +219,30 @@ files.resetStaging();
 
 let server: ReturnType<typeof Bun.serve>;
 
+const autoPort = portFallbackAllowed({
+    portExplicit: config.portExplicit,
+    opensBrowser:
+        config.openBrowser && canOpenBrowser(process.platform, process.env),
+    socialConfigured: socialProviderIds(social).length > 0,
+    configuredPublicUrl: config.publicUrl,
+    storedPublicUrl: getSetting(db, SETTING.publicUrl),
+    basePort: config.port,
+});
+// A stored URL from an earlier default-port run follows the port bound now.
+const storedPublicUrl = () =>
+    storedPublicUrlFor(
+        getSetting(db, SETTING.publicUrl),
+        !config.portExplicit,
+        config.port,
+        server.port ?? config.port
+    );
+
 // Built on the first /api request that needs it: by then the port is bound and
 // setup (which may set the public URL) is complete.
 const auth = lazyAuth(() => {
     const authPublicUrl = resolvePublicUrl({
         configured: config.publicUrl,
-        stored: getSetting(db, SETTING.publicUrl),
+        stored: storedPublicUrl(),
         host: config.host,
         port: server.port ?? config.port,
     });
@@ -272,22 +291,24 @@ const app = createApp({
 });
 
 try {
-    server = Bun.serve({
-        hostname: config.host,
+    const bound = bindServer({
+        host: config.host,
         port: config.port,
-        fetch: app.fetch,
+        autoPort,
+        serve: (port) =>
+            Bun.serve({ hostname: config.host, port, fetch: app.fetch }),
     });
+    server = bound.server;
+    if (bound.notice) console.log(bound.notice);
 } catch (err) {
-    console.error(
-        `Could not listen on ${urlHost(config.host)}:${config.port}: ${(err as Error).message}`
-    );
+    console.error((err as Error).message);
     closeDatabase(sqlite);
     process.exit(1);
 }
 
 const publicUrl = resolvePublicUrl({
     configured: config.publicUrl,
-    stored: getSetting(db, SETTING.publicUrl),
+    stored: storedPublicUrl(),
     host: config.host,
     port: server.port ?? config.port,
 });

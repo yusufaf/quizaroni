@@ -3,6 +3,7 @@ import {
     appDataDir,
     binaryDataDir,
     browserCommand,
+    canOpenBrowser,
     openBrowser,
 } from './launcher';
 
@@ -81,6 +82,17 @@ describe('browserCommand', () => {
         expect(browserCommand(platform, env, URL)).toEqual(
             expected === undefined ? undefined : [...expected]
         );
+    });
+});
+
+describe('canOpenBrowser', () => {
+    test.each([
+        ['win32', {}, true],
+        ['linux', { DISPLAY: ':0' }, true],
+        ['linux', {}, false],
+        ['darwin', { SSH_CONNECTION: '1.2.3.4 22 5.6.7.8 22' }, false],
+    ] as const)('%s %o', (platform, env, expected) => {
+        expect(canOpenBrowser(platform, env)).toBe(expected);
     });
 });
 

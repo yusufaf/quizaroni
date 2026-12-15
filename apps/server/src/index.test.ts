@@ -404,6 +404,42 @@ test('exits with code 1 and names the flag on invalid config', async () => {
     expect(readdirSync(root)).toEqual([]);
 }, 20_000);
 
+test('exits with code 1 and names the port when an explicit --port is taken', async () => {
+    const dirs = layout();
+    const holder = createServer();
+    await new Promise<void>((done) => holder.listen(0, '127.0.0.1', done));
+    try {
+        const { port } = holder.address() as { port: number };
+        const proc = Bun.spawn(
+            [
+                process.execPath,
+                ENTRY,
+                '--port',
+                String(port),
+                '--data-dir',
+                dirs.dataDir,
+                '--web-dir',
+                dirs.webDir,
+            ],
+            {
+                cwd: dirs.cwd,
+                stdout: 'pipe',
+                stderr: 'pipe',
+                env: CLEAN_ENV,
+            }
+        );
+        const [code, stderr] = await Promise.all([
+            proc.exited,
+            new Response(proc.stderr).text(),
+        ]);
+        expect(code).toBe(1);
+        expect(stderr).toContain(`Could not listen on 127.0.0.1:${port}`);
+        expect(stderr).not.toContain('Also tried');
+    } finally {
+        await new Promise<void>((done) => holder.close(() => done()));
+    }
+}, 20_000);
+
 async function runCli(args: string[], cwd: string) {
     const proc = Bun.spawn([process.execPath, ENTRY, ...args], {
         cwd,

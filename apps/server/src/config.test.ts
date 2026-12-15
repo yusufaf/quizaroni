@@ -35,6 +35,7 @@ describe('loadConfig', () => {
         expect(config).toEqual({
             dataDir: resolve(CWD, 'data'),
             port: DEFAULT_PORT,
+            portExplicit: false,
             host: DEFAULT_HOST,
             publicUrl: undefined,
             webDir: resolve(import.meta.dir, '../../web/dist'),
@@ -62,6 +63,7 @@ describe('loadConfig', () => {
         expect(config).toEqual({
             dataDir: resolve(CWD, 'env-data'),
             port: 9001,
+            portExplicit: true,
             host: '0.0.0.0',
             publicUrl: 'https://env.example.com',
             webDir: resolve(CWD, 'env-web'),
@@ -100,6 +102,7 @@ describe('loadConfig', () => {
         expect(config).toEqual({
             dataDir: resolve(CWD, 'flag-data'),
             port: 9002,
+            portExplicit: true,
             host: '10.0.0.1',
             publicUrl: 'https://flag.example.com',
             webDir: resolve(CWD, 'flag-web'),
@@ -131,6 +134,17 @@ describe('loadConfig', () => {
             CWD
         );
         expect(config).toEqual(loadConfig([], {}, CWD));
+    });
+
+    test('portExplicit is false when no port is given', () => {
+        expect(loadConfig([], {}, CWD).portExplicit).toBe(false);
+    });
+
+    test('portExplicit is true for --port and for QZ_PORT', () => {
+        expect(loadConfig(['--port', '8080'], {}, CWD).portExplicit).toBe(true);
+        expect(loadConfig([], { QZ_PORT: '8080' }, CWD).portExplicit).toBe(
+            true
+        );
     });
 
     test('resolves a relative data dir against cwd and keeps an absolute one', () => {

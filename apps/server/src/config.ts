@@ -4,6 +4,8 @@ import { parseArgs } from 'node:util';
 export type ServerConfig = {
     dataDir: string;
     port: number;
+    /** --port or QZ_PORT was given; only then is a taken port fatal. */
+    portExplicit: boolean;
     host: string;
     /** Set only when given explicitly; otherwise derive it from the bound port with `defaultPublicUrl`. */
     publicUrl: string | undefined;
@@ -50,7 +52,7 @@ Commands:
 
 Options (each can also be set with the QZ_* environment variable shown):
   --data-dir <path>    Directory for the database and all stored files (QZ_DATA_DIR, default ./data; the standalone binary uses a quizaroni-data folder next to it if one exists, else the OS app-data folder)
-  --port <number>      Port to listen on, 0 for any free port (QZ_PORT, default ${DEFAULT_PORT})
+  --port <number>      Port to listen on, 0 for any free port (QZ_PORT, default ${DEFAULT_PORT}; the standalone binary tries the next ports when it is taken)
   --host <address>     Address to bind to (QZ_HOST, default ${DEFAULT_HOST})
   --public-url <url>   Public origin users reach the server at (QZ_PUBLIC_URL)
   --web-dir <path>     Directory holding the built web app (QZ_WEB_DIR, default: the app built into the binary, else ../web/dist)
@@ -369,6 +371,7 @@ export function loadConfig(
     return {
         dataDir: resolveDataDir(flags['data-dir'], env, cwd, defaults),
         port,
+        portExplicit: portSetting !== undefined,
         host,
         publicUrl,
         webDir: webDir ? resolve(cwd, webDir.value) : defaults.webDir,
