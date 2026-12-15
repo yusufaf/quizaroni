@@ -76,6 +76,20 @@ describe('MasteryBreakdown (#429)', () => {
         );
     });
 
+    it('lays out a hidden legend at the widest count while loading (#530)', () => {
+        counts.mockReturnValue('loading');
+        const { container } = renderBreakdown();
+        const legend = container.querySelector('ul');
+        expect(legend && getComputedStyle(legend).visibility).toBe('hidden');
+        expect(
+            [...legend!.querySelectorAll('li')].map((li) => li.textContent)
+        ).toEqual([
+            'mastery.new:6',
+            'mastery.learning:6',
+            'mastery.mastered:6',
+        ]);
+    });
+
     it('renders nothing when the read failed', () => {
         counts.mockReturnValue('failed');
         const { container } = renderBreakdown();

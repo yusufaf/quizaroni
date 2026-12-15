@@ -54,14 +54,36 @@ const MasteryBreakdown = ({ studysetUUID, cards }: Props) => {
         </Typography>
     );
 
+    const items = (rows: ((typeof DISPLAY)[number] & { n: number })[]) =>
+        rows.map(({ key, colour, n }) => (
+            <MasteryItem key={key}>
+                <Box
+                    aria-hidden
+                    sx={{
+                        width: '0.625rem',
+                        height: '0.625rem',
+                        borderRadius: '50%',
+                        bgcolor: colour,
+                        flexShrink: 0,
+                    }}
+                />
+                <Typography variant="body2">
+                    {t(`mastery.${key}`, { count: n })}
+                </Typography>
+            </MasteryItem>
+        ));
+
     // Hold the breakdown's height while the counts load, so the content
-    // below doesn't jump when they land.
+    // below doesn't jump when they land. The hidden legend wraps like the
+    // real one (#530); no count can be wider than the set's card count.
     if (counts === 'loading') {
         return (
             <Box aria-hidden sx={{ mt: '0.75rem' }}>
                 {label}
                 <Box sx={BAR_SX} />
-                <Box sx={{ mt: '0.5rem', height: '1.25rem' }} />
+                <MasteryList sx={{ visibility: 'hidden' }}>
+                    {items(DISPLAY.map((row) => ({ ...row, n: cards.length })))}
+                </MasteryList>
             </Box>
         );
     }
@@ -81,23 +103,7 @@ const MasteryBreakdown = ({ studysetUUID, cards }: Props) => {
             {/* role="list": WebKit drops list semantics, and with them the
                 label, from a ul with list-style: none. */}
             <MasteryList role="list" aria-labelledby={labelId}>
-                {rows.map(({ key, colour, n }) => (
-                    <MasteryItem key={key}>
-                        <Box
-                            aria-hidden
-                            sx={{
-                                width: '0.625rem',
-                                height: '0.625rem',
-                                borderRadius: '50%',
-                                bgcolor: colour,
-                                flexShrink: 0,
-                            }}
-                        />
-                        <Typography variant="body2">
-                            {t(`mastery.${key}`, { count: n })}
-                        </Typography>
-                    </MasteryItem>
-                ))}
+                {items(rows)}
             </MasteryList>
         </Box>
     );
