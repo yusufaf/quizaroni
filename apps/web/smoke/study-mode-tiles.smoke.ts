@@ -13,9 +13,11 @@ test.use({ reducedMotion: 'reduce' });
 test.beforeAll(async ({ browser }) => {
     const context = await browser.newContext();
     const page = await context.newPage();
+    // card-text's account: sign-ups are capped at 5 per 10 minutes for the
+    // whole smoke run (see signInOrSignUp).
     await signInOrSignUp(page, {
-        email: 'study-mode-tiles@example.com',
-        name: 'Study Mode Tiles',
+        email: 'card-text@example.com',
+        name: 'Card Text',
     });
     const { studyset } = await post(page, 'studysets/create-studyset', {});
     await post(page, 'studysets/update-studyset', {
@@ -66,37 +68,38 @@ const brokenWords = (page: Page) =>
         return { titles: titles.length, broken };
     });
 
-// A new set opens its notes drawer on wide screens, which leaves the study
-// modes column at its narrowest; below `lg` the drawer starts closed.
+const expectWholeWords = async (page: Page, where: string) => {
+    await expect
+        .poll(async () => (await brokenWords(page)).titles, { message: where })
+        .toBe(5);
+    expect((await brokenWords(page)).broken, where).toEqual([]);
+};
+
+// One page load per language, resized in place: every load checks the session,
+// and the auth rate limit counts those across the whole smoke run. A new set
+// opens its notes drawer on wide screens, which leaves the study modes column
+// at its narrowest.
 for (const lng of ['en', 'de', 'es', 'fr', 'pt-BR']) {
-    for (const [width, notes] of [
-        [1280, 'open'],
-        [1280, 'closed'],
-        [900, 'closed'],
-        [360, 'closed'],
-    ] as const) {
-        test(`${lng} at ${width}px with notes ${notes}`, async ({ page }) => {
+    test(lng, async ({ page }) => {
+        await page.addInitScript(
+            (l) => localStorage.setItem('i18nextLng', l),
+            lng
+        );
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto(`/view/${setId}`);
+        const drawer = page
+            .locator('.MuiDrawer-paper')
+            .filter({ has: page.getByTestId('SortIcon') });
+        await expect(drawer).toBeVisible();
+        await expectWholeWords(page, '1280px, notes open');
+
+        await drawer.getByTestId('CloseIcon').click();
+        await expect(drawer).toHaveCount(0);
+        await expectWholeWords(page, '1280px, notes closed');
+
+        for (const width of [900, 360]) {
             await page.setViewportSize({ width, height: 800 });
-            await page.goto(`/view/${setId}`);
-            await page.evaluate(
-                (l) => localStorage.setItem('i18nextLng', l),
-                lng
-            );
-            await page.reload();
-            const drawer = page
-                .locator('.MuiDrawer-paper')
-                .filter({ has: page.getByTestId('SortIcon') });
-            if (width === 1280) {
-                await expect(drawer).toBeVisible();
-                if (notes === 'closed') {
-                    await drawer.getByTestId('CloseIcon').click();
-                }
-            }
-            await expect(drawer).toHaveCount(notes === 'open' ? 1 : 0);
-            await expect
-                .poll(async () => (await brokenWords(page)).titles)
-                .toBe(5);
-            expect((await brokenWords(page)).broken).toEqual([]);
-        });
-    }
+            await expectWholeWords(page, `${width}px`);
+        }
+    });
 }
