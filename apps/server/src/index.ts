@@ -42,7 +42,12 @@ import {
     exitOnStartupError,
     openBrowser,
 } from './launcher';
-import { bindServer, portFallbackAllowed, storedPublicUrlFor } from './listen';
+import {
+    bindServer,
+    portFallbackAllowed,
+    storedPublicUrlFor,
+    storedUrlFollowsPort,
+} from './listen';
 import {
     describeSmtp,
     parseSignupNotifyEmail,
@@ -242,11 +247,15 @@ const autoPort = portFallbackAllowed({
     storedPublicUrl: getSetting(db, SETTING.publicUrl),
     basePort: config.port,
 });
-// A stored URL from an earlier default-port run follows the port bound now.
+const followsPort = storedUrlFollowsPort({
+    autoPort,
+    standalone: bundle !== undefined,
+    portExplicit: config.portExplicit,
+});
 const storedPublicUrl = () =>
     storedPublicUrlFor(
         getSetting(db, SETTING.publicUrl),
-        !config.portExplicit,
+        followsPort,
         config.port,
         server.port ?? config.port
     );

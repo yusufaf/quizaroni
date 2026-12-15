@@ -8,6 +8,7 @@ import {
     PORT_TRIES,
     portFallbackAllowed,
     storedPublicUrlFor,
+    storedUrlFollowsPort,
 } from './listen';
 
 function inUse(port: number): Error {
@@ -202,7 +203,7 @@ describe('storedPublicUrlFor', () => {
         ).toBe('https://quiz.example.org');
     });
 
-    test('leaves the URL alone when the port was given', () => {
+    test('leaves the URL alone when it does not follow the port', () => {
         expect(
             storedPublicUrlFor('http://localhost:8081', false, 8080, 8080)
         ).toBe('http://localhost:8081');
@@ -210,6 +211,48 @@ describe('storedPublicUrlFor', () => {
 
     test('keeps no URL as no URL', () => {
         expect(storedPublicUrlFor(undefined, true, 8080, 8081)).toBeUndefined();
+    });
+});
+
+describe('storedUrlFollowsPort', () => {
+    test('follows on a run that may fall back', () => {
+        expect(
+            storedUrlFollowsPort({
+                autoPort: true,
+                standalone: false,
+                portExplicit: false,
+            })
+        ).toBe(true);
+    });
+
+    test('follows on the standalone binary with no port given', () => {
+        expect(
+            storedUrlFollowsPort({
+                autoPort: false,
+                standalone: true,
+                portExplicit: false,
+            })
+        ).toBe(true);
+    });
+
+    test('does not follow on the standalone binary with a given port', () => {
+        expect(
+            storedUrlFollowsPort({
+                autoPort: false,
+                standalone: true,
+                portExplicit: true,
+            })
+        ).toBe(false);
+    });
+
+    test('does not follow on a source run that cannot fall back', () => {
+        expect(
+            storedUrlFollowsPort({
+                autoPort: false,
+                standalone: false,
+                portExplicit: false,
+            })
+        ).toBe(false);
     });
 });
 

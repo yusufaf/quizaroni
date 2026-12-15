@@ -61,17 +61,30 @@ export function portFallbackAllowed(o: {
 }
 
 /**
- * The setup wizard stores the origin it was opened at. When the port wasn't
- * given, that origin follows whichever port this run bound. A given port never
- * rewrites it: behind a port mapping, the stored port is the outside one.
+ * Whether a stored own-origin URL follows the port bound now: on a run that may
+ * fall back, and on the standalone binary with no port given, whose earlier runs
+ * may have fallen back. Any other run leaves it alone: it may sit behind a port
+ * mapping, where the stored port is the outside one.
+ */
+export function storedUrlFollowsPort(o: {
+    autoPort: boolean;
+    standalone: boolean;
+    portExplicit: boolean;
+}): boolean {
+    return o.autoPort || (o.standalone && !o.portExplicit);
+}
+
+/**
+ * The setup wizard stores the origin it was opened at. When `followsPort`
+ * (see storedUrlFollowsPort), that origin follows whichever port this run bound.
  */
 export function storedPublicUrlFor(
     stored: string | undefined,
-    portIsDefault: boolean,
+    followsPort: boolean,
     basePort: number,
     port: number
 ): string | undefined {
-    if (!portIsDefault || stored === undefined) return stored;
+    if (!followsPort || stored === undefined) return stored;
     if (!followsBoundPort(stored, basePort)) return stored;
     const u = new URL(stored);
     u.port = String(port);
