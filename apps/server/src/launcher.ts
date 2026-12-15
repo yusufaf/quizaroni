@@ -1,3 +1,4 @@
+import { dlopen, FFIType } from 'bun:ffi';
 import { posix, win32 } from 'node:path';
 
 type Env = Record<string, string | undefined>;
@@ -91,4 +92,93 @@ export function openBrowser(
     } catch {
         deps.log(`Could not open a browser; open ${url} yourself.`);
     }
+}
+
+/** How many processes share this console; undefined off Windows or if the call fails. */
+export function consoleProcessCount(): number | undefined {
+    if (process.platform !== 'win32') return undefined;
+    try {
+        const kernel32 = dlopen('kernel32.dll', {
+            GetConsoleProcessList: {
+                args: [FFIType.ptr, FFIType.u32],
+                returns: FFIType.u32,
+            },
+        });
+        try {
+            return kernel32.symbols.GetConsoleProcessList(
+                new Uint32Array(2),
+                2
+            );
+        } finally {
+            kernel32.close();
+        }
+    } catch {
+        return undefined;
+    }
+}
+
+export function consoleWindowVisible(): boolean {
+    if (process.platform !== 'win32') return false;
+    try {
+        const kernel32 = dlopen('kernel32.dll', {
+            GetConsoleWindow: { args: [], returns: FFIType.ptr },
+        });
+        const user32 = dlopen('user32.dll', {
+            IsWindowVisible: { args: [FFIType.ptr], returns: FFIType.i32 },
+        });
+        try {
+            const hwnd = kernel32.symbols.GetConsoleWindow();
+            return hwnd !== null && user32.symbols.IsWindowVisible(hwnd) !== 0;
+        } finally {
+            kernel32.close();
+            user32.close();
+        }
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Explorer gives a double-clicked binary a console of its own, which closes
+ * the moment the process exits. A terminal shares its console with the shell.
+ * A hidden console (a service wrapper) has nobody to press Enter.
+ */
+export function ownsConsoleWindow(o: {
+    platform: NodeJS.Platform;
+    stdinIsTTY: boolean;
+    consoleProcessCount: () => number | undefined;
+    consoleWindowVisible: () => boolean;
+}): boolean {
+    return (
+        o.platform === 'win32' &&
+        o.stdinIsTTY &&
+        o.consoleProcessCount() === 1 &&
+        o.consoleWindowVisible()
+    );
+}
+
+/** Prints a startup error; in a console window of its own, waits for Enter so it can be read. */
+export function exitOnStartupError(
+    message: string,
+    deps: {
+        error: (line: string) => void;
+        ownsConsole: () => boolean;
+        pause: () => void;
+        exit: (code: number) => never;
+    } = {
+        error: console.error,
+        ownsConsole: () =>
+            ownsConsoleWindow({
+                platform: process.platform,
+                stdinIsTTY: process.stdin.isTTY === true,
+                consoleProcessCount,
+                consoleWindowVisible,
+            }),
+        pause: () => void prompt('Press Enter to close this window.'),
+        exit: (code) => process.exit(code),
+    }
+): never {
+    deps.error(message);
+    if (deps.ownsConsole()) deps.pause();
+    return deps.exit(1);
 }

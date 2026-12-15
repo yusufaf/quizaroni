@@ -4,7 +4,9 @@ import {
     binaryDataDir,
     browserCommand,
     canOpenBrowser,
+    exitOnStartupError,
     openBrowser,
+    ownsConsoleWindow,
 } from './launcher';
 
 const URL = 'http://localhost:8080';
@@ -138,5 +140,96 @@ describe('openBrowser', () => {
         const { logs, calls } = run({}, () => ({ unref() {} }));
         expect(calls).toEqual([]);
         expect(logs).toEqual([]);
+    });
+});
+
+describe('ownsConsoleWindow', () => {
+    const owns = (o: {
+        platform?: NodeJS.Platform;
+        stdinIsTTY?: boolean;
+        count?: number | undefined;
+        visible?: boolean;
+    }) => {
+        const calls: string[] = [];
+        const result = ownsConsoleWindow({
+            platform: o.platform ?? 'win32',
+            stdinIsTTY: o.stdinIsTTY ?? true,
+            consoleProcessCount: () => {
+                calls.push('count');
+                return 'count' in o ? o.count : 1;
+            },
+            consoleWindowVisible: () => {
+                calls.push('visible');
+                return o.visible ?? true;
+            },
+        });
+        return { result, calls };
+    };
+
+    test('is true when only this process uses a visible console', () => {
+        expect(owns({}).result).toBe(true);
+    });
+
+    test('is false when a terminal shares the console', () => {
+        expect(owns({ count: 3 }).result).toBe(false);
+    });
+
+    test('is false when the console process count is unknown', () => {
+        expect(owns({ count: undefined }).result).toBe(false);
+    });
+
+    test('is false when the console window is hidden', () => {
+        expect(owns({ visible: false }).result).toBe(false);
+    });
+
+    test('is false without a TTY, and asks Windows nothing', () => {
+        expect(owns({ stdinIsTTY: false })).toEqual({
+            result: false,
+            calls: [],
+        });
+    });
+
+    test('is false off Windows, and asks Windows nothing', () => {
+        expect(owns({ platform: 'linux' })).toEqual({
+            result: false,
+            calls: [],
+        });
+    });
+});
+
+describe('exitOnStartupError', () => {
+    const EXITED = new Error('exited');
+
+    const run = (ownsConsole: boolean) => {
+        const events: string[] = [];
+        try {
+            exitOnStartupError('Could not listen on 127.0.0.1:8080: x', {
+                error: (line) => events.push(`error ${line}`),
+                ownsConsole: () => ownsConsole,
+                pause: () => events.push('pause'),
+                exit: (code) => {
+                    events.push(`exit ${code}`);
+                    throw EXITED;
+                },
+            });
+        } catch (err) {
+            if (err !== EXITED) throw err;
+        }
+        return events;
+    };
+
+    test('prints the error and waits for Enter before exiting in its own window', () => {
+        expect(run(true)).toEqual([
+            'error Could not listen on 127.0.0.1:8080: x',
+            'pause',
+            'exit 1',
+        ]);
+    });
+
+    test('exits at once otherwise', () => {
+        expect(run(false)).toEqual([
+            'error Could not listen on 127.0.0.1:8080: x',
+            'exit 1',
+        ]);
     });
 });

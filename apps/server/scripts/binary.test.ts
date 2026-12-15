@@ -12,6 +12,7 @@ import {
     rmSync,
     writeFileSync,
 } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -458,4 +459,38 @@ describe.skipIf(!BINARY)('standalone binary', () => {
         },
         60_000
     );
+    test('exits at once with code 1 when the given port is taken', async () => {
+        const holder = createServer();
+        await new Promise<void>((done) =>
+            holder.listen(0, '127.0.0.1', () => done())
+        );
+        const { port } = holder.address() as { port: number };
+        // stdin is ignored, not a TTY, so a startup error must never wait for Enter.
+        const proc = Bun.spawn(
+            [
+                binary,
+                '--port',
+                String(port),
+                '--data-dir',
+                join(tmp, 'port-taken data'),
+                '--open-browser',
+                'false',
+            ],
+            { cwd, stdout: 'pipe', stderr: 'pipe', env }
+        );
+        try {
+            const outcome = await Promise.race([
+                proc.exited,
+                Bun.sleep(15_000).then(() => 'timeout' as const),
+            ]);
+            expect(outcome).toBe(1);
+            const output =
+                (await new Response(proc.stdout).text()) +
+                (await new Response(proc.stderr).text());
+            expect(output).toContain(`Could not listen on 127.0.0.1:${port}`);
+        } finally {
+            proc.kill();
+            await new Promise<void>((done) => holder.close(() => done()));
+        }
+    }, 30_000);
 });

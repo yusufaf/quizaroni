@@ -36,7 +36,12 @@ import { FileStore } from './files/store';
 import { runHealthcheck } from './healthcheck';
 import { runClaimLinks } from './import/claim-links';
 import { runImport } from './import/cli';
-import { binaryDataDir, canOpenBrowser, openBrowser } from './launcher';
+import {
+    binaryDataDir,
+    canOpenBrowser,
+    exitOnStartupError,
+    openBrowser,
+} from './launcher';
 import { bindServer, portFallbackAllowed, storedPublicUrlFor } from './listen';
 import {
     describeSmtp,
@@ -117,6 +122,22 @@ if (argv.includes('--help')) {
     process.exit(0);
 }
 
+// Undone before a startup error waits for Enter, so a second launch isn't locked out.
+const startupCleanup: (() => void)[] = [];
+function failStartup(message: string): never {
+    for (const undo of startupCleanup.toReversed()) {
+        try {
+            undo();
+        } catch {}
+    }
+    return exitOnStartupError(message);
+}
+const onStartupCrash = (err: unknown) =>
+    failStartup(
+        err instanceof Error ? (err.stack ?? err.message) : String(err)
+    );
+process.on('uncaughtException', onStartupCrash);
+
 let config: ServerConfig;
 let smtp: SmtpConfig | undefined;
 let social: SocialConfig;
@@ -128,9 +149,7 @@ try {
     signupNotifyTo = parseSignupNotifyEmail(process.env, smtp);
 } catch (err) {
     if (!(err instanceof ConfigError)) throw err;
-    console.error(err.message);
-    console.error(USAGE);
-    process.exit(1);
+    failStartup(`${err.message}\n${USAGE}`);
 }
 
 // Module-level so the handle stays reachable: a collected handle drops the lock.
@@ -138,24 +157,24 @@ let dataDirLock: DataDirLock;
 try {
     dataDirLock = acquireDataDirLock(config.dataDir);
 } catch (err) {
-    console.error(
+    failStartup(
         err instanceof DataDirLockedError
             ? err.message
             : `Could not lock ${config.dataDir}: ${(err as Error).message}`
     );
-    process.exit(1);
 }
+startupCleanup.push(() => dataDirLock.release());
 
 let sqlite: Database;
 let db: Db;
 try {
     ({ sqlite, db } = openDatabase(config.dataDir, bundle?.migrations));
 } catch (err) {
-    console.error(
+    failStartup(
         `Could not open the database in ${config.dataDir}: ${(err as Error).message}`
     );
-    process.exit(1);
 }
+startupCleanup.push(() => closeDatabase(sqlite));
 
 // The admin env is read only while setup is incomplete, so a stale or
 // half-removed QZ_ADMIN_* on a set-up server never stops it from starting.
@@ -169,10 +188,7 @@ if (isSetupComplete(db)) {
         admin = parseAdminBootstrap(process.env);
     } catch (err) {
         if (!(err instanceof ConfigError)) throw err;
-        console.error(err.message);
-        console.error(USAGE);
-        closeDatabase(sqlite);
-        process.exit(1);
+        failStartup(`${err.message}\n${USAGE}`);
     }
     if (admin) {
         try {
@@ -186,11 +202,9 @@ if (isSetupComplete(db)) {
             };
             console.log(messages[status]);
         } catch (err) {
-            console.error(
+            failStartup(
                 `Could not create the instance admin: ${describeDbError(err)}`
             );
-            closeDatabase(sqlite);
-            process.exit(1);
         }
     }
 }
@@ -301,9 +315,7 @@ try {
     server = bound.server;
     if (bound.notice) console.log(bound.notice);
 } catch (err) {
-    console.error((err as Error).message);
-    closeDatabase(sqlite);
-    process.exit(1);
+    failStartup((err as Error).message);
 }
 
 const publicUrl = resolvePublicUrl({
@@ -316,6 +328,7 @@ const publicUrl = resolvePublicUrl({
 console.log(
     `Quizaroni server v${pkg.version} listening on http://${urlHost(config.host)}:${server.port} (public URL ${publicUrl})`
 );
+process.off('uncaughtException', onStartupCrash);
 console.log(`Data directory: ${config.dataDir}`);
 console.log(describeSmtp(smtp));
 console.log(describeSocial(social, config.publicUrl));
