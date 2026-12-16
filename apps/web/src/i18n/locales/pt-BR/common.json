@@ -35,7 +35,9 @@
         "switchToLight": "Mudar para o modo claro",
         "switchToDark": "Mudar para o modo escuro",
         "feedback": "Feedback",
-        "logoAlt": "Logo do Quizaroni"
+        "logoAlt": "Logo do Quizaroni",
+        "docs": "Ajuda e documentação (em inglês)",
+        "opensInNewTab": "(abre em uma nova aba)"
     },
     "pageTitles": {
         "create": "Criar",

@@ -50,5 +50,6 @@
         "password_reset": "Passwort zurücksetzen",
         "invite": "Einladung"
     },
-    "createdExpires": "Erstellt {{created}} · läuft ab {{expires}}"
+    "createdExpires": "Erstellt {{created}} · läuft ab {{expires}}",
+    "smtpDocsLink": "E-Mail einrichten (Englisch)"
 }

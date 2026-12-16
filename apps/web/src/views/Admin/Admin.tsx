@@ -6,6 +6,7 @@ import {
     Button,
     Chip,
     Container,
+    Link,
     MenuItem,
     Paper,
     Stack,
@@ -19,6 +20,11 @@ import {
     Typography,
 } from '@mui/material';
 import { PAGE_TITLES } from 'shared/constants';
+import {
+    docsLinkProps,
+    docsUrl,
+    NewTabHint,
+} from 'shared/components/DocsLink/DocsLink';
 import { useSession } from 'shared/auth/session/SessionProvider';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { useCopyText } from 'shared/hooks/useCopyText';
@@ -392,6 +398,18 @@ const Outbox = () => {
         <Stack spacing={2}>
             <Typography variant="body2">
                 {outbox.data.smtp ? t('smtpOn') : t('smtpOff')}
+                {!outbox.data.smtp && (
+                    <>
+                        {' '}
+                        <Link
+                            href={docsUrl('/self-host/email/')}
+                            {...docsLinkProps}
+                        >
+                            {t('smtpDocsLink')}
+                            <NewTabHint />
+                        </Link>
+                    </>
+                )}
             </Typography>
             {outbox.data.messages.length === 0 ? (
                 <Typography>{t('outboxEmpty')}</Typography>

@@ -57,4 +57,17 @@ describe('ProfileDropdown', () => {
         expect(screen.queryByRole('menuitem', { name: 'menuItem' })).toBeNull();
         expect(screen.getByRole('menuitem', { name: 'Profile' })).toBeTruthy();
     });
+
+    it('links to the docs in a new tab, announced as such', () => {
+        renderMenu();
+        const docs = screen.getByRole('menuitem', {
+            name: /nav\.docs.*nav\.opensInNewTab/,
+        });
+        expect(docs.getAttribute('href')).toBe(
+            'https://docs.quizaroni.yusufaf.dev'
+        );
+        expect(docs.getAttribute('target')).toBe('_blank');
+        expect(docs.getAttribute('rel')).toBe('noopener noreferrer');
+        expect(docs.getAttribute('hreflang')).toBe('en');
+    });
 });

@@ -42,6 +42,8 @@ The top bar has:
 
 On the right are icons that show whether your progress is synced, sign you out (**Logout**), and switch between light and dark. The last icon opens a menu with **Profile**, where your settings and account live.
 
+**Help & docs**, in that menu and at the bottom of every page, opens these docs in a new tab.
+
 Without an account you can still browse **Explore** and open public sets. Creating, studying with saved progress and classes need an account.
 
 ## Next steps

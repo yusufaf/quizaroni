@@ -61,5 +61,6 @@
     "decline": "Rechazar",
     "approveFor": "Aprobar a {{target}}",
     "declineFor": "Rechazar a {{target}}",
-    "decideFailed": "No se pudo guardar la decisión. Actualiza la página e inténtalo de nuevo."
+    "decideFailed": "No se pudo guardar la decisión. Actualiza la página e inténtalo de nuevo.",
+    "smtpDocsLink": "Cómo configurar el correo (en inglés)"
 }

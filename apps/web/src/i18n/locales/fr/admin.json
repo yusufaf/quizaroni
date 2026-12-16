@@ -50,5 +50,6 @@
         "password_reset": "Réinitialisation du mot de passe",
         "invite": "Invitation"
     },
-    "createdExpires": "Créé {{created}} · expire {{expires}}"
+    "createdExpires": "Créé {{created}} · expire {{expires}}",
+    "smtpDocsLink": "Configurer l'e-mail (en anglais)"
 }

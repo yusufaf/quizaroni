@@ -36,7 +36,9 @@
         "switchToDark": "Switch to dark mode",
         "feedback": "Feedback",
         "logoAlt": "Quizaroni logo",
-        "classes": "Classes"
+        "classes": "Classes",
+        "docs": "Help & docs",
+        "opensInNewTab": "(opens in a new tab)"
     },
     "pageTitles": {
         "create": "Create",

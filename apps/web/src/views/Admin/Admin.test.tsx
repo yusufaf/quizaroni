@@ -189,7 +189,12 @@ describe('Admin', () => {
             await screen.findByText('kinds.password_reset · bea@example.com')
         ).toBeTruthy();
         expect(screen.getByText('deliveryFailed')).toBeTruthy();
-        expect(screen.getByText('smtpOff')).toBeTruthy();
+        expect(screen.getByText(/^smtpOff/)).toBeTruthy();
+        const docs = screen.getByRole('link', { name: /smtpDocsLink/ });
+        expect(docs.getAttribute('href')).toBe(
+            'https://docs.quizaroni.yusufaf.dev/self-host/email/'
+        );
+        expect(docs.getAttribute('target')).toBe('_blank');
         expect(screen.getByDisplayValue(MESSAGE.link)).toBeTruthy();
     });
 

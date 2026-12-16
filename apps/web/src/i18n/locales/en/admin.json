@@ -61,5 +61,6 @@
     "decline": "Decline",
     "approveFor": "Approve {{target}}",
     "declineFor": "Decline {{target}}",
-    "decideFailed": "Couldn't save that decision. Refresh and try again."
+    "decideFailed": "Couldn't save that decision. Refresh and try again.",
+    "smtpDocsLink": "How to set up email"
 }

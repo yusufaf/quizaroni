@@ -19,6 +19,7 @@ export const FooterPaper = styled(Paper)({
 export const FooterLeft = styled('div')({
     display: 'flex',
     alignItems: 'center',
+    gap: '1rem',
 });
 
 export const FooterRight = styled('div')({

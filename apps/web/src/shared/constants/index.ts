@@ -16,6 +16,9 @@ export const SUCCESS_U = 'Success';
 export const ERROR = 'error';
 export const ERROR_U = 'Error';
 
+// Absolute, so self-hosted servers link to the same docs.
+export const DOCS_URL = 'https://docs.quizaroni.yusufaf.dev';
+
 export const ROUTES = {
     LOGIN: '/login',
     SIGNUP: '/signup',

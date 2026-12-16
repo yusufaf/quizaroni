@@ -15,6 +15,7 @@ import {
     AccountCircle,
     Close,
     Feedback,
+    HelpOutline,
     Logout as LogoutIcon,
     Menu,
     School,
@@ -23,6 +24,11 @@ import { useTranslation } from 'react-i18next';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from 'shared/auth/useAuth';
 import { useClassesEnabled } from 'state/api/teacherAPI';
+import {
+    docsLinkProps,
+    docsUrl,
+    NewTabHint,
+} from 'shared/components/DocsLink/DocsLink';
 import {
     activeNavLinkSx,
     AuthenticationButton,
@@ -142,6 +148,21 @@ const NavDrawer = () => {
                                 <Feedback />
                             </ListItemIcon>
                             <ListItemText primary={t('nav.feedback')} />
+                        </ListItemButton>
+                    </ListItem>
+                    <ListItem disablePadding>
+                        <ListItemButton
+                            component="a"
+                            href={docsUrl()}
+                            {...docsLinkProps}
+                            onClick={handleCloseDrawer}
+                            sx={{ borderRadius: '0.5rem' }}
+                        >
+                            <ListItemIcon sx={{ minWidth: '2rem' }}>
+                                <HelpOutline />
+                            </ListItemIcon>
+                            <ListItemText primary={t('nav.docs')} />
+                            <NewTabHint />
                         </ListItemButton>
                     </ListItem>
                     <ListItem

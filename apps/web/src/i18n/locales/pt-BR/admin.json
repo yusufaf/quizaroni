@@ -50,5 +50,6 @@
         "password_reset": "Redefinição de senha",
         "invite": "Convite"
     },
-    "createdExpires": "Criado {{created}} · expira {{expires}}"
+    "createdExpires": "Criado {{created}} · expira {{expires}}",
+    "smtpDocsLink": "Como configurar o e-mail (em inglês)"
 }

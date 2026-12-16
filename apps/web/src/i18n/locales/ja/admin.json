@@ -49,5 +49,6 @@
         "password_reset": "パスワードリセット",
         "invite": "招待"
     },
-    "createdExpires": "{{created}}に作成 · {{expires}}に期限切れ"
+    "createdExpires": "{{created}}に作成 · {{expires}}に期限切れ",
+    "smtpDocsLink": "メールの設定方法（英語）"
 }

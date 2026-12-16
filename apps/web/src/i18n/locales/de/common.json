@@ -35,7 +35,9 @@
         "switchToLight": "Auf hellen Modus umstellen",
         "switchToDark": "Auf dunklen Modus umstellen",
         "feedback": "Feedback",
-        "logoAlt": "Quizaroni-Logo"
+        "logoAlt": "Quizaroni-Logo",
+        "docs": "Hilfe & Doku (Englisch)",
+        "opensInNewTab": "(öffnet sich in einem neuen Tab)"
     },
     "pageTitles": {
         "create": "Erstellen",

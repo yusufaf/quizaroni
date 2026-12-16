@@ -36,7 +36,9 @@
         "switchToDark": "Cambiar a modo oscuro",
         "feedback": "Comentarios",
         "logoAlt": "Logotipo de Quizaroni",
-        "classes": "Clases"
+        "classes": "Clases",
+        "docs": "Ayuda y documentación (en inglés)",
+        "opensInNewTab": "(se abre en una pestaña nueva)"
     },
     "pageTitles": {
         "create": "Crear",

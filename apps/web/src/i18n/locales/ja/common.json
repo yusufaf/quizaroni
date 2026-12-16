@@ -35,7 +35,9 @@
         "switchToLight": "ライトモードに切り替え",
         "switchToDark": "ダークモードに切り替え",
         "feedback": "フィードバック",
-        "logoAlt": "Quizaroniのロゴ"
+        "logoAlt": "Quizaroniのロゴ",
+        "docs": "ヘルプとドキュメント（英語）",
+        "opensInNewTab": "（新しいタブで開きます）"
     },
     "pageTitles": {
         "create": "作成",

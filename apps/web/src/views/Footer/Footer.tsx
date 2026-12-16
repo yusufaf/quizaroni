@@ -1,4 +1,4 @@
-import { Tooltip, Typography } from '@mui/material';
+import { Link, Tooltip, Typography } from '@mui/material';
 import {
     FooterPaper,
     StyledFooter,
@@ -8,6 +8,11 @@ import {
 } from './styles';
 import { GitHub, LinkedIn } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
+import {
+    docsLinkProps,
+    docsUrl,
+    NewTabHint,
+} from 'shared/components/DocsLink/DocsLink';
 
 const Footer = () => {
     const { t } = useTranslation();
@@ -19,6 +24,15 @@ const Footer = () => {
                     <Typography variant="body2">
                         {t('footer.copyright')}
                     </Typography>
+                    <Link
+                        variant="body2"
+                        color="inherit"
+                        href={docsUrl()}
+                        {...docsLinkProps}
+                    >
+                        {t('nav.docs')}
+                        <NewTabHint />
+                    </Link>
                 </FooterLeft>
                 <FooterRight>
                     <Typography variant="body2" sx={{ mr: 1 }}>
