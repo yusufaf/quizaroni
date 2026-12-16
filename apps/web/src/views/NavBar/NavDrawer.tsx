@@ -161,8 +161,14 @@ const NavDrawer = () => {
                             <ListItemIcon sx={{ minWidth: '2rem' }}>
                                 <HelpOutline />
                             </ListItemIcon>
-                            <ListItemText primary={t('nav.docs')} />
-                            <NewTabHint />
+                            <ListItemText
+                                primary={
+                                    <>
+                                        {t('nav.docs')}
+                                        <NewTabHint />
+                                    </>
+                                }
+                            />
                         </ListItemButton>
                     </ListItem>
                     <ListItem

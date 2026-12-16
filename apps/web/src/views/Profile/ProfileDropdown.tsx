@@ -67,8 +67,10 @@ const ProfileDropdown = (props) => {
                 {...docsLinkProps}
                 onClick={onClose}
             >
-                {tCommon('nav.docs')}
-                <NewTabHint />
+                <span>
+                    {tCommon('nav.docs')}
+                    <NewTabHint />
+                </span>
             </MenuItem>
         </Menu>
     );
