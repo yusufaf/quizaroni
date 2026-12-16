@@ -483,6 +483,7 @@
         "share": "Compartilhar"
     },
     "viewStudySet": {
+        "saved": "Conjunto de estudo salvo",
         "backToStudySets": "Voltar para Seus Conjuntos de Estudo",
         "createdBy": "Criado por {{username}}",
         "offlineCopy": "Não foi possível conectar ao Quizaroni agora. Esta é a cópia deste conjunto salva neste dispositivo.",
@@ -582,9 +583,7 @@
         "importCards": "Importar Cartões",
         "swapAll": "Inverter Tudo",
         "reverseCards": "Inverter Cartões",
-        "successUpdate": "Conjunto de estudo atualizado com sucesso",
         "errorUpdate": "Erro ao atualizar o conjunto de estudo",
-        "missingStudysetId": "Não foi possível salvar: falta o link do conjunto de estudo nesta página. Abra o conjunto na página inicial e tente novamente.",
         "labelsSoftLimitWarning": "Usar mais de 10 etiquetas pode dificultar a organização. Considere remover algumas.",
         "importMethod": "Método de Importação",
         "jsonInput": "Entrada JSON",

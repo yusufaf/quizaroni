@@ -483,6 +483,7 @@
         "share": "Teilen"
     },
     "viewStudySet": {
+        "saved": "Lernset gespeichert",
         "backToStudySets": "Zurück zu deinen Lernsets",
         "createdBy": "Erstellt von {{username}}",
         "offlineCopy": "Quizaroni ist gerade nicht erreichbar. Das ist die auf diesem Gerät gespeicherte Kopie dieses Lernsets.",
@@ -582,9 +583,7 @@
         "importCards": "Karten importieren",
         "swapAll": "Alle tauschen",
         "reverseCards": "Karten umkehren",
-        "successUpdate": "Lernset erfolgreich aktualisiert",
         "errorUpdate": "Fehler beim Aktualisieren des Lernsets",
-        "missingStudysetId": "Speichern fehlgeschlagen: Auf dieser Seite fehlt die Verknüpfung zum Lernset. Öffne das Lernset über deine Startseite und versuche es erneut.",
         "labelsSoftLimitWarning": "Mehr als 10 Labels können die Übersicht erschweren. Überlege, einige zu entfernen.",
         "importMethod": "Importmethode",
         "jsonInput": "JSON-Eingabe",

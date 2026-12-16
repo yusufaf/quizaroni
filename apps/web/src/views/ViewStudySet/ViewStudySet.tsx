@@ -18,6 +18,7 @@ import useBrowserTitle from "hooks/useBrowserTitle";
 import useFilterViewCards from "hooks/useFilterViewCards";
 import useFooterOverlap from "hooks/useFooterOverlap";
 import useSortViewCards from "hooks/useSortViewCards";
+import SaveAnnouncement from "./SaveAnnouncement";
 import { SortDirection, Studyset } from "shared/types";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -153,11 +154,19 @@ const ViewStudySet = () => {
   const fromClass =
     (location.state as { classId?: string } | null)?.classId != null;
   const probe = useCachedClassSet(studysetUUID);
-  if (probe.isLoading) return <LoadingIndicator />;
-  if (probe.data || fromClass) {
-    return <ClassStudySetRoute studysetUUID={studysetUUID} />;
-  }
-  return <OwnedStudySet />;
+  let page;
+  if (probe.isLoading) page = <LoadingIndicator />;
+  else if (probe.data || fromClass) {
+    page = <ClassStudySetRoute studysetUUID={studysetUUID} />;
+  } else page = <OwnedStudySet />;
+  // Outside the branches, so the status region stays mounted while the page
+  // swaps the loading indicator for the set.
+  return (
+    <>
+      <SaveAnnouncement />
+      {page}
+    </>
+  );
 };
 
 const OwnedStudySet = (props: Props) => {

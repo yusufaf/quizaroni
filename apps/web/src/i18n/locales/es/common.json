@@ -513,6 +513,7 @@
         "share": "Compartir"
     },
     "viewStudySet": {
+        "saved": "Set de estudio guardado",
         "backToStudySets": "Volver a Tus Sets de Estudio",
         "createdBy": "Creado por {{username}}",
         "offlineCopy": "No se puede conectar con Quizaroni ahora mismo. Esta es la copia de este set guardada en este dispositivo.",
@@ -612,9 +613,7 @@
         "importCards": "Importar Tarjetas",
         "swapAll": "Intercambiar Todo",
         "reverseCards": "Invertir Tarjetas",
-        "successUpdate": "Set de estudio actualizado exitosamente",
         "errorUpdate": "Error al actualizar set de estudio",
-        "missingStudysetId": "No se pudo guardar: falta el enlace del set de estudio. Abre el set desde tu inicio e inténtalo de nuevo.",
         "labelsSoftLimitWarning": "Usar más de 10 etiquetas puede dificultar la organización. Considera quitar algunas.",
         "importMethod": "Método de Importación",
         "jsonInput": "Entrada JSON",

@@ -483,6 +483,7 @@
         "share": "Partager"
     },
     "viewStudySet": {
+        "saved": "Liste d'étude enregistrée",
         "backToStudySets": "Retour à vos listes d'étude",
         "createdBy": "Créée par {{username}}",
         "offlineCopy": "Impossible de joindre Quizaroni pour le moment. Ceci est la copie de cette liste enregistrée sur cet appareil.",
@@ -582,9 +583,7 @@
         "importCards": "Importer des cartes",
         "swapAll": "Tout permuter",
         "reverseCards": "Inverser les cartes",
-        "successUpdate": "Liste d'étude mise à jour avec succès",
         "errorUpdate": "Erreur lors de la mise à jour de la liste d'étude",
-        "missingStudysetId": "Impossible d'enregistrer : le lien de la liste d'étude est manquant sur cette page. Ouvrez la liste depuis votre page d'accueil et réessayez.",
         "labelsSoftLimitWarning": "Utiliser plus de 10 étiquettes peut compliquer l'organisation. Envisagez d'en retirer quelques-unes.",
         "importMethod": "Méthode d'importation",
         "jsonInput": "Saisie JSON",

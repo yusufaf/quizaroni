@@ -513,6 +513,7 @@
         "share": "Share"
     },
     "viewStudySet": {
+        "saved": "Study set saved",
         "backToStudySets": "Back to Your Study Sets",
         "createdBy": "Created by {{username}}",
         "offlineCopy": "Can't reach Quizaroni right now. This is the copy of this set saved on this device.",
@@ -612,9 +613,7 @@
         "importCards": "Import Cards",
         "swapAll": "Swap All",
         "reverseCards": "Reverse Cards",
-        "successUpdate": "Successfully updated study set",
         "errorUpdate": "Error updating study set",
-        "missingStudysetId": "Could not save: this page is missing the study set link. Open the set from your home page and try again.",
         "labelsSoftLimitWarning": "Using more than 10 labels can make organization harder. Consider removing a few.",
         "importMethod": "Import Method",
         "jsonInput": "JSON Input",

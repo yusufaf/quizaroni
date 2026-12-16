@@ -476,6 +476,7 @@
         "share": "共有"
     },
     "viewStudySet": {
+        "saved": "学習セットを保存しました",
         "backToStudySets": "マイ学習セットに戻る",
         "createdBy": "作成者: {{username}}",
         "offlineCopy": "現在Quizaroniに接続できません。このデバイスに保存されたこの学習セットのコピーを表示しています。",
@@ -570,9 +571,7 @@
         "importCards": "カードをインポート",
         "swapAll": "すべて入れ替え",
         "reverseCards": "カードを反転",
-        "successUpdate": "学習セットを更新しました",
         "errorUpdate": "学習セットの更新中にエラーが発生しました",
-        "missingStudysetId": "保存できませんでした: このページには学習セットのリンクがありません。ホームページから学習セットを開いてもう一度お試しください。",
         "labelsSoftLimitWarning": "ラベルを10個以上使用すると整理しにくくなる場合があります。いくつか減らすことをご検討ください。",
         "importMethod": "インポート方法",
         "jsonInput": "JSON入力",
