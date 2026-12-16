@@ -1,0 +1,14 @@
+# Makes docs/ its own pnpm root, outside the app workspace one level up. That
+# workspace overrides every vite with vite-plus-core (Vite 8.3), below the
+# Vite range Astro depends on. Settings only: no workspace packages here.
+#
+# Hold new releases for 3 days, as the root workspace does.
+minimumReleaseAge: 4320
+auditConfig:
+    # Build tooling only: astro > svgo pins css-what ^7, and the fix is 8.1.0.
+    # svgo only parses the site's own SVGs at build time, never untrusted input.
+    # Drop these once svgo moves to css-what 8.
+    ignoreGhsas:
+        - GHSA-4x64-245j-54h4 # css-what
+        - GHSA-2xp8-p559-r942 # css-what
+        - GHSA-9j36-46c5-8qff # css-what

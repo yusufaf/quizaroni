@@ -1,0 +1,20 @@
+/*
+ * The app's orange accent (#ffa000, apps/web/src/shared/theme/registry.ts) is
+ * about 2:1 on white, so light mode uses the app's darker text shade (#9a5500,
+ * 5.7:1 on white and under white button text). Dark mode keeps #ffa000 (8.7:1
+ * on the dark background), with #3d2600 text on accent fills (7:1).
+ */
+:root {
+    --sl-color-accent-low: #3d2600;
+    --sl-color-accent: #ffa000;
+    --sl-color-accent-high: #ffa000;
+    /* Caution asides use the orange hue (41 by default), which would read as
+       the brand colour; shift them toward red-orange. */
+    --sl-hue-orange: 15;
+}
+
+:root[data-theme='light'] {
+    --sl-color-accent-low: #ffe0b2;
+    --sl-color-accent: #9a5500;
+    --sl-color-accent-high: #5c3300;
+}

@@ -9,6 +9,10 @@ modes, real spaced repetition, offline access, and public sharing. Free.
 
 **Try it: [quizaroni.yusufaf.dev](https://quizaroni.yusufaf.dev)**
 
+**Run your own: [docs.quizaroni.yusufaf.dev](https://docs.quizaroni.yusufaf.dev/self-host/)**
+covers the binaries for Windows, macOS and Linux, Docker Compose, HTTPS,
+backups and upgrades.
+
 ![Quizaroni landing page](./apps/web/public/og-image.png)
 
 ## Development
@@ -59,7 +63,8 @@ forwards only `/api`. `dev:server` keeps its data in `apps/server/data/`.
 The server takes flags or the matching `QZ_*` environment variables (port,
 data directory, public URL, SMTP, Google/GitHub sign-in, ...). To list them,
 run a release binary with `--help`, or `bun src/index.ts --help` from
-`apps/server`.
+`apps/server`. The docs site has the full
+[configuration reference](https://docs.quizaroni.yusufaf.dev/self-host/configuration/).
 
 No secrets are committed. `apps/web/.env.example` lists the optional build-time
 flags. `deploy/hosted/` holds the Compose file, Caddyfile and `.env.example`

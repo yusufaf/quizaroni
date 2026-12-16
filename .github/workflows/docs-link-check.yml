@@ -1,0 +1,100 @@
+name: docs link check
+
+# Not on pull_request: external links rate-limit and flake, and a host having a
+# bad afternoon mustn't block a PR. Internal links already fail the docs build
+# (starlight-links-validator); this weekly sweep of the built site catches stale
+# outbound links and files one tracking issue.
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    name: Check links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: apps/web/.node-version
+          cache: pnpm
+          cache-dependency-path: docs/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: docs
+      - run: pnpm build
+        working-directory: docs
+      - name: Check links in the built site
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          args: >-
+            --no-progress
+            --max-retries 3
+            --retry-wait-time 10
+            --timeout 30
+            --accept 200,204,206,429
+            --root-dir ${{ github.workspace }}/docs/dist
+            './docs/dist/**/*.html'
+          output: lychee-report.md
+          fail: true
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lychee-report
+          path: lychee-report.md
+          if-no-files-found: ignore
+
+  report-failure:
+    name: Report broken links
+    needs: links
+    if: always() && needs.links.result == 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      # continue-on-error: if lychee died before writing a report, the issue
+      # must still be filed.
+      - name: Download the report
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lychee-report
+      - name: Open or update the tracking issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: Broken links in the docs site
+        run: |
+          BODY_FILE="$(mktemp)"
+          {
+            echo "The weekly docs link check found links that didn't resolve."
+            echo
+            echo "Run: $RUN_URL"
+            echo
+            if [ -f lychee-report.md ]; then
+              cat lychee-report.md
+            else
+              echo "No report was written; read the run log linked above."
+            fi
+          } > "$BODY_FILE"
+
+          gh label create link-check --repo "$REPO" --force \
+            --color ededed --description "Raised by the weekly docs link check"
+
+          EXISTING="$(gh issue list --repo "$REPO" --state open --label link-check \
+            --search "$TITLE in:title" --json number --jq '.[0].number // empty')"
+
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --repo "$REPO" --body-file "$BODY_FILE"
+          else
+            gh issue create --repo "$REPO" --title "$TITLE" --label link-check \
+              --body-file "$BODY_FILE"
+          fi

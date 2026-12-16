@@ -23,8 +23,14 @@ permissions:
 
 jobs:
   audit:
-    name: pnpm audit
+    name: pnpm audit (${{ matrix.dir }})
     runs-on: ubuntu-latest
+    # The docs site is its own pnpm root with its own lockfile; its overrides
+    # and ignores go in docs/pnpm-workspace.yaml.
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ['.', docs]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -42,6 +48,7 @@ jobs:
       # JSON instead: a report that does not parse, or has no
       # metadata.vulnerabilities, is a tooling failure rather than a clean result.
       - name: Fail on advisories that are not ignored
+        working-directory: ${{ matrix.dir }}
         run: |
           pnpm audit --json > "$RUNNER_TEMP/audit.json" || true
           node --input-type=commonjs - "$RUNNER_TEMP/audit.json" <<'EOS'

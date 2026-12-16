@@ -92,6 +92,28 @@ English for missing keys.
   locales are lazy-loaded by the `import.meta.glob` call in `i18n/index.ts`, so
   adding their `.json` files is enough. Otherwise `t()` returns raw keys.
 
+## Documentation
+
+The docs site (https://docs.quizaroni.yusufaf.dev) lives in `docs/`: Astro
+with Starlight, pages in `docs/src/content/docs/`. It's a separate pnpm
+project with its own lockfile, outside the workspace, so install and run it
+from that folder:
+
+```sh
+cd docs
+pnpm install
+pnpm dev     # http://localhost:4321
+pnpm build   # also fails on broken internal links
+```
+
+- A change people will notice (a new setting, a renamed button, a new step)
+  updates the docs in the same PR.
+- Name UI elements exactly as the English locale files do, in bold.
+- Every `QZ_*` setting in the server's `--help` needs an entry in
+  `docs/src/content/docs/self-host/configuration.md`; a server test checks it.
+- The site deploys when a release is published, not on merge, so it never
+  describes unreleased behaviour.
+
 ## Pull requests
 
 1. Branch off `main`, and keep each PR focused on one issue.

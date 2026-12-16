@@ -8,6 +8,9 @@ export default defineConfig({
         '*.{json,md,css,html,yml,yaml}': 'vp fmt --write',
     },
     lint: {
+        // docs/ is a separate pnpm root whose node_modules CI doesn't install,
+        // so its tsconfig wouldn't resolve under typeCheck.
+        ignorePatterns: ['docs/**'],
         options: { typeAware: true, typeCheck: true },
         // Setting plugins replaces Oxlint's defaults (unicorn, typescript,
         // oxc), so they're listed along with jsx-a11y.

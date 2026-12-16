@@ -1,0 +1,139 @@
+---
+title: Configuration reference
+description: Every Quizaroni server flag and QZ_* environment variable.
+sidebar:
+  label: Configuration
+  order: 6
+---
+
+Most settings can be passed as a command-line flag or as the `QZ_*` environment variable next to it. A flag wins over the variable. Some settings are environment variables only.
+
+Booleans accept `true`, `1` or `yes`, and `false`, `0` or `no`.
+
+Run `quizaroni --help` to print the same list for the version you have.
+
+## Server
+
+### `QZ_DATA_DIR`
+
+Flag: `--data-dir <path>`. The directory for the database and all stored files.
+
+Default: `./data` when run from source. The standalone binary uses a `quizaroni-data` folder next to it if one exists, otherwise the [OS app-data folder](/self-host/binary/#where-your-data-lives). The Docker image uses `/data`.
+
+### `QZ_PORT`
+
+Flag: `--port <number>`. The port to listen on, or `0` for any free port. Default `8080`.
+
+When you don't set it, the standalone binary tries the next nine ports if 8080 is taken. When you set it, a taken port stops the server.
+
+### `QZ_HOST`
+
+Flag: `--host <address>`. The address to listen on. Default `127.0.0.1`, which only the same machine can reach. Use `0.0.0.0` to listen on all addresses. The Docker image sets `0.0.0.0`.
+
+### `QZ_PUBLIC_URL`
+
+Flag: `--public-url <url>`. The address people open, such as `https://quiz.example.org`: an `http` or `https` origin with no path. Set it behind a domain or a [reverse proxy](/self-host/https/).
+
+When unset, Quizaroni uses the value saved during [setup](/self-host/setup/), or else `http://localhost:<port>`.
+
+### `QZ_WEB_DIR`
+
+Flag: `--web-dir <path>`. A directory holding a built web app to serve instead of the one inside the binary. You only need it when developing Quizaroni.
+
+### `QZ_TRUST_PROXY`
+
+Flag: `--trust-proxy <bool>`. Default `false`. Trust `X-Forwarded-For` from one reverse proxy in front of the server. See [HTTPS with a reverse proxy](/self-host/https/).
+
+### `QZ_INSECURE_COOKIES`
+
+Flag: `--insecure-cookies <bool>`. Default `false`. Allow sign-in cookies over plain HTTP, for a trusted network without HTTPS. Without HTTPS and without this, browsers drop the cookie and nobody stays signed in, except on `localhost`.
+
+### `QZ_OPEN_BROWSER`
+
+Flag: `--open-browser <bool>`. Open the app in a browser once the server starts. Default `true` for the standalone binary on a desktop, otherwise `false`.
+
+## Features
+
+### `QZ_AI_CHAT`
+
+Flag: `--ai-chat <bool>`. Default `true`. Let signed-in users chat with an AI provider through this server, using their own API key.
+
+### `QZ_CLASSES`
+
+Flag: `--classes <bool>`. Default `false`. Turn on classes: teacher roles, teacher approval, classes and assignments. Still in development.
+
+### `QZ_STREAM`
+
+Flag: `--stream <bool>`. Default `false`. Turn on the class stream: posts, comments and live updates. Needs `QZ_CLASSES`. Still in development.
+
+## Setup without a browser
+
+Used only while [setup](/self-host/setup/#setup-without-a-browser) isn't done. Environment only.
+
+### `QZ_ADMIN_EMAIL`
+
+The email of the instance admin to create, instead of running the setup wizard. Set together with `QZ_ADMIN_PASSWORD`.
+
+### `QZ_ADMIN_PASSWORD`
+
+The admin's password, 8 to 128 characters.
+
+### `QZ_REGISTRATION_MODE`
+
+Who can create an account: `open` or `invite_only`. Default `invite_only`.
+
+### `QZ_TEACHER_POLICY`
+
+How people become teachers: `admin_approved` or `self_declared`. Default `admin_approved`.
+
+## Email
+
+Environment only, and optional. Without SMTP, password-reset and invite messages wait in the admin [outbox](/self-host/admin/#outbox). See [Email](/self-host/email/).
+
+### `QZ_SMTP_HOST`
+
+The SMTP server's hostname or IP address, with no URL scheme and no port.
+
+### `QZ_SMTP_PORT`
+
+The SMTP port. Default `465` for `tls`, `587` for `starttls`, `25` for `none`.
+
+### `QZ_SMTP_SECURITY`
+
+`tls`, `starttls` or `none`. Default `tls` on port 465, otherwise `starttls`.
+
+### `QZ_SMTP_USER`
+
+The SMTP user name. Set together with `QZ_SMTP_PASSWORD`.
+
+### `QZ_SMTP_PASSWORD`
+
+The SMTP password.
+
+### `QZ_SMTP_FROM`
+
+The sender, as `address` or `Name <address>`.
+
+### `QZ_SIGNUP_NOTIFY_EMAIL`
+
+An address to email whenever someone creates an account. Needs SMTP. Off when unset.
+
+## Sign in with Google or GitHub
+
+Environment only, and optional. Each provider needs both its id and its secret. See [Sign-in providers](/self-host/sign-in-providers/).
+
+### `QZ_GOOGLE_CLIENT_ID`
+
+The OAuth client id from Google Cloud Console.
+
+### `QZ_GOOGLE_CLIENT_SECRET`
+
+Its client secret. Register `<public URL>/api/auth/callback/google` as a redirect URI.
+
+### `QZ_GITHUB_CLIENT_ID`
+
+The client id of a GitHub OAuth App.
+
+### `QZ_GITHUB_CLIENT_SECRET`
+
+Its client secret. Set the app's callback URL to `<public URL>/api/auth/callback/github`.
