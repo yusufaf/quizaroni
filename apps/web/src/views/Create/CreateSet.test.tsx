@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import { DEFAULT_USER_RESPONSE, EMPTY_CARD } from 'shared/constants';
 import { createLightTheme } from 'shared/theme/themes';
+import { toast } from 'react-toastify';
 import CreateSet from './CreateSet';
 
 const muiTheme = createLightTheme();
@@ -15,10 +16,14 @@ vi.mock('react-i18next', () => ({
     }),
 }));
 
+const router = vi.hoisted(() => ({
+    params: { id: 'set-1' } as { id?: string },
+    navigate: vi.fn(),
+}));
 vi.mock('react-router-dom', () => ({
     Link: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
-    useNavigate: () => vi.fn(),
-    useParams: () => ({ id: 'set-1' }),
+    useNavigate: () => router.navigate,
+    useParams: () => router.params,
 }));
 
 vi.mock('react-toastify', () => ({
@@ -41,10 +46,18 @@ vi.mock('components/ScrollToTopFab/ScrollToTopFab', () => ({
 vi.mock('components/NamedColorsDialog/NamedColorsDialog', () => ({
     default: () => null,
 }));
-vi.mock('./CreateSetHeader', () => ({ default: () => null }));
 const captured = vi.hoisted(() => ({
+    header: undefined as
+        | { onTitleChange: (e: { target: { value: string } }) => void }
+        | undefined,
     setShowImportModal: undefined as ((open: boolean) => void) | undefined,
     onImportCards: undefined as ((cards: unknown[]) => void) | undefined,
+}));
+vi.mock('./CreateSetHeader', () => ({
+    default: (props: NonNullable<typeof captured.header>) => {
+        captured.header = props;
+        return null;
+    },
 }));
 vi.mock('./SetModificationButtons', () => ({
     default: (props: { setShowImportModal: (open: boolean) => void }) => {
@@ -79,11 +92,14 @@ const studysetResult = vi.hoisted(() => ({
 studysetResult.data = {
     studyset: { cards, description: '', labels: [], title: 'Set' },
 };
-const mutation = vi.hoisted(() => ({ mutate: () => undefined }));
+const mutations = vi.hoisted(() => ({
+    create: { mutate: vi.fn() },
+    update: { mutate: vi.fn() },
+}));
 vi.mock('state/api/studysetsAPI', () => ({
     useGetStudyset: () => studysetResult,
-    useCreateStudyset: () => mutation,
-    useUpdateStudyset: () => mutation,
+    useCreateStudyset: () => mutations.create,
+    useUpdateStudyset: () => mutations.update,
 }));
 
 // Counts how often each card's header renders. The header sits directly
@@ -240,5 +256,85 @@ describe('CreateSet card editor', () => {
         await act(async () => undefined);
         expect(screen.queryByText(/create\.duplicateOfCard/)).toBeNull();
         expect(screen.getAllByText(/create\.sameTermAsCard/)).toHaveLength(2);
+    });
+});
+
+type Callbacks = { onSuccess: () => void; onError: (error: unknown) => void };
+const lastCall = (mutate: ReturnType<typeof vi.fn>) =>
+    mutate.mock.calls.at(-1) as [Record<string, unknown>, Callbacks];
+const save = () =>
+    fireEvent.click(screen.getByRole('button', { name: 'create.saveChanges' }));
+
+describe('CreateSet save', () => {
+    const loaded = studysetResult.data;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        router.params = { id: 'set-1' };
+        studysetResult.data = loaded;
+        studysetResult.isSuccess = true;
+    });
+
+    it('creates the set on the first save at /create (#554)', () => {
+        router.params = {};
+        studysetResult.data = undefined;
+        studysetResult.isSuccess = false;
+        renderCreateSet();
+        act(() => captured.header!.onTitleChange({ target: { value: 'New' } }));
+        fireEvent.change(screen.getByPlaceholderText('create.enterTerm'), {
+            target: { value: 'typed term' },
+        });
+
+        save();
+        const [studyset, { onSuccess }] = lastCall(mutations.create.mutate);
+        expect(studyset).toMatchObject({
+            title: 'New',
+            cards: [expect.objectContaining({ term: 'typed term' })],
+        });
+        expect(mutations.update.mutate).not.toHaveBeenCalled();
+
+        onSuccess();
+        expect(router.navigate).toHaveBeenCalledWith(
+            `/view/${String(studyset.studysetUUID)}`,
+            { state: { saved: true } }
+        );
+        expect(toast.success).not.toHaveBeenCalled();
+    });
+
+    it('retries a failed create with the same set id', () => {
+        router.params = {};
+        studysetResult.data = undefined;
+        studysetResult.isSuccess = false;
+        renderCreateSet();
+        act(() => captured.header!.onTitleChange({ target: { value: 'New' } }));
+
+        save();
+        const [first, { onError }] = lastCall(mutations.create.mutate);
+        onError(new Error('offline'));
+        expect(toast.error).toHaveBeenCalledWith(
+            'errors.createFailed',
+            expect.anything()
+        );
+        expect(router.navigate).not.toHaveBeenCalled();
+
+        save();
+        expect(lastCall(mutations.create.mutate)[0].studysetUUID).toBe(
+            first.studysetUUID
+        );
+    });
+
+    it('updates an existing set and opens it without a toast (#555)', () => {
+        renderCreateSet();
+
+        save();
+        const [request, { onSuccess }] = lastCall(mutations.update.mutate);
+        expect(request.studysetUUID).toBe('set-1');
+        expect(mutations.create.mutate).not.toHaveBeenCalled();
+
+        onSuccess();
+        expect(router.navigate).toHaveBeenCalledWith('/view/set-1', {
+            state: { saved: true },
+        });
+        expect(toast.success).not.toHaveBeenCalled();
     });
 });

@@ -99,6 +99,7 @@ const CreateSet = (props: Props) => {
     const selectedStudyset = studysetResponse?.studyset ?? ({} as Studyset);
 
     const { mutate: createStudyset } = useCreateStudyset();
+    const [newStudysetUUID] = useState(randomUUID);
     const { mutate: updateStudyset } = useUpdateStudyset({
         errorToast: 'create.errorUpdate',
         optimistic: false,
@@ -192,10 +193,32 @@ const CreateSet = (props: Props) => {
      * Update studyset with new changes
      */
     const saveChanges = () => {
+        // The set page announces the save, so there's no success toast (#555).
+        const openSaved = (uuid: string) =>
+            void navigate(`/view/${uuid}`, { state: { saved: true } });
+
+        // /create has no set yet: the first save creates it (#554). The id is
+        // fixed for this editor, so a retry after a failure writes the same
+        // set instead of making a second one.
         if (!studysetUUID) {
-            toast.error(t('create.missingStudysetId'), {
-                position: toast.POSITION.BOTTOM_LEFT,
-            });
+            createStudyset(
+                {
+                    studysetUUID: newStudysetUUID,
+                    cards: createdSetCards,
+                    title,
+                    description,
+                    labels: selectedLabels,
+                },
+                {
+                    onSuccess: () => openSaved(newStudysetUUID),
+                    onError: (error) => {
+                        console.error('Error creating studyset:', error);
+                        toast.error(t('errors.createFailed'), {
+                            position: toast.POSITION.BOTTOM_LEFT,
+                        });
+                    },
+                }
+            );
             return;
         }
 
@@ -209,14 +232,7 @@ const CreateSet = (props: Props) => {
 
         updateStudyset(
             { studysetUUID, updates: updatedStudyset },
-            {
-                onSuccess: () => {
-                    toast.success(t('create.successUpdate'), {
-                        position: toast.POSITION.BOTTOM_LEFT,
-                    });
-                    navigate(`/view/${studysetUUID}`);
-                },
-            }
+            { onSuccess: () => openSaved(studysetUUID) }
         );
     };
 
