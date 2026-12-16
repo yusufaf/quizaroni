@@ -1,0 +1,71 @@
+---
+title: Profile and settings
+description: Themes, language, accessibility, your username, streaks and deleting your account.
+sidebar:
+  order: 9
+---
+
+Open your settings from the profile icon in the top bar: select **Profile**. The settings are split into tabs.
+
+## Customization
+
+### Theme
+
+Under **Appearance**:
+
+- **Theme Mode**: **System** follows your device, or pick **Light** or **Dark**.
+- **Light Theme** and **Dark Theme**: the theme to use in each mode. There are Quizaroni's own themes plus Catppuccin, Nord, Dracula, Gruvbox, Tokyo Night, Rosé Pine, Solarized, and high-contrast and OLED black themes.
+- **Accent Color**: for themes that offer more than one.
+
+The sun and moon button in the top bar switches between your light and dark theme.
+
+### Language
+
+Pick a language under **Interface Language**. English and Español are complete. Deutsch, Français, Português (Brasil) and 日本語 are marked **Beta**: anything not translated yet shows in English.
+
+### Other settings
+
+The **Customization** tab also has date and time formats, **Confirm Destructive Actions**, the **Default Download Format**, the **Text-to-Speech Voice** and **Haptic Feedback**. **Manage Labels** and **Manage Named Colors** let you edit your labels and saved card colors.
+
+## Accessibility
+
+Change **Font Size** to make text bigger or smaller everywhere in the app.
+
+## Streaks and achievements
+
+Study on consecutive days to build a streak. One finished study session a day counts; studying more that day doesn't add to it. Miss a day and the streak starts again.
+
+Your streak shows as a flame in the top bar. Select it to open the **Achievements** tab, with your **Current Streak**, **Longest Streak** and badges such as **Week Warrior** for seven days in a row. Select **Create Goal** to set a goal of your own.
+
+## Account
+
+### Change your username
+
+Under **Change Username**, type a new **Username**: 3 to 32 letters, numbers or underscores, not starting with a number.
+
+### Change your password
+
+Sign out, select **Forgot password?** on the sign-in page and follow the link you're sent. See [Getting started](/guide/getting-started/#forgot-your-password).
+
+### Download your data
+
+Select **Download Data** to get a JSON file with your profile and settings. Tick **Include studysets in the download** to add your sets.
+
+### Delete your account
+
+1. Select **Delete Account**.
+2. Read what will be deleted. Your study sets go with your account.
+3. Enter your **Password**, or sign in again with Google or GitHub if that's how you sign in.
+4. Tick **I understand this cannot be undone** and select **Delete Account**.
+
+:::caution
+Deleting your account can't be undone. Download your data first if you want a copy.
+:::
+
+## Profile picture
+
+Select your picture at the top of **Profile** to pick one of the **Preset Avatars**, or upload your own: PNG, JPEG or WebP.
+
+## Settings as JSON
+
+The **JSON** tab shows your settings as text you can edit, download or import.

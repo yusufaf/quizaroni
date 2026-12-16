@@ -1,0 +1,35 @@
+---
+title: AI study assistant
+description: Chat about a set, get quizzed and generate cards with your own OpenAI, Anthropic or Google Gemini key.
+sidebar:
+  order: 11
+---
+
+:::note
+Available when your server has AI chat turned on, which is the default. Admins: see [`QZ_AI_CHAT`](/self-host/configuration/#qz_ai_chat).
+:::
+
+The assistant can see every card in the set you have open. It can answer questions, quiz you, explain a card, sum up key concepts, and suggest new cards.
+
+It uses your own API key from OpenAI, Anthropic or Google Gemini, so you pay the provider directly.
+
+## Add your key
+
+1. Get an API key from your provider.
+2. Go to **Profile** and open the **AI Settings** tab.
+3. Choose the **AI Provider** and **Model**, paste the key into **API Key**, and select **Save Key**.
+4. Select **Test Connection** to check it works.
+
+The key is saved, encrypted, in this browser only. It isn't saved on the server, but it's sent through your Quizaroni server to the provider with each request. On another device or browser, add it again.
+
+## Use the assistant
+
+On a set's page, select **Open AI Assistant** (the sparkle button). Pick a mode:
+
+- **Chat**: ask anything about the set.
+- **Quiz Me**: the assistant asks you questions.
+- **Explain**: go deeper into a card. You can also select the sparkle button on any card.
+- **Key Concepts**: select **Generate Key Concepts** for a summary.
+- **Suggest Cards**: select **Generate Cards**, then add the ones you want to the set.
+
+Chats are kept in this browser, per set. Each person can send 15 requests a minute.

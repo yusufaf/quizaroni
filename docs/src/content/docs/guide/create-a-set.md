@@ -1,0 +1,71 @@
+---
+title: Create a study set
+description: Make a set of cards, add images and labels, and edit, copy or combine sets.
+sidebar:
+  order: 2
+---
+
+A study set is a list of cards. Each card has a **Term** and a **Definition**.
+
+## Make a set
+
+1. Select **Create Study Set** in the top bar.
+2. Enter a **Title**. It's the only required field. Add a **Description** if you like.
+3. Fill in the first card's **Term** and **Definition**. Select **Add Card** at the bottom of the list for more, or **Add card below** on a card to insert one after it.
+4. Select **Save Changes**.
+
+Quizaroni doesn't save as you type: changes are kept only when you select **Save Changes**. After saving, the set's page opens.
+
+Have the cards somewhere else already? [Import them](/guide/import-and-export/) instead of typing.
+
+## Work with cards
+
+Each card has buttons for:
+
+- **Drag to reorder**: drag the handle to move the card.
+- **Change card text color** and **Change card background color**.
+- **Swap term and definition**.
+- **Duplicate**, and **Delete this card**.
+
+Above the list, **Swap All** swaps the term and definition of every card, and **Reverse Cards** reverses their order. Press Ctrl+Alt+Z to undo.
+
+Quizaroni marks cards that look like copies of another card, such as **Duplicate of card 3**.
+
+Under **Advanced** you can add several blank cards at once, clear all empty cards, or reverse the cards.
+
+## Add images
+
+Select the image button next to a card's **Term** or **Definition** and pick a picture, or drag an image onto the box. PNG, JPEG, GIF and WebP work, up to 25 MB each.
+
+:::note
+Save a new set once before adding images. Select **Save Changes**, then **Edit Study Set**, then add them.
+:::
+
+## Labels and categories
+
+- **Labels** tag whole sets, so you can group them on your home page. Type a label in **Labels** and press Enter.
+- **Categories** tag single cards inside a set. On the set's page, the tabs above the cards filter by category, and study modes then use only those cards.
+
+## Mark cards as important
+
+On the set's page, select the star on a card (**Mark as important**). The **Important** tab then shows only those cards, and study modes opened from that tab use only them.
+
+## Edit, copy or delete a set
+
+On the set's page, the buttons under the description include:
+
+- **Edit Study Set**: change the title, cards and labels.
+- **Duplicate Study Set**: make a copy.
+- **Delete Study Set**: delete the set. This can't be undone.
+- **Study Set Settings**: rename **Term** and **Definition** for this set, for example to **Question** and **Answer**.
+
+## Combine sets
+
+To merge sets into a new one:
+
+1. On a set's page, select **Combine Study Sets**.
+2. Under **Your Sets**, pick the other sets to add.
+3. Set the **Combined Set Title**, and choose whether to **Shuffle cards**, **Keep card categories** and **Keep important stars**.
+4. Select **Combine & Go**.
+
+Quizaroni makes a new set. The original sets don't change.

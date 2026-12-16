@@ -18,3 +18,10 @@
     --sl-color-accent: #9a5500;
     --sl-color-accent-high: #5c3300;
 }
+
+/* The app icons are square PNGs with white corners and no transparency;
+   clip them to the icon's own rounded shape so the corners don't show on dark. */
+.hero img,
+.site-title img {
+    border-radius: 22%;
+}

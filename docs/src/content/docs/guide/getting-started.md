@@ -1,0 +1,51 @@
+---
+title: Getting started
+description: Create an account, sign in and find your way around Quizaroni.
+sidebar:
+  order: 1
+---
+
+Quizaroni runs in your browser. Use the public instance at [quizaroni.yusufaf.dev](https://quizaroni.yusufaf.dev), or the address of a server your school or organization runs.
+
+## Create an account
+
+1. Select **Sign Up** in the top bar.
+2. Fill in **Name**, **Email**, **Password** (8 to 128 characters) and **Confirm Password**.
+3. Select **Create account**.
+
+If the server shows **This server is invite-only. Ask an admin for an invite.**, you need an invite link from the server's admin. Opening it shows **You've been invited to this server. Create your account below.**
+
+If the server offers them, you can also select **Continue with Google** or **Continue with GitHub** instead of filling in the form.
+
+## Sign in
+
+Select **Login**, enter your **Email or username** and **Password**, and select **Log in**.
+
+### Forgot your password?
+
+1. On the sign-in page, select **Forgot password?**.
+2. Enter your email and select **Send reset link**.
+3. Open the link in the email, choose a new password and select **Reset password**.
+
+Some servers don't send email. Then the reset link goes to the server's admin, who sends it to you another way.
+
+If a teacher created your account, Quizaroni asks you to choose your own password the first time you sign in.
+
+## Find your way around
+
+The top bar has:
+
+- **Home**: your study sets.
+- **Explore**: public sets from other people.
+- **Classes**: your classes, when your server has them turned on.
+- **Create Study Set**: start a new set.
+
+On the right are icons that show whether your progress is synced, sign you out (**Logout**), and switch between light and dark. The last icon opens a menu with **Profile**, where your settings and account live.
+
+Without an account you can still browse **Explore** and open public sets. Creating, studying with saved progress and classes need an account.
+
+## Next steps
+
+- [Create a study set](/guide/create-a-set/), or [import cards](/guide/import-and-export/) from Quizlet or Anki.
+- [Study it](/guide/study-modes/) in one of five modes.
+- Let [spaced repetition](/guide/spaced-repetition/) tell you what to review each day.

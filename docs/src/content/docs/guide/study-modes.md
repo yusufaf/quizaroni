@@ -1,0 +1,67 @@
+---
+title: Study modes
+description: Flashcards, Multiple Choice, Matching Game, Type & Write and Review Due, and the settings they share.
+sidebar:
+  order: 4
+---
+
+Open a set and pick a mode from the tiles next to its description. A set needs at least one card before the modes unlock.
+
+![A set's page with tiles for Flashcards, Multiple Choice, Matching Game, Type & Write and Review Due, and the Card mastery bar under them showing 8 new cards.](../../../assets/guide/set-page.png)
+
+The tab you're on above the cards decides which cards you study. On **All** you study every card. On **Important**, or on a category's tab, you study only those cards.
+
+Every mode records how well you knew each card, which feeds [spaced repetition](/guide/spaced-repetition/).
+
+## Flashcards
+
+Classic flip cards.
+
+1. Read the card, then select it, or press Space or Enter, to flip it.
+2. Under **How well did you recall this?**, pick **Again**, **Hard**, **Good** or **Easy**. Each button shows when you'll see the card again. You can also press 1 to 4.
+3. The next card appears. Use the arrows, or the arrow keys, to move back and forward.
+
+On a touch screen, swipe up to flip. After flipping, swipe left for **Again** or right for **Good**.
+
+![A flipped flashcard reading "the dog", with the Again, Hard, Good and Easy buttons below it showing 1d, 2d, 3d and 8d.](../../../assets/guide/flashcards.png)
+
+## Multiple Choice
+
+Pick the right answer out of four. The wrong answers come from other cards in the set. Select an answer, or press its number, then select **Submit Answer** or press Enter.
+
+Turn on **Enable Timed Mode** in the settings to get a countdown on each card.
+
+## Matching Game
+
+Every term and every definition is on screen at once. Select a term, then the definition that goes with it. The timer counts up, so try to beat your time.
+
+![The Matching Game with Terms on the left and Definitions on the right, Time 0:00 and Matched 0/6 above them.](../../../assets/guide/matching.png)
+
+## Type & Write
+
+Type the answer and press Enter. Capital letters don't matter, and small typos are forgiven. How many depends on the difficulty in the settings: **Easy** forgives the most, **Hard** the fewest. Accents count as part of the spelling.
+
+Stuck? Select **Use Hint** for up to three hints: the first letter, then the first three letters, then the length. Each hint lowers your score for that card.
+
+## Review Due
+
+Shows the cards that are due today, then some cards you haven't studied yet. The tile shows how many of each are waiting. See [Spaced repetition](/guide/spaced-repetition/).
+
+## Study settings
+
+Select **Settings** (the gear) while studying. Quizaroni remembers your settings for each mode.
+
+- **Answer with**: answer with the **Definition**, the **Term**, or **Mixed**.
+- **Shuffle Cards**.
+- **Auto-Advance to Next Card**: on by default.
+- **Hide Card Images**.
+- **New cards per session**: Review Due only. 20 by default.
+- **Enable Text-to-Speech (TTS)**: reads cards aloud.
+- **Enable Timed Mode** and **Time per Card**.
+- **Difficulty Level**: how strictly Type & Write checks your answers.
+
+Select **Save Settings** to keep them.
+
+## When you finish
+
+The results show your score, how many you got right, your accuracy and your time. Select **Study Again** to go again, or study only the cards you missed.

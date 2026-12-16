@@ -68,6 +68,10 @@ export default defineConfig({
             ],
             sidebar: [
                 {
+                    label: 'Using Quizaroni',
+                    items: [{ autogenerate: { directory: 'guide' } }],
+                },
+                {
                     label: 'Self-hosting',
                     items: [{ autogenerate: { directory: 'self-host' } }],
                 },
