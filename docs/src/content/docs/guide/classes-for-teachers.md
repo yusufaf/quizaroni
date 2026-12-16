@@ -41,6 +41,8 @@ If a code got out, select **New code**. The old code and join link stop working,
 
 Under **Invite links** you can make a link for one person or one group, with its own **Role** (**Student** or **Co-teacher**), expiry (**Expires in**) and **Max uses**. Select **Create invite link**, then copy it: it's shown only once.
 
+Only the class owner can make **Co-teacher** links, and the person who uses one needs teacher features turned on.
+
 Invite links work even when the class code is off. Select **Revoke** next to a link to cancel it.
 
 ### Add students from a spreadsheet

@@ -13,9 +13,11 @@ sidebar:
 2. Type in **Search public sets**, or pick a subject under **Community**, such as **Languages** or **Science**.
 3. Select a set to open it.
 
-**Featured** shows sets the server's admin picked. It's hidden while you search.
+**Featured** shows sets the server's admin picked.
 
 When you're signed in, **For you** at the top picks up where you left off: sets you studied recently, your favorites, cards **Due for review**, and your streak.
+
+While you search, **For you** and **Featured** are hidden, so the results sit right under the search field.
 
 ## Save a set
 

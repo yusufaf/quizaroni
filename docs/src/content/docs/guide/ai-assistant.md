@@ -20,7 +20,7 @@ It uses your own API key from OpenAI, Anthropic or Google Gemini, so you pay the
 3. Choose the **AI Provider** and **Model**, paste the key into **API Key**, and select **Save Key**.
 4. Select **Test Connection** to check it works.
 
-The key is saved, encrypted, in this browser only. It isn't saved on the server, but it's sent through your Quizaroni server to the provider with each request. On another device or browser, add it again.
+The key is saved in this browser only. It's scrambled there, but that doesn't stop someone who can use your browser profile from reading it, so don't save it on a shared computer. It isn't saved on the server, but it's sent through your Quizaroni server to the provider with each request. On another device or browser, add it again.
 
 ## Use the assistant
 
