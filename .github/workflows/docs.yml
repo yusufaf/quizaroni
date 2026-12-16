@@ -28,7 +28,8 @@ permissions:
 
 jobs:
   build:
-    name: Build
+    # Not "build": that's the required check from ci.yml.
+    name: Build docs
     # Release runs build only for real releases: hand-made vX.Y.Z-x tags are
     # release-pipeline tests, and prereleases don't move what users install.
     if: |
@@ -68,9 +69,20 @@ jobs:
           echo "ref=$REF" >> "$GITHUB_OUTPUT"
           echo "Ref built: \`$REF\`" >> "$GITHUB_STEP_SUMMARY"
 
+      # Full history: Starlight reads each page's last-updated date from git.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.ref.outputs.ref }}
+          fetch-depth: 0
+      - name: Check the ref has the docs site
+        working-directory: .
+        env:
+          REF: ${{ steps.ref.outputs.ref || github.ref }}
+        run: |
+          test -f docs/package.json || {
+            echo "::error::$REF has no docs/ folder; it predates the docs site. Deploy a newer ref."
+            exit 1
+          }
       # Reads the pnpm version from the root package.json "packageManager",
       # which docs/package.json matches.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -96,6 +108,8 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # Only deploys share a group, so a PR build can't cancel a pending deploy.
+    # Runs aren't ordered by version: dispatching an older ref is a rollback,
+    # and a later release or dispatch replaces it.
     concurrency:
       group: pages
       cancel-in-progress: false

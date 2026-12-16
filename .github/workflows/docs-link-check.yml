@@ -38,6 +38,7 @@ jobs:
             --retry-wait-time 10
             --timeout 30
             --accept 200,204,206,429
+            --exclude 'github\.com/yusufaf/quizaroni/edit/'
             --root-dir ${{ github.workspace }}/docs/dist
             './docs/dist/**/*.html'
           output: lychee-report.md

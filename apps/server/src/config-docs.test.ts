@@ -19,7 +19,10 @@ describe('configuration docs', () => {
 
         // Guards against the regex silently matching nothing.
         expect(names.length).toBeGreaterThan(20);
-        const missing = names.filter((name) => !page.includes(`\`${name}\``));
+        // Each needs its own entry, not just a mention in another's.
+        const missing = names.filter(
+            (name) => !page.includes(`### \`${name}\``)
+        );
         expect(missing).toEqual([]);
     });
 });

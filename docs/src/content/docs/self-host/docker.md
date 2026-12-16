@@ -10,8 +10,8 @@ The image is `ghcr.io/yusufaf/quizaroni`, built for linux/amd64 and linux/arm64.
 | Tag | Moves to |
 | --- | --- |
 | `latest` | The newest release |
-| `0.8` (major.minor) | The newest patch of that minor release |
-| `0.8.0` (exact version) | Never moves |
+| `X.Y`, such as `1.2` | The newest patch of that minor release |
+| `X.Y.Z`, such as `1.2.3` | Never moves |
 
 Pin an exact version on a server you rely on, and change it when you [upgrade](/self-host/backups-and-upgrades/).
 
