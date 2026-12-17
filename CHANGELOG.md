@@ -1,5 +1,64 @@
 # Changelog
 
+## [0.8.0](https://github.com/yusufaf/quizaroni/compare/v0.7.0...v0.8.0) (2026-12-17)
+
+
+### Features
+
+* add class assignments with due dates ([#485](https://github.com/yusufaf/quizaroni/issues/485)) ([151dd68](https://github.com/yusufaf/quizaroni/commit/151dd68322f07dd8f465014aa1043efa1c5ef2b9))
+* add class join controls and invite links ([#481](https://github.com/yusufaf/quizaroni/issues/481)) ([5b57c77](https://github.com/yusufaf/quizaroni/commit/5b57c77a946d26848bde868e768517e33d922764))
+* add teacher role and approvals behind QZ_CLASSES ([#471](https://github.com/yusufaf/quizaroni/issues/471)) ([b4b5916](https://github.com/yusufaf/quizaroni/commit/b4b5916e1130384b5a1c4a7c48f0221d315181f5))
+* bulk-create class student accounts from CSV ([#548](https://github.com/yusufaf/quizaroni/issues/548)) ([79a465b](https://github.com/yusufaf/quizaroni/commit/79a465b3536d12917f392dfc7d404ee6486ab689))
+* class stream with posts, comments and live updates ([#551](https://github.com/yusufaf/quizaroni/issues/551)) ([44b707b](https://github.com/yusufaf/quizaroni/commit/44b707b081e9b6f0834b0559910d1bcacc03ddc7))
+* create classes and join them by code, link or QR ([#473](https://github.com/yusufaf/quizaroni/issues/473)) ([5d2f2e1](https://github.com/yusufaf/quizaroni/commit/5d2f2e1c0f212bcff68a4ee86716d0fa94e7aadb))
+* make publishing to Explore a server setting (QZ_PUBLISH) ([#581](https://github.com/yusufaf/quizaroni/issues/581)) ([648c533](https://github.com/yusufaf/quizaroni/commit/648c533efa401b37ef0fbd405cd0b526c0f3f72a))
+* manage class members: promote, remove, transfer and leave ([#480](https://github.com/yusufaf/quizaroni/issues/480)) ([ae72178](https://github.com/yusufaf/quizaroni/commit/ae721780dcceb305f30c3d3cc01978ea5214b347))
+* rename and delete a class ([#545](https://github.com/yusufaf/quizaroni/issues/545)) ([28b4b72](https://github.com/yusufaf/quizaroni/commit/28b4b720a3a44a445787a54666f37eb2da77f084))
+* revoke student invite links with a new class code ([#550](https://github.com/yusufaf/quizaroni/issues/550)) ([711bb40](https://github.com/yusufaf/quizaroni/commit/711bb4017fdc32b9659da9b13e9fcc3764405e21))
+* share study sets with a class for read-only study ([#478](https://github.com/yusufaf/quizaroni/issues/478)) ([328b609](https://github.com/yusufaf/quizaroni/commit/328b609a693e94aab8608b589a4b3c68f417a511))
+* show most-missed cards and export assignment results as CSV ([#541](https://github.com/yusufaf/quizaroni/issues/541)) ([4331e44](https://github.com/yusufaf/quizaroni/commit/4331e44ac19c98826baf8ef62d430dcc0daa93c8))
+* study settings per assignment ([#542](https://github.com/yusufaf/quizaroni/issues/542)) ([aa2a1a5](https://github.com/yusufaf/quizaroni/commit/aa2a1a5523553b023b50ab095e0b5e25d700e3d7))
+* sync assignment answers and show per-student progress ([#487](https://github.com/yusufaf/quizaroni/issues/487)) ([08d931f](https://github.com/yusufaf/quizaroni/commit/08d931fad8d0e6b776c85bedd52e15f8f40ef823))
+* sync card review history to the server ([#539](https://github.com/yusufaf/quizaroni/issues/539)) ([1c862f6](https://github.com/yusufaf/quizaroni/commit/1c862f67e3a20c0e0bcc34b79e0ef1ffb1f5ad6c))
+* **web:** catch reversed, fuzzy and in-batch duplicate cards ([#521](https://github.com/yusufaf/quizaroni/issues/521)) ([72d5dc8](https://github.com/yusufaf/quizaroni/commit/72d5dc8afd3bf09f49531c03282f17185029df38))
+* **web:** import Quizlet CSV and show per-row parse errors ([#549](https://github.com/yusufaf/quizaroni/issues/549)) ([d8377ec](https://github.com/yusufaf/quizaroni/commit/d8377ec766a9768a123b3c72b460b9f0f7483ef0))
+* **web:** introduce new cards in Review ([#525](https://github.com/yusufaf/quizaroni/issues/525)) ([901d2a2](https://github.com/yusufaf/quizaroni/commit/901d2a2b6f4992cddb6bf16d82044759cdfe5e3b))
+* **web:** link to the docs from the app ([#568](https://github.com/yusufaf/quizaroni/issues/568)) ([0ca1c98](https://github.com/yusufaf/quizaroni/commit/0ca1c989fafdbf5c4c0d8fa05a0c2e6f78bd7de5))
+* **web:** open owned study sets offline after a reload ([#540](https://github.com/yusufaf/quizaroni/issues/540)) ([9320767](https://github.com/yusufaf/quizaroni/commit/9320767a967e654e629bdd255addcd91720e1b30))
+* **web:** reset a set's study progress ([#534](https://github.com/yusufaf/quizaroni/issues/534)) ([e8e4179](https://github.com/yusufaf/quizaroni/commit/e8e4179e4c22f980c9f64e2792935715e79223b9))
+* **web:** show a set's mastery breakdown on the set page ([#527](https://github.com/yusufaf/quizaroni/issues/527)) ([0bbef95](https://github.com/yusufaf/quizaroni/commit/0bbef95662867f1e21b867a5e5b71ac001d18ac2))
+* **web:** study settings: remember them, answer with term or definition, study a subset, retry missed cards ([#519](https://github.com/yusufaf/quizaroni/issues/519)) ([d12935a](https://github.com/yusufaf/quizaroni/commit/d12935ac7d4d65b2f21dd44eee7970fbba8e8ade))
+
+
+### Bug Fixes
+
+* **deps:** patch open security advisories ([#537](https://github.com/yusufaf/quizaroni/issues/537)) ([0f23842](https://github.com/yusufaf/quizaroni/commit/0f23842127b3644d2ec36a8fb8f70605b38576f3))
+* **i18n:** translate the scroll-to-top label and the gallery error ([#506](https://github.com/yusufaf/quizaroni/issues/506)) ([#552](https://github.com/yusufaf/quizaroni/issues/552)) ([3080a59](https://github.com/yusufaf/quizaroni/commit/3080a59e4abd563831f1dd862b9d53a9961f4724))
+* **server:** stop archived classes taking joins or widening join settings ([#513](https://github.com/yusufaf/quizaroni/issues/513)) ([2eea140](https://github.com/yusufaf/quizaroni/commit/2eea14037b54a5216c99ca34b764f7b8519e7021))
+* **server:** try the next free port and keep the Windows window open on a startup error ([#562](https://github.com/yusufaf/quizaroni/issues/562)) ([2fe73a1](https://github.com/yusufaf/quizaroni/commit/2fe73a141ffd86373f80cb1c14fd0db61f075a7a))
+* **web:** cancel pending study timer when restarting session in place ([#246](https://github.com/yusufaf/quizaroni/issues/246)) ([#469](https://github.com/yusufaf/quizaroni/issues/469)) ([be2ebf1](https://github.com/yusufaf/quizaroni/commit/be2ebf177d9362d35f2cdd2b433d0aa161055e7c))
+* **web:** create the set on the first save at /create and drop the save toast ([#554](https://github.com/yusufaf/quizaroni/issues/554), [#555](https://github.com/yusufaf/quizaroni/issues/555)) ([#564](https://github.com/yusufaf/quizaroni/issues/564)) ([42fe581](https://github.com/yusufaf/quizaroni/commit/42fe5817e312c2099f257b16e7b3d8b94a734bad))
+* **web:** draw a visible keyboard focus ring in every theme ([#523](https://github.com/yusufaf/quizaroni/issues/523)) ([b41c5b3](https://github.com/yusufaf/quizaroni/commit/b41c5b3e00b681a9914a52b3e845e98ebe7fe36c))
+* **web:** give each blank card added in bulk its own cardUUID ([#463](https://github.com/yusufaf/quizaroni/issues/463)) ([7fd1d0f](https://github.com/yusufaf/quizaroni/commit/7fd1d0f142bc6b5e3fc32f9bf893a0bfae1a596e)), closes [#382](https://github.com/yusufaf/quizaroni/issues/382)
+* **web:** keep invite tokens and join codes out of analytics ([#488](https://github.com/yusufaf/quizaroni/issues/488)) ([9a9ebaf](https://github.com/yusufaf/quizaroni/commit/9a9ebaf58f223229b68648181fcfd7d618b581a9))
+* **web:** keep line breaks in card text ([#536](https://github.com/yusufaf/quizaroni/issues/536)) ([a17db21](https://github.com/yusufaf/quizaroni/commit/a17db212cf92f8b179140783e4458048de5eab50))
+* **web:** keep study mode labels whole and hold the mastery legend's height ([#529](https://github.com/yusufaf/quizaroni/issues/529), [#530](https://github.com/yusufaf/quizaroni/issues/530)) ([#553](https://github.com/yusufaf/quizaroni/issues/553)) ([3c4211d](https://github.com/yusufaf/quizaroni/commit/3c4211d2f9706c33b7773c35e8d75a29706be718))
+* **web:** make the study Shuffle cards setting work ([#490](https://github.com/yusufaf/quizaroni/issues/490)) ([c6f26eb](https://github.com/yusufaf/quizaroni/commit/c6f26eb2b2210ec409127bbb76443f9f9e8597bb))
+* **web:** memoize preset avatar URLs in ProfilePictureDialog ([#422](https://github.com/yusufaf/quizaroni/issues/422)) ([#466](https://github.com/yusufaf/quizaroni/issues/466)) ([54cee34](https://github.com/yusufaf/quizaroni/commit/54cee3414c5473d90d1efa7d436b22fc2e2ca9ec))
+* **web:** refresh or restart a resumed study session when its cards changed ([#494](https://github.com/yusufaf/quizaroni/issues/494)) ([c2ec335](https://github.com/yusufaf/quizaroni/commit/c2ec335ae36b76bb26803e1814c520705c4c7641))
+* **web:** reload Review's queue after a session instead of repeating it ([#533](https://github.com/yusufaf/quizaroni/issues/533)) ([a696241](https://github.com/yusufaf/quizaroni/commit/a6962418290c9d784eb54a63d344d0bc2951c1b1)), closes [#526](https://github.com/yusufaf/quizaroni/issues/526)
+* **web:** show missing, failed and empty states in study modes ([#491](https://github.com/yusufaf/quizaroni/issues/491)) ([80faddd](https://github.com/yusufaf/quizaroni/commit/80faddddfa1b8c9efedeebb82adce4c1b4ee569b))
+* **web:** start study modes from the keyboard ([#535](https://github.com/yusufaf/quizaroni/issues/535)) ([4b93774](https://github.com/yusufaf/quizaroni/commit/4b937748339d940975e42074265bb36a8077b76a))
+* **web:** use a readable accent for text and keep the bright one for fills ([#522](https://github.com/yusufaf/quizaroni/issues/522)) ([49d2b68](https://github.com/yusufaf/quizaroni/commit/49d2b684b97dbd5eb53ac71f011a30c635d9874b))
+
+
+### Performance Improvements
+
+* **web:** re-render only the edited card when typing in the set editor ([#464](https://github.com/yusufaf/quizaroni/issues/464)) ([a8e7148](https://github.com/yusufaf/quizaroni/commit/a8e71484d62c25786cd578b1632175b6a142b616)), closes [#415](https://github.com/yusufaf/quizaroni/issues/415)
+* **web:** split StyledDataGrid out of HomeStyles ([#470](https://github.com/yusufaf/quizaroni/issues/470)) ([c8d9fca](https://github.com/yusufaf/quizaroni/commit/c8d9fca6f0a984f7e1c6556656f554e472ba0e13))
+* **web:** stop Explore shifting its layout while Featured loads ([#496](https://github.com/yusufaf/quizaroni/issues/496)) ([675545d](https://github.com/yusufaf/quizaroni/commit/675545dba921ee8eeb2c360900c63170c150203d))
+* **web:** write a saved set into the cache instead of refetching the library ([#531](https://github.com/yusufaf/quizaroni/issues/531)) ([58beb2e](https://github.com/yusufaf/quizaroni/commit/58beb2eb67751f9d154846f33c7da1cf59168278))
+
 ## [0.7.0](https://github.com/yusufaf/quizaroni/compare/v0.6.4...v0.7.0) (2026-11-29)
 
 
