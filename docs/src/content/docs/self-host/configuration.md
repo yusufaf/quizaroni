@@ -62,7 +62,7 @@ Flag: `--ai-chat <bool>`. Default `true`. Let signed-in users chat with an AI pr
 
 Flag: `--publish <bool>`. Default `true`. Let people publish their sets to **Explore**, where anyone can find, open and save them, and share them by public link.
 
-When `false`, **Publish to Explore** is gone, sets already published drop out of **Explore** and search engines, and their public links say **This set isn't available**. Nothing is unpublished: turn it back on and they're listed again. The [moderation commands](/self-host/admin/#command-line-tools) work either way.
+When `false`, **Publish to Explore** is gone, sets already published drop out of **Explore** and search engines, and their public links say **This set isn't available**. Turning it off unpublishes nothing: turn it back on and they're listed again. A set whose owner edits it below the publishing minimum while it's off still comes off **Explore**, as it would with publishing on. The [moderation commands](/self-host/admin/#command-line-tools) work either way.
 
 ### `QZ_CLASSES`
 
