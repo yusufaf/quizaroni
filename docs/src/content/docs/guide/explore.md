@@ -5,7 +5,11 @@ sidebar:
   order: 6
 ---
 
-**Explore** lists study sets that people have made public. You can browse it without an account.
+:::note
+Community sets in **Explore**, public links and publishing are available when your server has publishing turned on, which is the default. Admins: see [`QZ_PUBLISH`](/self-host/configuration/#qz_publish).
+:::
+
+**Explore** lists study sets that people have [made public](#publish-a-set). You can browse it without an account.
 
 ## Find sets
 
@@ -26,6 +30,24 @@ Select **Save** on a public set, or on its card in **Explore**. You get your own
 The copy is separate from the original. Later changes the author makes don't reach it, and labels and notes aren't copied.
 
 If you're not signed in, **Save** takes you to sign in first. Come back to the set and select **Save** again afterwards.
+
+## Publish a set
+
+Publishing puts one of your sets in **Explore** and gives it a public link.
+
+1. Open the set and select **Control Menu**, then **Publish to Explore**.
+2. Under **Subject**, choose the subject that fits it best.
+3. Select **Publish**. You'll see **Published to Explore**.
+
+A set needs a **Subject** and at least 4 cards with both a term and a definition before you can publish it. Anyone can find a published set in **Explore** and search engines. Your notes and labels stay private.
+
+To share the link, select **Share** on the set, then **Copy link** next to **Public link**.
+
+If you save the set with fewer than 4 cards that have both a term and a definition, it comes off **Explore** and you'll see a message that starts **Removed from Explore**. Add cards and publish it again.
+
+To change the subject or take the set off **Explore**, select **Control Menu**, then **Manage publishing**. Choose a new **Subject** and select **Save subject**, or select **Unpublish**.
+
+If the server's admin took a set down, it can't be published again.
 
 ## Open a shared link
 

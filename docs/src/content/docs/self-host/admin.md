@@ -42,6 +42,8 @@ quizaroni hide --clear <set>
 
 `<set>` is a study set id or its public link, `https://<host>/view/<id>`.
 
+They change the stored state, so they work while publishing is off ([`QZ_PUBLISH`](/self-host/configuration/#qz_publish)); the change shows once it's back on.
+
 With Docker Compose, prefix them with `docker compose exec quizaroni`, for example `docker compose exec quizaroni quizaroni hide <set>`. With the binary, use its file name, such as `./quizaroni-linux-x64 hide <set>`.
 
 `quizaroni healthcheck` exits with 0 when the server on this machine is healthy, and 1 otherwise. The Docker image uses it as its health check.

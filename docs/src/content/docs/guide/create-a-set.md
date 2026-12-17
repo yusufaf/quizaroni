@@ -59,6 +59,8 @@ On the set's page, the buttons under the description include:
 - **Delete Study Set**: delete the set. This can't be undone.
 - **Study Set Settings**: rename **Term** and **Definition** for this set, for example to **Question** and **Answer**.
 
+To share a set with everyone, [publish it to Explore](/guide/explore/#publish-a-set).
+
 ## Combine sets
 
 To merge sets into a new one:
