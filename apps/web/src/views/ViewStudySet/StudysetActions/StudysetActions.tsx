@@ -27,7 +27,7 @@ import { ActionButtonsRow } from '../styles';
 import ControlMenu from './ControlMenu';
 import PublishDialog from '../PublishDialog/PublishDialog';
 import ShareDialog from '../ShareDialog/ShareDialog';
-import { isPublishEnabled } from 'shared/featureFlags';
+import { usePublishEnabled } from 'state/api/publishAPI';
 
 type Props = {
     updateMetadataField: any;
@@ -48,7 +48,9 @@ const StudysetActions = (props: Props) => {
     const [showPublishDialog, setShowPublishDialog] = useState(false);
     const controlAnchorRef = useRef(null);
 
-    const canPublish = isPublishEnabled() && !!selectedStudyset?.studysetUUID;
+    const publishEnabled = usePublishEnabled();
+    const canPublish =
+        publishEnabled === true && !!selectedStudyset?.studysetUUID;
 
     const handleOpenControlMenu = () => {
         setShowControlMenu(true);
@@ -248,6 +250,7 @@ const StudysetActions = (props: Props) => {
                     setShowPublishDialog(true);
                 }}
                 onResetProgress={handleResetProgress}
+                publishEnabled={publishEnabled === true}
             />
             {canPublish && selectedStudyset && (
                 <PublishDialog
@@ -260,6 +263,7 @@ const StudysetActions = (props: Props) => {
                 open={selectedDialog === VIEW_SET_DIALOGS.SHARE}
                 onClose={() => setSelectedDialog('')}
                 studyset={selectedStudyset}
+                publishEnabled={publishEnabled}
                 onOpenPublish={
                     canPublish
                         ? () => {

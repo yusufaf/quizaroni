@@ -10,7 +10,6 @@ import { Studyset, StudysetMetadata, TODO } from 'shared/types';
 import { useTheme } from 'theme/useTheme';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isPublishEnabled } from 'shared/featureFlags';
 
 type Props = {
     anchorEl: Element | null;
@@ -20,6 +19,8 @@ type Props = {
     updateMetadataState: (property: string) => void;
     onOpenPublish: () => void;
     onResetProgress: () => void;
+    // Whether the server lets users publish to Explore (QZ_PUBLISH).
+    publishEnabled: boolean;
 };
 
 const ControlMenu = ({
@@ -30,6 +31,7 @@ const ControlMenu = ({
     updateMetadataState,
     onOpenPublish,
     onResetProgress,
+    publishEnabled,
 }: Props) => {
     const { muiTheme } = useTheme();
     const { t } = useTranslation();
@@ -44,7 +46,7 @@ const ControlMenu = ({
 
     // A non-owner viewing someone else's set gets an empty selectedStudyset.
     const ownsSet = !!selectedStudyset?.studysetUUID;
-    const canPublish = isPublishEnabled() && ownsSet;
+    const canPublish = publishEnabled && ownsSet;
 
     const menuItems = useMemo(
         () => [

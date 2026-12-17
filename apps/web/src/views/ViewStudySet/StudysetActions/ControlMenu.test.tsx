@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, afterEach } from 'vite-plus/test';
+import { describe, it, expect, vi } from 'vite-plus/test';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { createTheme } from '@mui/material/styles';
 import { Studyset } from 'shared/types';
@@ -16,7 +16,7 @@ vi.mock('theme/useTheme', () => ({
 const ownSet = (metadata = {}) =>
     ({ studysetUUID: 'set-1', metadata }) as unknown as Studyset;
 
-const renderMenu = (selectedStudyset: Studyset) => {
+const renderMenu = (selectedStudyset: Studyset, publishEnabled = false) => {
     const onOpenPublish = vi.fn();
     const onResetProgress = vi.fn();
     render(
@@ -28,42 +28,34 @@ const renderMenu = (selectedStudyset: Studyset) => {
             updateMetadataState={vi.fn()}
             onOpenPublish={onOpenPublish}
             onResetProgress={onResetProgress}
+            publishEnabled={publishEnabled}
         />
     );
     return { onOpenPublish, onResetProgress };
 };
 
 describe('ControlMenu publish entry', () => {
-    afterEach(() => {
-        vi.unstubAllEnvs();
-    });
-
-    // Stubbed explicitly so a local .env.local with the flag on can't flip it.
-    it('is hidden while the flag is off', () => {
-        vi.stubEnv('VITE_FEATURE_PUBLISH', '');
-        renderMenu(ownSet());
+    it('is hidden while the server has publishing off', () => {
+        renderMenu(ownSet(), false);
 
         expect(screen.queryByText('publish.menuPublish')).toBeNull();
     });
 
-    it('opens the publish dialog when the flag is on', () => {
-        vi.stubEnv('VITE_FEATURE_PUBLISH', 'true');
-        const { onOpenPublish } = renderMenu(ownSet());
+    it('opens the publish dialog when publishing is on', () => {
+        const { onOpenPublish } = renderMenu(ownSet(), true);
 
         fireEvent.click(screen.getByText('publish.menuPublish'));
         expect(onOpenPublish).toHaveBeenCalled();
     });
 
     it('offers to manage publishing for a published set', () => {
-        vi.stubEnv('VITE_FEATURE_PUBLISH', 'true');
-        renderMenu(ownSet({ publiclyViewable: true }));
+        renderMenu(ownSet({ publiclyViewable: true }), true);
 
         expect(screen.getByText('publish.menuManage')).toBeTruthy();
     });
 
     it('is hidden when no owned set is loaded', () => {
-        vi.stubEnv('VITE_FEATURE_PUBLISH', 'true');
-        renderMenu({} as Studyset);
+        renderMenu({} as Studyset, true);
 
         expect(screen.queryByText('publish.menuPublish')).toBeNull();
     });

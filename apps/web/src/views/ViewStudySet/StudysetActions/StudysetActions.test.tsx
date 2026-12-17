@@ -1,12 +1,5 @@
 // @vitest-environment jsdom
-import {
-    describe,
-    it,
-    expect,
-    vi,
-    beforeEach,
-    afterEach,
-} from 'vite-plus/test';
+import { describe, it, expect, vi, beforeEach } from 'vite-plus/test';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { Studyset } from 'shared/types';
@@ -45,6 +38,12 @@ vi.mock('theme/useTheme', () => ({
     useTheme: () => ({ muiTheme: createTheme() }),
 }));
 
+const publish = vi.hoisted(() => ({ value: undefined as boolean | undefined }));
+
+vi.mock('state/api/publishAPI', () => ({
+    usePublishEnabled: () => publish.value,
+}));
+
 vi.mock('../PublishDialog/PublishDialog', () => ({
     default: ({ open }) => (open ? <div>publish-dialog</div> : null),
 }));
@@ -73,10 +72,7 @@ const openShare = () =>
 describe('StudysetActions share dialog', () => {
     beforeEach(() => {
         useViewSetsStore.setState({ selectedDialog: '' });
-    });
-
-    afterEach(() => {
-        vi.unstubAllEnvs();
+        publish.value = true;
     });
 
     it('opens the share dialog from the Share button', () => {
@@ -98,8 +94,7 @@ describe('StudysetActions share dialog', () => {
         expect(useViewSetsStore.getState().selectedDialog).toBe('');
     });
 
-    it('opens the publish dialog from the share hint when publishing is enabled', () => {
-        vi.stubEnv('VITE_FEATURE_PUBLISH', 'true');
+    it('opens the publish dialog from the share hint when publishing is on', () => {
         renderActions();
         openShare();
 
@@ -112,9 +107,20 @@ describe('StudysetActions share dialog', () => {
         expect(useViewSetsStore.getState().selectedDialog).toBe('');
     });
 
-    // Stubbed explicitly so a local .env.local with the flag on can't flip it.
-    it('offers no publish button in the share dialog while the flag is off', () => {
-        vi.stubEnv('VITE_FEATURE_PUBLISH', '');
+    it('says public links are off, with no publish button, while the server has publishing off', () => {
+        publish.value = false;
+        renderActions();
+        openShare();
+
+        expect(screen.getByText('dialogs.share.publishingOff')).toBeTruthy();
+        expect(screen.queryByText('dialogs.share.notPublished')).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: 'publish.menuPublish' })
+        ).toBeNull();
+    });
+
+    it('offers no publish button while the publishing status is unknown', () => {
+        publish.value = undefined;
         renderActions();
         openShare();
 

@@ -86,7 +86,8 @@
             "copy": "Copiar enlace",
             "copied": "Enlace copiado",
             "copyFailed": "No se pudo copiar el enlace. Selecciónalo y cópialo tú mismo.",
-            "notPublished": "Publica este set para compartirlo."
+            "notPublished": "Publica este set para compartirlo.",
+            "publishingOff": "Los enlaces públicos están desactivados en este servidor."
         },
         "confirmationCode": {
             "codeResent": "Código de confirmación reenviado",

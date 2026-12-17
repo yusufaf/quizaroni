@@ -23,15 +23,28 @@ type Props = {
     studyset: Studyset | undefined;
     // Omitted when publishing is unavailable, which hides the hint's button.
     onOpenPublish?: () => void;
+    // false when the server has publishing off (QZ_PUBLISH); undefined while
+    // loading or unknown.
+    publishEnabled?: boolean;
 };
 
-const ShareDialog = ({ open, onClose, studyset, onOpenPublish }: Props) => {
+const ShareDialog = ({
+    open,
+    onClose,
+    studyset,
+    onOpenPublish,
+    publishEnabled,
+}: Props) => {
     const { t } = useTranslation();
     const linkRef = useRef<HTMLInputElement>(null);
 
     const studysetUUID = studyset?.studysetUUID;
+    // A stale cached publiclyViewable never shows a dead link once the server
+    // says publishing is off.
     const isPublished =
-        !!studysetUUID && studyset?.metadata?.publiclyViewable === true;
+        publishEnabled !== false &&
+        !!studysetUUID &&
+        studyset?.metadata?.publiclyViewable === true;
     const url = `${window.location.origin}/view/${studysetUUID}`;
 
     // A missing navigator.clipboard (insecure origin) throws here too.
@@ -89,7 +102,9 @@ const ShareDialog = ({ open, onClose, studyset, onOpenPublish }: Props) => {
                 ) : (
                     <Stack spacing={2} alignItems="flex-start" sx={{ pt: 1 }}>
                         <Typography>
-                            {t('dialogs.share.notPublished')}
+                            {publishEnabled === false
+                                ? t('dialogs.share.publishingOff')
+                                : t('dialogs.share.notPublished')}
                         </Typography>
                         {onOpenPublish && (
                             <Button variant="contained" onClick={onOpenPublish}>

@@ -908,6 +908,8 @@ export const StreamPostEventSchema = z.object({
 
 // #region Self-host AI Schemas
 export const AIStatusResponseSchema = z.object({ enabled: z.boolean() });
+
+export const PublishStatusResponseSchema = z.object({ enabled: z.boolean() });
 // #endregion
 
 // #region Self-host Account Deletion Schemas

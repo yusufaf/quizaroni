@@ -41,7 +41,8 @@ const published = () =>
 
 const renderDialog = (
     studyset: Studyset | undefined,
-    onOpenPublish?: () => void
+    onOpenPublish?: () => void,
+    publishEnabled?: boolean
 ) =>
     render(
         <ThemeProvider theme={theme}>
@@ -50,6 +51,7 @@ const renderDialog = (
                 onClose={vi.fn()}
                 studyset={studyset}
                 onOpenPublish={onOpenPublish}
+                publishEnabled={publishEnabled}
             />
         </ThemeProvider>
     );
@@ -133,6 +135,23 @@ describe('ShareDialog', () => {
         expect(screen.getByText('dialogs.share.notPublished')).toBeTruthy();
         expect(
             screen.queryByRole('button', { name: 'publish.menuPublish' })
+        ).toBeNull();
+    });
+
+    it('says public links are off when the server has publishing off', () => {
+        renderDialog(makeStudyset(), undefined, false);
+
+        expect(screen.getByText('dialogs.share.publishingOff')).toBeTruthy();
+        expect(screen.queryByText('dialogs.share.notPublished')).toBeNull();
+    });
+
+    it('shows no link for a cached published set once the server has publishing off', () => {
+        renderDialog(published(), undefined, false);
+
+        expect(screen.getByText('dialogs.share.publishingOff')).toBeTruthy();
+        expect(screen.queryByLabelText('dialogs.share.linkLabel')).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: 'dialogs.share.copy' })
         ).toBeNull();
     });
 
