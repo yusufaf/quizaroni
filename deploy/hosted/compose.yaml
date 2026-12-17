@@ -14,7 +14,8 @@
 #     certificate as soon as it starts.
 #   docker compose up -d caddy
 # Claim links: docker compose exec -T quizaroni quizaroni claim-links --csv
-# Upgrade: bump QUIZARONI_IMAGE in .env, then docker compose pull && docker compose up -d
+# Upgrade: diff compose.yaml and Caddyfile against the host's copies and copy over the ones that changed, bump
+#   QUIZARONI_IMAGE in .env, then docker compose pull && docker compose up -d (and docker compose restart caddy if the Caddyfile changed)
 name: quizaroni-hosted
 services:
     quizaroni:
@@ -26,6 +27,7 @@ services:
         environment:
             QZ_PUBLIC_URL: ${QZ_PUBLIC_URL:-https://quizaroni.yusufaf.dev}
             QZ_TRUST_PROXY: 'true'
+            QZ_PUBLISH: 'false' # until users can report sets (#570)
         volumes:
             - quizaroni-data:/data
         logging: &logging
