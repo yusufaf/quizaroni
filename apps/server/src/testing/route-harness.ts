@@ -42,6 +42,7 @@ export const refuseFetch: UpstreamFetch = () =>
 export async function createRouteHarness(
     o: {
         ai?: AiDeps;
+        publish?: boolean;
         classes?: boolean;
         stream?: boolean;
         streamHeartbeatMs?: number;
@@ -96,6 +97,7 @@ export async function createRouteHarness(
         trustProxy: false,
         mailer,
         ai: o.ai ?? { enabled: true, fetch: refuseFetch },
+        publish: o.publish ?? true,
         classes: o.classes ?? false,
         stream: o.stream ?? false,
         streamHub,

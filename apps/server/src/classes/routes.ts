@@ -183,6 +183,8 @@ export function classRoutes(deps: {
     db: Db;
     auth: AuthHandle;
     enabled: boolean;
+    // Publishing to Explore (QZ_PUBLISH): whether a set may read as public.
+    publish: boolean;
     trustProxy: boolean;
     joinLimits?: JoinLimits;
     bulkStudentLimits?: { windowMs: number; max: number };
@@ -351,7 +353,10 @@ export function classRoutes(deps: {
     routes.get('/studysets/:studysetUUID', requireSession(auth), (c) => {
         const id = c.req.param('studysetUUID');
         const access = isStudysetUUID(id)
-            ? readAccess(db, c.get('userId'), id, { classes: true })
+            ? readAccess(db, c.get('userId'), id, {
+                  classes: true,
+                  publish: deps.publish,
+              })
             : null;
         if (access !== 'owner' && access !== 'class') {
             return c.json({ message: 'Not found' }, 404);
@@ -362,7 +367,9 @@ export function classRoutes(deps: {
             .where(eq(studyset.studysetUUID, id))
             .get();
         if (!row) return c.json({ message: 'Not found' }, 404);
-        return c.json({ studyset: toClassView(row) });
+        return c.json({
+            studyset: toClassView(row, { publish: deps.publish }),
+        });
     });
 
     // Assignments in the caller's classes where they are a student.

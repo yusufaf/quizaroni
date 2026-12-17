@@ -15,8 +15,8 @@ import { createSet, okJson, studysetPost as post } from '../testing/studysets';
 
 let current: RouteHarness | undefined;
 
-async function harness(): Promise<RouteHarness> {
-    current = await createRouteHarness();
+async function harness(o: { publish?: boolean } = {}): Promise<RouteHarness> {
+    current = await createRouteHarness(o);
     return current;
 }
 
@@ -243,6 +243,53 @@ describe('explore feed', () => {
         expect((await apiGet(h, `/api/public/studyset/${id}`)).status).toBe(404);
         expect((await feed(h)).items).toEqual([]);
         expect((await feed(h, '?featured=1')).items).toEqual([]);
+    });
+});
+
+describe('publishing off (QZ_PUBLISH)', () => {
+    test('publish-status says whether publishing is on, to anyone', async () => {
+        const on = await harness();
+        const res = await apiGet(on, '/api/public/publish-status');
+        expect(res.status).toBe(200);
+        expect(res.headers.get('Cache-Control')).toBe('no-cache');
+        expect(await res.json()).toEqual({ enabled: true });
+        on.close();
+        const off = await harness({ publish: false });
+        expect(
+            await (await apiGet(off, '/api/public/publish-status')).json()
+        ).toEqual({ enabled: false });
+    });
+
+    test('a set listed in the DB is gone from the set API and the feeds', async () => {
+        const h = await harness({ publish: false });
+        const a = await signUp(h);
+        const id = (await createSet(h, a.cookie)).studysetUUID;
+        h.db.update(studyset)
+            .set({
+                cards,
+                isPublic: true,
+                publishedAt: new Date(),
+                subject: 'science',
+                featuredAt: new Date(),
+            })
+            .where(eq(studyset.studysetUUID, id))
+            .run();
+        expect((await apiGet(h, `/api/public/studyset/${id}`)).status).toBe(
+            404
+        );
+        expect(await feed(h)).toEqual({
+            items: [],
+            nextCursor: null,
+            total: 0,
+        });
+        expect(await feed(h, '?featured=1')).toEqual({
+            items: [],
+            nextCursor: null,
+            featured: true,
+        });
+        expect((await apiGet(h, '/api/public/explore?limit=0')).status).toBe(
+            400
+        );
     });
 });
 

@@ -52,6 +52,8 @@ export type AppDeps = {
     social?: readonly SocialProviderId[];
     /** Omitted means AI chat is off. */
     ai?: AiDeps;
+    /** Publishing to Explore (QZ_PUBLISH); omitted means off. While off, no set is listed anywhere; rows keep their state. */
+    publish?: boolean;
     /** Classrooms, still in development; omitted means off. */
     classes?: boolean;
     /** The class stream, still in development; needs classes. Omitted means off. */
@@ -110,6 +112,7 @@ export function createApp({
     mailer,
     social,
     ai = { enabled: false },
+    publish = false,
     classes = false,
     stream = false,
     streamHub = new StreamHub(),
@@ -144,11 +147,17 @@ export function createApp({
 
     app.route('/api/progress', progressRoutes({ db, auth }));
 
-    app.route('/api/studysets', studysetRoutes({ db, auth, files, classes }));
+    app.route(
+        '/api/studysets',
+        studysetRoutes({ db, auth, files, classes, publish })
+    );
 
-    app.route('/api/files', fileRoutes({ db, auth, files, uploads, classes }));
+    app.route(
+        '/api/files',
+        fileRoutes({ db, auth, files, uploads, classes, publish })
+    );
 
-    app.route('/api/public', publicRoutes({ db }));
+    app.route('/api/public', publicRoutes({ db, publish }));
 
     app.route('/api/admin', adminRoutes({ db, auth, mailer, classes }));
 
@@ -165,6 +174,7 @@ export function createApp({
             db,
             auth,
             enabled: classes,
+            publish,
             trustProxy,
             joinLimits: classJoinLimits,
             bulkStudentLimits: classBulkStudentLimits,
@@ -204,16 +214,21 @@ export function createApp({
     );
 
     app.get('/sitemap.xml', (c) => {
-        const sets = db
-            .select({
-                studysetUUID: studyset.studysetUUID,
-                updatedAt: studyset.updatedAt,
-            })
-            .from(studyset)
-            .where(LISTED)
-            .orderBy(desc(studyset.publishedAt), desc(studyset.studysetUUID))
-            .limit(SITEMAP_MAX_SETS)
-            .all();
+        const sets = publish
+            ? db
+                  .select({
+                      studysetUUID: studyset.studysetUUID,
+                      updatedAt: studyset.updatedAt,
+                  })
+                  .from(studyset)
+                  .where(LISTED)
+                  .orderBy(
+                      desc(studyset.publishedAt),
+                      desc(studyset.studysetUUID)
+                  )
+                  .limit(SITEMAP_MAX_SETS)
+                  .all()
+            : [];
         return c.body(sitemapXml(auth().publicUrl, sets), 200, {
             'Content-Type': 'application/xml; charset=utf-8',
             'Cache-Control': REVALIDATE,
@@ -229,13 +244,14 @@ export function createApp({
         const html = await readShell();
         if (html === null) return c.text('Web app not built', 503);
         const id = c.req.param('studysetUUID');
-        const row = isStudysetUUID(id)
-            ? db
-                  .select()
-                  .from(studyset)
-                  .where(and(eq(studyset.studysetUUID, id), LISTED))
-                  .get()
-            : undefined;
+        const row =
+            publish && isStudysetUUID(id)
+                ? db
+                      .select()
+                      .from(studyset)
+                      .where(and(eq(studyset.studysetUUID, id), LISTED))
+                      .get()
+                : undefined;
         const origin = auth().publicUrl;
         const page = renderSetShell(
             rebrandShell(html, origin),

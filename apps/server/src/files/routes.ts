@@ -13,7 +13,7 @@ import { studyset } from '../db/schema';
 import { INVALID_JSON, readJsonBody } from '../http/json-body';
 import { sessionUnlessRead, type SessionEnv } from '../http/session';
 import { publicFileKeys } from '../public/views';
-import { canReadStudyset } from '../studysets/access';
+import { canReadStudyset, type ReadRules } from '../studysets/access';
 import { message } from '../studysets/respond';
 import {
     attachCardFile,
@@ -48,7 +48,7 @@ export function canReadCardFile(
     db: Db,
     userId: string | undefined,
     key: string,
-    o: { classes: boolean }
+    o: ReadRules
 ): boolean {
     const setId = key.split('/')[0]!;
     const row = db
@@ -82,10 +82,12 @@ type Deps = {
     files: FileStore;
     uploads: UploadRegistry;
     classes: boolean;
+    publish: boolean;
 };
 
 export function fileRoutes(deps: Deps): Hono<SessionEnv> {
     const { db, files, uploads } = deps;
+    const rules = { classes: deps.classes, publish: deps.publish };
     const routes = new Hono<SessionEnv>();
 
     routes.use('*', sessionUnlessRead(deps.auth));
@@ -292,7 +294,7 @@ export function fileRoutes(deps: Deps): Hono<SessionEnv> {
             return c.json({ message: 'Unauthorized' }, 401);
         }
         const allowed: readonly string[] | undefined = isCardFileKey(key)
-            ? canReadCardFile(db, userId, key, { classes: deps.classes })
+            ? canReadCardFile(db, userId, key, rules)
                 ? CARD_FILE_TYPES
                 : undefined
             : isAvatarKey(key) && canReadAvatar(userId!, key)

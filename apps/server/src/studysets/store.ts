@@ -76,6 +76,12 @@ function storedView(row: Row): StudysetView {
     };
 }
 
+// While publishing is off (QZ_PUBLISH), a set doesn't read as listed even to
+// its owner; the row keeps its state.
+export function unlistedView(view: StudysetView): StudysetView {
+    return { ...view, metadata: { ...view.metadata, publiclyViewable: false } };
+}
+
 // Card files are always served from the stable, session-checked path, and
 // settings an old or imported row never stored come back as their defaults.
 export function toView(row: Row): StudysetView {

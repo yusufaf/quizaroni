@@ -42,6 +42,7 @@ describe('loadConfig', () => {
             trustProxy: false,
             insecureCookies: false,
             aiChat: true,
+            publish: true,
             classes: false,
             stream: false,
             openBrowser: false,
@@ -70,6 +71,7 @@ describe('loadConfig', () => {
             trustProxy: false,
             insecureCookies: false,
             aiChat: true,
+            publish: true,
             classes: false,
             stream: false,
             openBrowser: false,
@@ -109,6 +111,7 @@ describe('loadConfig', () => {
             trustProxy: false,
             insecureCookies: false,
             aiChat: true,
+            publish: true,
             classes: false,
             stream: false,
             openBrowser: false,
@@ -127,6 +130,7 @@ describe('loadConfig', () => {
                 QZ_TRUST_PROXY: '',
                 QZ_INSECURE_COOKIES: '',
                 QZ_AI_CHAT: '',
+                QZ_PUBLISH: '',
                 QZ_CLASSES: '',
                 QZ_STREAM: '',
                 QZ_OPEN_BROWSER: '',
@@ -518,6 +522,27 @@ describe('AI chat toggle', () => {
     });
 });
 
+describe('publishing toggle', () => {
+    test('is on by default', () => {
+        expect(loadConfig([], {}, CWD).publish).toBe(true);
+    });
+
+    test('can be turned off from env or flags', () => {
+        expect(loadConfig([], { QZ_PUBLISH: 'no' }, CWD).publish).toBe(false);
+        expect(loadConfig(['--publish', 'false'], {}, CWD).publish).toBe(false);
+        expect(
+            loadConfig(['--publish', 'true'], { QZ_PUBLISH: '0' }, CWD).publish
+        ).toBe(true);
+    });
+
+    test('rejects a value that is not a boolean, naming the source', () => {
+        expect(
+            configError(() => loadConfig([], { QZ_PUBLISH: 'maybe' }, CWD))
+                .message
+        ).toContain('QZ_PUBLISH');
+    });
+});
+
 describe('classes toggle', () => {
     test('is off by default', () => {
         expect(loadConfig([], {}, CWD).classes).toBe(false);
@@ -625,6 +650,10 @@ describe('USAGE', () => {
 
     test('documents the AI chat toggle', () => {
         expect(USAGE).toContain('QZ_AI_CHAT');
+    });
+
+    test('documents the publishing toggle', () => {
+        expect(USAGE).toContain('QZ_PUBLISH');
     });
 
     test('documents the classes toggle', () => {

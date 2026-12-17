@@ -11,6 +11,7 @@ import {
 import { canReadStudyset, type ReadAccess, readAccess } from './access';
 
 const T0 = new Date('2026-11-10T10:00:00.000Z');
+const CLASSES_ON = { classes: true, publish: true };
 
 const PRIVATE = '00000000-0000-4000-8000-000000000001';
 const LISTED_SET = '00000000-0000-4000-8000-000000000002';
@@ -206,28 +207,26 @@ const ROWS: Row[] = [
 
 describe('readAccess', () => {
     test.each(ROWS)('%s', (_label, viewer, set, classes, expected) => {
-        expect(readAccess(db, viewer, set, { classes })).toBe(expected);
+        expect(readAccess(db, viewer, set, { classes, publish: true })).toBe(
+            expected
+        );
     });
 });
 
 describe('canReadStudyset', () => {
     test.each(ROWS)('%s', (_label, viewer, set, classes, expected) => {
-        expect(canReadStudyset(db, viewer, set, { classes })).toBe(
-            expected !== null
-        );
+        expect(
+            canReadStudyset(db, viewer, set, { classes, publish: true })
+        ).toBe(expected !== null);
     });
 
     test('archiving a class revokes access at once', () => {
-        expect(canReadStudyset(db, 'student', SHARED, { classes: true })).toBe(
-            true
-        );
+        expect(canReadStudyset(db, 'student', SHARED, CLASSES_ON)).toBe(true);
         db.update(classroom)
             .set({ archivedAt: T0 })
             .where(eq(classroom.id, 'class-c'))
             .run();
-        expect(canReadStudyset(db, 'student', SHARED, { classes: true })).toBe(
-            false
-        );
+        expect(canReadStudyset(db, 'student', SHARED, CLASSES_ON)).toBe(false);
     });
 
     test('removing the set from the class revokes access', () => {
@@ -239,8 +238,21 @@ describe('canReadStudyset', () => {
                 )
             )
             .run();
-        expect(canReadStudyset(db, 'student', SHARED, { classes: true })).toBe(
-            false
-        );
+        expect(canReadStudyset(db, 'student', SHARED, CLASSES_ON)).toBe(false);
+    });
+});
+
+describe('while publishing is off (QZ_PUBLISH)', () => {
+    const OFF = { classes: true, publish: false };
+
+    test('a listed set reads as nothing to anonymous visitors and strangers', () => {
+        expect(readAccess(db, undefined, LISTED_SET, OFF)).toBeNull();
+        expect(readAccess(db, 'stranger', LISTED_SET, OFF)).toBeNull();
+        expect(readAccess(db, undefined, SHARED_LISTED, OFF)).toBeNull();
+    });
+
+    test('its owner and class members still read it', () => {
+        expect(readAccess(db, 'teacher', LISTED_SET, OFF)).toBe('owner');
+        expect(readAccess(db, 'student', SHARED_LISTED, OFF)).toBe('class');
     });
 });

@@ -14,8 +14,13 @@ type Reader = Pick<Db, 'select'>;
 // shared with a class still reads as a class set to that class's members.
 export type ReadAccess = 'owner' | 'class' | 'listed';
 
+// Which server settings the read rule follows: classrooms (QZ_CLASSES) and
+// publishing to Explore (QZ_PUBLISH).
+export type ReadRules = { classes: boolean; publish: boolean };
+
 // The one read rule: the owner; a member of a class that shares the set and
-// isn't archived (only while QZ_CLASSES is on); or anyone, for a listed set.
+// isn't archived (only while QZ_CLASSES is on); or anyone, for a listed set
+// while publishing is on (QZ_PUBLISH).
 // A hidden set stays readable by its owner alone. Writes stay owner-only
 // through ownedRow. Callers that must not serve public sets, like the class
 // read route, check the reason.
@@ -23,7 +28,7 @@ export function readAccess(
     db: Reader,
     userId: string | undefined,
     studysetUUID: string,
-    o: { classes: boolean }
+    o: ReadRules
 ): ReadAccess | null {
     const row = db
         .select({
@@ -64,14 +69,14 @@ export function readAccess(
             .get();
         if (viaClass) return 'class';
     }
-    return isListed(row) ? 'listed' : null;
+    return o.publish && isListed(row) ? 'listed' : null;
 }
 
 export function canReadStudyset(
     db: Reader,
     userId: string | undefined,
     studysetUUID: string,
-    o: { classes: boolean }
+    o: ReadRules
 ): boolean {
     return readAccess(db, userId, studysetUUID, o) !== null;
 }

@@ -31,7 +31,8 @@ afterEach(() => {
     current = undefined;
 });
 
-const ON = { classes: true };
+const ON = { classes: true, publish: true };
+const PUBLISH_OFF = { classes: true, publish: false };
 const OTHER_SET = '7d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6';
 const FILE = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
 
@@ -170,6 +171,54 @@ describe('copyPublicStudyset', () => {
         expect(rowOf(db, SET_ID)?.saveCount).toBe(0);
     });
 
+    test('a listed source is not found while publishing is off', () => {
+        const db = freshDb();
+        const a = addUser(db, 'a');
+        const b = addUser(db, 'b');
+        publishedSource(db, a);
+        expect(copyPublicStudyset(db, b, SET_ID, PUBLISH_OFF)).toEqual({
+            status: 'not_found',
+        });
+        expect(rowOf(db, SET_ID)?.saveCount).toBe(0);
+    });
+
+    test('a listed set shared with the saver’s class is copied without a save count while publishing is off', () => {
+        const db = freshDb();
+        const a = addUser(db, 'a');
+        const b = addUser(db, 'b', 'bob');
+        publishedSource(db, a);
+        db.insert(classroom)
+            .values({
+                id: 'cls',
+                name: 'C',
+                joinCode: 'ABCDEFGH',
+                createdAt: T0,
+            })
+            .run();
+        db.insert(classroomMember)
+            .values([
+                { classroomId: 'cls', userId: a, role: 'owner', joinedAt: T0 },
+                {
+                    classroomId: 'cls',
+                    userId: b,
+                    role: 'student',
+                    joinedAt: T0,
+                },
+            ])
+            .run();
+        db.insert(classroomStudyset)
+            .values({
+                classroomId: 'cls',
+                studysetUUID: SET_ID,
+                addedBy: a,
+                addedAt: T0,
+            })
+            .run();
+        const result = copyPublicStudyset(db, b, SET_ID, PUBLISH_OFF, T2);
+        expect(result.status).toBe('ok');
+        expect(rowOf(db, SET_ID)?.saveCount).toBe(0);
+    });
+
     test('a missing source is not found', () => {
         const db = freshDb();
         const b = addUser(db, 'b');
@@ -231,7 +280,9 @@ describe('copyPublicStudyset', () => {
             })
             .run();
 
-        expect(copyPublicStudyset(db, b, SET_ID, { classes: false })).toEqual({
+        expect(
+            copyPublicStudyset(db, b, SET_ID, { classes: false, publish: true })
+        ).toEqual({
             status: 'not_found',
         });
 

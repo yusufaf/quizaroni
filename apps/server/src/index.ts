@@ -308,6 +308,7 @@ const app = createApp({
     mailer,
     social: socialProviderIds(social),
     ai: { enabled: config.aiChat },
+    publish: config.publish,
     classes: config.classes,
     stream: config.stream,
     streamHub,
@@ -349,6 +350,11 @@ console.log(
     config.aiChat
         ? 'AI chat is on: users can chat with their own provider key (QZ_AI_CHAT).'
         : 'AI chat is off (QZ_AI_CHAT=false).'
+);
+console.log(
+    config.publish
+        ? 'Publishing to Explore is on (QZ_PUBLISH).'
+        : 'Publishing to Explore is off (QZ_PUBLISH=false): published sets stay hidden until it is on again.'
 );
 if (config.classes) {
     console.log('Classrooms are on (QZ_CLASSES): still in development.');

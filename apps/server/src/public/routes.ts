@@ -18,8 +18,9 @@ import {
 import { toPublicStudyset } from './views';
 
 // Anonymous reads. Every query goes through LISTED, so a private, hidden or
-// never-published set looks the same as a missing one.
-export function publicRoutes(deps: { db: Db }): Hono {
+// never-published set looks the same as a missing one. While publishing is
+// off (QZ_PUBLISH) nothing is listed; the rows keep their state.
+export function publicRoutes(deps: { db: Db; publish: boolean }): Hono {
     const { db } = deps;
     const routes = new Hono();
 
@@ -28,15 +29,18 @@ export function publicRoutes(deps: { db: Db }): Hono {
         c.header('Cache-Control', 'no-cache');
     });
 
+    routes.get('/publish-status', (c) => c.json({ enabled: deps.publish }));
+
     routes.get('/studyset/:studysetUUID', (c) => {
         const id = c.req.param('studysetUUID');
-        const row = isStudysetUUID(id)
-            ? db
-                  .select()
-                  .from(studyset)
-                  .where(and(eq(studyset.studysetUUID, id), LISTED))
-                  .get()
-            : undefined;
+        const row =
+            deps.publish && isStudysetUUID(id)
+                ? db
+                      .select()
+                      .from(studyset)
+                      .where(and(eq(studyset.studysetUUID, id), LISTED))
+                      .get()
+                : undefined;
         if (!row) {
             return c.json(
                 { message: 'This study set is private or does not exist.' },
@@ -54,10 +58,13 @@ export function publicRoutes(deps: { db: Db }): Hono {
         if (!query.ok) return c.json({ message: query.message }, 400);
         if ('featured' in query) {
             return c.json({
-                items: featuredSummaries(db, query.limit),
+                items: deps.publish ? featuredSummaries(db, query.limit) : [],
                 nextCursor: null,
                 featured: true,
             });
+        }
+        if (!deps.publish) {
+            return c.json({ items: [], nextCursor: null, total: 0 });
         }
         const key = filterKey(query.filters);
         let after;

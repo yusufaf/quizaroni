@@ -33,8 +33,10 @@ const cards = Array.from({ length: 4 }, (_, i) => ({
 
 type Feed = { items: { studysetUUID: string }[] };
 
-async function setup() {
-    const h = await createRouteHarness();
+// seed 'db' lists the set by writing the row, as a set published before
+// QZ_PUBLISH was turned off would be stored.
+async function setup(o: { publish?: boolean; seed?: 'api' | 'db' } = {}) {
+    const h = await createRouteHarness({ publish: o.publish ?? true });
     current = h;
     installFixtureShell(h);
     const a = await signUp(h);
@@ -54,12 +56,24 @@ async function setup() {
             association: 'term',
         })
     );
-    await okJson(
-        post(h, '/publish-studyset', {
-            cookie: a.cookie,
-            body: { studysetUUID: id, subject: 'science' },
-        })
-    );
+    if (o.seed === 'db') {
+        h.db
+            .update(studyset)
+            .set({
+                isPublic: true,
+                publishedAt: new Date(),
+                subject: 'science',
+            })
+            .where(eq(studyset.studysetUUID, id))
+            .run();
+    } else {
+        await okJson(
+            post(h, '/publish-studyset', {
+                cookie: a.cookie,
+                body: { studysetUUID: id, subject: 'science' },
+            })
+        );
+    }
     h.db.update(studyset)
         .set({ featuredAt: new Date() })
         .where(eq(studyset.studysetUUID, id))
@@ -148,5 +162,29 @@ describe('an unlisted set leaks nowhere', () => {
         await expectListed(s);
         s.h.db.delete(studyset).where(eq(studyset.studysetUUID, s.id)).run();
         await expectUnlisted(s);
+    });
+});
+
+describe('QZ_PUBLISH', () => {
+    test('off: a published set leaks nowhere and stays published in the DB', async () => {
+        const s = await setup({ publish: false, seed: 'db' });
+        await expectUnlisted(s);
+        const own = await apiGet(s.h, s.image.signedURL, {
+            cookie: s.a.cookie,
+        });
+        expect(own.status).toBe(200);
+        const row = s.h.db
+            .select()
+            .from(studyset)
+            .where(eq(studyset.studysetUUID, s.id))
+            .get()!;
+        expect(row.isPublic).toBe(true);
+        expect(row.publishedAt).not.toBeNull();
+        expect(row.featuredAt).not.toBeNull();
+    });
+
+    test('on: the same stored state is listed', async () => {
+        const s = await setup({ publish: true, seed: 'db' });
+        await expectListed(s);
     });
 });

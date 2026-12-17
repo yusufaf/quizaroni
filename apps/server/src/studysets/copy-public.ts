@@ -3,7 +3,7 @@ import type { Db } from '../db';
 import { studyset, userProfile } from '../db/schema';
 import { publicCardFiles } from '../public/views';
 import { isPlainObject } from '../users/metadata';
-import { readAccess } from './access';
+import { readAccess, type ReadRules } from './access';
 import { isListed } from './gate';
 import {
     type Row,
@@ -77,12 +77,13 @@ export function buildPublicCopy(
 
 // Copies a listed set, or one shared with one of the caller's classes. A
 // hidden set is never copied, even by its owner, so a takedown can't be
-// undone by saving a copy. Only a listed source counts as a save.
+// undone by saving a copy. Only a listed source counts as a save. While
+// publishing is off (QZ_PUBLISH) no set counts as listed.
 export function copyPublicStudyset(
     db: Db,
     saverId: string,
     sourceUUID: string,
-    o: { classes: boolean },
+    o: ReadRules,
     now = new Date()
 ):
     | { status: 'ok'; studyset: StudysetView; fileCopies: FileCopy[] }
@@ -96,13 +97,11 @@ export function copyPublicStudyset(
                 .get();
             // Listed (the owner included, as before), or shared with one of
             // the saver's classes. An owner's private set isn't a public copy.
+            const listed = !!source && o.publish && isListed(source);
             if (
                 !source ||
                 source.hiddenAt !== null ||
-                !(
-                    isListed(source) ||
-                    readAccess(tx, saverId, sourceUUID, o) === 'class'
-                )
+                !(listed || readAccess(tx, saverId, sourceUUID, o) === 'class')
             ) {
                 return { status: 'not_found' as const };
             }
@@ -125,7 +124,7 @@ export function copyPublicStudyset(
             }
             tx.insert(studyset).values(row).run();
             // A save count, not an edit: updatedAt stays as it was.
-            if (isListed(source)) {
+            if (listed) {
                 tx.update(studyset)
                     .set({ saveCount: sql`${studyset.saveCount} + 1` })
                     .where(eq(studyset.studysetUUID, sourceUUID))

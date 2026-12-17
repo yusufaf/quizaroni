@@ -35,8 +35,10 @@ export function cardsGateError(
 type Row = typeof studyset.$inferSelect;
 export type Listable = Pick<Row, 'isPublic' | 'hiddenAt' | 'publishedAt'>;
 
-// The one rule for what anyone may see: public, published and not hidden.
-// Every public path uses this or LISTED.
+// The one stored rule for what anyone may see: public, published and not
+// hidden. Every public path uses this or LISTED. While publishing is off
+// (QZ_PUBLISH) the public paths list nothing on top of it; the moderation CLI
+// and account deletion read the stored rule.
 export function isListed(row: Listable): boolean {
     return row.isPublic && row.hiddenAt === null && row.publishedAt !== null;
 }

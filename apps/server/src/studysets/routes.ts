@@ -21,7 +21,9 @@ import {
     deleteStudysets,
     getStudyset,
     listStudysets,
+    unlistedView,
     updateStudyset,
+    type StudysetView,
 } from './store';
 import {
     isStudysetUUID,
@@ -40,9 +42,14 @@ export function studysetRoutes(deps: {
     auth: AuthHandle;
     files: FileStore;
     classes: boolean;
+    // Publishing to Explore (QZ_PUBLISH). While off, publish-studyset is
+    // refused and no set reads as listed, even to its owner.
+    publish: boolean;
 }): Hono<SessionEnv> {
     const { db, files } = deps;
     const routes = new Hono<SessionEnv>();
+    const present = (view: StudysetView) =>
+        deps.publish ? view : unlistedView(view);
 
     routes.use('*', noStore());
     routes.use('*', requireSession(deps.auth));
@@ -58,7 +65,9 @@ export function studysetRoutes(deps: {
     addLabelRoutes(routes, db);
 
     routes.post('/get-all-studysets', (c) =>
-        c.json({ studysets: listStudysets(db, c.get('userId')) })
+        c.json({
+            studysets: listStudysets(db, c.get('userId')).map(present),
+        })
     );
 
     // Any miss is a 404, as with the Lambda: ViewStudySet shows its "private
@@ -74,7 +83,7 @@ export function studysetRoutes(deps: {
         }
         return c.json({
             message: 'Successfully retrieved study set data',
-            studyset,
+            studyset: present(studyset),
         });
     });
 
@@ -105,7 +114,7 @@ export function studysetRoutes(deps: {
         files.copyAll(result.fileCopies);
         return c.json({
             message: 'Successfully created study set',
-            studyset: result.studyset,
+            studyset: present(result.studyset),
         });
     });
 
@@ -137,8 +146,11 @@ export function studysetRoutes(deps: {
         files.copyAll(result.fileCopies);
         return c.json({
             message: 'Successfully updated study set',
-            studyset: result.studyset,
-            ...(result.unpublished && { unpublished: result.unpublished }),
+            studyset: present(result.studyset),
+            // While publishing is off the set wasn't on Explore, so there's
+            // nothing to tell the owner; the row still drops isPublic.
+            ...(deps.publish &&
+                result.unpublished && { unpublished: result.unpublished }),
         });
     });
 
@@ -206,7 +218,7 @@ export function studysetRoutes(deps: {
             db,
             c.get('userId'),
             body.studysetUUID,
-            { classes: deps.classes }
+            { classes: deps.classes, publish: deps.publish }
         );
         if (result.status === 'not_found') {
             return message(
@@ -223,6 +235,7 @@ export function studysetRoutes(deps: {
     });
 
     routes.post('/publish-studyset', async (c) => {
+        if (!deps.publish) return message(c, 'Not found', 404);
         const body = await readJsonBody(c);
         if (body === INVALID_JSON) return message(c, 'Invalid JSON', 400);
         if (!isStudysetUUID(body.studysetUUID)) {

@@ -15,8 +15,8 @@ import {
 
 let current: RouteHarness | undefined;
 
-async function harness(): Promise<RouteHarness> {
-    current = await createRouteHarness();
+async function harness(o: { publish?: boolean } = {}): Promise<RouteHarness> {
+    current = await createRouteHarness(o);
     return current;
 }
 
@@ -206,4 +206,91 @@ test('update-studyset reports an unpublish caused by the save', async () => {
         errors: [{ code: 'notEnoughCards', required: 4, actual: 2 }],
     });
     expect((await getSet(h, cookie, id)).metadata.publiclyViewable).toBe(false);
+});
+
+describe('while QZ_PUBLISH is off', () => {
+    const listInDb = (h: RouteHarness, id: string) =>
+        h.db
+            .update(studyset)
+            .set({
+                isPublic: true,
+                publishedAt: new Date(),
+                subject: 'science',
+            })
+            .where(eq(studyset.studysetUUID, id))
+            .run();
+    const rowOf = (h: RouteHarness, id: string) =>
+        h.db
+            .select()
+            .from(studyset)
+            .where(eq(studyset.studysetUUID, id))
+            .get()!;
+
+    test('publish-studyset still needs a session, then is not found', async () => {
+        const h = await harness({ publish: false });
+        expect((await post(h, '/publish-studyset')).status).toBe(401);
+        const { cookie } = await signUp(h);
+        const id = await setWithCards(h, cookie, 4);
+        const res = await post(h, '/publish-studyset', {
+            cookie,
+            body: { studysetUUID: id, subject: 'science' },
+        });
+        expect(res.status).toBe(404);
+        expect(await res.json()).toEqual({ message: 'Not found' });
+        expect(rowOf(h, id).isPublic).toBe(false);
+        expect(rowOf(h, id).publishedAt).toBeNull();
+    });
+
+    test("a published set doesn't read as listed to its owner, and stays published in the DB", async () => {
+        const h = await harness({ publish: false });
+        const { cookie } = await signUp(h);
+        const id = await setWithCards(h, cookie, 4);
+        listInDb(h, id);
+
+        expect((await getSet(h, cookie, id)).metadata.publiclyViewable).toBe(
+            false
+        );
+        const { studysets } = await okJson<{
+            studysets: {
+                studysetUUID: string;
+                metadata: Record<string, unknown>;
+            }[];
+        }>(post(h, '/get-all-studysets', { cookie }));
+        expect(
+            studysets.find((s) => s.studysetUUID === id)?.metadata
+                .publiclyViewable
+        ).toBe(false);
+        const row = rowOf(h, id);
+        expect(row.isPublic).toBe(true);
+        expect(row.publishedAt).not.toBeNull();
+    });
+
+    test('unpublish-studyset still works', async () => {
+        const h = await harness({ publish: false });
+        const { cookie } = await signUp(h);
+        const id = await setWithCards(h, cookie, 4);
+        listInDb(h, id);
+        await okJson(
+            post(h, '/unpublish-studyset', {
+                cookie,
+                body: { studysetUUID: id },
+            })
+        );
+        expect(rowOf(h, id).isPublic).toBe(false);
+    });
+
+    test('a save below the minimum drops isPublic without telling the owner', async () => {
+        const h = await harness({ publish: false });
+        const { cookie } = await signUp(h);
+        const id = await setWithCards(h, cookie, 4);
+        listInDb(h, id);
+        const saved = await okJson<Record<string, unknown>>(
+            post(h, '/update-studyset', {
+                cookie,
+                body: { studysetUUID: id, updates: { cards: cards(3) } },
+            })
+        );
+        expect(saved).not.toHaveProperty('unpublished');
+        expect(rowOf(h, id).isPublic).toBe(false);
+    });
 });

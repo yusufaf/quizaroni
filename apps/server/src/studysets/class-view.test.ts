@@ -85,9 +85,11 @@ function row(overrides: Partial<Row> = {}): Row {
     };
 }
 
+const ON = { publish: true };
+
 describe('toClassView', () => {
     test("strips the teacher's notes, labels, favorite and important flag", () => {
-        const view = toClassView(row());
+        const view = toClassView(row(), ON);
         expect(view.favorited).toBe(false);
         expect(view.labels).toEqual([]);
         expect(view.cards).toHaveLength(1);
@@ -96,7 +98,7 @@ describe('toClassView', () => {
     });
 
     test('keeps only known card fields', () => {
-        const card = toClassView(row()).cards[0]!;
+        const card = toClassView(row(), ON).cards[0]!;
         expect(Object.keys(card).sort()).toEqual(
             [
                 'backgroundColor',
@@ -119,7 +121,7 @@ describe('toClassView', () => {
     });
 
     test('keeps only shown term and definition images under the set', () => {
-        const files = toClassView(row()).cards[0]!.files as unknown[];
+        const files = toClassView(row(), ON).cards[0]!.files as unknown[];
         expect(files).toEqual([
             {
                 key: `${SET}/${TERM_FILE}`,
@@ -139,7 +141,7 @@ describe('toClassView', () => {
     });
 
     test('keeps only the default metadata keys', () => {
-        const { metadata } = toClassView(row());
+        const { metadata } = toClassView(row(), ON);
         expect(Object.keys(metadata).sort()).toEqual(
             Object.keys(DEFAULT_STUDYSET_METADATA).sort()
         );
@@ -148,13 +150,23 @@ describe('toClassView', () => {
     });
 
     test('reports publiclyViewable from the listed rule', () => {
-        const listed = toClassView(row({ isPublic: true, publishedAt: T0 }));
+        const listed = toClassView(
+            row({ isPublic: true, publishedAt: T0 }),
+            ON
+        );
         expect(listed.metadata.publiclyViewable).toBe(true);
         expect(listed.publishedAt).toBe(T0.toISOString());
     });
 
+    test('reports publiclyViewable false for a listed set while publishing is off', () => {
+        const view = toClassView(row({ isPublic: true, publishedAt: T0 }), {
+            publish: false,
+        });
+        expect(view.metadata.publiclyViewable).toBe(false);
+    });
+
     test("uses updatedAt as lastViewed and drops copiedFrom", () => {
-        const view = toClassView(row());
+        const view = toClassView(row(), ON);
         expect(view.lastViewed).toBe(T1.toISOString());
         expect(view.updatedAt).toBe(T1.toISOString());
         expect(view.createdAt).toBe(T0.toISOString());
@@ -165,7 +177,7 @@ describe('toClassView', () => {
     });
 
     test('never carries a field it does not list', () => {
-        const view = toClassView(row());
+        const view = toClassView(row(), ON);
         expect(Object.keys(view).sort()).toEqual(
             [
                 'cards',

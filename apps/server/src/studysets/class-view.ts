@@ -37,14 +37,15 @@ function classCard(card: JsonObject, studysetUUID: string): JsonObject {
 
 // What a class member sees of a teacher's set. Built field by field from an
 // allowlist, never spread, so the teacher's notes, labels, favorite, file
-// names and settings beyond the defaults stay with the teacher.
-export function toClassView(row: Row): StudysetView {
+// names and settings beyond the defaults stay with the teacher. While
+// publishing is off (QZ_PUBLISH) no set reads as publicly viewable.
+export function toClassView(row: Row, o: { publish: boolean }): StudysetView {
     const stored = { ...DEFAULT_STUDYSET_METADATA, ...row.metadata };
     const metadata: JsonObject = {};
     for (const key of Object.keys(DEFAULT_STUDYSET_METADATA)) {
         metadata[key] = stored[key];
     }
-    metadata.publiclyViewable = isListed(row);
+    metadata.publiclyViewable = o.publish && isListed(row);
     return {
         studysetUUID: row.studysetUUID,
         userUUID: row.ownerId,
