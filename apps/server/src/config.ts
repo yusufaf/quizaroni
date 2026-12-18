@@ -81,6 +81,7 @@ Email (env only, optional; without it, reset and invite messages go to the admin
   QZ_SMTP_FROM          Sender address, as address or "Name <address>"
   QZ_SIGNUP_NOTIFY_EMAIL
                         Address to email when someone creates an account (needs SMTP; off when unset)
+  QZ_FEEDBACK_EMAIL     Address that gets feedback users send from the app; replies go to the user (needs SMTP; off when unset)
 
 Sign in with Google or GitHub (env only, optional; each provider needs both its id and its secret):
   QZ_GOOGLE_CLIENT_ID      OAuth client id from Google Cloud Console

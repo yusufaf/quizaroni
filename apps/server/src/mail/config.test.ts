@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { ConfigError, USAGE } from '../config';
 import {
     describeSmtp,
+    parseFeedbackEmail,
     parseSignupNotifyEmail,
     parseSmtpConfig,
     SMTP_ENV_VARS,
@@ -234,4 +235,48 @@ describe('parseSignupNotifyEmail', () => {
 
 test('USAGE lists QZ_SIGNUP_NOTIFY_EMAIL', () => {
     expect(USAGE).toContain('QZ_SIGNUP_NOTIFY_EMAIL');
+});
+
+describe('parseFeedbackEmail', () => {
+    const smtp = parseSmtpConfig(base);
+
+    test('is off when unset or empty', () => {
+        expect(parseFeedbackEmail({}, smtp)).toBeUndefined();
+        expect(
+            parseFeedbackEmail({ QZ_FEEDBACK_EMAIL: '' }, undefined)
+        ).toBeUndefined();
+    });
+
+    test('normalizes a valid address', () => {
+        expect(
+            parseFeedbackEmail({ QZ_FEEDBACK_EMAIL: '  Ops@Example.org ' }, smtp)
+        ).toBe('ops@example.org');
+    });
+
+    test('rejects an invalid address, naming the value', () => {
+        expect(() =>
+            parseFeedbackEmail({ QZ_FEEDBACK_EMAIL: 'nope' }, smtp)
+        ).toThrow(
+            new ConfigError(
+                'QZ_FEEDBACK_EMAIL must be a valid email address (got "nope")'
+            )
+        );
+    });
+
+    test('needs SMTP', () => {
+        expect(() =>
+            parseFeedbackEmail(
+                { QZ_FEEDBACK_EMAIL: 'ops@example.org' },
+                undefined
+            )
+        ).toThrow(
+            new ConfigError(
+                'QZ_FEEDBACK_EMAIL needs SMTP; set the QZ_SMTP_* settings'
+            )
+        );
+    });
+});
+
+test('USAGE lists QZ_FEEDBACK_EMAIL', () => {
+    expect(USAGE).toContain('QZ_FEEDBACK_EMAIL');
 });

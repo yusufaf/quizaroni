@@ -124,6 +124,10 @@ The sender, as `address` or `Name <address>`.
 
 An address to email whenever someone creates an account. Needs SMTP. Off when unset.
 
+### `QZ_FEEDBACK_EMAIL`
+
+An address that gets the feedback users send from the app's **Submit Feedback** dialog. Each message's Reply-To is the user's account email. Needs SMTP. Off when unset: the app then shows no **Feedback** menu item. See [Email](/self-host/email/#feedback-from-users).
+
 ## Sign in with Google or GitHub
 
 Environment only, and optional. Each provider needs both its id and its secret. See [Sign-in providers](/self-host/sign-in-providers/).
