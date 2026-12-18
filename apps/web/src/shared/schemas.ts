@@ -910,6 +910,10 @@ export const StreamPostEventSchema = z.object({
 export const AIStatusResponseSchema = z.object({ enabled: z.boolean() });
 
 export const PublishStatusResponseSchema = z.object({ enabled: z.boolean() });
+
+export const FeedbackStatusResponseSchema = z.object({ enabled: z.boolean() });
+
+export const SendFeedbackResponseSchema = z.object({ ok: z.literal(true) });
 // #endregion
 
 // #region Self-host Account Deletion Schemas

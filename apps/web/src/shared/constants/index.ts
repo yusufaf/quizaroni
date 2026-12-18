@@ -19,6 +19,13 @@ export const ERROR_U = 'Error';
 // Absolute, so self-hosted servers link to the same docs.
 export const DOCS_URL = 'https://docs.quizaroni.yusufaf.dev';
 
+// Upstream for every instance: it's for bugs in the app itself.
+export const GITHUB_NEW_ISSUE_URL =
+    'https://github.com/yusufaf/quizaroni/issues/new';
+
+// Matches the server's cap in apps/server/src/feedback/routes.ts.
+export const FEEDBACK_MAX_CHARS = 5000;
+
 export const ROUTES = {
     LOGIN: '/login',
     SIGNUP: '/signup',
