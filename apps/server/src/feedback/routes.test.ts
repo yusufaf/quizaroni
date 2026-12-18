@@ -87,7 +87,9 @@ describe('POST /api/feedback', () => {
     test('emails the operator with the user as Reply-To', async () => {
         const { h, sent } = await setup();
         const { cookie, email } = await signUp(h);
-        const res = await send(h, cookie, { message: '  The timer is too fast.  ' });
+        const res = await send(h, cookie, {
+            message: '  The timer is too fast.  ',
+        });
         expect(res.status).toBe(200);
         expect(await res.json()).toEqual({ ok: true });
         expect(sent).toHaveLength(1);
@@ -113,7 +115,10 @@ describe('POST /api/feedback', () => {
 
     test.each([
         ['an empty message', { message: '   ' }],
-        ['a message over the cap', { message: 'a'.repeat(FEEDBACK_MAX_CHARS + 1) }],
+        [
+            'a message over the cap',
+            { message: 'a'.repeat(FEEDBACK_MAX_CHARS + 1) },
+        ],
         ['a missing message', {}],
         ['an extra field', { message: 'Hi', page: '/home' }],
         ['a non-string message', { message: 42 }],
@@ -209,7 +214,9 @@ describe('POST /api/feedback', () => {
             { to: OPS },
             {
                 send: async () => {
-                    throw Object.assign(new Error('boom'), { code: 'ECONNECTION' });
+                    throw Object.assign(new Error('boom'), {
+                        code: 'ECONNECTION',
+                    });
                 },
             }
         );

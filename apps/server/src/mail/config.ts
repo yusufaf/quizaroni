@@ -126,9 +126,7 @@ function parseOperatorEmail(
         );
     }
     if (smtp === undefined) {
-        throw new ConfigError(
-            `${name} needs SMTP; set the QZ_SMTP_* settings`
-        );
+        throw new ConfigError(`${name} needs SMTP; set the QZ_SMTP_* settings`);
     }
     return address;
 }

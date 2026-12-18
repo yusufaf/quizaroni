@@ -37,12 +37,21 @@ const FeedbackBody = z.strictObject({
 });
 
 export function feedbackRoutes(
-    deps: { db: Db; auth: AuthHandle; mailer: Mailer; version: string } & FeedbackDeps
+    deps: {
+        db: Db;
+        auth: AuthHandle;
+        mailer: Mailer;
+        version: string;
+    } & FeedbackDeps
 ): Hono<SessionEnv> {
     const enabled = deps.to !== undefined;
     const sendTimeoutMs = deps.sendTimeoutMs ?? FEEDBACK_SEND_TIMEOUT_MS;
-    const perUser = new FixedWindowLimiter(deps.userLimit ?? FEEDBACK_USER_LIMIT);
-    const total = new FixedWindowLimiter(deps.totalLimit ?? FEEDBACK_TOTAL_LIMIT);
+    const perUser = new FixedWindowLimiter(
+        deps.userLimit ?? FEEDBACK_USER_LIMIT
+    );
+    const total = new FixedWindowLimiter(
+        deps.totalLimit ?? FEEDBACK_TOTAL_LIMIT
+    );
     const routes = new Hono<SessionEnv>();
 
     routes.use('*', noStore());
@@ -60,7 +69,9 @@ export function feedbackRoutes(
         async (c) => {
             const body = await readJsonBody(c);
             const parsed =
-                body === INVALID_JSON ? undefined : FeedbackBody.safeParse(body);
+                body === INVALID_JSON
+                    ? undefined
+                    : FeedbackBody.safeParse(body);
             if (!parsed?.success) {
                 return c.json({ message: 'Invalid request' }, 400);
             }

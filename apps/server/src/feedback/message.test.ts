@@ -54,7 +54,9 @@ describe('feedbackMessage', () => {
             emailVerified: false,
         });
         expect(m.replyTo).toBeUndefined();
-        expect(m.text).toContain('Email: none (a teacher created this account)');
+        expect(m.text).toContain(
+            'Email: none (a teacher created this account)'
+        );
         expect(m.text).not.toContain('Reply to this email');
         expect(m.text).not.toContain('student.quizaroni.invalid');
     });

@@ -249,7 +249,10 @@ describe('parseFeedbackEmail', () => {
 
     test('normalizes a valid address', () => {
         expect(
-            parseFeedbackEmail({ QZ_FEEDBACK_EMAIL: '  Ops@Example.org ' }, smtp)
+            parseFeedbackEmail(
+                { QZ_FEEDBACK_EMAIL: '  Ops@Example.org ' },
+                smtp
+            )
         ).toBe('ops@example.org');
     });
 
