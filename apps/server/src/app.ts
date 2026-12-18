@@ -11,6 +11,7 @@ import { StreamHub } from './classes/stream-hub';
 import type { Db } from './db';
 import { sanitizeLogArg } from './db/errors';
 import { studyset } from './db/schema';
+import { type FeedbackDeps, feedbackRoutes } from './feedback/routes';
 import { fileRoutes } from './files/routes';
 import { FileStore } from './files/store';
 import { UploadRegistry } from './files/uploads';
@@ -52,6 +53,8 @@ export type AppDeps = {
     social?: readonly SocialProviderId[];
     /** Omitted means AI chat is off. */
     ai?: AiDeps;
+    /** Omitted means feedback is off. */
+    feedback?: FeedbackDeps;
     /** Publishing to Explore (QZ_PUBLISH); omitted means off. While off, no set is listed anywhere; rows keep their state. */
     publish?: boolean;
     /** Classrooms, still in development; omitted means off. */
@@ -112,6 +115,7 @@ export function createApp({
     mailer,
     social,
     ai = { enabled: false },
+    feedback = {},
     publish = false,
     classes = false,
     stream = false,
@@ -185,6 +189,11 @@ export function createApp({
     );
 
     app.route('/api/ai', aiRoutes({ auth, ...ai }));
+
+    app.route(
+        '/api/feedback',
+        feedbackRoutes({ db, auth, mailer, version, ...feedback })
+    );
 
     app.all('/api/*', (c) => c.json({ message: 'Not found' }, 404));
 

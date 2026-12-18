@@ -50,6 +50,7 @@ import {
 } from './listen';
 import {
     describeSmtp,
+    parseFeedbackEmail,
     parseSignupNotifyEmail,
     parseSmtpConfig,
     type SmtpConfig,
@@ -147,11 +148,13 @@ let config: ServerConfig;
 let smtp: SmtpConfig | undefined;
 let social: SocialConfig;
 let signupNotifyTo: string | undefined;
+let feedbackTo: string | undefined;
 try {
     config = loadConfig(argv, process.env, process.cwd(), defaults);
     smtp = parseSmtpConfig(process.env);
     social = parseSocialConfig(process.env);
     signupNotifyTo = parseSignupNotifyEmail(process.env, smtp);
+    feedbackTo = parseFeedbackEmail(process.env, smtp);
 } catch (err) {
     if (!(err instanceof ConfigError)) throw err;
     failStartup(`${err.message}\n${USAGE}`);
@@ -308,6 +311,7 @@ const app = createApp({
     mailer,
     social: socialProviderIds(social),
     ai: { enabled: config.aiChat },
+    feedback: { to: feedbackTo },
     publish: config.publish,
     classes: config.classes,
     stream: config.stream,
@@ -344,6 +348,9 @@ console.log(describeSmtp(smtp));
 console.log(describeSocial(social, config.publicUrl));
 if (signupNotifyTo) {
     console.log('New sign-up notices are on (QZ_SIGNUP_NOTIFY_EMAIL).');
+}
+if (feedbackTo) {
+    console.log('Feedback from users is on (QZ_FEEDBACK_EMAIL).');
 }
 if (smtp) void mailer.verify();
 console.log(

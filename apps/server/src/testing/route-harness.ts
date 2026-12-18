@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AiDeps, UpstreamFetch } from '../ai/routes';
+import type { FeedbackDeps } from '../feedback/routes';
 import { createApp } from '../app';
 import type { JoinLimits } from '../classes/routes';
 import { StreamHub } from '../classes/stream-hub';
@@ -12,7 +13,7 @@ import { closeDatabase, type Db, openDatabase } from '../db';
 import { FileStore } from '../files/store';
 import { UploadRegistry } from '../files/uploads';
 import { instanceSettings } from '../db/schema';
-import { Mailer } from '../mail/mailer';
+import { Mailer, type MailTransport } from '../mail/mailer';
 import { SETTING } from '../settings';
 import { completeSetup, SetupGate } from '../setup/setup';
 
@@ -42,6 +43,8 @@ export const refuseFetch: UpstreamFetch = () =>
 export async function createRouteHarness(
     o: {
         ai?: AiDeps;
+        feedback?: FeedbackDeps;
+        mailTransport?: MailTransport;
         publish?: boolean;
         classes?: boolean;
         stream?: boolean;
@@ -79,7 +82,7 @@ export async function createRouteHarness(
     const files = new FileStore(dataDir);
     files.resetStaging();
     const uploads = new UploadRegistry(files);
-    const mailer = new Mailer(opened.db, undefined);
+    const mailer = new Mailer(opened.db, o.mailTransport);
     const streamHub = new StreamHub();
     const app = createApp({
         sqlite: opened.sqlite,
@@ -97,6 +100,7 @@ export async function createRouteHarness(
         trustProxy: false,
         mailer,
         ai: o.ai ?? { enabled: true, fetch: refuseFetch },
+        feedback: o.feedback,
         publish: o.publish ?? true,
         classes: o.classes ?? false,
         stream: o.stream ?? false,
