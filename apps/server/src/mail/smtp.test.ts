@@ -93,6 +93,25 @@ async function closedPort(): Promise<number> {
 }
 
 describe('smtpTransport (nodemailer under Bun)', () => {
+    test('sets Reply-To only when given', async () => {
+        fake = await startFakeSmtp();
+        const transport = smtpTransport(config(fake.port));
+        await transport.send({
+            to: 'ops@example.org',
+            subject: 'With reply',
+            text: 'Hello',
+            replyTo: 'ada@example.com',
+        });
+        await transport.send({
+            to: 'ops@example.org',
+            subject: 'Without reply',
+            text: 'Hello',
+        });
+        expect(fake.messages).toHaveLength(2);
+        expect(fake.messages[0]).toMatch(/^Reply-To: ada@example\.com\r?$/im);
+        expect(fake.messages[1]).not.toMatch(/^Reply-To:/im);
+    });
+
     test('sends the message with the link intact', async () => {
         fake = await startFakeSmtp();
         const db = freshDb();

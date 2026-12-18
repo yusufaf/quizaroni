@@ -68,9 +68,9 @@ export function ipEnv(ip: string) {
 
 export function fakeTransport(): {
     transport: MailTransport;
-    sent: { to: string; subject: string; text: string }[];
+    sent: Parameters<MailTransport['send']>[0][];
 } {
-    const sent: { to: string; subject: string; text: string }[] = [];
+    const sent: Parameters<MailTransport['send']>[0][] = [];
     return {
         sent,
         transport: {

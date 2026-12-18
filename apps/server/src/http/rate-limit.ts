@@ -55,6 +55,14 @@ export class FixedWindowLimiter {
         return { ok: true };
     }
 
+    // Gives back a slot taken for work that then failed.
+    release(key: string): void {
+        const current = this.windows.get(key);
+        if (current && this.isLive(current, this.now()) && current.count > 0) {
+            current.count -= 1;
+        }
+    }
+
     private isLive(window: Window, now: number): boolean {
         return now - window.start < this.windowMs;
     }

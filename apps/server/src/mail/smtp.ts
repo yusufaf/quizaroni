@@ -26,6 +26,7 @@ export function smtpTransport(cfg: SmtpConfig): MailTransport {
                 to: m.to,
                 subject: m.subject,
                 text: m.text,
+                ...(m.replyTo ? { replyTo: m.replyTo } : {}),
             });
         },
         verify: async () => {

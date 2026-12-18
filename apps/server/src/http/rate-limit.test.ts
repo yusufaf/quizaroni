@@ -120,6 +120,37 @@ describe('FixedWindowLimiter', () => {
     });
 });
 
+describe('FixedWindowLimiter.release', () => {
+    test('gives a taken slot back', () => {
+        const limiter = new FixedWindowLimiter({ windowMs: 60_000, max: 1 });
+        expect(limiter.take('ada').ok).toBe(true);
+        expect(limiter.take('ada').ok).toBe(false);
+        limiter.release('ada');
+        expect(limiter.take('ada').ok).toBe(true);
+    });
+
+    test('does nothing for an unknown key', () => {
+        const limiter = new FixedWindowLimiter({ windowMs: 60_000, max: 1 });
+        limiter.release('ada');
+        expect(limiter.size).toBe(0);
+    });
+
+    test('does nothing once the window has passed', () => {
+        const time = clock();
+        const limiter = new FixedWindowLimiter({
+            windowMs: 60_000,
+            max: 2,
+            now: time.now,
+        });
+        limiter.take('ada');
+        time.advance(60_000);
+        limiter.release('ada');
+        expect(limiter.take('ada').ok).toBe(true);
+        expect(limiter.take('ada').ok).toBe(true);
+        expect(limiter.take('ada').ok).toBe(false);
+    });
+});
+
 describe('FixedWindowLimiter.peek', () => {
     test('allows a fresh key without creating a window', () => {
         const limiter = new FixedWindowLimiter({ windowMs: 60_000, max: 1 });

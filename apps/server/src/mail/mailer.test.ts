@@ -446,6 +446,83 @@ describe('Mailer.notify', () => {
     });
 });
 
+describe('Mailer.sendNow', () => {
+    const notice = {
+        to: 'ops@example.org',
+        subject: 'New feedback on Quizaroni',
+        text: 'Feedback text.',
+        replyTo: 'ada@example.com',
+        label: 'feedback',
+        timeoutMs: 1_000,
+    };
+
+    test('waits for the transport, passes Reply-To and stores nothing', async () => {
+        const db = freshDb();
+        const sent: Parameters<MailTransport['send']>[0][] = [];
+        const mailer = new Mailer(db, {
+            send: async (m) => {
+                sent.push(m);
+            },
+        });
+        expect(await mailer.sendNow(notice)).toBe(true);
+        expect(sent).toEqual([
+            {
+                to: notice.to,
+                subject: notice.subject,
+                text: notice.text,
+                replyTo: notice.replyTo,
+            },
+        ]);
+        expect(db.select().from(mailOutbox).all()).toEqual([]);
+    });
+
+    test('is false without a transport', async () => {
+        const mailer = new Mailer(freshDb(), undefined);
+        expect(await mailer.sendNow(notice)).toBe(false);
+    });
+
+    test('a failure logs only the label and the error code', async () => {
+        const db = freshDb();
+        const mailer = new Mailer(db, {
+            send: async () => {
+                throw Object.assign(new Error(`login ${PASSWORD}`), {
+                    code: 'EAUTH',
+                    responseCode: 535,
+                });
+            },
+        });
+        const output = captureConsole();
+        let result: boolean;
+        try {
+            result = await mailer.sendNow(notice);
+        } finally {
+            output.restore();
+        }
+        expect(result).toBe(false);
+        expect(output.text()).toBe(
+            'Could not send feedback email over SMTP (EAUTH 535).'
+        );
+        expect(db.select().from(mailOutbox).all()).toEqual([]);
+    });
+
+    test('gives up at the deadline', async () => {
+        const mailer = new Mailer(freshDb(), {
+            send: () => new Promise<void>(() => {}),
+        });
+        const output = captureConsole();
+        let result: boolean;
+        try {
+            result = await mailer.sendNow({ ...notice, timeoutMs: 20 });
+        } finally {
+            output.restore();
+        }
+        expect(result).toBe(false);
+        expect(output.text()).toBe(
+            'Could not send feedback email over SMTP (timed out).'
+        );
+    });
+});
+
 describe('Mailer.verify', () => {
     test('logs only the code when the check fails', async () => {
         const mailer = new Mailer(freshDb(), {
