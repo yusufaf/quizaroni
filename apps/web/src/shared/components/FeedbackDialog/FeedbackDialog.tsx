@@ -64,7 +64,6 @@ const FeedbackDialog = () => {
                         value={feedbackText}
                         onChange={(e) => setFeedbackText(e.target.value)}
                         inputProps={{ maxLength: FEEDBACK_MAX_CHARS }}
-                        autoFocus
                         fullWidth
                         variant="outlined"
                         multiline={true}

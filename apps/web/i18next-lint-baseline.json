@@ -63,7 +63,6 @@
     "hardcoded: Profile": 1
   },
   "src/views/Profile/ProfileDropdown.tsx": {
-    "hardcoded: Feedback": 1,
     "hardcoded: Profile": 1
   },
   "src/views/Study/FlashcardsStudy.tsx": {
