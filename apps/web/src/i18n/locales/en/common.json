@@ -878,8 +878,12 @@
     },
     "feedbackDialog": {
         "title": "Submit Feedback",
-        "body": "Submit any feedback you have about your experience with Quizaroni.",
-        "label": "Feedback"
+        "body": "Tell the people who run this Quizaroni server what works and what doesn't. They may reply to your account's email address.",
+        "label": "Feedback",
+        "reportBug": "Report a bug on GitHub",
+        "sent": "Thanks! Your feedback was sent.",
+        "failed": "Your feedback couldn't be sent. Try again later.",
+        "rateLimited": "You've sent a lot of feedback recently. Try again later."
     },
     "cascadePreview": {
         "title": {

@@ -878,8 +878,12 @@
     },
     "feedbackDialog": {
         "title": "Enviar comentarios",
-        "body": "Envíanos cualquier comentario que tengas sobre tu experiencia con Quizaroni.",
-        "label": "Comentarios"
+        "body": "Cuéntales a quienes administran este servidor de Quizaroni qué funciona y qué no. Es posible que respondan al correo electrónico de tu cuenta.",
+        "label": "Comentarios",
+        "reportBug": "Informar de un error en GitHub",
+        "sent": "¡Gracias! Se enviaron tus comentarios.",
+        "failed": "No se pudieron enviar tus comentarios. Inténtalo de nuevo más tarde.",
+        "rateLimited": "Has enviado muchos comentarios recientemente. Inténtalo de nuevo más tarde."
     },
     "cascadePreview": {
         "title": {
