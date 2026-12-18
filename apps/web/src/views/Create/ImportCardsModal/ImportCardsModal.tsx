@@ -515,8 +515,8 @@ const ImportCardsModal = ({
         if (cardsToImport.length === 0) return;
 
         onImportCards(cardsToImport);
-        // This dialog always appends to the set being edited; the /import
-        // page sends mode 'create'.
+        // This dialog always appends to the set being edited. 'create' is for
+        // the import page that makes new sets (#573).
         trackEvent('import-completed', { format, sets: 1, mode: 'append' });
         toast.success(
             t('create.successfullyImported', { count: cardsToImport.length })

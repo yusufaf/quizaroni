@@ -11,6 +11,10 @@ function addTrackerTag(): HTMLScriptElement {
     return tag;
 }
 
+/** The page is still loading, as it is when the deferred tracker hasn't run. */
+const pageLoading = () =>
+    vi.spyOn(document, 'readyState', 'get').mockReturnValue('interactive');
+
 afterEach(() => {
     // An error settles any queue a test left waiting, so no state leaks.
     for (const tag of document.querySelectorAll('script[data-before-send]')) {
@@ -18,6 +22,7 @@ afterEach(() => {
         tag.remove();
     }
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
 });
 
 describe('trackEvent', () => {
@@ -53,6 +58,7 @@ describe('trackEvent', () => {
     });
 
     test('waits for a tracker tag that is still loading', () => {
+        pageLoading();
         const tag = addTrackerTag();
         trackEvent('signup', { method: 'email' });
         trackEvent('set-created', { source: 'blank' });
@@ -72,6 +78,7 @@ describe('trackEvent', () => {
     });
 
     test('drops queued events when the tracker fails to load', () => {
+        pageLoading();
         const tag = addTrackerTag();
         trackEvent('signup', { method: 'email' });
         tag.dispatchEvent(new Event('error'));
@@ -85,6 +92,35 @@ describe('trackEvent', () => {
         expect(track).toHaveBeenCalledWith('study-started', {
             mode: 'matching',
         });
+    });
+
+    test('gives up once the page has loaded without a tracker', () => {
+        const tag = addTrackerTag();
+        expect(document.readyState).toBe('complete');
+        trackEvent('signup', { method: 'email' });
+
+        const track = vi.fn();
+        vi.stubGlobal('umami', { track });
+        tag.dispatchEvent(new Event('load'));
+        expect(track).not.toHaveBeenCalled();
+    });
+
+    test('settles at page load when the tracker failed before the first event', () => {
+        pageLoading();
+        const tag = addTrackerTag();
+        trackEvent('signup', { method: 'email' });
+        trackEvent('set-created', { source: 'blank' });
+        // The tag's error already fired; the page's load still comes.
+        window.dispatchEvent(new Event('load'));
+
+        const track = vi.fn();
+        vi.stubGlobal('umami', { track });
+        tag.dispatchEvent(new Event('load'));
+        expect(track).not.toHaveBeenCalled();
+
+        // Nothing left waiting: the next event sends straight away.
+        trackEvent('study-started', { mode: 'review' });
+        expect(track).toHaveBeenCalledTimes(1);
     });
 
     test('event data is typed: a title is not allowed', () => {

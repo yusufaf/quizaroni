@@ -65,11 +65,12 @@ export function trackEvent<N extends keyof AnalyticsEvents>(
     const tag = document.querySelector(
         `script[data-before-send="${UMAMI_BEFORE_SEND}"]`
     );
-    if (!tag) return;
+    // Once the page has loaded, the tracker has run or failed (blocked).
+    if (!tag || document.readyState === 'complete') return;
     pending = [attempt];
     const listening = new AbortController();
-    const on = (type: string, flush: boolean) =>
-        tag.addEventListener(
+    const on = (target: EventTarget, type: string, flush: boolean) =>
+        target.addEventListener(
             type,
             () => {
                 listening.abort();
@@ -77,6 +78,9 @@ export function trackEvent<N extends keyof AnalyticsEvents>(
             },
             { signal: listening.signal }
         );
-    on('load', true);
-    on('error', false);
+    on(tag, 'load', true);
+    on(tag, 'error', false);
+    // The tag's own events may have fired before this call; the page's load
+    // comes after every deferred script, so the queue settles either way.
+    on(window, 'load', true);
 }
