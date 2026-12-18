@@ -26,7 +26,7 @@ const METHOD_LABELS: Record<SignupMethod, string> = {
 
 // The name is whatever the new user typed or their provider sent, so it can't
 // be allowed to add lines or headers to the mail.
-function oneLine(value: string): string {
+export function oneLine(value: string): string {
     return value.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, ' ');
 }
 
