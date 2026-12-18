@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from 'vite-plus/test';
-import { render, screen, cleanup } from '@testing-library/react';
+import {
+    describe,
+    it,
+    expect,
+    vi,
+    beforeEach,
+    afterEach,
+} from 'vite-plus/test';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import { useStudySessionStore } from 'state/stores/studySession';
 import { useStudySettingsStore } from 'state/stores/studySettings';
 import type { StudyableSet } from 'state/local/hooks/useClassStudyset';
@@ -110,12 +117,20 @@ const linkTo = (name: string) =>
     screen.getByRole('link', { name }).getAttribute('href');
 
 describe('StudyMode load states (#396)', () => {
+    const track = vi.fn();
+
     beforeEach(() => {
         cleanup();
         useStudySessionStore.setState({ activeSession: null });
         useStudySettingsStore.setState({ byMode: {} });
         due = [];
         studied = [];
+        track.mockReset();
+        vi.stubGlobal('umami', { track });
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
     });
 
     it('shows a progress bar while the set loads', () => {
@@ -156,6 +171,7 @@ describe('StudyMode load states (#396)', () => {
             ).toBeTruthy();
             expect(linkTo('results.backToSet')).toBe(`/view/${SET}`);
             expect(useStudySessionStore.getState().activeSession).toBeNull();
+            expect(track).not.toHaveBeenCalled();
         }
     );
 
@@ -176,6 +192,7 @@ describe('StudyMode load states (#396)', () => {
         studied = ['a1', 'a2', 'gone'];
         open('review');
         expect(await screen.findByText('review.caughtUp')).toBeTruthy();
+        expect(track).not.toHaveBeenCalled();
     });
 
     it('a set with cards still starts the mode', async () => {
@@ -183,4 +200,24 @@ describe('StudyMode load states (#396)', () => {
         open('flashcards');
         expect(await screen.findByText('Alpha one')).toBeTruthy();
     });
+
+    // study-started waits for the first answer (#582).
+    it.each(MODES)(
+        '%s: opening a set with cards sends no study-started before an answer',
+        async (mode) => {
+            studyable = withCards([card('a1', 'Alpha one')]);
+            if (mode === 'review') {
+                due = ['a1'];
+                studied = ['a1'];
+            }
+            open(mode);
+            // Review starts only after its due list loads.
+            await waitFor(() =>
+                expect(
+                    useStudySessionStore.getState().activeSession
+                ).not.toBeNull()
+            );
+            expect(track).not.toHaveBeenCalled();
+        }
+    );
 });

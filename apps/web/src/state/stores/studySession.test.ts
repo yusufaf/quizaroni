@@ -578,3 +578,59 @@ describe('card progress after a pull (#289)', () => {
         expect(saved?._syncStatus).toBe('pending');
     });
 });
+
+describe('study-started (#582)', () => {
+    const track = vi.fn();
+    const startMatching = () =>
+        useStudySessionStore.getState().startSession({
+            studysetUUID: 'set-1',
+            mode: 'matching',
+            cards: CARDS,
+            settings: DEFAULT_STUDY_SETTINGS,
+        });
+
+    beforeEach(() => {
+        track.mockReset();
+        vi.stubGlobal('umami', { track });
+    });
+
+    afterEach(() => {
+        useStudySessionStore.getState().resetSession();
+        vi.unstubAllGlobals();
+    });
+
+    it('starting a session sends nothing', () => {
+        startMatching();
+        expect(track).not.toHaveBeenCalled();
+    });
+
+    it('the first answer sends study-started with the mode, once', () => {
+        startMatching();
+        useStudySessionStore.getState().recordAnswer(answer('c1'));
+        useStudySessionStore.getState().recordAnswer(answer('c2'));
+        expect(track).toHaveBeenCalledTimes(1);
+        expect(track).toHaveBeenCalledWith('study-started', {
+            mode: 'matching',
+        });
+    });
+
+    it('a session started after one ends counts only once answered', () => {
+        startMatching();
+        useStudySessionStore.getState().recordAnswer(answer('c1'));
+        useStudySessionStore.getState().endSession();
+        // The views start one behind the results screen...
+        startMatching();
+        expect(track).toHaveBeenCalledTimes(1);
+        // ...and Study again replaces it.
+        startMatching();
+        expect(track).toHaveBeenCalledTimes(1);
+        useStudySessionStore.getState().recordAnswer(answer('c1'));
+        expect(track).toHaveBeenCalledTimes(2);
+    });
+
+    it('an answer with no session sends nothing', () => {
+        useStudySessionStore.getState().resetSession();
+        useStudySessionStore.getState().recordAnswer(answer('c1'));
+        expect(track).not.toHaveBeenCalled();
+    });
+});

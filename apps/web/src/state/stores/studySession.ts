@@ -23,6 +23,7 @@ import { ensureCardProgressPulled } from 'state/local/sync/cardProgressSync';
 import { useGamificationStore } from './gamification';
 import { randomUUID } from 'shared/utilities/uuid';
 import { shuffle } from 'shared/utilities/shuffle';
+import { trackEvent } from '../../analytics/events';
 
 type StudySessionStore = {
     // Active session
@@ -336,6 +337,11 @@ export const useStudySessionStore = create<StudySessionStore>()(
             recordAnswer: (answer) => {
                 const session = get().activeSession;
                 if (session?.assignmentId) void enqueueAnswer(session, answer);
+                // Counted at the first answer: the views also start a session
+                // behind the results screen (and on reload) that nobody may study.
+                if (session?.answers.length === 0 && session.mode) {
+                    trackEvent('study-started', { mode: session.mode });
+                }
                 set((state) => ({
                     activeSession: state.activeSession
                         ? {

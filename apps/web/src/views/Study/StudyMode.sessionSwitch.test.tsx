@@ -702,6 +702,41 @@ describe('StudyMode shuffle setting (#393)', () => {
             expect(session()?.currentCardIndex).toBe(0);
         });
 
+        it('multiple-choice: a finished session and Study again count as two starts (#582)', () => {
+            const track = vi.fn();
+            vi.stubGlobal('umami', { track });
+            try {
+                startShuffledOn('multiple-choice', 2);
+                render(ui());
+
+                fireEvent.click(screen.getByText('Alpha one def'));
+                fireEvent.click(
+                    screen.getByRole('button', { name: 'actions.submitAnswer' })
+                );
+                act(() => {
+                    vi.advanceTimersByTime(2000);
+                });
+                expect(track).toHaveBeenCalledTimes(1);
+
+                fireEvent.click(
+                    screen.getByRole('button', { name: 'results.studyAgain' })
+                );
+                expect(track).toHaveBeenCalledTimes(1);
+
+                const first = session()!.cards[0]!;
+                fireEvent.click(screen.getByText(`${first.term} def`));
+                fireEvent.click(
+                    screen.getByRole('button', { name: 'actions.submitAnswer' })
+                );
+                expect(track.mock.calls).toEqual([
+                    ['study-started', { mode: 'multiple-choice' }],
+                    ['study-started', { mode: 'multiple-choice' }],
+                ]);
+            } finally {
+                vi.unstubAllGlobals();
+            }
+        });
+
         it('matching: Study again keeps Shuffle on and the shuffled tile order', () => {
             startShuffledOn('matching', 0);
             render(ui());
