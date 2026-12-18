@@ -251,6 +251,23 @@ describe('POST /api/feedback', () => {
         expect((await send(h, cookie, { message: 'One' })).status).toBe(200);
     });
 
+    test('a send that times out keeps the instance slot too', async () => {
+        const { h } = await setup(
+            {
+                to: OPS,
+                sendTimeoutMs: 20,
+                userLimit: { windowMs: 60_000, max: 100 },
+                totalLimit: { windowMs: 60_000, max: 1 },
+            },
+            { send: () => new Promise<void>(() => {}) }
+        );
+        const a = await signUp(h);
+        const b = await signUp(h);
+        captureConsole();
+        expect((await send(h, a.cookie, { message: 'Hi' })).status).toBe(502);
+        expect((await send(h, b.cookie, { message: 'Hi' })).status).toBe(429);
+    });
+
     test('gives up on a send that never finishes, and keeps its slots', async () => {
         const { h } = await setup(
             {
