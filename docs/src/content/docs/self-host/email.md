@@ -1,12 +1,12 @@
 ---
 title: Email (SMTP)
-description: Send password resets, invites and sign-up notices over SMTP.
+description: Send password resets, invites, sign-up notices and user feedback over SMTP.
 sidebar:
   label: Email
   order: 7
 ---
 
-Quizaroni sends email for password resets, registration invites and, if you ask for them, new sign-up notices. Email is optional.
+Quizaroni sends email for password resets, registration invites and, if you ask for them, new sign-up notices and feedback from users. Email is optional.
 
 ## Without email
 
@@ -41,3 +41,19 @@ If the check fails, the server keeps running and prints the error. Messages that
 ## New sign-up notices
 
 Set `QZ_SIGNUP_NOTIFY_EMAIL` to an address that should get an email whenever someone creates an account. It needs SMTP.
+
+## Feedback from users
+
+Set `QZ_FEEDBACK_EMAIL` to the address that should get feedback from your users. It needs SMTP.
+
+When it's set, signed-in users get a **Feedback** item in the profile menu (the side menu on phones). It opens the **Submit Feedback** dialog, and what they write there is emailed to you. Without the setting, the item is hidden.
+
+To answer someone, reply to the email: its Reply-To is the user's account email. The email says "not verified" next to an address the user never confirmed. Accounts a teacher created have no email of their own, so their feedback has no Reply-To.
+
+Each user can send 5 messages an hour, and the whole server 30 an hour. A message can be up to 5000 characters. A message that couldn't be sent doesn't count.
+
+When the server starts, it prints:
+
+```text
+Feedback from users is on (QZ_FEEDBACK_EMAIL).
+```

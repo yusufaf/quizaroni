@@ -44,6 +44,8 @@ On the right are icons that show whether your progress is synced, sign you out (
 
 **Help & docs**, in that menu (the side menu on phones) and at the bottom of the page, opens these docs in a new tab.
 
+**Feedback**, in the same menu, sends a message to the people who run your server, if they've turned it on. Type it in the **Feedback** box and select **Submit**. **Report a bug on GitHub** in that dialog opens a new issue on the Quizaroni project instead.
+
 Without an account you can still browse **Explore** and open public sets. Creating, studying with saved progress and classes need an account.
 
 ## Next steps
