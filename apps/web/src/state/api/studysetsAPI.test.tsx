@@ -13,14 +13,17 @@ import {
     settleOfflineSetWrites,
     useBatchDeleteStudysets,
     useCopyPublicStudyset,
+    useBatchDuplicateStudysets,
     useCreateStudyset,
     useDeleteStudyset,
+    useDuplicateStudyset,
     useGetAllStudysets,
     useGetStudyset,
     usePublishStudyset,
     useUpdateStudyset,
 } from './studysetsAPI';
 import { isHttpStatus } from './apiClient';
+import type { SetSource } from '../../analytics/events';
 import { EMPTY_CARD } from 'shared/constants';
 import en from 'i18n/locales/en/common.json';
 import { getDatabase, resetDatabase } from 'state/local/db';
@@ -893,6 +896,92 @@ describe('useCopyPublicStudyset', () => {
         expect(isHttpStatus(error, 404)).toBe(true);
         expect(invalidate).not.toHaveBeenCalled();
     });
+
+    it('tracks a saved copy as set-created from a copy', async () => {
+        const track = vi.fn();
+        vi.stubGlobal('umami', { track });
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() =>
+                respond(200, {
+                    message: 'Successfully saved study set',
+                    studyset: {},
+                })
+            )
+        );
+        const { result } = renderCopy();
+
+        await result.current.mutateAsync({ studysetUUID: ID });
+
+        await waitFor(() => expect(track).toHaveBeenCalledTimes(1));
+        expect(track).toHaveBeenCalledWith('set-created', { source: 'copy' });
+    });
+});
+
+describe('duplicating sets', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    const stubOk = () =>
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() =>
+                Promise.resolve(
+                    new Response(JSON.stringify({ message: 'ok' }), {
+                        status: 200,
+                        headers: { 'Content-Type': 'application/json' },
+                    })
+                )
+            )
+        );
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+        <QueryClientProvider
+            client={
+                new QueryClient({
+                    defaultOptions: { mutations: { retry: false } },
+                })
+            }
+        >
+            {children}
+        </QueryClientProvider>
+    );
+
+    it('tracks one duplicate', async () => {
+        const track = vi.fn();
+        vi.stubGlobal('umami', { track });
+        stubOk();
+        const { result } = renderHook(() => useDuplicateStudyset(), {
+            wrapper,
+        });
+
+        await result.current.mutateAsync({ studysetUUID: ID });
+
+        await waitFor(() => expect(track).toHaveBeenCalledTimes(1));
+        expect(track).toHaveBeenCalledWith('set-created', {
+            source: 'duplicate',
+        });
+    });
+
+    it('tracks one duplicate per set in a batch', async () => {
+        const track = vi.fn();
+        vi.stubGlobal('umami', { track });
+        stubOk();
+        const { result } = renderHook(() => useBatchDuplicateStudysets(), {
+            wrapper,
+        });
+
+        await result.current.mutateAsync({
+            studysetUUIDs: [ID, '22222222-2222-4222-8222-222222222222'],
+        });
+
+        await waitFor(() => expect(track).toHaveBeenCalledTimes(2));
+        expect(track.mock.calls).toEqual([
+            ['set-created', { source: 'duplicate' }],
+            ['set-created', { source: 'duplicate' }],
+        ]);
+    });
 });
 
 describe('useCreateStudyset', () => {
@@ -920,15 +1009,50 @@ describe('useCreateStudyset', () => {
         return fetchMock;
     };
 
-    const renderCreate = () => {
+    const renderCreate = (source: SetSource = 'blank') => {
         const qc = new QueryClient({
             defaultOptions: { mutations: { retry: false } },
         });
         const wrapper = ({ children }: { children: React.ReactNode }) => (
             <QueryClientProvider client={qc}>{children}</QueryClientProvider>
         );
-        return renderHook(() => useCreateStudyset(), { wrapper }).result;
+        return renderHook(() => useCreateStudyset(source), { wrapper }).result;
     };
+
+    it('tracks set-created with its source on success', async () => {
+        const track = vi.fn();
+        vi.stubGlobal('umami', { track });
+        stubCreate();
+        const result = renderCreate('combine');
+
+        await result.current.mutateAsync();
+
+        await waitFor(() => expect(track).toHaveBeenCalledTimes(1));
+        expect(track).toHaveBeenCalledWith('set-created', {
+            source: 'combine',
+        });
+    });
+
+    it('tracks nothing when create fails', async () => {
+        const track = vi.fn();
+        vi.stubGlobal('umami', { track });
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() =>
+                Promise.resolve(
+                    new Response(JSON.stringify({ message: 'no' }), {
+                        status: 500,
+                        headers: { 'Content-Type': 'application/json' },
+                    })
+                )
+            )
+        );
+        const result = renderCreate();
+
+        await result.current.mutateAsync().catch(() => {});
+
+        expect(track).not.toHaveBeenCalled();
+    });
 
     it('posts no body for an empty set', async () => {
         const fetchMock = stubCreate();

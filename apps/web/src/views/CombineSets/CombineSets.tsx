@@ -38,7 +38,7 @@ const CombineSets = () => {
     const { data: studysetsResponse } = useGetAllStudysets();
     const allSets = studysetsResponse?.studysets ?? [];
 
-    const { mutateAsync: createStudyset } = useCreateStudyset();
+    const { mutateAsync: createStudyset } = useCreateStudyset('combine');
 
     const [combinedSets, setCombinedSets] = useState<Studyset[]>([]);
     const [availableSets, setAvailableSets] = useState<Studyset[]>([]);

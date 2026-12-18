@@ -98,7 +98,7 @@ const CreateSet = (props: Props) => {
     );
     const selectedStudyset = studysetResponse?.studyset ?? ({} as Studyset);
 
-    const { mutate: createStudyset } = useCreateStudyset();
+    const { mutate: createStudyset } = useCreateStudyset('blank');
     const [newStudysetUUID] = useState(randomUUID);
     const { mutate: updateStudyset } = useUpdateStudyset({
         errorToast: 'create.errorUpdate',

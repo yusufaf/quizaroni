@@ -30,6 +30,7 @@ import type { PublishError, SubjectId } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import type { ParseKeys } from 'i18next';
 import { toast } from 'react-toastify';
+import { trackEvent, type SetSource } from '../../analytics/events';
 import type { OfflineSetRepository } from 'state/local/repositories/OfflineSetRepository';
 
 /* Endpoints
@@ -247,7 +248,7 @@ export const useGetPublicStudyset = (
 export type NewStudyset = Updates & { studysetUUID: UUID };
 
 // Mutations
-export const useCreateStudyset = () => {
+export const useCreateStudyset = (source: SetSource) => {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async (studyset: NewStudyset | void) => {
@@ -266,6 +267,7 @@ export const useCreateStudyset = () => {
             });
         },
         onSuccess: () => {
+            trackEvent('set-created', { source });
             queryClient.invalidateQueries({ queryKey: ['studysets'] });
         },
     });
@@ -340,6 +342,7 @@ export const useDuplicateStudyset = () => {
             });
         },
         onSuccess: () => {
+            trackEvent('set-created', { source: 'duplicate' });
             queryClient.invalidateQueries({ queryKey: ['studysets'] });
         },
     });
@@ -367,6 +370,7 @@ export const useCopyPublicStudyset = () => {
         // ['studysets', id] query, which flips ViewStudySet out of its
         // PublicStudySet fallback and remounts the Save button.
         onSuccess: () => {
+            trackEvent('set-created', { source: 'copy' });
             queryClient.invalidateQueries({
                 queryKey: ['studysets'],
                 exact: true,
@@ -395,7 +399,11 @@ export const useBatchDuplicateStudysets = () => {
                 context: 'BatchDuplicateStudysets',
             });
         },
-        onSuccess: () => {
+        onSuccess: (_data, { studysetUUIDs }) => {
+            // One per set, so the event count is the number of sets made.
+            studysetUUIDs.forEach(() =>
+                trackEvent('set-created', { source: 'duplicate' })
+            );
             queryClient.invalidateQueries({ queryKey: ['studysets'] });
         },
     });

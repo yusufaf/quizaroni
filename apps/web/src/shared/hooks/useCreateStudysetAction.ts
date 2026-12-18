@@ -21,7 +21,8 @@ export const useCreateStudysetAction = ({ onStart }: Options = {}) => {
     const navigate = useNavigate();
     const setLoadingAdd = useGlobalStore((state) => state.setLoadingAdd);
     const setLoadingRemove = useGlobalStore((state) => state.setLoadingRemove);
-    const { mutateAsync: createStudyset, isPending } = useCreateStudyset();
+    const { mutateAsync: createStudyset, isPending } =
+        useCreateStudyset('blank');
 
     const createAndOpen = useCallback(async () => {
         onStart?.();
