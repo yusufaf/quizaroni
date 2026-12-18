@@ -15,6 +15,7 @@ const hostedTag = {
         'data-host-url': '/q',
         'data-website-id': HOSTED_ID,
         'data-before-send': 'quizaroniUmamiBeforeSend',
+        'data-performance': 'true',
     },
 };
 
@@ -49,8 +50,18 @@ describe('umamiScriptTag', () => {
             src: 'https://analytics.example.com/script.js',
             'data-website-id': HOSTED_ID,
             'data-before-send': 'quizaroniUmamiBeforeSend',
+            'data-performance': 'true',
         });
         expect(tag?.attrs && 'data-host-url' in tag.attrs).toBe(false);
+    });
+
+    test('turns on Web Vitals with the string the tracker compares to', () => {
+        // A boolean renders as a bare attribute, which the tracker reads as off.
+        const tag = umamiScriptTag({
+            VITE_UMAMI_WEBSITE_ID: HOSTED_ID,
+            VITE_UMAMI_SRC: '/q/s.js',
+        });
+        expect(tag?.attrs?.['data-performance']).toBe('true');
     });
 
     test('throws when only the website id is set', () => {

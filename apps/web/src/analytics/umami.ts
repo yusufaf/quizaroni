@@ -6,7 +6,9 @@ import { UMAMI_BEFORE_SEND } from './redact';
  * The hosted image sets the VITE_UMAMI_* values in
  * .github/workflows/hosted-image.yml; the stock build leaves them unset, so
  * its index.html has no tag. Its data-before-send hook is stubbed by
- * umamiHookStubTag and installed by installRedaction.ts.
+ * umamiHookStubTag and installed by installRedaction.ts. data-performance
+ * turns on Web Vitals (Umami 3.1+), sent to the same /api/e through the same
+ * hook.
  */
 export function umamiScriptTag(
     env: Record<string, string | undefined>
@@ -34,6 +36,9 @@ export function umamiScriptTag(
             ...(hostUrl ? { 'data-host-url': hostUrl } : {}),
             'data-website-id': id,
             'data-before-send': UMAMI_BEFORE_SEND,
+            // The tracker compares to the string "true"; a boolean renders as
+            // a bare attribute, which reads as off.
+            'data-performance': 'true',
         },
     };
 }
