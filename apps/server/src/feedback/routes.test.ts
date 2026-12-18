@@ -251,13 +251,18 @@ describe('POST /api/feedback', () => {
         expect((await send(h, cookie, { message: 'One' })).status).toBe(200);
     });
 
-    test('gives up on a send that never finishes', async () => {
+    test('gives up on a send that never finishes, and keeps its slots', async () => {
         const { h } = await setup(
-            { to: OPS, sendTimeoutMs: 20 },
+            {
+                to: OPS,
+                sendTimeoutMs: 20,
+                userLimit: { windowMs: 60_000, max: 1 },
+            },
             { send: () => new Promise<void>(() => {}) }
         );
         const { cookie } = await signUp(h);
         captureConsole();
         expect((await send(h, cookie, { message: 'Hi' })).status).toBe(502);
+        expect((await send(h, cookie, { message: 'Hi' })).status).toBe(429);
     });
 });

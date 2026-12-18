@@ -464,7 +464,7 @@ describe('Mailer.sendNow', () => {
                 sent.push(m);
             },
         });
-        expect(await mailer.sendNow(notice)).toBe(true);
+        expect(await mailer.sendNow(notice)).toBe('sent');
         expect(sent).toEqual([
             {
                 to: notice.to,
@@ -476,9 +476,9 @@ describe('Mailer.sendNow', () => {
         expect(db.select().from(mailOutbox).all()).toEqual([]);
     });
 
-    test('is false without a transport', async () => {
+    test('fails without a transport', async () => {
         const mailer = new Mailer(freshDb(), undefined);
-        expect(await mailer.sendNow(notice)).toBe(false);
+        expect(await mailer.sendNow(notice)).toBe('failed');
     });
 
     test('a failure logs only the label and the error code', async () => {
@@ -492,13 +492,13 @@ describe('Mailer.sendNow', () => {
             },
         });
         const output = captureConsole();
-        let result: boolean;
+        let result: string;
         try {
             result = await mailer.sendNow(notice);
         } finally {
             output.restore();
         }
-        expect(result).toBe(false);
+        expect(result).toBe('failed');
         expect(output.text()).toBe(
             'Could not send feedback email over SMTP (EAUTH 535).'
         );
@@ -510,13 +510,13 @@ describe('Mailer.sendNow', () => {
             send: () => new Promise<void>(() => {}),
         });
         const output = captureConsole();
-        let result: boolean;
+        let result: string;
         try {
             result = await mailer.sendNow({ ...notice, timeoutMs: 20 });
         } finally {
             output.restore();
         }
-        expect(result).toBe(false);
+        expect(result).toBe('timeout');
         expect(output.text()).toBe(
             'Could not send feedback email over SMTP (timed out).'
         );

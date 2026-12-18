@@ -104,7 +104,7 @@ export function feedbackRoutes(
             total.take(TOTAL_KEY);
 
             setIdleTimeout(c, Math.ceil(sendTimeoutMs / 1000) + 15);
-            const sent = await deps.mailer.sendNow({
+            const outcome = await deps.mailer.sendNow({
                 ...feedbackMessage({
                     to: deps.to!,
                     userId,
@@ -119,9 +119,13 @@ export function feedbackRoutes(
                 label: 'feedback',
                 timeoutMs: sendTimeoutMs,
             });
-            if (!sent) {
-                perUser.release(userId);
-                total.release(TOTAL_KEY);
+            if (outcome !== 'sent') {
+                // A send that timed out may still arrive, so its slots stay
+                // taken: retries can't send duplicates past the cap.
+                if (outcome === 'failed') {
+                    perUser.release(userId);
+                    total.release(TOTAL_KEY);
+                }
                 return c.json({ message: 'Could not send feedback' }, 502);
             }
             return c.json({ ok: true });

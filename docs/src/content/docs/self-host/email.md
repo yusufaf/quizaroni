@@ -50,7 +50,7 @@ When it's set, signed-in users get a **Feedback** item in the profile menu (the 
 
 To answer someone, reply to the email: its Reply-To is the user's account email. The email says "not verified" next to an address the user never confirmed. Accounts a teacher created have no email of their own, so their feedback has no Reply-To.
 
-Each user can send 5 messages an hour, and the whole server 30 an hour. A message can be up to 5000 characters. A message that couldn't be sent doesn't count.
+Each user can send 5 messages an hour, and the whole server 30 an hour. A message can be up to 5000 characters. A message that couldn't be sent doesn't count, unless sending timed out: it might still arrive.
 
 When the server starts, it prints:
 

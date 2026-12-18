@@ -16,6 +16,9 @@ export type MailMessage = {
 
 export type Delivery = 'sent' | 'outbox' | 'failed' | 'throttled';
 
+// 'timeout' is not 'failed': the message may still arrive.
+export type SendOutcome = 'sent' | 'failed' | 'timeout';
+
 export type MailTransport = {
     send(m: {
         to: string;
@@ -143,9 +146,9 @@ export class Mailer {
         replyTo?: string;
         label: string;
         timeoutMs: number;
-    }): Promise<boolean> {
+    }): Promise<SendOutcome> {
         const { transport } = this;
-        if (!transport) return false;
+        if (!transport) return 'failed';
         let timer: ReturnType<typeof setTimeout> | undefined;
         const deadline = new Promise<'timeout'>((resolve) => {
             timer = setTimeout(() => resolve('timeout'), o.timeoutMs);
@@ -166,14 +169,13 @@ export class Mailer {
                 console.error(
                     `Could not send ${o.label} email over SMTP (timed out).`
                 );
-                return false;
             }
-            return true;
+            return outcome;
         } catch (err) {
             console.error(
                 `Could not send ${o.label} email over SMTP (${mailFailureCode(err)}).`
             );
-            return false;
+            return 'failed';
         } finally {
             clearTimeout(timer);
         }
