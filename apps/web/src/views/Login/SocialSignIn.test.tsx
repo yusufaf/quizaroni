@@ -149,7 +149,19 @@ describe('SocialSignIn', () => {
             callbackURL: '/',
             errorCallbackURL: '/signUp',
             requestSignUp: true,
+            newUserCallbackURL: '/?signup=github',
             disableRedirect: true,
+        });
+    });
+
+    it('marks the new-account return path with the provider', async () => {
+        fetchMock.mockResolvedValue(respond({ url: GOOGLE_URL }));
+        renderSocial('signup', { from: '/explore?subject=biology' });
+        fireEvent.click(screen.getByRole('button', { name: /Google/ }));
+        await waitFor(() => expect(assign).toHaveBeenCalled());
+        expect(bodyOfCall()).toMatchObject({
+            callbackURL: '/explore?subject=biology',
+            newUserCallbackURL: '/explore?subject=biology&signup=google',
         });
     });
 

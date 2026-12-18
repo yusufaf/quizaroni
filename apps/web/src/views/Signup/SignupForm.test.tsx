@@ -129,6 +129,34 @@ describe('SignupForm', () => {
         });
     });
 
+    it('a new email account sends a signup event', async () => {
+        const track = vi.fn();
+        vi.stubGlobal('umami', { track });
+        await renderSignup();
+        fetchMock.mockResolvedValueOnce(
+            json({
+                token: 't',
+                user: { id: 'u1', email: 'ada@example.com', name: 'Ada' },
+            })
+        );
+        fill({});
+        expect(await screen.findByText('at:/create')).toBeTruthy();
+        expect(track).toHaveBeenCalledTimes(1);
+        expect(track).toHaveBeenCalledWith('signup', { method: 'email' });
+    });
+
+    it('a failed sign-up sends no event', async () => {
+        const track = vi.fn();
+        vi.stubGlobal('umami', { track });
+        await renderSignup();
+        fetchMock.mockResolvedValueOnce(
+            json({ code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' }, 422)
+        );
+        fill({});
+        expect(await screen.findByRole('alert')).toBeTruthy();
+        expect(track).not.toHaveBeenCalled();
+    });
+
     it('carries the join flag back to a class join page', async () => {
         await renderSignup('', { from: '/join/ABCDEFGH', joinClass: true });
         fetchMock.mockResolvedValueOnce(

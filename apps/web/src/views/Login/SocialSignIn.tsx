@@ -12,6 +12,7 @@ import {
 import { toReturnPath } from 'shared/utilities/returnPath';
 import { useAuthProviders } from 'state/api/authProvidersAPI';
 import { authErrorMessage } from './authErrorMessage';
+import { newAccountPath } from '../../analytics/signupMarker';
 
 const GoogleIcon = () => (
     <SvgIcon viewBox="0 0 48 48" aria-hidden focusable="false">
@@ -74,11 +75,21 @@ const SocialSignIn = ({ mode, onError }: Props) => {
         setPending(true);
         onError(null);
         try {
+            const callbackURL = callbackPath(location.state?.from);
             const url = await startSocialSignIn({
                 provider,
-                callbackURL: callbackPath(location.state?.from),
+                callbackURL,
                 errorCallbackURL: mode === 'signup' ? '/signUp' : '/login',
-                ...(mode === 'signup' ? { requestSignUp: true } : {}),
+                ...(mode === 'signup'
+                    ? {
+                          requestSignUp: true,
+                          // Better Auth goes here only when the account is new.
+                          newUserCallbackURL: newAccountPath(
+                              callbackURL,
+                              provider
+                          ),
+                      }
+                    : {}),
             });
             window.location.assign(url);
         } catch (err) {

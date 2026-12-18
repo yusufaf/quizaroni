@@ -29,6 +29,7 @@ import {
     LoginTitle as SignupTitle,
 } from 'views/Login/LoginStyles';
 import { passwordLengthOk } from 'views/Login/passwordRules';
+import { trackEvent } from '../../analytics/events';
 
 const NAME_MAX = 100;
 
@@ -80,6 +81,7 @@ const SignupForm = () => {
                 password,
                 ...(inviteToken ? { inviteToken } : {}),
             });
+            trackEvent('signup', { method: 'email' });
             // Only our own join page sets joinClass; an outside link can't.
             navigate(toReturnPath(location.state?.from) ?? '/', {
                 replace: true,

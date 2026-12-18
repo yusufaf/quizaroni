@@ -745,6 +745,50 @@ describe('GET /callback', () => {
         expectNoTokens(rows[0]!);
     });
 
+    // The web app's signup event (#582) depends on this redirect.
+    test('a new account goes to newUserCallbackURL and a returning one to callbackURL', async () => {
+        const body = {
+            requestSignUp: true,
+            errorCallbackURL: '/signUp',
+            newUserCallbackURL: '/?signup=google',
+        };
+
+        const fresh = await harness({ social: BOTH, open: true });
+        stubProviders({
+            google: { email: 'fresh@example.com', email_verified: true },
+        });
+        const created = redirectOf(
+            await callback(
+                fresh,
+                'google',
+                await startSignIn(fresh, 'google', body)
+            )
+        );
+        expect(created.searchParams.get('error')).toBeNull();
+        expect(created.pathname).toBe('/');
+        expect(created.searchParams.get('signup')).toBe('google');
+
+        const returning = await harness({ social: BOTH, open: true });
+        seedUser(returning, {
+            email: 'back@example.com',
+            emailVerified: true,
+            link: { providerId: 'google', accountId: GOOGLE_SUB },
+        });
+        stubProviders({
+            google: { email: 'back@example.com', email_verified: true },
+        });
+        const back = redirectOf(
+            await callback(
+                returning,
+                'google',
+                await startSignIn(returning, 'google', body)
+            )
+        );
+        expect(back.searchParams.get('error')).toBeNull();
+        expect(back.pathname).toBe('/');
+        expect(back.searchParams.has('signup')).toBe(false);
+    });
+
     test('a new Google sign-up sends one notice naming Google', async () => {
         const h = await harness({
             social: BOTH,

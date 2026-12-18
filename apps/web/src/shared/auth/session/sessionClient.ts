@@ -174,6 +174,7 @@ export const startSocialSignIn = async (input: {
     callbackURL: string;
     errorCallbackURL: string;
     requestSignUp?: boolean;
+    newUserCallbackURL?: string;
 }): Promise<string> => {
     const body = await authFetch('/sign-in/social', {
         method: 'POST',
