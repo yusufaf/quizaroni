@@ -18,6 +18,11 @@ vi.mock('theme/useTheme', async () => {
     return { useTheme: () => ({ muiTheme: createTheme() }) };
 });
 
+let feedbackEnabled = false;
+vi.mock('state/api/feedbackAPI', () => ({
+    useFeedbackEnabled: () => feedbackEnabled,
+}));
+
 vi.mock('state/stores/global', () => ({
     useGlobalStore: () => ({ setFeedbackDialogOpen: vi.fn() }),
 }));
@@ -38,6 +43,7 @@ const renderMenu = () => {
 
 beforeEach(() => {
     session = { user: null };
+    feedbackEnabled = false;
 });
 
 describe('ProfileDropdown', () => {
@@ -56,6 +62,21 @@ describe('ProfileDropdown', () => {
         renderMenu();
         expect(screen.queryByRole('menuitem', { name: 'menuItem' })).toBeNull();
         expect(screen.getByRole('menuitem', { name: 'Profile' })).toBeTruthy();
+    });
+
+    it('hides Feedback while the server takes none', () => {
+        renderMenu();
+        expect(
+            screen.queryByRole('menuitem', { name: 'nav.feedback' })
+        ).toBeNull();
+    });
+
+    it('shows Feedback when the server takes it', () => {
+        feedbackEnabled = true;
+        renderMenu();
+        expect(
+            screen.getByRole('menuitem', { name: 'nav.feedback' })
+        ).toBeTruthy();
     });
 
     it('links to the docs in a new tab, announced as such', () => {

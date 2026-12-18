@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from 'shared/auth/useAuth';
 import { useClassesEnabled } from 'state/api/teacherAPI';
+import { useFeedbackEnabled } from 'state/api/feedbackAPI';
 import {
     docsLinkProps,
     docsUrl,
@@ -42,7 +43,7 @@ import { ROUTES } from 'shared/constants';
 /**
  * Mobile-only secondary menu. Primary destinations (Home, Explore, Create,
  * Profile/Login) live in MobileBottomNav; this drawer covers what the bottom
- * bar has no room for: feedback, dark mode, and the full auth block
+ * bar has no room for: feedback (when the server takes it), dark mode, and the full auth block
  * (login/signup/logout), which previously had no mobile entry point at all.
  */
 const NavDrawer = () => {
@@ -50,6 +51,7 @@ const NavDrawer = () => {
     const navigate = useNavigate();
     const { isAuthenticated: authenticated } = useAuth();
     const classesEnabled = useClassesEnabled();
+    const feedbackEnabled = useFeedbackEnabled();
     const setFeedbackDialogOpen = useGlobalStore(
         (state) => state.setFeedbackDialogOpen
     );
@@ -139,17 +141,19 @@ const NavDrawer = () => {
                             </ListItemButton>
                         </ListItem>
                     )}
-                    <ListItem disablePadding>
-                        <ListItemButton
-                            onClick={handleOpenFeedback}
-                            sx={{ borderRadius: '0.5rem' }}
-                        >
-                            <ListItemIcon sx={{ minWidth: '2rem' }}>
-                                <Feedback />
-                            </ListItemIcon>
-                            <ListItemText primary={t('nav.feedback')} />
-                        </ListItemButton>
-                    </ListItem>
+                    {authenticated && feedbackEnabled && (
+                        <ListItem disablePadding>
+                            <ListItemButton
+                                onClick={handleOpenFeedback}
+                                sx={{ borderRadius: '0.5rem' }}
+                            >
+                                <ListItemIcon sx={{ minWidth: '2rem' }}>
+                                    <Feedback />
+                                </ListItemIcon>
+                                <ListItemText primary={t('nav.feedback')} />
+                            </ListItemButton>
+                        </ListItem>
+                    )}
                     <ListItem disablePadding>
                         <ListItemButton
                             component="a"

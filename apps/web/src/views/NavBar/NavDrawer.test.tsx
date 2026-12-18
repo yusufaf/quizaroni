@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vite-plus/test';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
+import { useGlobalStore } from 'state/stores/global';
 import NavDrawer from './NavDrawer';
 
 const theme = createTheme();
@@ -57,6 +58,11 @@ vi.mock('state/api/teacherAPI', () => ({
     useClassesEnabled: () => classesEnabled,
 }));
 
+let feedbackEnabled = false;
+vi.mock('state/api/feedbackAPI', () => ({
+    useFeedbackEnabled: () => feedbackEnabled,
+}));
+
 const handleLogout = vi.fn();
 vi.mock('hooks/useLogout', () => ({
     useLogout: () => handleLogout,
@@ -85,6 +91,8 @@ describe('NavDrawer', () => {
         vi.clearAllMocks();
         isAuthenticated = true;
         classesEnabled = false;
+        feedbackEnabled = false;
+        useGlobalStore.setState({ feedbackDialogOpen: false });
     });
 
     it('the hamburger has an accessible name and toggles aria-expanded', () => {
@@ -132,5 +140,27 @@ describe('NavDrawer', () => {
         expect(
             screen.getByText('nav.classes').closest('a')?.getAttribute('href')
         ).toBe('/classes');
+    });
+
+    it('hides Feedback while the server takes none', () => {
+        setup();
+        openDrawer();
+        expect(screen.queryByText('nav.feedback')).toBeNull();
+    });
+
+    it('hides Feedback when signed out', () => {
+        isAuthenticated = false;
+        feedbackEnabled = true;
+        setup();
+        openDrawer();
+        expect(screen.queryByText('nav.feedback')).toBeNull();
+    });
+
+    it('opens the feedback dialog when the server takes feedback', () => {
+        feedbackEnabled = true;
+        setup();
+        openDrawer();
+        fireEvent.click(screen.getByText('nav.feedback'));
+        expect(useGlobalStore.getState().feedbackDialogOpen).toBe(true);
     });
 });

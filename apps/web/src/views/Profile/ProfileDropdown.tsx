@@ -5,6 +5,7 @@ import { useSession } from 'shared/auth/session/SessionProvider';
 import { useTheme } from 'theme/useTheme';
 import { styled } from '@mui/system';
 import { useGlobalStore } from 'state/stores/global';
+import { useFeedbackEnabled } from 'state/api/feedbackAPI';
 import {
     docsLinkProps,
     docsUrl,
@@ -20,6 +21,7 @@ const ProfileDropdown = (props) => {
     const { t: tCommon } = useTranslation();
     const { user } = useSession();
     const isAdmin = user?.role === 'admin';
+    const feedbackEnabled = useFeedbackEnabled();
 
     const StyledProfileLink = styled(Link)({
         textDecoration: 'none',
@@ -27,6 +29,7 @@ const ProfileDropdown = (props) => {
     });
 
     const openFeedbackDialog = () => {
+        onClose();
         setFeedbackDialogOpen(true);
     };
 
@@ -60,7 +63,11 @@ const ProfileDropdown = (props) => {
                     {t('menuItem')}
                 </MenuItem>
             )}
-            <MenuItem onClick={openFeedbackDialog}>Feedback</MenuItem>
+            {feedbackEnabled && (
+                <MenuItem onClick={openFeedbackDialog}>
+                    {tCommon('nav.feedback')}
+                </MenuItem>
+            )}
             <MenuItem
                 component="a"
                 href={docsUrl()}
