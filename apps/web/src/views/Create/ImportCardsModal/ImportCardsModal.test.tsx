@@ -1,5 +1,12 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from 'vite-plus/test';
+import {
+    describe,
+    it,
+    expect,
+    vi,
+    beforeEach,
+    afterEach,
+} from 'vite-plus/test';
 import {
     render,
     screen,
@@ -115,6 +122,38 @@ describe('ImportCardsModal preview step', () => {
         const imported = onImportCards.mock.calls[0]?.[0] as Card[];
         expect(imported.map((c) => c.term)).toEqual(['Mitochondria']);
         expect(setShowImportModal).toHaveBeenCalledWith(false);
+    });
+
+    describe('import-completed event', () => {
+        afterEach(() => {
+            vi.unstubAllGlobals();
+        });
+
+        it('tracks a confirmed import with its format', async () => {
+            const track = vi.fn();
+            vi.stubGlobal('umami', { track });
+            renderModal();
+
+            pasteQuizletText('Mitochondria\tThe powerhouse of the cell');
+            fireEvent.click(
+                screen.getByRole('button', { name: 'create.preview' })
+            );
+            await screen.findByRole('table');
+            expect(track).not.toHaveBeenCalled();
+
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: /create\.previewImportCount/,
+                })
+            );
+
+            expect(track).toHaveBeenCalledTimes(1);
+            expect(track).toHaveBeenCalledWith('import-completed', {
+                format: 'quizlet',
+                sets: 1,
+                mode: 'append',
+            });
+        });
     });
 
     it('disables the confirm button when every row is deselected', async () => {
