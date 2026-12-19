@@ -109,7 +109,7 @@ function messages(
     }
     return {
         changed: `Unpublished ${set}; its owner can publish it again (use hide to stop that).`,
-        unchanged: `${set} is not published; nothing changed.`,
+        unchanged: `${set} is not published. Any open reports on it were cleared.`,
     };
 }
 

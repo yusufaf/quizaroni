@@ -251,6 +251,11 @@ describe('alongside a running app', () => {
         expect((await apiGet(h, `/api/public/studyset/${id}`)).status).toBe(
             404
         );
+        const again = cli('unpublish');
+        expect(again.code).toBe(0);
+        expect(again.out).toContain(
+            'is not published. Any open reports on it were cleared.'
+        );
         expect((await ownerPublish()).status).toBe(200);
         expect(await ids(h)).toContain(id);
 
