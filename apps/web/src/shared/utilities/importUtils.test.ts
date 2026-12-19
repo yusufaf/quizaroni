@@ -7,6 +7,7 @@ import {
     parseMarkdownCards,
     processImport,
     processImportedCards,
+    validateAndNormalizeCard,
 } from './importUtils';
 
 describe('resolveSeparator', () => {
@@ -541,6 +542,29 @@ describe('processImportedCards (JSON) remains intact', () => {
             expect(error).toBe('No cards found to import');
         }
     );
+
+    it('gives a card a new cardUUID in place of the one in the file', () => {
+        const card = validateAndNormalizeCard({
+            term: 'A',
+            definition: 'B',
+            cardUUID: 'source-uuid',
+        });
+        expect(card?.cardUUID).toBeTruthy();
+        expect(card?.cardUUID).not.toBe('source-uuid');
+    });
+
+    it.each([
+        ['an array', (cards: unknown[]) => cards],
+        ['a cards wrapper', (cards: unknown[]) => ({ cards })],
+    ])('gives cards sharing a cardUUID distinct ones in %s', (_shape, wrap) => {
+        const source = { term: 'A', definition: 'B', cardUUID: 'source-uuid' };
+        const { cards } = processImportedCards(
+            JSON.stringify(wrap([source, { ...source, term: 'C' }]))
+        );
+        const ids = cards.map((card) => card.cardUUID);
+        expect(ids).toHaveLength(2);
+        expect(new Set([...ids, 'source-uuid']).size).toBe(3);
+    });
 
     it('reports invalid JSON', () => {
         const { cards, error } = processImportedCards('{not json');

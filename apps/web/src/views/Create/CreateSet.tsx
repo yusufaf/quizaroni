@@ -358,16 +358,7 @@ const CreateSet = (props: Props) => {
     };
 
     const handleImportCards = (importedCards: Card[]) => {
-        // A JSON import keeps the source cards' UUIDs, so re-importing an
-        // export would give two cards the same React/dnd key. Progress and
-        // notes are keyed by the old set's UUIDs and shouldn't carry over.
-        setCreatedSetCards([
-            ...createdSetCards,
-            ...importedCards.map((card) => ({
-                ...card,
-                cardUUID: randomUUID(),
-            })),
-        ]);
+        setCreatedSetCards([...createdSetCards, ...importedCards]);
     };
 
     /* Advanced Section Functions */

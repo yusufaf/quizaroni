@@ -80,7 +80,9 @@ export const validateAndNormalizeCard = (rawCard: any): Card | null => {
     const normalized: Card = {
         term: rawCard.term.trim(),
         definition: rawCard.definition.trim(),
-        cardUUID: rawCard.cardUUID || randomUUID(),
+        // Review progress is keyed by cardUUID alone, so an imported card must
+        // never keep the one from the file.
+        cardUUID: randomUUID(),
         categories: Array.isArray(rawCard.categories)
             ? rawCard.categories.filter((cat: any) => typeof cat === 'string')
             : [],

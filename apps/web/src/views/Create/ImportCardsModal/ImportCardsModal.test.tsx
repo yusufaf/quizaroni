@@ -124,6 +124,25 @@ describe('ImportCardsModal preview step', () => {
         expect(setShowImportModal).toHaveBeenCalledWith(false);
     });
 
+    it('gives JSON cards new cardUUIDs', async () => {
+        const { onImportCards } = renderModal();
+
+        fireEvent.change(
+            screen.getByPlaceholderText(/create\.pasteJsonPlaceholder/),
+            { target: { value: JSON.stringify([makeCard('DNA', 'Genetic')]) } }
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'create.preview' }));
+        await screen.findByRole('table');
+        fireEvent.click(
+            screen.getByRole('button', { name: /create\.previewImportCount/ })
+        );
+
+        const [imported] = onImportCards.mock.calls[0]?.[0] as Card[];
+        expect(imported?.term).toBe('DNA');
+        expect(imported?.cardUUID).toBeTruthy();
+        expect(imported?.cardUUID).not.toBe('DNA-uuid');
+    });
+
     describe('import-completed event', () => {
         afterEach(() => {
             vi.unstubAllGlobals();

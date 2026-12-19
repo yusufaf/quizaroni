@@ -209,20 +209,26 @@ describe('CreateSet card editor', () => {
         expect(terms()[3]).toBe('term a');
     });
 
-    it('gives re-imported cards fresh UUIDs so keys never collide', () => {
-        const consoleError = vi
-            .spyOn(console, 'error')
-            .mockImplementation(() => undefined);
+    it('adds imported cards after the existing ones', () => {
         renderCreateSet();
         act(() => captured.setShowImportModal?.(true));
-        act(() => captured.onImportCards?.(cards.map((card) => ({ ...card }))));
-
-        expect(terms()).toHaveLength(6);
-        const keyWarnings = consoleError.mock.calls.filter((args) =>
-            String(args[0]).includes('same key')
+        act(() =>
+            captured.onImportCards?.(
+                ['d', 'e'].map((id) => ({
+                    ...EMPTY_CARD,
+                    cardUUID: `card-${id}`,
+                    term: `term ${id}`,
+                }))
+            )
         );
-        expect(keyWarnings).toEqual([]);
-        consoleError.mockRestore();
+
+        expect(terms()).toEqual([
+            'term a',
+            'term b',
+            'term c',
+            'term d',
+            'term e',
+        ]);
     });
 
     it('hints both copies of a duplicate and renumbers after a delete', async () => {
