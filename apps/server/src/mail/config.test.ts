@@ -3,6 +3,7 @@ import { ConfigError, USAGE } from '../config';
 import {
     describeSmtp,
     parseFeedbackEmail,
+    parseReportNotifyEmail,
     parseSignupNotifyEmail,
     parseSmtpConfig,
     SMTP_ENV_VARS,
@@ -282,4 +283,51 @@ describe('parseFeedbackEmail', () => {
 
 test('USAGE lists QZ_FEEDBACK_EMAIL', () => {
     expect(USAGE).toContain('QZ_FEEDBACK_EMAIL');
+});
+
+describe('parseReportNotifyEmail', () => {
+    const smtp = parseSmtpConfig(base);
+
+    test('is off when unset or empty', () => {
+        expect(parseReportNotifyEmail({}, smtp)).toBeUndefined();
+        expect(
+            parseReportNotifyEmail({ QZ_REPORT_NOTIFY_EMAIL: '' }, undefined)
+        ).toBeUndefined();
+    });
+
+    test('normalizes a valid address', () => {
+        expect(
+            parseReportNotifyEmail(
+                { QZ_REPORT_NOTIFY_EMAIL: '  Ops@Example.org ' },
+                smtp
+            )
+        ).toBe('ops@example.org');
+    });
+
+    test('rejects an invalid address, naming the value', () => {
+        expect(() =>
+            parseReportNotifyEmail({ QZ_REPORT_NOTIFY_EMAIL: 'nope' }, smtp)
+        ).toThrow(
+            new ConfigError(
+                'QZ_REPORT_NOTIFY_EMAIL must be a valid email address (got "nope")'
+            )
+        );
+    });
+
+    test('needs SMTP', () => {
+        expect(() =>
+            parseReportNotifyEmail(
+                { QZ_REPORT_NOTIFY_EMAIL: 'ops@example.org' },
+                undefined
+            )
+        ).toThrow(
+            new ConfigError(
+                'QZ_REPORT_NOTIFY_EMAIL needs SMTP; set the QZ_SMTP_* settings'
+            )
+        );
+    });
+});
+
+test('USAGE lists QZ_REPORT_NOTIFY_EMAIL', () => {
+    expect(USAGE).toContain('QZ_REPORT_NOTIFY_EMAIL');
 });

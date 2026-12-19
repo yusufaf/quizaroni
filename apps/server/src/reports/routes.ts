@@ -11,7 +11,9 @@ import { requireFeature } from '../http/feature-gate';
 import { INVALID_JSON, readJsonBody } from '../http/json-body';
 import { FixedWindowLimiter } from '../http/rate-limit';
 import { noStore, requireSession, type SessionEnv } from '../http/session';
+import type { Mailer } from '../mail/mailer';
 import { isStudysetUUID } from '../studysets/updates';
+import { createReportNotifier } from './notice';
 import { createReport } from './reports';
 
 export const REPORT_USER_LIMIT = { windowMs: 60 * 60_000, max: 10 };
@@ -21,6 +23,9 @@ const BODY_LIMIT_BYTES = 16 * 1024;
 type Limit = { windowMs: number; max: number };
 
 export type ReportDeps = {
+    /** The operator's address (QZ_REPORT_NOTIFY_EMAIL); omitted means no emails. */
+    notifyTo?: string;
+    noticeLimit?: Limit;
     userLimit?: Limit;
 };
 
@@ -31,9 +36,23 @@ const ReportBody = z.strictObject({
 });
 
 export function reportRoutes(
-    deps: { db: Db; auth: AuthHandle; publish: boolean } & ReportDeps
+    deps: {
+        db: Db;
+        auth: AuthHandle;
+        mailer: Mailer;
+        publish: boolean;
+    } & ReportDeps
 ): Hono<SessionEnv> {
     const perUser = new FixedWindowLimiter(deps.userLimit ?? REPORT_USER_LIMIT);
+    const notify =
+        deps.notifyTo === undefined
+            ? undefined
+            : createReportNotifier({
+                  mailer: deps.mailer,
+                  to: deps.notifyTo,
+                  publicUrl: () => deps.auth().publicUrl,
+                  limit: deps.noticeLimit,
+              });
     const routes = new Hono<SessionEnv>();
 
     routes.use('*', noStore());
@@ -84,6 +103,14 @@ export function reportRoutes(
                     case 'already_reported':
                         return c.json({ status: 'already_reported' });
                     case 'created':
+                        if (result.firstOpen) {
+                            notify?.({
+                                studysetUUID,
+                                title: result.title,
+                                reason,
+                                details,
+                            });
+                        }
                         return c.json({ status: 'reported' });
                 }
             } finally {

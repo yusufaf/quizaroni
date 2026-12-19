@@ -51,6 +51,7 @@ import {
 import {
     describeSmtp,
     parseFeedbackEmail,
+    parseReportNotifyEmail,
     parseSignupNotifyEmail,
     parseSmtpConfig,
     type SmtpConfig,
@@ -149,12 +150,14 @@ let smtp: SmtpConfig | undefined;
 let social: SocialConfig;
 let signupNotifyTo: string | undefined;
 let feedbackTo: string | undefined;
+let reportNotifyTo: string | undefined;
 try {
     config = loadConfig(argv, process.env, process.cwd(), defaults);
     smtp = parseSmtpConfig(process.env);
     social = parseSocialConfig(process.env);
     signupNotifyTo = parseSignupNotifyEmail(process.env, smtp);
     feedbackTo = parseFeedbackEmail(process.env, smtp);
+    reportNotifyTo = parseReportNotifyEmail(process.env, smtp);
 } catch (err) {
     if (!(err instanceof ConfigError)) throw err;
     failStartup(`${err.message}\n${USAGE}`);
@@ -312,6 +315,7 @@ const app = createApp({
     social: socialProviderIds(social),
     ai: { enabled: config.aiChat },
     feedback: { to: feedbackTo },
+    reports: { notifyTo: reportNotifyTo },
     publish: config.publish,
     classes: config.classes,
     stream: config.stream,
@@ -351,6 +355,9 @@ if (signupNotifyTo) {
 }
 if (feedbackTo) {
     console.log('Feedback from users is on (QZ_FEEDBACK_EMAIL).');
+}
+if (reportNotifyTo) {
+    console.log('Report notices are on (QZ_REPORT_NOTIFY_EMAIL).');
 }
 if (smtp) void mailer.verify();
 console.log(

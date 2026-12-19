@@ -198,7 +198,10 @@ export function createApp({
         feedbackRoutes({ db, auth, mailer, version, ...feedback })
     );
 
-    app.route('/api/reports', reportRoutes({ db, auth, publish, ...reports }));
+    app.route(
+        '/api/reports',
+        reportRoutes({ db, auth, mailer, publish, ...reports })
+    );
 
     app.all('/api/*', (c) => c.json({ message: 'Not found' }, 404));
 
