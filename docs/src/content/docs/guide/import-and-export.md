@@ -12,14 +12,14 @@ You import cards into a set you're creating or editing.
 1. Open the set's editor: select **Create Study Set**, or **Edit Study Set** on an existing set.
 2. Above the cards, select **Import Cards**.
 3. Choose the format: **JSON**, **Quizlet**, **Anki**, **Markdown** or **Anki (.apkg)**.
-4. Paste the text, or upload or drag in a file.
+4. Paste the text into **Text to import**, or upload or drag in a file. For **Anki (.apkg)**, select the drop area or drag the file onto it.
 5. Select **Preview**. Untick any cards you don't want.
 6. Select **Import 3 cards** (the number matches what you ticked).
 7. Select **Save Changes**. Imported cards are added to the editor, and aren't saved until you do.
 
-![The Import Cards dialog showing "Found 3 cards" with a Term and Definition column, every row ticked, and the Import 3 cards button.](../../../assets/guide/import.png)
+![The Import Cards dialog showing the "Preview your cards" step and "Found 3 cards", with a Term and Definition column, every row ticked, and the Import 3 cards button.](../../../assets/guide/import.png)
 
-The preview flags cards that look like copies of each other or of cards already in the set. Exact copies start unticked.
+The preview flags cards that look like copies of each other or of cards already in the set. Exact copies start unticked. Point at a flag to see which card it matches.
 
 ### From Quizlet
 
