@@ -40,6 +40,7 @@ import {
     useTeacherRequests,
 } from 'state/api/adminAPI';
 import { useTeacherStatus } from 'state/api/teacherAPI';
+import ReportsSection from './ReportsSection';
 
 const EXPIRY_DAYS = [1, 7, 30] as const;
 const USES_MAX = 100;
@@ -461,6 +462,7 @@ const Admin = () => {
                     <InvitesTable />
                 </Stack>
                 <TeacherRequestsSection />
+                <ReportsSection />
                 <Stack
                     spacing={2}
                     component="section"

@@ -15,6 +15,7 @@ import {
     within,
 } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Admin from './Admin';
 
@@ -86,16 +87,52 @@ const TEACHER_REQUEST = {
     requestedAt: NOW,
 };
 
+const SET_ID = '11111111-1111-4111-8111-111111111111';
+const REPORTED = {
+    studysetUUID: SET_ID,
+    title: 'Bones',
+    listed: true,
+    owner: { name: 'Owen', username: 'owen1', email: 'owen@example.com' },
+    reportCount: 3,
+    reasons: [
+        { reason: 'spam', count: 2 },
+        { reason: 'copyright', count: 1 },
+    ],
+    details: [
+        { reason: 'copyright', text: 'From chapter 3', createdAt: NOW },
+    ],
+    latestReportedAt: NOW,
+};
+
 const routeFetch = (
     o: {
         invites?: unknown[];
         messages?: unknown[];
         classes?: boolean;
         teacherRequests?: unknown[];
+        reports?: unknown[];
+        reportAction?: () => Response;
+        publish?: boolean;
     } = {}
-) =>
-    fetchMock.mockImplementation(async (input, init) => {
+) => {
+    let reports = o.reports ?? [];
+    return fetchMock.mockImplementation(async (input, init) => {
         const url = String(input);
+        if (url === '/api/public/publish-status') {
+            return json({ enabled: o.publish ?? true });
+        }
+        if (url === '/api/admin/reports') return json({ reports });
+        if (url.startsWith('/api/admin/reports/')) {
+            if (o.reportAction) return o.reportAction();
+            reports = [];
+            return json({
+                status: {
+                    hide: 'hidden',
+                    unpublish: 'unpublished',
+                    dismiss: 'dismissed',
+                }[url.split('/').pop()!],
+            });
+        }
         if (url === '/api/teacher/status') {
             return json(
                 o.classes
@@ -134,6 +171,7 @@ const routeFetch = (
         }
         return json({ message: 'Not found' }, 404);
     });
+};
 
 const renderAdmin = () =>
     render(
@@ -144,7 +182,9 @@ const renderAdmin = () =>
                 })
             }
         >
-            <Admin />
+            <MemoryRouter>
+                <Admin />
+            </MemoryRouter>
         </QueryClientProvider>
     );
 
@@ -340,5 +380,152 @@ describe('Admin', () => {
         routeFetch({ classes: true, teacherRequests: [] });
         renderAdmin();
         expect(await screen.findByText('noTeacherRequests')).toBeTruthy();
+    });
+});
+
+describe('Admin reports', () => {
+    const button = (action: string, title = 'Bones') =>
+        screen.findByRole<HTMLButtonElement>('button', {
+            name: `reports.${action}For:{"title":"${title}"}`,
+        });
+    const actionUrl = (action: string) =>
+        `/api/admin/reports/${SET_ID}/${action}`;
+    const confirmHide = async () => {
+        fireEvent.click(await button('hide'));
+        const dialog = await screen.findByRole('dialog', {
+            name: 'reports.confirmTitle:{"title":"Bones"}',
+        });
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'reports.hide' })
+        );
+    };
+    const heading = () => screen.getByRole('heading', { name: 'reports.title' });
+    const expectDone = async (status: string) => {
+        expect(
+            await screen.findByText(`reports.${status}:{"title":"Bones"}`)
+        ).toBeTruthy();
+        expect(await screen.findByText('reports.empty')).toBeTruthy();
+        await waitFor(() => expect(document.activeElement).toBe(heading()));
+    };
+
+    it('lists a reported set with its owner, reasons and details', async () => {
+        routeFetch({ reports: [REPORTED] });
+        renderAdmin();
+        const link = await screen.findByRole('link', { name: 'Bones' });
+        expect(link.getAttribute('href')).toBe(`/view/${SET_ID}`);
+        expect(
+            screen.getByText('Owen · @owen1 · owen@example.com')
+        ).toBeTruthy();
+        expect(
+            screen.getByText(/^reports\.summary:\{"count":3,/)
+        ).toBeTruthy();
+        expect(
+            screen.getByText('common:report.reasons.spam · 2')
+        ).toBeTruthy();
+        expect(
+            screen.getByText('common:report.reasons.copyright · 1')
+        ).toBeTruthy();
+        expect(screen.getByText('From chapter 3')).toBeTruthy();
+        expect(screen.queryByText('reports.notPublic')).toBeNull();
+    });
+
+    it('says when there are no reports', async () => {
+        routeFetch();
+        renderAdmin();
+        expect(await screen.findByText('reports.empty')).toBeTruthy();
+    });
+
+    it('says when the reports cannot be loaded', async () => {
+        routeFetch({ reports: [{ studysetUUID: 'broken' }] });
+        renderAdmin();
+        expect((await screen.findByRole('alert')).textContent).toBe(
+            'loadFailed'
+        );
+    });
+
+    it('leaves out a missing username and email', async () => {
+        routeFetch({
+            reports: [
+                {
+                    ...REPORTED,
+                    owner: { name: 'Owen', username: null, email: null },
+                },
+            ],
+        });
+        renderAdmin();
+        expect(await screen.findByText('Owen')).toBeTruthy();
+    });
+
+    it('names an untitled set', async () => {
+        routeFetch({ reports: [{ ...REPORTED, title: '' }] });
+        renderAdmin();
+        expect(
+            await screen.findByRole('link', { name: 'explore:tile.untitled' })
+        ).toBeTruthy();
+        expect(await button('dismiss', 'explore:tile.untitled')).toBeTruthy();
+    });
+
+    it('offers no link and no Unpublish for a set that is not public', async () => {
+        routeFetch({ reports: [{ ...REPORTED, listed: false }] });
+        renderAdmin();
+        expect(await screen.findByText('reports.notPublic')).toBeTruthy();
+        expect(screen.queryByRole('link', { name: 'Bones' })).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: /^reports\.unpublishFor/ })
+        ).toBeNull();
+        expect(await button('hide')).toBeTruthy();
+    });
+
+    it('drops the link but keeps Unpublish while publishing is off', async () => {
+        routeFetch({ reports: [REPORTED], publish: false });
+        renderAdmin();
+        expect(await screen.findByText('reports.notPublic')).toBeTruthy();
+        expect(screen.queryByRole('link', { name: 'Bones' })).toBeNull();
+        expect(await button('unpublish')).toBeTruthy();
+    });
+
+    it('hides a set only after confirming', async () => {
+        routeFetch({ reports: [REPORTED] });
+        renderAdmin();
+        fireEvent.click(await button('hide'));
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText('reports.confirmBody')).toBeTruthy();
+        fireEvent.click(
+            within(dialog).getByRole('button', {
+                name: 'common:buttons.cancel',
+            })
+        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        expect(postBodies(actionUrl('hide'))).toEqual([]);
+
+        await confirmHide();
+        await expectDone('hidden');
+        expect(postBodies(actionUrl('hide'))).toEqual([{}]);
+    });
+
+    it.each([
+        ['unpublish', 'unpublished'],
+        ['dismiss', 'dismissed'],
+    ])('%s acts at once', async (action, status) => {
+        routeFetch({ reports: [REPORTED] });
+        renderAdmin();
+        fireEvent.click(await button(action));
+        await expectDone(status);
+        expect(postBodies(actionUrl(action))).toEqual([{}]);
+    });
+
+    it('closes the dialog and says so when hiding fails', async () => {
+        routeFetch({
+            reports: [REPORTED],
+            reportAction: () => json({ message: 'x' }, 500),
+        });
+        renderAdmin();
+        await confirmHide();
+        expect((await screen.findByRole('alert')).textContent).toBe(
+            'reports.failed'
+        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        const hide = await button('hide');
+        await waitFor(() => expect(document.activeElement).toBe(hide));
     });
 });
