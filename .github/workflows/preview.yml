@@ -1,0 +1,131 @@
+# Deploys a PR labeled `preview` to the one shared Fly app, quizaroni-preview,
+# so the full stack can be clicked through before merging. The last deploy
+# wins: the PR's "View deployment" button and /version.json say which PR the
+# app is serving. Setup and limits are in CLAUDE.md.
+name: preview
+on:
+  pull_request:
+    # No paths filter: it would also gate `labeled`, so labeling some PRs would
+    # silently deploy nothing. The label is the opt-in.
+    types: [labeled, synchronize]
+permissions:
+  contents: read
+jobs:
+  # Holds no secrets, so npm dependency code never runs next to the Fly token.
+  preview-build:
+    # Labeled just now, or pushed to while labeled. Same-repo only (forks get no
+    # secrets). Bots are skipped by PR author, not actor, so a person pushing
+    # onto a Renovate branch doesn't deploy its dependency bumps.
+    if: >-
+      (
+        (github.event.action == 'labeled' && github.event.label.name == 'preview') ||
+        (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'preview'))
+      ) &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'renovate[bot]' &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.event.pull_request.user.login != 'yusufaf-release-bot[bot]'
+    # On the jobs, not the workflow: a workflow-level group would let a run the
+    # `if:` skips cancel a real one.
+    concurrency:
+      group: preview-build-${{ github.event.number }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The head commit, not the merge commit: /version.json reports it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: apps/web/.node-version
+          cache: pnpm
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - run: pnpm install --frozen-lockfile
+      # Fly runs amd64 only, but the Dockerfile copies both.
+      - name: Build the Linux binaries
+        run: pnpm build:binary --targets linux-x64,linux-arm64
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-binaries
+          path: apps/server/dist/quizaroni-*
+          if-no-files-found: error
+          retention-days: 1
+
+  preview-deploy:
+    needs: preview-build
+    # One app, so one group across every PR. Not cancelled: that could stop a
+    # deploy halfway.
+    concurrency:
+      group: preview-deploy
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    environment:
+      name: preview
+      url: https://quizaroni-preview.fly.dev
+    env:
+      APP: quizaroni-preview
+      PREVIEW_URL: https://quizaroni-preview.fly.dev
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      # The event payload is frozen at trigger time, so ask for the live PR.
+      # Failing, rather than skipping, keeps GitHub from marking this PR as the
+      # one the app is serving.
+      - name: Check the PR still wants this deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" > "$RUNNER_TEMP/pr.json"
+          if ! jq -e --arg sha "$HEAD_SHA" '.head.sha == $sha' "$RUNNER_TEMP/pr.json" > /dev/null; then
+            echo "::error::$HEAD_SHA is no longer the head of #$PR; its newer run deploys instead"
+            exit 1
+          fi
+          if ! jq -e '.state == "open" and any(.labels[]; .name == "preview")' "$RUNNER_TEMP/pr.json" > /dev/null; then
+            echo "::error::#$PR is closed or no longer labeled preview"
+            exit 1
+          fi
+      # The merge commit (the default), so a branch cut before deploy/preview
+      # existed still has it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: preview-binaries
+          path: apps/server/dist
+      - name: Build image
+        run: docker build -f apps/server/Dockerfile -t "registry.fly.io/$APP:$HEAD_SHA" apps/server/dist
+      # master, not the 1.5 release: 1.5's setup-flyctl still runs on node20.
+      - uses: superfly/flyctl-actions/setup-flyctl@98172f70657cb3e15db199af139be99bd3e61200 # master 2026-10-30
+      # --ha=false: a second machine would have its own, different database.
+      - name: Deploy
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_PREVIEW_API_TOKEN }}
+        run: |
+          flyctl auth docker
+          docker push "registry.fly.io/$APP:$HEAD_SHA"
+          flyctl deploy -c deploy/preview/fly.toml --image "registry.fly.io/$APP:$HEAD_SHA" --ha=false
+      - name: Check the preview serves this commit
+        run: |
+          for _ in $(seq 12); do
+            if curl -fsS -m 10 "$PREVIEW_URL/version.json" | jq -e --arg sha "$HEAD_SHA" '.sha == $sha'; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::the preview is not serving $HEAD_SHA"
+          exit 1
+      - name: Add the sample sets
+        env:
+          PREVIEW_ADMIN_PASSWORD: ${{ secrets.PREVIEW_ADMIN_PASSWORD }}
+        run: node deploy/preview/seed.mjs
