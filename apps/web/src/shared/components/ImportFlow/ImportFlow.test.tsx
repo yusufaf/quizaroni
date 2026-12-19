@@ -610,6 +610,36 @@ describe('ImportFlow while a file is being read', () => {
         await openPreview();
     });
 
+    it('keeps the text already in the box when a read fails', async () => {
+        renderFlow();
+        pasteQuizlet('DNA\tGenetic material');
+        pickFile(new File([''], 'cards.txt'));
+        fireEvent.keyDown(getTextarea(), { key: 's', ctrlKey: true });
+        expect(screen.queryByRole('table')).toBeNull();
+        failRead(0);
+
+        expect(getTextarea().value).toBe('DNA\tGenetic material');
+        await openPreview();
+        expect(screen.getByTitle('DNA')).toBeTruthy();
+    });
+
+    it('keeps the text already in the box when the format changes', () => {
+        renderFlow();
+        pasteQuizlet('DNA\tGenetic material');
+        pickFile(new File([''], 'cards.txt'));
+        chooseFormat('create.formatAnki');
+        finishRead(0, 'late\tcard');
+        expect(getTextarea().value).toBe('DNA\tGenetic material');
+    });
+
+    it('clears a JSON error once a valid file has loaded', () => {
+        renderFlow();
+        fireEvent.change(getTextarea(), { target: { value: '{"term":' } });
+        pickFile(new File([''], 'cards.json'));
+        finishRead(0, '[]');
+        expect(getTextarea().getAttribute('aria-invalid')).toBe('false');
+    });
+
     it('ignores the failure of a read that was replaced', () => {
         renderFlow();
         chooseFormat('create.formatQuizlet');

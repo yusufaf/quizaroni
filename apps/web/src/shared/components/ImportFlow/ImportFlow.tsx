@@ -291,12 +291,9 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
             setSubmitError(null);
             setSelectedFileName(file.name);
             resetPreview();
-            if (format === 'apkg') {
-                setApkgBytes(null);
-            } else {
-                setJsonInputText('');
-                setLiveError(null);
-            }
+            // Text stays in its box until the file replaces it, so a failed
+            // read doesn't lose what was pasted there.
+            setApkgBytes(null);
 
             const readId = ++readIdRef.current;
             setIsReading(true);
@@ -332,6 +329,7 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
                         finishRead(() => {
                             setFieldSep(CSV_FIELD_SEPARATOR);
                             setJsonInputText(decodeCsvBytes(buffer));
+                            setLiveError(null);
                         })
                     )
                     .catch(handleReadError);
@@ -347,6 +345,7 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
                         try {
                             const parsed = JSON.parse(text);
                             setJsonInputText(JSON.stringify(parsed, null, 4));
+                            setLiveError(null);
                         } catch {
                             setJsonInputText(text);
                             setLiveError(validateLive(text));
@@ -360,6 +359,7 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
                             );
                         }
                         setJsonInputText(text);
+                        setLiveError(null);
                     }
                 });
             reader.onerror = handleReadError;
