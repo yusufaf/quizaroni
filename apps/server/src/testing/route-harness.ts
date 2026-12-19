@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AiDeps, UpstreamFetch } from '../ai/routes';
 import type { FeedbackDeps } from '../feedback/routes';
+import type { ReportDeps } from '../reports/routes';
 import { createApp } from '../app';
 import type { JoinLimits } from '../classes/routes';
 import { StreamHub } from '../classes/stream-hub';
@@ -44,6 +45,7 @@ export async function createRouteHarness(
     o: {
         ai?: AiDeps;
         feedback?: FeedbackDeps;
+        reports?: ReportDeps;
         mailTransport?: MailTransport;
         publish?: boolean;
         classes?: boolean;
@@ -101,6 +103,7 @@ export async function createRouteHarness(
         mailer,
         ai: o.ai ?? { enabled: true, fetch: refuseFetch },
         feedback: o.feedback,
+        reports: o.reports,
         publish: o.publish ?? true,
         classes: o.classes ?? false,
         stream: o.stream ?? false,
