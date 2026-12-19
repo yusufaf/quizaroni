@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 import { StrictMode, type ReactNode } from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vite-plus/test';
 import {
+    describe,
+    it,
+    expect,
+    vi,
+    beforeEach,
+    afterEach,
+} from 'vite-plus/test';
+import {
+    act,
     render,
     screen,
     fireEvent,
@@ -79,10 +87,11 @@ const uploadApkg = async () => {
     fireEvent.change(input, {
         target: { files: [new File(['bytes'], 'deck.apkg')] },
     });
-    const preview = screen.getByRole<HTMLButtonElement>('button', {
+    // Named create.readingFile until the read ends.
+    const preview = await screen.findByRole<HTMLButtonElement>('button', {
         name: 'create.preview',
     });
-    await waitFor(() => expect(preview.disabled).toBe(false));
+    expect(preview.disabled).toBe(false);
     return preview;
 };
 
@@ -362,5 +371,253 @@ describe('ImportFlow onImport', () => {
         const [cards, format] = onImport.mock.calls[0] as [Card[], string];
         expect(cards.map((c) => c.term)).toEqual(['DNA']);
         expect(format).toBe('quizlet');
+    });
+});
+
+const getPreview = () =>
+    screen.getByRole<HTMLButtonElement>('button', {
+        name: /create\.(preview|readingFile)$/,
+    });
+
+const pickFile = (file: File) =>
+    fireEvent.change(
+        document.querySelector('input[type="file"]') as HTMLInputElement,
+        { target: { files: [file] } }
+    );
+
+const dropFile = (target: HTMLElement, file: File) =>
+    fireEvent.drop(target, {
+        dataTransfer: { files: { length: 1, item: () => file } },
+    });
+
+describe('ImportFlow file extensions', () => {
+    const json = JSON.stringify([{ term: 'DNA', definition: 'acid' }]);
+
+    it.each([
+        ['picked', pickFile],
+        ['dropped', (file: File) => dropFile(getTextarea(), file)],
+    ])('accepts a %s .JSON file', async (_how, choose) => {
+        renderFlow();
+        choose(new File([json], 'Cards.JSON'));
+        await waitFor(() => expect(getTextarea().value).toContain('DNA'));
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it.each([
+        ['picked', pickFile],
+        [
+            'dropped',
+            (file: File) =>
+                dropFile(
+                    screen.getByRole('button', {
+                        name: 'create.apkgDropPrompt',
+                    }),
+                    file
+                ),
+        ],
+    ])('accepts a %s .APKG file', async (_how, choose) => {
+        renderFlow();
+        chooseFormat('create.formatApkg');
+        choose(new File(['bytes'], 'DECK.APKG'));
+        await waitFor(() => {
+            expect(getPreview().textContent).toBe('create.preview');
+            expect(getPreview().disabled).toBe(false);
+        });
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it.each([
+        ['create.formatJson', 'cards.txt', 'create.pleaseUploadJson'],
+        ['create.formatApkg', 'deck.zip', 'create.pleaseUploadApkg'],
+    ])('rejects another extension for %s', (format, name, message) => {
+        renderFlow();
+        // Pressing the format that is already chosen changes nothing.
+        chooseFormat(format);
+        pickFile(new File(['x'], name));
+        expect(screen.getByRole('alert').textContent).toBe(message);
+        expect(getPreview().disabled).toBe(true);
+    });
+});
+
+describe('ImportFlow while a file is being read', () => {
+    // Stands in for FileReader so each read ends when the test says so.
+    class SlowReader {
+        static reads: SlowReader[] = [];
+        onload: ((e: { target: { result: unknown } }) => void) | null = null;
+        onerror: (() => void) | null = null;
+        readAsText() {
+            SlowReader.reads.push(this);
+        }
+        readAsArrayBuffer() {
+            SlowReader.reads.push(this);
+        }
+    }
+
+    const finishRead = (index: number, result: unknown) =>
+        act(() => SlowReader.reads[index]?.onload?.({ target: { result } }));
+    const failRead = (index: number) =>
+        act(() => SlowReader.reads[index]?.onerror?.());
+    const bytes = (value: number) => new Uint8Array([value]).buffer;
+
+    beforeEach(() => {
+        SlowReader.reads = [];
+        vi.stubGlobal('FileReader', SlowReader);
+        parseApkgMock.mockResolvedValue({
+            cards: [makeCard('DNA', 'acid')],
+            mediaSkippedCount: 0,
+        });
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('holds Preview and Ctrl+S until a text file is read', async () => {
+        renderFlow();
+        pasteQuizlet('old\tcard');
+        const preview = getPreview();
+        preview.focus();
+        pickFile(new File([''], 'new.txt'));
+
+        expect(preview.disabled).toBe(false);
+        expect(preview.getAttribute('aria-disabled')).toBe('true');
+        fireEvent.click(preview);
+        expect(screen.queryByRole('table')).toBeNull();
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(document.activeElement).toBe(preview);
+
+        // The browser's own save dialog stays suppressed.
+        const textarea = getTextarea();
+        textarea.focus();
+        expect(fireEvent.keyDown(textarea, { key: 's', ctrlKey: true })).toBe(
+            false
+        );
+        expect(screen.queryByRole('table')).toBeNull();
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(document.activeElement).toBe(textarea);
+        // Anything typed now would be overwritten when the read ends.
+        expect(textarea.readOnly).toBe(true);
+
+        finishRead(0, 'new\tcard');
+        expect(textarea.readOnly).toBe(false);
+        await openPreview();
+        expect(screen.getByTitle('new')).toBeTruthy();
+        expect(screen.queryByTitle('old')).toBeNull();
+    });
+
+    it('never parses the previous .apkg while the next one is read', async () => {
+        renderFlow();
+        chooseFormat('create.formatApkg');
+        pickFile(new File([''], 'first.apkg'));
+        finishRead(0, bytes(1));
+        pickFile(new File([''], 'second.apkg'));
+
+        const preview = getPreview();
+        preview.focus();
+        fireEvent.click(preview);
+        expect(parseApkgMock).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(preview);
+
+        finishRead(1, bytes(2));
+        await openPreview();
+        expect(parseApkgMock.mock.calls).toEqual([[new Uint8Array([2])]]);
+    });
+
+    it('keeps the newest file when reads finish out of order', () => {
+        renderFlow();
+        chooseFormat('create.formatQuizlet');
+        pickFile(new File([''], 'first.txt'));
+        pickFile(new File([''], 'second.txt'));
+
+        finishRead(0, 'first\tcard');
+        expect(getTextarea().value).toBe('');
+        expect(getPreview().getAttribute('aria-disabled')).toBe('true');
+        finishRead(1, 'second\tcard');
+        expect(getTextarea().value).toBe('second\tcard');
+    });
+
+    it('discards a text read when the format changes', () => {
+        renderFlow();
+        chooseFormat('create.formatQuizlet');
+        pickFile(new File([''], 'cards.txt'));
+        chooseFormat('create.formatMarkdown');
+        finishRead(0, 'late\tcard');
+
+        expect(getTextarea().value).toBe('');
+        expect(getPreview().disabled).toBe(true);
+    });
+
+    it('keeps text pasted under another format when an .apkg is chosen', () => {
+        renderFlow();
+        pasteQuizlet('DNA\tGenetic material');
+        chooseFormat('create.formatApkg');
+        pickFile(new File([''], 'deck.apkg'));
+        chooseFormat('create.formatQuizlet');
+        expect(getTextarea().value).toBe('DNA\tGenetic material');
+    });
+
+    it.each([
+        ['create.formatQuizlet', 'cards.txt', 'late\tcard'],
+        ['create.formatApkg', 'deck.apkg', bytes(1)],
+    ])('discards a read cleared by the user for %s', (format, name, result) => {
+        renderFlow();
+        chooseFormat(format);
+        pickFile(new File([''], name));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'create.clearEditor' })
+        );
+        finishRead(0, result);
+
+        expect(screen.queryByText('create.selectedFile')).toBeNull();
+        expect(getPreview().disabled).toBe(true);
+    });
+
+    it('discards a .csv read when the format changes', async () => {
+        let finish: (value: ArrayBuffer) => void = () => {};
+        const file = new File([''], 'cards.csv');
+        file.arrayBuffer = () =>
+            new Promise((resolve) => {
+                finish = resolve;
+            });
+        renderFlow();
+        chooseFormat('create.formatQuizlet');
+        pickFile(file);
+        expect(getPreview().getAttribute('aria-disabled')).toBe('true');
+        chooseFormat('create.formatMarkdown');
+        await act(async () =>
+            finish(new TextEncoder().encode('late,card').buffer as ArrayBuffer)
+        );
+
+        expect(getTextarea().value).toBe('');
+    });
+
+    it.each([
+        ['create.formatQuizlet', 'cards.txt', 'new\tcard'],
+        ['create.formatApkg', 'deck.apkg', bytes(1)],
+    ])('recovers from a failed read for %s', async (format, name, result) => {
+        renderFlow();
+        chooseFormat(format);
+        pickFile(new File([''], name));
+        failRead(0);
+        expect(screen.getByRole('alert').textContent).toBe(
+            'create.failedToReadFile'
+        );
+        expect(getPreview().textContent).toBe('create.preview');
+
+        pickFile(new File([''], name));
+        expect(screen.queryByRole('alert')).toBeNull();
+        finishRead(1, result);
+        await openPreview();
+    });
+
+    it('ignores the failure of a read that was replaced', () => {
+        renderFlow();
+        chooseFormat('create.formatQuizlet');
+        pickFile(new File([''], 'first.txt'));
+        pickFile(new File([''], 'second.txt'));
+        failRead(0);
+        expect(screen.queryByRole('alert')).toBeNull();
+        finishRead(1, 'second\tcard');
+        expect(getTextarea().value).toBe('second\tcard');
     });
 });

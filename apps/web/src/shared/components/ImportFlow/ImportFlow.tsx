@@ -178,6 +178,10 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
     const [liveError, setLiveError] = useState<string | null>(null);
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [isProcessing, setIsProcessing] = useState<boolean>(false);
+    const [isReading, setIsReading] = useState<boolean>(false);
+    // Identifies the current read, so one that was replaced or cancelled can
+    // tell when it finishes and drop its result.
+    const readIdRef = useRef<number>(0);
     const [isDragging, setIsDragging] = useState<boolean>(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const dragCounterRef = useRef<number>(0);
@@ -204,6 +208,8 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
 
     const resolvedFieldSep = fieldSep === 'custom' ? fieldSepCustom : fieldSep;
     const resolvedRowSep = rowSep === 'custom' ? rowSepCustom : rowSep;
+
+    const isBusy = isProcessing || isReading;
 
     const duplicateCounts = useMemo(() => {
         let skipped = 0;
@@ -260,13 +266,18 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
         e.dataTransfer.dropEffect = 'copy';
     }, []);
 
+    const cancelRead = useCallback(() => {
+        readIdRef.current += 1;
+        setIsReading(false);
+    }, []);
+
     const handleFileUpload = useCallback(
         (file: File) => {
-            if (format === 'json' && !file.name.endsWith('.json')) {
+            if (format === 'json' && !/\.json$/i.test(file.name)) {
                 setSubmitError(t('create.pleaseUploadJson'));
                 return;
             }
-            if (format === 'apkg' && !file.name.endsWith('.apkg')) {
+            if (format === 'apkg' && !/\.apkg$/i.test(file.name)) {
                 setSubmitError(t('create.pleaseUploadApkg'));
                 return;
             }
@@ -280,18 +291,34 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
             setSubmitError(null);
             setSelectedFileName(file.name);
             resetPreview();
+            if (format === 'apkg') {
+                setApkgBytes(null);
+            } else {
+                setJsonInputText('');
+                setLiveError(null);
+            }
+
+            const readId = ++readIdRef.current;
+            setIsReading(true);
+            const finishRead = (apply: () => void) => {
+                if (readId !== readIdRef.current) return;
+                setIsReading(false);
+                apply();
+            };
+            const handleReadError = () =>
+                finishRead(() => {
+                    setSubmitError(t('create.failedToReadFile'));
+                    setSelectedFileName(null);
+                });
 
             if (format === 'apkg') {
                 const reader = new FileReader();
-                reader.onload = (e) => {
-                    const buffer = e.target?.result as ArrayBuffer;
-                    setApkgBytes(new Uint8Array(buffer));
-                };
-                reader.onerror = () => {
-                    setSubmitError(t('create.failedToReadFile'));
-                    setSelectedFileName(null);
-                    setApkgBytes(null);
-                };
+                reader.onload = (e) =>
+                    finishRead(() => {
+                        const buffer = e.target?.result as ArrayBuffer;
+                        setApkgBytes(new Uint8Array(buffer));
+                    });
+                reader.onerror = handleReadError;
                 reader.readAsArrayBuffer(file);
                 return;
             }
@@ -301,47 +328,41 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
             // UTF-16 BOM.
             if (format === 'quizlet' && /\.csv$/i.test(file.name)) {
                 file.arrayBuffer()
-                    .then((buffer) => {
-                        setFieldSep(CSV_FIELD_SEPARATOR);
-                        setJsonInputText(decodeCsvBytes(buffer));
-                        setLiveError(null);
-                    })
-                    .catch(() => {
-                        setSubmitError(t('create.failedToReadFile'));
-                        setSelectedFileName(null);
-                    });
+                    .then((buffer) =>
+                        finishRead(() => {
+                            setFieldSep(CSV_FIELD_SEPARATOR);
+                            setJsonInputText(decodeCsvBytes(buffer));
+                        })
+                    )
+                    .catch(handleReadError);
                 return;
             }
 
             const reader = new FileReader();
-            reader.onload = (e) => {
-                const text = (e.target?.result as string) ?? '';
-                // Pretty-print JSON uploads; leave delimited text untouched.
-                if (format === 'json') {
-                    try {
-                        const parsed = JSON.parse(text);
-                        setJsonInputText(JSON.stringify(parsed, null, 4));
-                        setLiveError(null);
-                    } catch {
+            reader.onload = (e) =>
+                finishRead(() => {
+                    const text = (e.target?.result as string) ?? '';
+                    // Pretty-print JSON uploads; leave delimited text untouched.
+                    if (format === 'json') {
+                        try {
+                            const parsed = JSON.parse(text);
+                            setJsonInputText(JSON.stringify(parsed, null, 4));
+                        } catch {
+                            setJsonInputText(text);
+                            setLiveError(validateLive(text));
+                        }
+                    } else {
+                        // A CSV choice left over from an earlier .csv upload
+                        // would misparse a Quizlet .txt/.tsv export.
+                        if (format === 'quizlet') {
+                            setFieldSep((prev) =>
+                                prev === CSV_FIELD_SEPARATOR ? 'tab' : prev
+                            );
+                        }
                         setJsonInputText(text);
-                        setLiveError(validateLive(text));
                     }
-                } else {
-                    // A CSV choice left over from an earlier .csv upload
-                    // would misparse a Quizlet .txt/.tsv export.
-                    if (format === 'quizlet') {
-                        setFieldSep((prev) =>
-                            prev === CSV_FIELD_SEPARATOR ? 'tab' : prev
-                        );
-                    }
-                    setJsonInputText(text);
-                    setLiveError(null);
-                }
-            };
-            reader.onerror = () => {
-                setSubmitError(t('create.failedToReadFile'));
-                setSelectedFileName(null);
-            };
+                });
+            reader.onerror = handleReadError;
             reader.readAsText(file);
         },
         [format, t, resetPreview]
@@ -350,6 +371,7 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
     const handleFormatChange = useCallback(
         (_e: React.MouseEvent<HTMLElement>, next: ImportFormat | null) => {
             if (!next) return;
+            cancelRead();
             setFormat(next);
             setSubmitError(null);
             setApkgBytes(null);
@@ -358,7 +380,7 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
             // Re-run live validation under the new format's rules.
             setLiveError(next === 'json' ? validateLive(jsonInputText) : null);
         },
-        [jsonInputText, resetPreview]
+        [jsonInputText, resetPreview, cancelRead]
     );
 
     const handleDrop = useCallback(
@@ -385,20 +407,21 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
     );
 
     const handleReset = useCallback(() => {
+        cancelRead();
         setJsonInputText('');
         setSelectedFileName(null);
         setLiveError(null);
         setSubmitError(null);
         setApkgBytes(null);
         resetPreview();
-    }, [resetPreview]);
+    }, [resetPreview, cancelRead]);
 
     // Parses the current source (text or .apkg bytes) into cards and moves
     // the flow into the preview step, rather than importing immediately -
     // onImport is only called once the user confirms from the preview.
     const handleParse = useCallback(async () => {
-        // Preview stays focusable while parsing, so it can still be pressed.
-        if (isProcessing) return;
+        // Preview stays focusable while busy, so it can still be pressed.
+        if (isBusy) return;
         setIsProcessing(true);
         setSubmitError(null);
 
@@ -482,7 +505,7 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
         resolvedRowSep,
         apkgBytes,
         existingCards,
-        isProcessing,
+        isBusy,
         t,
     ]);
 
@@ -532,8 +555,9 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
     const isPreviewStep = previewCards !== null;
 
     const parseDisabled =
-        Boolean(liveError) ||
-        (format === 'apkg' ? !apkgBytes : !jsonInputText.trim());
+        !isReading &&
+        (Boolean(liveError) ||
+            (format === 'apkg' ? !apkgBytes : !jsonInputText.trim()));
 
     const selectedCount = selectedRows.filter(Boolean).length;
 
@@ -807,7 +831,8 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
                                                 onClick={handleReset}
                                                 disabled={
                                                     isProcessing ||
-                                                    !jsonInputText
+                                                    (!jsonInputText &&
+                                                        !isReading)
                                                 }
                                             >
                                                 <RestoreIcon />
@@ -925,6 +950,9 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
                                             autoCapitalize="off"
                                             placeholder={placeholder}
                                             disabled={isProcessing}
+                                            // Not disabled, which would drop
+                                            // focus.
+                                            readOnly={isReading}
                                             onDragEnter={handleDragEnter}
                                             onDragLeave={handleDragLeave}
                                             onDragOver={handleDragOver}
@@ -1000,9 +1028,9 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
                         variant="contained"
                         onClick={() => void handleParse()}
                         disabled={parseDisabled}
-                        aria-disabled={isProcessing || undefined}
+                        aria-disabled={isBusy || undefined}
                         startIcon={
-                            isProcessing ? (
+                            isBusy ? (
                                 <CircularProgress
                                     size={20}
                                     color="inherit"
@@ -1011,9 +1039,7 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
                             ) : undefined
                         }
                     >
-                        {isProcessing
-                            ? t('create.readingFile')
-                            : t('create.preview')}
+                        {isBusy ? t('create.readingFile') : t('create.preview')}
                     </Button>
                 )}
             </Actions>
