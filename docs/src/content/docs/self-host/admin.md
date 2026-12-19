@@ -1,6 +1,6 @@
 ---
 title: Admin panel and tools
-description: Invite people, read the outbox, approve teachers and moderate Explore.
+description: Invite people, read the outbox, approve teachers, handle reports and moderate Explore.
 sidebar:
   label: Admin panel
   order: 9
@@ -28,6 +28,22 @@ Without SMTP, password-reset and invite messages wait in the **Outbox**: copy a 
 
 Shown when [classes are on](/self-host/configuration/#qz_classes). People who asked to be teachers are listed here. **Approve** lets them create classes; **Decline** turns the request down.
 
+## Reports
+
+Signed-in users can [report a public set](/guide/explore/#report-a-set). Reported sets are listed under **Reports**, with the owner, the reasons people chose and what they wrote. The page doesn't show who reported a set.
+
+For each set, select one of these:
+
+- **Hide** takes the set off **Explore**, stops its public link and keeps its owner from publishing it again. You're asked to confirm, because only `quizaroni hide --clear` on the server undoes it.
+- **Unpublish** takes the set off **Explore** and stops its public link. The owner can publish it again.
+- **Dismiss** leaves the set as it is.
+
+Each of them deletes all of the set's reports, and no history is kept. If the set is still public, or becomes public again, the same people can report it again.
+
+**Not public** next to a title means nobody can open the set's public page right now: its owner unpublished it, it has too few complete cards, or publishing is off.
+
+To get an email when a set is reported, set [`QZ_REPORT_NOTIFY_EMAIL`](/self-host/email/#report-notices).
+
 ## Command-line tools
 
 The server program has a few admin commands for moderating Explore. They're safe to run while the server is running. Pass the same data directory as the server, or run them in its container:
@@ -41,6 +57,8 @@ quizaroni hide --clear <set>
 ```
 
 `<set>` is a study set id or its public link, `https://<host>/view/<id>`.
+
+`unpublish` and `hide` also delete the set's [reports](#reports), as the buttons on the admin page do.
 
 They change the stored state, so they work while publishing is off ([`QZ_PUBLISH`](/self-host/configuration/#qz_publish)); the change shows once it's back on.
 

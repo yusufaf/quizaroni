@@ -1,12 +1,12 @@
 ---
 title: Email (SMTP)
-description: Send password resets, invites, sign-up notices and user feedback over SMTP.
+description: Send password resets, invites, sign-up notices, user feedback and report notices over SMTP.
 sidebar:
   label: Email
   order: 7
 ---
 
-Quizaroni sends email for password resets, registration invites and, if you ask for them, new sign-up notices and feedback from users. Email is optional.
+Quizaroni sends email for password resets, registration invites and, if you ask for them, new sign-up notices, feedback from users and notices about reported sets. Email is optional.
 
 ## Without email
 
@@ -57,3 +57,11 @@ When the server starts, it prints:
 ```text
 Feedback from users is on (QZ_FEEDBACK_EMAIL).
 ```
+
+## Report notices
+
+Set `QZ_REPORT_NOTIFY_EMAIL` to an address that should get an email when someone [reports a public set](/guide/explore/#report-a-set). It needs SMTP.
+
+The email has the set's title and link, the reason and what the person wrote, but not who reported it. You get one email per set: more reports on the same set send nothing until you hide it, unpublish it or dismiss its reports on the [admin page](/self-host/admin/#reports).
+
+The server sends at most 30 of these an hour. Sets reported beyond that show up only on the admin page.
