@@ -375,6 +375,72 @@ test.describe('signed in', () => {
         }
     });
 
+    async function openImport(page: Page) {
+        await page.goto('/create');
+        await page.getByRole('button', { name: 'Import Cards' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Import Cards' });
+        await expect(dialog).toBeVisible();
+        return dialog;
+    }
+
+    test('Tab and Shift+Tab leave the import text box', async ({ page }) => {
+        const dialog = await openImport(page);
+        await dialog.getByRole('button', { name: 'Quizlet' }).click();
+        const text = dialog.getByLabel('Text to import');
+        const value = 'Osmosis\tWater through a membrane';
+        await text.fill(value);
+        await text.focus();
+
+        await page.keyboard.press('Tab');
+        await expect(
+            dialog.getByRole('button', { name: 'Preview', exact: true })
+        ).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(text).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(
+            dialog.getByRole('button', { name: 'Clear editor' })
+        ).toBeFocused();
+        await expect(text).toHaveValue(value);
+    });
+
+    test('the .apkg drop area opens the file picker with Enter and Space', async ({
+        page,
+    }) => {
+        const dialog = await openImport(page);
+        await dialog.getByRole('button', { name: 'Anki (.apkg)' }).click();
+        const dropArea = dialog.getByRole('button', {
+            name: /^Drag & drop your \.apkg file/,
+        });
+        for (const key of ['Enter', 'Space']) {
+            await dropArea.focus();
+            const chooser = page.waitForEvent('filechooser');
+            await page.keyboard.press(key);
+            await chooser;
+        }
+    });
+
+    test('changing the import step moves focus to its heading', async ({
+        page,
+    }) => {
+        const dialog = await openImport(page);
+        await dialog.getByRole('button', { name: 'Quizlet' }).click();
+        await dialog
+            .getByLabel('Text to import')
+            .fill('Osmosis\tWater through a membrane');
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Enter');
+        await expect(
+            dialog.getByRole('heading', { name: 'Preview your cards' })
+        ).toBeFocused();
+
+        await dialog.getByRole('button', { name: 'Back' }).focus();
+        await page.keyboard.press('Enter');
+        await expect(
+            dialog.getByRole('heading', { name: 'Add your cards' })
+        ).toBeFocused();
+    });
+
     for (const key of ['Enter', 'Space']) {
         test(`a study mode starts with ${key}`, async ({ page }) => {
             await openSet(page, setId);

@@ -218,6 +218,53 @@ test.describe('signed out', () => {
     });
 });
 
+// An exact repeat, a pair that only shares its term, a long term with a
+// duplicate and a row with no tab, so the preview shows both flag colours and
+// the row errors.
+const LONG_TERM =
+    'The membrane-bound organelle that makes most of the energy a cell uses';
+const IMPORT_TEXT = [
+    'Osmosis\tWater through a membrane',
+    'Osmosis\tWater through a membrane',
+    'bank\tside of a river',
+    'bank\tplace for money',
+    `${LONG_TERM}\tMitochondrion`,
+    `${LONG_TERM}\tMitochondrion`,
+    'no tab here',
+].join('\n');
+
+// Scans the Import Cards dialog's input step, for text and for .apkg, then its
+// preview step.
+async function scanImport(
+    page: Page,
+    testInfo: TestInfo,
+    suffix: string,
+    options?: { rules: string[] }
+) {
+    await page.goto('/create');
+    await page.getByRole('button', { name: 'Import Cards' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Import Cards' });
+    await expect(dialog.getByLabel('Text to import')).toBeVisible();
+    await scan(page, testInfo, `import-input${suffix}`, options);
+
+    await dialog.getByRole('button', { name: 'Anki (.apkg)' }).click();
+    await expect(
+        dialog.getByRole('button', { name: /^Drag & drop your \.apkg file/ })
+    ).toBeVisible();
+    await scan(page, testInfo, `import-input-apkg${suffix}`, options);
+
+    await dialog.getByRole('button', { name: 'Quizlet' }).click();
+    await dialog.getByLabel('Text to import').fill(IMPORT_TEXT);
+    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+    await expect(
+        dialog.getByRole('checkbox', { name: 'Select Osmosis' })
+    ).toHaveCount(2);
+    await expect(dialog.getByRole('status')).toHaveText(
+        "Found 6 cards. 2 duplicates. 1 possible duplicate. 1 row couldn't be read and will be skipped"
+    );
+    await scan(page, testInfo, `import-preview${suffix}`, options);
+}
+
 test.describe('signed in', () => {
     test.beforeEach(async ({ context, page }) => {
         await context.addCookies(cookies);
@@ -247,6 +294,17 @@ test.describe('signed in', () => {
         await page.goto('/create');
         await expect(page.locator('input, textarea').first()).toBeVisible();
         await scan(page, testInfo, 'create');
+    });
+
+    test('import', async ({ page }, testInfo) => {
+        await scanImport(page, testInfo, '');
+    });
+
+    test('import-dark', async ({ page }, testInfo) => {
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await scanImport(page, testInfo, '-dark', {
+            rules: ['color-contrast'],
+        });
     });
 
     test('flashcards', async ({ page }, testInfo) => {
