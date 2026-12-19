@@ -252,6 +252,10 @@ describe('ReportSetButton', () => {
                     position: 'bottom-left',
                 })
             );
+            if (how === 'cancel') {
+                await openDialog();
+                expect(screen.queryByRole('alert')).toBeNull();
+            }
         }
     );
 

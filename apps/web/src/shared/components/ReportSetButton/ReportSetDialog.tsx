@@ -87,8 +87,8 @@ const ReportSetDialog = ({
             onClose();
         } catch (err) {
             const key = errorKey(err);
-            setError(key);
-            if (!visible.current) toast.error(t(key), TOAST_OPTIONS);
+            if (visible.current) setError(key);
+            else toast.error(t(key), TOAST_OPTIONS);
         } finally {
             inFlight.current = false;
         }
