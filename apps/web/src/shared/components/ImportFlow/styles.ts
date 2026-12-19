@@ -3,6 +3,7 @@ import { styled } from '@mui/system';
 import { alpha } from '@mui/material/styles';
 
 export const EditorContainer = styled(Box)({
+    // Contains the VisuallyHidden status region.
     position: 'relative',
     display: 'flex',
     flexDirection: 'column',

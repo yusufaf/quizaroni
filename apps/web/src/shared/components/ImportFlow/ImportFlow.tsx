@@ -2,6 +2,7 @@ import {
     Alert,
     Box,
     Button,
+    ButtonBase,
     CircularProgress,
     DialogContent,
     FormControl,
@@ -21,7 +22,15 @@ import {
     CloudUpload as CloudUploadIcon,
 } from '@mui/icons-material';
 import { StyledDialogActions } from 'styles/AppStyles';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { VisuallyHidden } from 'components/VisuallyHidden/VisuallyHidden';
+import {
+    useCallback,
+    useEffect,
+    useId,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import { Card } from 'shared/types';
 import {
     processImport,
@@ -54,6 +63,67 @@ type Props = {
     mode: 'append' | 'create';
     onImport: (cards: Card[], format: ImportFormat) => void;
     existingCards?: Card[];
+};
+
+// The order the format buttons appear in.
+const FORMAT_ORDER: ImportFormat[] = [
+    'json',
+    'quizlet',
+    'anki',
+    'markdown',
+    'apkg',
+];
+
+// dropKey and placeholderKey belong to the text box, which .apkg doesn't have.
+const FORMATS: Record<
+    ImportFormat,
+    {
+        labelKey: ParseKeys<'common'>;
+        hintKey: ParseKeys<'common'>;
+        uploadKey: ParseKeys<'common'>;
+        dropKey?: ParseKeys<'common'>;
+        placeholderKey?: ParseKeys<'common'>;
+        accept: string;
+    }
+> = {
+    json: {
+        labelKey: 'create.formatJson',
+        hintKey: 'create.pasteOrUploadJson',
+        uploadKey: 'create.uploadJsonFile',
+        dropKey: 'create.dropJsonFile',
+        placeholderKey: 'create.pasteJsonPlaceholder',
+        accept: '.json',
+    },
+    quizlet: {
+        labelKey: 'create.formatQuizlet',
+        hintKey: 'create.quizletHint',
+        uploadKey: 'create.uploadTextFile',
+        dropKey: 'create.dropTextFile',
+        placeholderKey: 'create.pastePlaceholderQuizlet',
+        accept: '.txt,.csv,.tsv,.text',
+    },
+    anki: {
+        labelKey: 'create.formatAnki',
+        hintKey: 'create.ankiHint',
+        uploadKey: 'create.uploadTextFile',
+        dropKey: 'create.dropTextFile',
+        placeholderKey: 'create.pastePlaceholderAnki',
+        accept: '.txt,.csv,.tsv,.text',
+    },
+    markdown: {
+        labelKey: 'create.formatMarkdown',
+        hintKey: 'create.markdownHint',
+        uploadKey: 'create.uploadMarkdownFile',
+        dropKey: 'create.dropMarkdownFile',
+        placeholderKey: 'create.pastePlaceholderMarkdown',
+        accept: '.md,.markdown,.txt,.text',
+    },
+    apkg: {
+        labelKey: 'create.formatApkg',
+        hintKey: 'create.apkgHint',
+        uploadKey: 'create.uploadApkgFile',
+        accept: '.apkg',
+    },
 };
 
 // Separator presets offered for Quizlet imports. Values are descriptors the
@@ -327,6 +397,8 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
     // the flow into the preview step, rather than importing immediately -
     // onImport is only called once the user confirms from the preview.
     const handleParse = useCallback(async () => {
+        // Preview stays focusable while parsing, so it can still be pressed.
+        if (isProcessing) return;
         setIsProcessing(true);
         setSubmitError(null);
 
@@ -410,6 +482,7 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
         resolvedRowSep,
         apkgBytes,
         existingCards,
+        isProcessing,
         t,
     ]);
 
@@ -451,21 +524,6 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
                 if (jsonInputText.trim() && !liveError) {
                     void handleParse();
                 }
-                return;
-            }
-            if (e.key === 'Tab') {
-                e.preventDefault();
-                const target = e.target as HTMLTextAreaElement;
-                const start = target.selectionStart;
-                const end = target.selectionEnd;
-                const newValue =
-                    jsonInputText.substring(0, start) +
-                    '    ' +
-                    jsonInputText.substring(end);
-                setJsonInputText(newValue);
-                requestAnimationFrame(() => {
-                    target.selectionStart = target.selectionEnd = start + 4;
-                });
             }
         },
         [handleParse, jsonInputText, liveError]
@@ -474,29 +532,59 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
     const isPreviewStep = previewCards !== null;
 
     const parseDisabled =
-        isProcessing ||
         Boolean(liveError) ||
         (format === 'apkg' ? !apkgBytes : !jsonInputText.trim());
 
     const selectedCount = selectedRows.filter(Boolean).length;
 
-    const fileAccept =
-        format === 'json'
-            ? '.json'
-            : format === 'apkg'
-              ? '.apkg'
-              : format === 'markdown'
-                ? '.md,.markdown,.txt,.text'
-                : '.txt,.csv,.tsv,.text';
-
+    const { hintKey, uploadKey, dropKey, placeholderKey, accept } =
+        FORMATS[format];
     const placeholder =
-        format === 'json'
-            ? `${t('create.pasteJsonPlaceholder') || 'Paste JSON here...'}\n\n💡 ${t('create.dragDropHint')}`
-            : format === 'quizlet'
-              ? t('create.pastePlaceholderQuizlet')
-              : format === 'markdown'
-                ? t('create.pastePlaceholderMarkdown')
-                : t('create.pastePlaceholderAnki');
+        placeholderKey &&
+        (format === 'json'
+            ? `${t(placeholderKey)}\n\n💡 ${t('create.dragDropHint')}`
+            : t(placeholderKey));
+
+    const textId = useId();
+    const hintId = useId();
+    const liveErrorId = useId();
+
+    let statusText = '';
+    if (isPreviewStep) {
+        statusText = [
+            t('create.previewFoundCards', { count: previewCards.length }),
+            duplicateCounts.skipped > 0 &&
+                t('create.previewDuplicateCount', {
+                    count: duplicateCounts.skipped,
+                }),
+            duplicateCounts.possible > 0 &&
+                t('create.previewPossibleDuplicateCount', {
+                    count: duplicateCounts.possible,
+                }),
+            rowErrors.length > 0 &&
+                t('create.previewRowErrors', { count: rowErrors.length }),
+            mediaSkippedCount > 0 &&
+                t('create.apkgMediaSkipped', { count: mediaSkippedCount }),
+        ]
+            .filter(Boolean)
+            .join('. ');
+    } else if (isProcessing && format === 'apkg') {
+        statusText = t('create.parsingApkg');
+    }
+
+    // Changing step unmounts the button that was pressed, so focus moves to
+    // the new step's heading. Focus goes first: moving it after the status
+    // changes would cut the announcement off.
+    const [status, setStatus] = useState('');
+    const headingRef = useRef<HTMLHeadingElement>(null);
+    const prevStepRef = useRef(isPreviewStep);
+    useEffect(() => {
+        if (prevStepRef.current !== isPreviewStep) {
+            prevStepRef.current = isPreviewStep;
+            headingRef.current?.focus();
+        }
+        setStatus(statusText);
+    }, [isPreviewStep, statusText]);
 
     const Content = mode === 'append' ? DialogContent : Box;
     const Actions = mode === 'append' ? StyledDialogActions : PageActions;
@@ -505,6 +593,20 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
         <>
             <Content>
                 <EditorContainer>
+                    {/* Mounted for both steps so screen readers notice the
+                        text change. */}
+                    <VisuallyHidden role="status">{status}</VisuallyHidden>
+                    <Typography
+                        component={mode === 'append' ? 'h3' : 'h2'}
+                        variant="subtitle1"
+                        ref={headingRef}
+                        tabIndex={-1}
+                        sx={{ '&:focus': { outline: 'none' } }}
+                    >
+                        {isPreviewStep
+                            ? t('create.importStepPreview')
+                            : t('create.importStepInput')}
+                    </Typography>
                     {isPreviewStep ? (
                         <>
                             <Typography variant="body2" color="text.secondary">
@@ -535,7 +637,7 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
                                 <ImportRowErrorList errors={rowErrors} />
                             )}
                             {mediaSkippedCount > 0 && (
-                                <Alert severity="info">
+                                <Alert severity="info" role="none">
                                     {t('create.apkgMediaSkipped', {
                                         count: mediaSkippedCount,
                                     })}
@@ -559,23 +661,14 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
                                 size="small"
                                 color="primary"
                                 fullWidth
+                                aria-label={t('create.importFormat')}
                                 disabled={isProcessing}
                             >
-                                <ToggleButton value="json">
-                                    {t('create.formatJson')}
-                                </ToggleButton>
-                                <ToggleButton value="quizlet">
-                                    {t('create.formatQuizlet')}
-                                </ToggleButton>
-                                <ToggleButton value="anki">
-                                    {t('create.formatAnki')}
-                                </ToggleButton>
-                                <ToggleButton value="markdown">
-                                    {t('create.formatMarkdown')}
-                                </ToggleButton>
-                                <ToggleButton value="apkg">
-                                    {t('create.formatApkg')}
-                                </ToggleButton>
+                                {FORMAT_ORDER.map((value) => (
+                                    <ToggleButton key={value} value={value}>
+                                        {t(FORMATS[value].labelKey)}
+                                    </ToggleButton>
+                                ))}
                             </ToggleButtonGroup>
 
                             {format === 'quizlet' && (
@@ -679,6 +772,7 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
 
                             <EditorHeader>
                                 <Typography
+                                    id={hintId}
                                     variant="body2"
                                     color="text.secondary"
                                 >
@@ -686,27 +780,22 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
                                         ? t('create.selectedFile', {
                                               filename: selectedFileName,
                                           })
-                                        : format === 'json'
-                                          ? t('create.pasteOrUploadJson')
-                                          : format === 'quizlet'
-                                            ? t('create.quizletHint')
-                                            : format === 'markdown'
-                                              ? t('create.markdownHint')
-                                              : format === 'apkg'
-                                                ? t('create.apkgHint')
-                                                : t('create.ankiHint')}
+                                        : t(hintKey)}
                                 </Typography>
                                 <ActionsRow>
-                                    <Tooltip title={t('create.uploadJsonFile')}>
-                                        <IconButton
-                                            size="small"
-                                            onClick={() =>
-                                                fileInputRef.current?.click()
-                                            }
-                                            disabled={isProcessing}
-                                        >
-                                            <UploadFile />
-                                        </IconButton>
+                                    <Tooltip title={t(uploadKey)}>
+                                        <span>
+                                            <IconButton
+                                                size="small"
+                                                aria-label={t(uploadKey)}
+                                                onClick={() =>
+                                                    fileInputRef.current?.click()
+                                                }
+                                                disabled={isProcessing}
+                                            >
+                                                <UploadFile />
+                                            </IconButton>
+                                        </span>
                                     </Tooltip>
                                     <Tooltip title={t('create.clearEditor')}>
                                         <span>
@@ -728,7 +817,7 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
                                     <input
                                         ref={fileInputRef}
                                         type="file"
-                                        accept={fileAccept}
+                                        accept={accept}
                                         hidden
                                         onChange={(e) => {
                                             const file = e.target.files?.[0];
@@ -740,104 +829,138 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
                             </EditorHeader>
 
                             {format === 'apkg' ? (
+                                // The drag handlers sit outside the button: a
+                                // disabled button gets no pointer events, and
+                                // the browser would open a file dropped then.
                                 <Box
-                                    onClick={() =>
-                                        !isProcessing &&
-                                        fileInputRef.current?.click()
-                                    }
                                     onDragEnter={handleDragEnter}
                                     onDragLeave={handleDragLeave}
                                     onDragOver={handleDragOver}
                                     onDrop={handleDrop}
-                                    sx={{
-                                        position: 'relative',
-                                        minHeight: '18rem',
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        gap: '0.75rem',
-                                        border: '2px dashed',
-                                        borderColor: isDragging
-                                            ? 'primary.main'
-                                            : 'divider',
-                                        borderRadius: '0.5rem',
-                                        cursor: isProcessing
-                                            ? 'default'
-                                            : 'pointer',
-                                        transition: 'border-color 0.2s ease',
-                                    }}
+                                    sx={{ position: 'relative' }}
                                 >
-                                    <CloudUploadIcon
-                                        sx={{
-                                            fontSize: 48,
-                                            color: isDragging
-                                                ? 'primary.main'
-                                                : 'text.secondary',
-                                        }}
-                                    />
-                                    <Typography
-                                        variant="body2"
-                                        color={
-                                            isDragging
-                                                ? 'primary.main'
-                                                : 'text.secondary'
+                                    <ButtonBase
+                                        onClick={() =>
+                                            fileInputRef.current?.click()
                                         }
-                                        align="center"
+                                        disabled={isProcessing}
+                                        sx={{
+                                            width: '100%',
+                                            minHeight: '18rem',
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: '0.75rem',
+                                            border: '2px dashed',
+                                            borderColor: isDragging
+                                                ? 'primary.main'
+                                                : 'divider',
+                                            borderRadius: '0.5rem',
+                                            transition:
+                                                'border-color 0.2s ease',
+                                        }}
                                     >
-                                        {t('create.apkgDropPrompt')}
-                                    </Typography>
-                                    {isProcessing && (
+                                        <CloudUploadIcon
+                                            sx={{
+                                                fontSize: 48,
+                                                color: isDragging
+                                                    ? 'primary.main'
+                                                    : 'text.secondary',
+                                            }}
+                                        />
                                         <Typography
-                                            variant="caption"
-                                            color="text.secondary"
+                                            component="span"
+                                            variant="body2"
+                                            color={
+                                                isDragging
+                                                    ? 'primary.main'
+                                                    : 'text.secondary'
+                                            }
+                                            align="center"
                                         >
-                                            {t('create.parsingApkg')}
+                                            {t('create.apkgDropPrompt')}
                                         </Typography>
-                                    )}
+                                        {isProcessing && (
+                                            <Typography
+                                                component="span"
+                                                variant="caption"
+                                                color="text.secondary"
+                                            >
+                                                {t('create.parsingApkg')}
+                                            </Typography>
+                                        )}
+                                    </ButtonBase>
                                 </Box>
                             ) : (
-                                <Box sx={{ position: 'relative' }}>
-                                    <StyledTextarea
-                                        value={jsonInputText}
-                                        onChange={handleChange}
-                                        onKeyDown={handleKeyDown}
-                                        hasError={Boolean(liveError)}
-                                        isDragging={isDragging}
-                                        spellCheck={false}
-                                        autoComplete="off"
-                                        autoCorrect="off"
-                                        autoCapitalize="off"
-                                        placeholder={placeholder}
-                                        disabled={isProcessing}
-                                        onDragEnter={handleDragEnter}
-                                        onDragLeave={handleDragLeave}
-                                        onDragOver={handleDragOver}
-                                        onDrop={handleDrop}
-                                    />
-                                    {isDragging && (
-                                        <DropOverlay elevation={0}>
-                                            <CloudUploadIcon
-                                                sx={{
-                                                    fontSize: 56,
-                                                    color: 'primary.main',
-                                                    mb: 1,
-                                                }}
-                                            />
-                                            <Typography
-                                                variant="h6"
-                                                color="primary.main"
-                                                fontWeight="medium"
-                                            >
-                                                {t('create.dropJsonFile')}
-                                            </Typography>
-                                        </DropOverlay>
-                                    )}
+                                <Box>
+                                    <Typography
+                                        component="label"
+                                        htmlFor={textId}
+                                        variant="subtitle2"
+                                        sx={{
+                                            display: 'block',
+                                            mb: '0.5rem',
+                                        }}
+                                    >
+                                        {t('create.importTextLabel')}
+                                    </Typography>
+                                    <Box sx={{ position: 'relative' }}>
+                                        <StyledTextarea
+                                            id={textId}
+                                            aria-describedby={
+                                                liveError
+                                                    ? `${hintId} ${liveErrorId}`
+                                                    : hintId
+                                            }
+                                            aria-invalid={Boolean(liveError)}
+                                            value={jsonInputText}
+                                            onChange={handleChange}
+                                            onKeyDown={handleKeyDown}
+                                            hasError={Boolean(liveError)}
+                                            isDragging={isDragging}
+                                            spellCheck={false}
+                                            autoComplete="off"
+                                            autoCorrect="off"
+                                            autoCapitalize="off"
+                                            placeholder={placeholder}
+                                            disabled={isProcessing}
+                                            onDragEnter={handleDragEnter}
+                                            onDragLeave={handleDragLeave}
+                                            onDragOver={handleDragOver}
+                                            onDrop={handleDrop}
+                                        />
+                                        {isDragging && dropKey && (
+                                            <DropOverlay elevation={0}>
+                                                <CloudUploadIcon
+                                                    sx={{
+                                                        fontSize: 56,
+                                                        color: 'primary.main',
+                                                        mb: 1,
+                                                    }}
+                                                />
+                                                <Typography
+                                                    variant="h6"
+                                                    color="primary.main"
+                                                    fontWeight="medium"
+                                                >
+                                                    {t(dropKey)}
+                                                </Typography>
+                                            </DropOverlay>
+                                        )}
+                                    </Box>
                                 </Box>
                             )}
 
                             {liveError && (
-                                <Alert severity="warning" variant="outlined">
+                                // Read with the textarea, not announced on
+                                // every keystroke.
+                                <Alert
+                                    id={liveErrorId}
+                                    severity="warning"
+                                    variant="outlined"
+                                    role="none"
+                                >
                                     <Typography
                                         variant="caption"
                                         sx={{ fontFamily: 'monospace' }}
@@ -877,14 +1000,19 @@ const ImportFlow = ({ mode, onImport, existingCards = [] }: Props) => {
                         variant="contained"
                         onClick={() => void handleParse()}
                         disabled={parseDisabled}
+                        aria-disabled={isProcessing || undefined}
                         startIcon={
                             isProcessing ? (
-                                <CircularProgress size={20} color="inherit" />
+                                <CircularProgress
+                                    size={20}
+                                    color="inherit"
+                                    aria-hidden
+                                />
                             ) : undefined
                         }
                     >
                         {isProcessing
-                            ? t('create.importing')
+                            ? t('create.readingFile')
                             : t('create.preview')}
                     </Button>
                 )}

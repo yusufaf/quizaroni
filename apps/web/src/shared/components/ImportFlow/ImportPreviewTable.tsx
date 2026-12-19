@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import {
     Box,
     Checkbox,
@@ -8,8 +9,10 @@ import {
     TableContainer,
     TableHead,
     TableRow,
+    Tooltip,
     Typography,
 } from '@mui/material/';
+import { VisuallyHidden } from 'components/VisuallyHidden/VisuallyHidden';
 import { Card } from 'shared/types';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -38,6 +41,7 @@ const ImportPreviewTable = ({
     onToggleAll,
 }: Props) => {
     const { t } = useTranslation();
+    const baseId = useId();
     const visibleCards = cards.slice(0, PREVIEW_ROW_LIMIT);
     const selectedCount = selected.filter(Boolean).length;
     const allSelected = selectedCount === cards.length && cards.length > 0;
@@ -47,6 +51,9 @@ const ImportPreviewTable = ({
         <Box>
             <TableContainer
                 sx={{
+                    // Contains the rows' VisuallyHidden text, which would
+                    // otherwise stretch the dialog's own scroll area.
+                    position: 'relative',
                     maxHeight: '20rem',
                     border: '1px solid',
                     borderColor: 'divider',
@@ -78,49 +85,72 @@ const ImportPreviewTable = ({
                         </TableRow>
                     </TableHead>
                     <TableBody>
-                        {visibleCards.map((card, index) => (
-                            <TableRow
-                                key={card.cardUUID ?? index}
-                                hover
-                                selected={selected[index]}
-                            >
-                                <TableCell padding="checkbox">
-                                    <Checkbox
-                                        size="small"
-                                        checked={selected[index] ?? false}
-                                        onChange={() => onToggle(index)}
-                                    />
-                                </TableCell>
-                                <TableCell
-                                    sx={{
-                                        maxWidth: '12rem',
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        whiteSpace: 'nowrap',
-                                    }}
-                                    title={card.term}
+                        {visibleCards.map((card, index) => {
+                            const match = duplicateMatches[index];
+                            const duplicateId = `${baseId}-duplicate-${index}`;
+                            return (
+                                <TableRow
+                                    key={card.cardUUID ?? index}
+                                    hover
+                                    selected={selected[index]}
                                 >
-                                    {card.term}
-                                    <DuplicateChip
-                                        match={duplicateMatches[index]}
-                                        cards={cards}
-                                        existingCards={existingCards}
-                                        t={t}
-                                    />
-                                </TableCell>
-                                <TableCell
-                                    sx={{
-                                        maxWidth: '20rem',
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        whiteSpace: 'nowrap',
-                                    }}
-                                    title={card.definition}
-                                >
-                                    {card.definition}
-                                </TableCell>
-                            </TableRow>
-                        ))}
+                                    <TableCell padding="checkbox">
+                                        <Checkbox
+                                            size="small"
+                                            checked={selected[index] ?? false}
+                                            onChange={() => onToggle(index)}
+                                            inputProps={{
+                                                'aria-label': t(
+                                                    'create.previewSelectCard',
+                                                    { term: card.term }
+                                                ),
+                                                'aria-describedby': match
+                                                    ? duplicateId
+                                                    : undefined,
+                                            }}
+                                        />
+                                    </TableCell>
+                                    <TableCell sx={{ maxWidth: '12rem' }}>
+                                        <Box
+                                            sx={{
+                                                overflow: 'hidden',
+                                                textOverflow: 'ellipsis',
+                                                whiteSpace: 'nowrap',
+                                            }}
+                                            title={card.term}
+                                        >
+                                            {card.term}
+                                        </Box>
+                                        {match && (
+                                            <Box
+                                                id={duplicateId}
+                                                sx={{ mt: '0.25rem' }}
+                                            >
+                                                <DuplicateChip
+                                                    match={match}
+                                                    cards={cards}
+                                                    existingCards={
+                                                        existingCards
+                                                    }
+                                                    t={t}
+                                                />
+                                            </Box>
+                                        )}
+                                    </TableCell>
+                                    <TableCell
+                                        sx={{
+                                            maxWidth: '20rem',
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                            whiteSpace: 'nowrap',
+                                        }}
+                                        title={card.definition}
+                                    >
+                                        {card.definition}
+                                    </TableCell>
+                                </TableRow>
+                            );
+                        })}
                     </TableBody>
                 </Table>
             </TableContainer>
@@ -141,7 +171,7 @@ const ImportPreviewTable = ({
 };
 
 type DuplicateChipProps = {
-    match: DuplicateMatch | null | undefined;
+    match: DuplicateMatch;
     cards: Card[];
     existingCards: Card[];
     t: TFunction;
@@ -153,7 +183,6 @@ const DuplicateChip = ({
     existingCards,
     t,
 }: DuplicateChipProps) => {
-    if (!match) return null;
     const row = match.matchIndex + 1;
     const matchedTerm =
         match.source === 'existing'
@@ -171,20 +200,23 @@ const DuplicateChip = ({
     } else {
         label = t('create.previewPossibleDuplicate');
     }
-    const title =
+    const details =
         match.source === 'batch'
             ? t('create.previewMatchesRow', { row })
             : t('create.previewMatchesCard', { term: matchedTerm ?? '' });
 
     return (
-        <Chip
-            label={label}
-            title={title}
-            size="small"
-            variant="outlined"
-            color={match.autoDeselect ? 'default' : 'warning'}
-            sx={{ ml: '0.5rem' }}
-        />
+        <>
+            <Tooltip title={details} describeChild>
+                <Chip
+                    label={label}
+                    size="small"
+                    variant="outlined"
+                    color={match.autoDeselect ? 'default' : 'warning'}
+                />
+            </Tooltip>
+            <VisuallyHidden>{details}</VisuallyHidden>
+        </>
     );
 };
 

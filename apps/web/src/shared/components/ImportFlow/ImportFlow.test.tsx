@@ -1,0 +1,366 @@
+// @vitest-environment jsdom
+import { StrictMode, type ReactNode } from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vite-plus/test';
+import {
+    render,
+    screen,
+    fireEvent,
+    waitFor,
+    within,
+} from '@testing-library/react';
+import { Dialog } from '@mui/material';
+import { ThemeProvider } from '@mui/material/styles';
+import ImportFlow from './ImportFlow';
+import { Card } from 'shared/types';
+import { createLightTheme } from 'shared/theme/themes';
+
+const theme = createLightTheme();
+
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({ t: (k: string) => k }),
+}));
+
+// The real package needs React 19 (see ImportCardsModal.test.tsx).
+vi.mock('react-router-dom', () => ({
+    Link: ({ children }: { children?: ReactNode }) => <>{children}</>,
+}));
+
+const parseApkgMock = vi.fn();
+vi.mock('utilities/ankiApkg', () => ({
+    parseApkg: (...args: unknown[]) => parseApkgMock(...args),
+    MAX_APKG_BYTES: 50 * 1024 * 1024,
+}));
+
+const makeCard = (term: string, definition: string): Card => ({
+    term,
+    definition,
+    cardUUID: `${term}-uuid`,
+    categories: [],
+    files: [],
+    notes: [],
+    important: false,
+});
+
+const renderFlow = (
+    props?: Partial<React.ComponentProps<typeof ImportFlow>>
+) => {
+    const onImport = vi.fn();
+    render(
+        <ThemeProvider theme={theme}>
+            <ImportFlow mode="create" onImport={onImport} {...props} />
+        </ThemeProvider>
+    );
+    return { onImport };
+};
+
+const chooseFormat = (name: string) =>
+    fireEvent.click(screen.getByRole('button', { name }));
+
+const getTextarea = () =>
+    screen.getByRole<HTMLTextAreaElement>('textbox', {
+        name: 'create.importTextLabel',
+    });
+
+const pasteQuizlet = (text: string) => {
+    chooseFormat('create.formatQuizlet');
+    fireEvent.change(getTextarea(), { target: { value: text } });
+};
+
+const openPreview = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'create.preview' }));
+    await screen.findByRole('table');
+};
+
+const uploadApkg = async () => {
+    chooseFormat('create.formatApkg');
+    const input = document.querySelector(
+        'input[type="file"]'
+    ) as HTMLInputElement;
+    fireEvent.change(input, {
+        target: { files: [new File(['bytes'], 'deck.apkg')] },
+    });
+    const preview = screen.getByRole<HTMLButtonElement>('button', {
+        name: 'create.preview',
+    });
+    await waitFor(() => expect(preview.disabled).toBe(false));
+    return preview;
+};
+
+const describedBy = (el: HTMLElement) =>
+    (el.getAttribute('aria-describedby') ?? '')
+        .split(' ')
+        .filter(Boolean)
+        .map((id) => document.getElementById(id)?.textContent ?? '');
+
+beforeEach(() => {
+    parseApkgMock.mockReset();
+});
+
+describe('ImportFlow keyboard', () => {
+    it('leaves Tab and Shift+Tab to the browser', () => {
+        renderFlow();
+        pasteQuizlet('DNA\tGenetic material');
+        const textarea = getTextarea();
+
+        // fireEvent returns false when a handler prevented the default.
+        expect(fireEvent.keyDown(textarea, { key: 'Tab' })).toBe(true);
+        expect(
+            fireEvent.keyDown(textarea, { key: 'Tab', shiftKey: true })
+        ).toBe(true);
+        expect(textarea.value).toBe('DNA\tGenetic material');
+    });
+
+    it('opens the preview with Ctrl+S', async () => {
+        renderFlow();
+        pasteQuizlet('DNA\tGenetic material');
+
+        expect(
+            fireEvent.keyDown(getTextarea(), { key: 's', ctrlKey: true })
+        ).toBe(false);
+        expect(await screen.findByRole('table')).toBeTruthy();
+    });
+});
+
+describe('ImportFlow names', () => {
+    it('labels the format group', () => {
+        renderFlow();
+        expect(
+            screen.getByRole('group', { name: 'create.importFormat' })
+        ).toBeTruthy();
+    });
+
+    it.each([
+        ['create.formatJson', 'create.uploadJsonFile', 'create.dropJsonFile'],
+        [
+            'create.formatQuizlet',
+            'create.uploadTextFile',
+            'create.dropTextFile',
+        ],
+        ['create.formatAnki', 'create.uploadTextFile', 'create.dropTextFile'],
+        [
+            'create.formatMarkdown',
+            'create.uploadMarkdownFile',
+            'create.dropMarkdownFile',
+        ],
+    ])('names the upload and drop targets for %s', (format, upload, drop) => {
+        renderFlow();
+        chooseFormat(format);
+
+        expect(screen.getByRole('button', { name: upload })).toBeTruthy();
+        fireEvent.dragEnter(getTextarea(), { dataTransfer: { items: [{}] } });
+        expect(screen.getByText(drop)).toBeTruthy();
+    });
+
+    it('opens the file picker from the .apkg drop area', () => {
+        renderFlow();
+        chooseFormat('create.formatApkg');
+        expect(
+            screen.getByRole('button', { name: 'create.uploadApkgFile' })
+        ).toBeTruthy();
+
+        const input = document.querySelector(
+            'input[type="file"]'
+        ) as HTMLInputElement;
+        const click = vi.spyOn(input, 'click');
+        fireEvent.click(
+            screen.getByRole('button', { name: 'create.apkgDropPrompt' })
+        );
+        expect(click).toHaveBeenCalledTimes(1);
+    });
+
+    it('describes the textarea with its hint', () => {
+        renderFlow();
+        pasteQuizlet('');
+        expect(describedBy(getTextarea())).toEqual(['create.quizletHint']);
+    });
+});
+
+describe('ImportFlow focus and announcements', () => {
+    it('focuses the heading of each step when the step changes', async () => {
+        renderFlow();
+        pasteQuizlet('DNA\tGenetic material');
+        await openPreview();
+        expect(document.activeElement).toBe(
+            screen.getByRole('heading', { name: 'create.importStepPreview' })
+        );
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'create.previewBack' })
+        );
+        expect(document.activeElement).toBe(
+            screen.getByRole('heading', { name: 'create.importStepInput' })
+        );
+    });
+
+    it('leaves focus alone on the first render', () => {
+        render(
+            <StrictMode>
+                <ThemeProvider theme={theme}>
+                    <ImportFlow mode="create" onImport={vi.fn()} />
+                </ThemeProvider>
+            </StrictMode>
+        );
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it('uses a level 2 heading on a page and level 3 in a dialog', () => {
+        renderFlow();
+        expect(
+            screen.getByRole('heading', {
+                name: 'create.importStepInput',
+                level: 2,
+            })
+        ).toBeTruthy();
+
+        render(
+            <ThemeProvider theme={theme}>
+                <Dialog open>
+                    <ImportFlow mode="append" onImport={vi.fn()} />
+                </Dialog>
+            </ThemeProvider>
+        );
+        expect(
+            within(screen.getByRole('dialog')).getByRole('heading', {
+                name: 'create.importStepInput',
+                level: 3,
+            })
+        ).toBeTruthy();
+    });
+
+    it('announces .apkg parsing and the counts in one status region', async () => {
+        let finish: (value: unknown) => void = () => {};
+        parseApkgMock.mockReturnValue(
+            new Promise((resolve) => {
+                finish = resolve;
+            })
+        );
+        renderFlow({ existingCards: [makeCard('DNA', 'old')] });
+        const status = screen.getByRole('status');
+        expect(status.textContent).toBe('');
+
+        const preview = await uploadApkg();
+        preview.focus();
+        fireEvent.click(preview);
+        expect(status.textContent).toBe('create.parsingApkg');
+
+        // Still focusable, so a failed parse doesn't drop focus.
+        expect(preview.textContent).toBe('create.readingFile');
+        expect(preview.disabled).toBe(false);
+        expect(preview.getAttribute('aria-disabled')).toBe('true');
+        expect(document.activeElement).toBe(preview);
+        fireEvent.click(preview);
+        expect(parseApkgMock).toHaveBeenCalledTimes(1);
+
+        finish({
+            cards: [makeCard('DNA', 'new'), makeCard('RNA', 'messenger')],
+            mediaSkippedCount: 1,
+        });
+        await screen.findByRole('table');
+        expect(screen.getByRole('status')).toBe(status);
+        const counts =
+            'create.previewFoundCards. create.previewDuplicateCount. create.apkgMediaSkipped';
+        expect(status.textContent).toBe(counts);
+        expect(screen.queryByRole('alert')).toBeNull();
+
+        fireEvent.click(screen.getAllByRole('checkbox')[1] as HTMLElement);
+        expect(status.textContent).toBe(counts);
+    });
+
+    it('clears the status and alerts when an .apkg fails to parse', async () => {
+        parseApkgMock.mockResolvedValue({
+            cards: [],
+            error: 'bad zip',
+            errorKey: 'archiveUnreadable',
+        });
+        renderFlow();
+        const preview = await uploadApkg();
+        preview.focus();
+        fireEvent.click(preview);
+
+        expect((await screen.findByRole('alert')).textContent).toBe(
+            'create.apkgArchiveUnreadable'
+        );
+        expect(screen.getByRole('status').textContent).toBe('');
+        expect(document.activeElement).toBe(preview);
+    });
+
+    it('ties the live JSON error to the textarea instead of alerting', () => {
+        renderFlow();
+        const textarea = getTextarea();
+        expect(textarea.getAttribute('aria-invalid')).toBe('false');
+
+        fireEvent.change(textarea, { target: { value: '{"term":' } });
+        expect(textarea.getAttribute('aria-invalid')).toBe('true');
+        const [hint, error] = describedBy(textarea);
+        expect(hint).toBe('create.pasteOrUploadJson');
+        expect(error).toMatch(/JSON/);
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('puts the row error count in the status, not an alert', async () => {
+        renderFlow();
+        pasteQuizlet('DNA\tGenetic material\nno tab here');
+        await openPreview();
+
+        expect(screen.getByRole('status').textContent).toBe(
+            'create.previewFoundCards. create.previewRowErrors'
+        );
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('alerts on a submit error', async () => {
+        renderFlow();
+        pasteQuizlet('no separator at all');
+        fireEvent.click(screen.getByRole('button', { name: 'create.preview' }));
+        expect((await screen.findByRole('alert')).textContent).toMatch(
+            /No rows contained the chosen separator/
+        );
+    });
+});
+
+describe('ImportFlow preview table', () => {
+    it('names each row and describes its duplicate status', async () => {
+        renderFlow({ existingCards: [makeCard('DNA', 'old')] });
+        pasteQuizlet('DNA\tGenetic material\nRNA\tone\nRNA\tone\ncell\tunit');
+        await openPreview();
+
+        const rowCheckboxes = screen.getAllByRole('checkbox', {
+            name: 'create.previewSelectCard',
+        });
+        expect(rowCheckboxes.map(describedBy)).toEqual([
+            ['create.previewDuplicatecreate.previewMatchesCard'],
+            [],
+            ['create.previewDuplicateInBatchcreate.previewMatchesRow'],
+            [],
+        ]);
+    });
+
+    it('keeps the duplicate flag out of the truncated term', async () => {
+        renderFlow({ existingCards: [makeCard('DNA', 'old')] });
+        pasteQuizlet('DNA\tGenetic material');
+        await openPreview();
+
+        const term = screen.getByTitle('DNA');
+        expect(getComputedStyle(term).textOverflow).toBe('ellipsis');
+        expect(term.textContent).toBe('DNA');
+        const cell = term.closest('td') as HTMLElement;
+        expect(within(cell).getByText('create.previewDuplicate')).toBeTruthy();
+        expect(getComputedStyle(cell).textOverflow).not.toBe('ellipsis');
+    });
+});
+
+describe('ImportFlow onImport', () => {
+    it('hands over the selected cards and their format', async () => {
+        const { onImport } = renderFlow();
+        pasteQuizlet('DNA\tGenetic material');
+        await openPreview();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'create.previewImportCount' })
+        );
+
+        expect(onImport).toHaveBeenCalledTimes(1);
+        const [cards, format] = onImport.mock.calls[0] as [Card[], string];
+        expect(cards.map((c) => c.term)).toEqual(['DNA']);
+        expect(format).toBe('quizlet');
+    });
+});

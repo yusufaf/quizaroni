@@ -25,30 +25,38 @@ const ImportRowErrorList = ({ errors }: Props) => {
     const hidden = errors.length - ROW_ERROR_LIMIT;
 
     return (
-        <Alert severity="warning">
+        // ImportFlow's status region announces the count.
+        <Alert severity="warning" role="none">
             <AlertTitle>
                 {t('create.previewRowErrors', { count: errors.length })}
             </AlertTitle>
             <Box
                 component="ul"
-                sx={{ m: 0, pl: '1.25rem', maxHeight: '8rem', overflowY: 'auto' }}
+                sx={{
+                    m: 0,
+                    pl: '1.25rem',
+                    maxHeight: '8rem',
+                    overflowY: 'auto',
+                }}
             >
-                {errors.slice(0, ROW_ERROR_LIMIT).map(({ row, text, reason }) => (
-                    <li key={row}>
-                        <strong>{t('create.rowErrorRow', { row })}</strong>{' '}
-                        <span>{t(REASON_KEY[reason])}</span>{' '}
-                        <Typography
-                            component="span"
-                            variant="caption"
-                            sx={{
-                                fontFamily: 'monospace',
-                                wordBreak: 'break-word',
-                            }}
-                        >
-                            {text}
-                        </Typography>
-                    </li>
-                ))}
+                {errors
+                    .slice(0, ROW_ERROR_LIMIT)
+                    .map(({ row, text, reason }) => (
+                        <li key={row}>
+                            <strong>{t('create.rowErrorRow', { row })}</strong>{' '}
+                            <span>{t(REASON_KEY[reason])}</span>{' '}
+                            <Typography
+                                component="span"
+                                variant="caption"
+                                sx={{
+                                    fontFamily: 'monospace',
+                                    wordBreak: 'break-word',
+                                }}
+                            >
+                                {text}
+                            </Typography>
+                        </li>
+                    ))}
             </Box>
             {hidden > 0 && (
                 <Typography variant="caption">
