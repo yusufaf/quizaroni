@@ -177,11 +177,15 @@ async function openSet(page: Page, id: string) {
 
 const ariaOf = (stops: Stop[]) => stops.map((s) => s.aria);
 
-test.use({ reducedMotion: 'reduce' });
+// Its own address, so this file's many page loads don't use up the auth rate
+// limit for the rest of the run.
+test.use({
+    reducedMotion: 'reduce',
+    extraHTTPHeaders: { 'x-forwarded-for': '192.0.2.2' },
+});
 
 test.describe('signed in', () => {
-    // One sign-in for the file: sign-in allows 10 a minute per IP, shared
-    // with the rest of the smoke run.
+    // One sign-in for the file: sign-in allows 10 a minute per IP.
     let setId = '';
     let cookies: Cookie[] = [];
 

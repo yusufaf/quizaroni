@@ -76,9 +76,9 @@ const expectWholeWords = async (page: Page, where: string) => {
 };
 
 // One page load per language, resized in place: every load checks the session,
-// and the auth rate limit counts those across the whole smoke run. A new set
-// opens its notes drawer on wide screens, which leaves the study modes column
-// at its narrowest.
+// and the auth rate limit counts those across every smoke file that doesn't
+// send its own address. A new set opens its notes drawer on wide screens, which
+// leaves the study modes column at its narrowest.
 for (const lng of ['en', 'de', 'es', 'fr', 'pt-BR']) {
     test(lng, async ({ page }) => {
         await page.addInitScript(

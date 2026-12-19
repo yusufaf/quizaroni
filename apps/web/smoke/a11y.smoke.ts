@@ -166,7 +166,12 @@ test.beforeAll(async ({ browser }) => {
     await context.close();
 });
 
-test.use({ reducedMotion: 'reduce' });
+// Its own address, so this file's many page loads don't use up the auth rate
+// limit for the rest of the run.
+test.use({
+    reducedMotion: 'reduce',
+    extraHTTPHeaders: { 'x-forwarded-for': '192.0.2.1' },
+});
 
 test.describe('signed out', () => {
     const pages: [string, () => string][] = [

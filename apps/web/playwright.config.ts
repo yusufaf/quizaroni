@@ -39,6 +39,9 @@ export default defineConfig({
             QZ_ADMIN_EMAIL: ADMIN.email,
             QZ_ADMIN_PASSWORD: ADMIN.pass,
             QZ_REGISTRATION_MODE: 'open',
+            // The auth rate limits count per IP across the whole run. This
+            // lets a spec file send its own address in X-Forwarded-For.
+            QZ_TRUST_PROXY: 'true',
             QZ_CLASSES: 'true',
             QZ_STREAM: 'true',
             QZ_GOOGLE_CLIENT_ID: 'smoke',
