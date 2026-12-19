@@ -1,4 +1,4 @@
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import {
     Alert,
     Button,
@@ -56,6 +56,14 @@ const ReportSetDialog = ({
     // isPending only flips after a render, so a fast double Enter would
     // otherwise send two reports.
     const inFlight = useRef(false);
+    // False once closed or unmounted, when the alert below can't be seen.
+    const visible = useRef(false);
+    useEffect(() => {
+        visible.current = open;
+        return () => {
+            visible.current = false;
+        };
+    }, [open]);
 
     const onSubmit = async (event: FormEvent) => {
         event.preventDefault();
@@ -78,7 +86,9 @@ const ReportSetDialog = ({
             onReported();
             onClose();
         } catch (err) {
-            setError(errorKey(err));
+            const key = errorKey(err);
+            setError(key);
+            if (!visible.current) toast.error(t(key), TOAST_OPTIONS);
         } finally {
             inFlight.current = false;
         }
@@ -87,10 +97,7 @@ const ReportSetDialog = ({
     return (
         <Dialog
             open={open}
-            // A stray Escape or click outside while sending would hide a failure.
-            onClose={() => {
-                if (!isPending) onClose();
-            }}
+            onClose={onClose}
             fullWidth
             maxWidth="sm"
         >

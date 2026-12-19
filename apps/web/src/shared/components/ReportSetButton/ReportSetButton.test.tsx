@@ -220,6 +220,41 @@ describe('ReportSetButton', () => {
         expect(submit().disabled).toBe(false);
     });
 
+    it.each(['cancel', 'leave the page'])(
+        'says so in a toast when sending fails after you %s',
+        async (how) => {
+            let fail = () => {};
+            fetchMock.mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        fail = () =>
+                            resolve(new Response('{}', { status: 500 }));
+                    })
+            );
+            const { unmount } = renderButton();
+            await openDialog();
+            pick('spam');
+            fireEvent.click(submit());
+            await waitFor(() => expect(sentBodies()).toHaveLength(1));
+            if (how === 'cancel') {
+                fireEvent.click(
+                    screen.getByRole('button', { name: 'buttons.cancel' })
+                );
+                await dialogGone();
+            } else {
+                unmount();
+            }
+            expect(toastMock.error).not.toHaveBeenCalled();
+            fail();
+
+            await waitFor(() =>
+                expect(toastMock.error).toHaveBeenCalledWith('report.error', {
+                    position: 'bottom-left',
+                })
+            );
+        }
+    );
+
     it('names the card action after the set', async () => {
         renderButton('icon');
 
