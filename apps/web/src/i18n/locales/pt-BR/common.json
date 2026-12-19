@@ -834,6 +834,30 @@
         "unavailable": "Este conjunto não é mais público.",
         "error": "Não foi possível salvar este conjunto. Tente novamente."
     },
+    "report": {
+        "action": "Denunciar",
+        "cardLabel": "Denunciar {{title}}",
+        "reported": "Denunciado",
+        "reportedCardLabel": "{{title}} denunciado",
+        "title": "Denunciar este conjunto",
+        "intro": "Conte a quem administra este servidor o que há de errado. O dono do conjunto não fica sabendo quem denunciou.",
+        "reasonLabel": "O que há de errado?",
+        "reasons": {
+            "spam": "Spam ou publicidade",
+            "offensive": "Conteúdo de ódio, violento ou sexual",
+            "personal": "Expõe informações pessoais de alguém",
+            "copyright": "Violação de direitos autorais",
+            "other": "Outra coisa"
+        },
+        "detailsLabel": "Detalhes (opcional)",
+        "submit": "Enviar denúncia",
+        "success": "Denúncia enviada",
+        "already": "Você já denunciou este conjunto.",
+        "ownSet": "Você não pode denunciar seu próprio conjunto.",
+        "unavailable": "Este conjunto não é mais público.",
+        "rateLimited": "Você enviou muitas denúncias. Tente novamente mais tarde.",
+        "error": "Não foi possível enviar sua denúncia. Tente novamente."
+    },
     "logoutConfirm": {
         "title": "Sair com progresso não salvo?",
         "body": "Parte do seu progresso ainda não foi salva na sua conta. Se você sair agora, ele será removido deste dispositivo.",

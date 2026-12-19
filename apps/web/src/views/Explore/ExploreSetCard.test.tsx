@@ -11,7 +11,7 @@ vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
 }));
 
-// The Save button reads auth itself (#140).
+// The Save and Report buttons read auth themselves (#140).
 vi.mock('shared/auth/useAuth', () => ({
     useAuth: () => ({ isAuthenticated: false, signOut: vi.fn() }),
 }));
@@ -92,6 +92,16 @@ describe('ExploreSetCard', () => {
         expect(screen.getAllByRole('link')[0]?.getAttribute('href')).toBe(
             `/view/${UUID}`
         );
+    });
+
+    it('offers Save and Report', () => {
+        renderCard();
+        expect(
+            screen.getByRole('link', { name: 'save.cardLabel' })
+        ).toBeTruthy();
+        expect(
+            screen.getByRole('link', { name: 'report.cardLabel' })
+        ).toBeTruthy();
     });
 
     it('shows the subject eyebrow, and other for a retired subject', () => {

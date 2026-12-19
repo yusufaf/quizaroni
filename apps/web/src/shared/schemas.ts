@@ -916,6 +916,12 @@ export const FeedbackStatusResponseSchema = z.object({ enabled: z.boolean() });
 export const SendFeedbackResponseSchema = z.object({ ok: z.literal(true) });
 // #endregion
 
+// #region Report Schemas
+export const ReportSetResponseSchema = z.object({
+    status: z.enum(['reported', 'already_reported']),
+});
+// #endregion
+
 // #region Self-host Account Deletion Schemas
 export const AccountDeletionInfoSchema = z.object({
     email: z.string(),

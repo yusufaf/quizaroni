@@ -194,9 +194,15 @@ const OwnedStudySet = (props: Props) => {
   // copy of a set that has since been deleted. networkMode 'always': after an
   // offline event a paused read would never fail, so the device copy would
   // never show.
+  // A focus refetch after a 404 clears the error while it loads, which would
+  // unmount the public view below along with an open report dialog.
   const serverRead = useGetStudyset(
     { studysetUUID },
-    { refetchOnMount: "always", networkMode: "always" },
+    {
+      refetchOnMount: "always",
+      networkMode: "always",
+      refetchOnWindowFocus: (query) => !isHttpStatus(query.state.error, 404),
+    },
   );
   // With no network, the copy saved on this device the last time the set
   // loaded (#298).

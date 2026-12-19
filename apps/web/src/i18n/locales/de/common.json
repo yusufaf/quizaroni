@@ -834,6 +834,30 @@
         "unavailable": "Dieses Lernset ist nicht mehr öffentlich.",
         "error": "Dieses Lernset konnte nicht gespeichert werden. Versuche es erneut."
     },
+    "report": {
+        "action": "Melden",
+        "cardLabel": "{{title}} melden",
+        "reported": "Gemeldet",
+        "reportedCardLabel": "{{title}} gemeldet",
+        "title": "Dieses Lernset melden",
+        "intro": "Teile den Betreibern dieses Servers mit, was nicht stimmt. Der Besitzer des Lernsets erfährt nicht, wer es gemeldet hat.",
+        "reasonLabel": "Was stimmt nicht?",
+        "reasons": {
+            "spam": "Spam oder Werbung",
+            "offensive": "Hasserfüllte, gewalttätige oder sexuelle Inhalte",
+            "personal": "Gibt persönliche Daten einer Person preis",
+            "copyright": "Urheberrechtsverletzung",
+            "other": "Etwas anderes"
+        },
+        "detailsLabel": "Details (optional)",
+        "submit": "Meldung senden",
+        "success": "Meldung gesendet",
+        "already": "Du hast dieses Lernset bereits gemeldet.",
+        "ownSet": "Du kannst dein eigenes Lernset nicht melden.",
+        "unavailable": "Dieses Lernset ist nicht mehr öffentlich.",
+        "rateLimited": "Du hast viele Meldungen gesendet. Versuche es später erneut.",
+        "error": "Deine Meldung konnte nicht gesendet werden. Versuche es erneut."
+    },
     "logoutConfirm": {
         "title": "Mit ungespeichertem Fortschritt abmelden?",
         "body": "Ein Teil deines Fortschritts wurde noch nicht in deinem Konto gespeichert. Wenn du dich jetzt abmeldest, geht er auf diesem Gerät verloren.",

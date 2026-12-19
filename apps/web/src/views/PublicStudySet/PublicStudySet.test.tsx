@@ -27,7 +27,7 @@ vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k }),
 }));
 
-// The Save button reads auth itself (#140).
+// The Save and Report buttons read auth themselves (#140).
 vi.mock('shared/auth/useAuth', () => ({
     useAuth: () => ({ isAuthenticated: false, signOut: vi.fn() }),
 }));
@@ -157,6 +157,20 @@ describe('PublicStudySet', () => {
 
         expect(save.getAttribute('href')).toBe('/login');
         expect(JSON.parse(save.getAttribute('data-state') ?? '{}')).toEqual({
+            from: `/view/${ID}`,
+        });
+    });
+
+    it('sends a logged-out visitor who clicks Report to login and back', async () => {
+        response = () => json(200, { studyset: publicSet() });
+        renderView();
+
+        const report = await screen.findByRole('link', {
+            name: 'report.action',
+        });
+
+        expect(report.getAttribute('href')).toBe('/login');
+        expect(JSON.parse(report.getAttribute('data-state') ?? '{}')).toEqual({
             from: `/view/${ID}`,
         });
     });

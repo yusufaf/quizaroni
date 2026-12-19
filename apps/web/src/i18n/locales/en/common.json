@@ -865,6 +865,30 @@
         "unavailable": "This set is no longer public.",
         "error": "Couldn't save this set. Try again."
     },
+    "report": {
+        "action": "Report",
+        "cardLabel": "Report {{title}}",
+        "reported": "Reported",
+        "reportedCardLabel": "Reported {{title}}",
+        "title": "Report this set",
+        "intro": "Tell the people who run this server what's wrong. The set's owner isn't told who reported it.",
+        "reasonLabel": "What's wrong?",
+        "reasons": {
+            "spam": "Spam or advertising",
+            "offensive": "Hateful, violent or sexual content",
+            "personal": "Shares someone's personal information",
+            "copyright": "Copyright infringement",
+            "other": "Something else"
+        },
+        "detailsLabel": "Details (optional)",
+        "submit": "Send report",
+        "success": "Report sent",
+        "already": "You've already reported this set.",
+        "ownSet": "You can't report your own set.",
+        "unavailable": "This set is no longer public.",
+        "rateLimited": "You've sent a lot of reports. Try again later.",
+        "error": "Couldn't send your report. Try again."
+    },
     "logoutConfirm": {
         "title": "Sign out with unsaved progress?",
         "body": "Some of your progress hasn't been saved to your account yet. If you sign out now, it will be removed from this device.",

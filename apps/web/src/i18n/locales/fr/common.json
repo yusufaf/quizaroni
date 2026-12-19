@@ -834,6 +834,30 @@
         "unavailable": "Cette liste n'est plus publique.",
         "error": "Impossible d'enregistrer cette liste. Réessayez."
     },
+    "report": {
+        "action": "Signaler",
+        "cardLabel": "Signaler {{title}}",
+        "reported": "Signalée",
+        "reportedCardLabel": "{{title}} signalée",
+        "title": "Signaler cette liste",
+        "intro": "Dites aux personnes qui gèrent ce serveur ce qui ne va pas. Le propriétaire de la liste ne saura pas qui l'a signalée.",
+        "reasonLabel": "Qu'est-ce qui ne va pas ?",
+        "reasons": {
+            "spam": "Spam ou publicité",
+            "offensive": "Contenu haineux, violent ou sexuel",
+            "personal": "Divulgue les informations personnelles de quelqu'un",
+            "copyright": "Violation du droit d'auteur",
+            "other": "Autre chose"
+        },
+        "detailsLabel": "Détails (facultatif)",
+        "submit": "Envoyer le signalement",
+        "success": "Signalement envoyé",
+        "already": "Vous avez déjà signalé cette liste.",
+        "ownSet": "Vous ne pouvez pas signaler votre propre liste.",
+        "unavailable": "Cette liste n'est plus publique.",
+        "rateLimited": "Vous avez envoyé beaucoup de signalements. Réessayez plus tard.",
+        "error": "Impossible d'envoyer votre signalement. Réessayez."
+    },
     "logoutConfirm": {
         "title": "Se déconnecter avec des progrès non enregistrés ?",
         "body": "Une partie de votre progression n'a pas encore été enregistrée sur votre compte. Si vous vous déconnectez maintenant, elle sera supprimée de cet appareil.",

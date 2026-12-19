@@ -865,6 +865,30 @@
         "unavailable": "Este set ya no es público.",
         "error": "No se pudo guardar este set. Inténtalo de nuevo."
     },
+    "report": {
+        "action": "Denunciar",
+        "cardLabel": "Denunciar {{title}}",
+        "reported": "Denunciado",
+        "reportedCardLabel": "{{title}} denunciado",
+        "title": "Denunciar este set",
+        "intro": "Cuéntales a quienes administran este servidor qué ocurre. No se le dice al propietario del set quién lo denunció.",
+        "reasonLabel": "¿Qué ocurre?",
+        "reasons": {
+            "spam": "Spam o publicidad",
+            "offensive": "Contenido de odio, violento o sexual",
+            "personal": "Comparte información personal de alguien",
+            "copyright": "Infracción de derechos de autor",
+            "other": "Otra cosa"
+        },
+        "detailsLabel": "Detalles (opcional)",
+        "submit": "Enviar denuncia",
+        "success": "Denuncia enviada",
+        "already": "Ya denunciaste este set.",
+        "ownSet": "No puedes denunciar tu propio set.",
+        "unavailable": "Este set ya no es público.",
+        "rateLimited": "Has enviado muchas denuncias. Inténtalo de nuevo más tarde.",
+        "error": "No se pudo enviar la denuncia. Inténtalo de nuevo."
+    },
     "logoutConfirm": {
         "title": "¿Cerrar sesión con progreso sin guardar?",
         "body": "Parte de tu progreso aún no se ha guardado en tu cuenta. Si cierras sesión ahora, se eliminará de este dispositivo.",
