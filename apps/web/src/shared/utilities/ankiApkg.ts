@@ -12,7 +12,7 @@ import { validateAndNormalizeCard } from './importUtils';
  */
 
 // Stable, locale-independent identifiers for each failure mode, so callers
-// (ImportCardsModal) can map to a translated string instead of showing the
+// (ImportFlow) can map to a translated string instead of showing the
 // English `error` message directly.
 export type ApkgErrorKey =
     | 'tooLarge'
