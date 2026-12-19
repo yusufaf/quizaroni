@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.9.0](https://github.com/yusufaf/quizaroni/compare/v0.8.0...v0.9.0) (2026-12-19)
+
+
+### Features
+
+* report a public study set, with a reports queue for the admin ([#590](https://github.com/yusufaf/quizaroni/issues/590)) ([@yusufaf](https://github.com/yusufaf)) ([56fa936](https://github.com/yusufaf/quizaroni/commit/56fa936d93223d36693c422d8937c383f3f0f9eb))
+* send feedback from the app to the instance operator by email ([#585](https://github.com/yusufaf/quizaroni/issues/585)) ([@yusufaf](https://github.com/yusufaf)) ([8ee1fdf](https://github.com/yusufaf/quizaroni/commit/8ee1fdf8a8f10e148efa08981e49206c86166101))
+* **web:** track sign-ups, set creation, imports and study starts in Umami ([#583](https://github.com/yusufaf/quizaroni/issues/583)) ([@yusufaf](https://github.com/yusufaf)) ([d7446a1](https://github.com/yusufaf/quizaroni/commit/d7446a1d6b54dee06598f421f1c214a606d3220b))
+
+
+### Bug Fixes
+
+* **web:** import a set downloaded as JSON ([#587](https://github.com/yusufaf/quizaroni/issues/587)) ([@yusufaf](https://github.com/yusufaf)) ([a1e3c8e](https://github.com/yusufaf/quizaroni/commit/a1e3c8e3dcc25ea6d3e91af2d27f00a07b6bb419))
+* **web:** make the import steps work with keyboards and screen readers ([#592](https://github.com/yusufaf/quizaroni/issues/592)) ([@yusufaf](https://github.com/yusufaf)) ([a0033f2](https://github.com/yusufaf/quizaroni/commit/a0033f23957d7c5d312618dff1a3bc1a63f24506))
+
 ## [0.8.0](https://github.com/yusufaf/quizaroni/compare/v0.7.0...v0.8.0) (2026-12-17)
 
 
