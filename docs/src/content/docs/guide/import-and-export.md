@@ -64,6 +64,8 @@ Choose **JSON** and paste or upload a list of cards. Each card needs a `term` an
 ]
 ```
 
+A set you downloaded as JSON also works. It brings back each card's categories, star and colors, and its notes if you ticked **Include notes?** when you downloaded it. Images aren't in the file.
+
 ## Download a set
 
 1. On the set's page, select **Download**.
@@ -71,7 +73,7 @@ Choose **JSON** and paste or upload a list of cards. Each card needs a `term` an
 3. Tick **Include metadata?** or **Include notes?** if you want them.
 4. Select **Download**.
 
-The CSV and Markdown downloads can be imported again, into Quizaroni or elsewhere.
+The JSON, CSV and Markdown downloads can be imported again, into Quizaroni or elsewhere.
 
 ## Print a set
 
