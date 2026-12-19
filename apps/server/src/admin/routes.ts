@@ -18,6 +18,8 @@ import {
 } from '../invites/invites';
 import type { Mailer } from '../mail/mailer';
 import { inviteMessage } from '../mail/messages';
+import { hideSet, unpublishSet } from '../moderation/moderation';
+import { deleteReports, listReportedSets } from '../reports/reports';
 import {
     approveTeacher,
     declineTeacher,
@@ -73,6 +75,26 @@ export function adminRoutes(deps: {
             ? c.json({ status: 'none' })
             : c.json({ message: 'Not found' }, 404);
     });
+
+    routes.get('/reports', (c) => c.json({ reports: listReportedSets(db) }));
+
+    routes.post('/reports/:studysetUUID/hide', (c) =>
+        hideSet(db, c.req.param('studysetUUID')).status === 'not_found'
+            ? c.json({ message: 'Not found' }, 404)
+            : c.json({ status: 'hidden' })
+    );
+
+    routes.post('/reports/:studysetUUID/unpublish', (c) =>
+        unpublishSet(db, c.req.param('studysetUUID')).status === 'not_found'
+            ? c.json({ message: 'Not found' }, 404)
+            : c.json({ status: 'unpublished' })
+    );
+
+    routes.post('/reports/:studysetUUID/dismiss', (c) =>
+        deleteReports(db, c.req.param('studysetUUID'))
+            ? c.json({ status: 'dismissed' })
+            : c.json({ message: 'Not found' }, 404)
+    );
 
     routes.post('/invites', async (c) => {
         const body = await readJsonBody(c);

@@ -12,6 +12,12 @@ import {
     signIn,
     signUp,
 } from '../testing/route-harness';
+import {
+    COMPLETE_CARDS,
+    createSet,
+    okJson,
+    studysetPost,
+} from '../testing/studysets';
 
 let h: RouteHarness | undefined;
 afterEach(() => {
@@ -287,4 +293,112 @@ describe('admin routes', () => {
         });
         expect(res.status).toBe(403);
     });
+});
+
+describe('admin reports', () => {
+    type Reports = {
+        reports: { studysetUUID: string; reportCount: number }[];
+    };
+
+    async function reported() {
+        const { h, admin } = await setup();
+        const owner = await signUp(h);
+        const reporter = await signUp(h);
+        const id = (await createSet(h, owner.cookie)).studysetUUID;
+        await okJson(
+            studysetPost(h, '/update-studyset', {
+                cookie: owner.cookie,
+                body: { studysetUUID: id, updates: { cards: COMPLETE_CARDS } },
+            })
+        );
+        const publish = () =>
+            studysetPost(h, '/publish-studyset', {
+                cookie: owner.cookie,
+                body: { studysetUUID: id, subject: 'science' },
+            });
+        const report = () =>
+            apiRequest(h, '/api/reports', {
+                cookie: reporter.cookie,
+                body: { studysetUUID: id, reason: 'spam' },
+            });
+        const act = (action: string, studysetUUID = id) =>
+            apiRequest(h, `/api/admin/reports/${studysetUUID}/${action}`, {
+                cookie: admin,
+            });
+        const list = async () =>
+            (
+                await okJson<Reports>(
+                    apiGet(h, '/api/admin/reports', { cookie: admin })
+                )
+            ).reports;
+        const publicStatus = async () =>
+            (await apiGet(h, `/api/public/studyset/${id}`)).status;
+        expect((await publish()).status).toBe(200);
+        expect((await report()).status).toBe(200);
+        return { h, id, publish, report, act, list, publicStatus };
+    }
+
+    test('need an admin session', async () => {
+        const { h, id, list } = await reported();
+        const user = await signUp(h);
+        const calls = (cookie?: string) => [
+            apiGet(h, '/api/admin/reports', { cookie }),
+            ...['hide', 'unpublish', 'dismiss'].map((action) =>
+                apiRequest(h, `/api/admin/reports/${id}/${action}`, { cookie })
+            ),
+        ];
+        for (const res of await Promise.all(calls())) {
+            expect(res.status).toBe(401);
+        }
+        for (const res of await Promise.all(calls(user.cookie))) {
+            expect(res.status).toBe(403);
+        }
+        expect(await list()).toMatchObject([
+            { studysetUUID: id, reportCount: 1 },
+        ]);
+    });
+
+    test('hide takes the set down and its owner cannot republish', async () => {
+        const { act, list, publish, publicStatus } = await reported();
+        const res = await act('hide');
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ status: 'hidden' });
+        expect(await publicStatus()).toBe(404);
+        expect(await list()).toEqual([]);
+        const refused = await publish();
+        expect(refused.status).toBe(400);
+        expect(await refused.text()).toContain('hidden');
+    });
+
+    test('unpublish takes the set down until its owner republishes', async () => {
+        const { act, list, publish, publicStatus, report } = await reported();
+        const res = await act('unpublish');
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ status: 'unpublished' });
+        expect(await publicStatus()).toBe(404);
+        expect(await list()).toEqual([]);
+        expect((await publish()).status).toBe(200);
+        expect(await (await report()).json()).toEqual({ status: 'reported' });
+    });
+
+    test('dismiss leaves the set public and lets it be reported again', async () => {
+        const { act, list, publicStatus, report } = await reported();
+        const res = await act('dismiss');
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ status: 'dismissed' });
+        expect(await publicStatus()).toBe(200);
+        expect(await list()).toEqual([]);
+        expect((await act('dismiss')).status).toBe(404);
+        expect(await (await report()).json()).toEqual({ status: 'reported' });
+        expect(await list()).toHaveLength(1);
+    });
+
+    test.each(['hide', 'unpublish', 'dismiss'])(
+        '%s answers 404 for an unknown set',
+        async (action) => {
+            const { act } = await reported();
+            const unknown = '00000000-0000-4000-8000-000000000000';
+            expect((await act(action, unknown)).status).toBe(404);
+        }
+    );
 });
