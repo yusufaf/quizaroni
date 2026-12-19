@@ -38,7 +38,8 @@ async function reuseSession(page: Page, email: string): Promise<boolean> {
 /**
  * Signs in to a fixed smoke account, creating it the first time. Per IP, the
  * server allows 5 sign-ups in 10 minutes and 10 sign-ins a minute, shared by
- * the whole smoke run, so the suites that use an account share its session.
+ * every smoke file that doesn't send its own address, so the suites that use
+ * an account share its session.
  * Session checks count too: 100, starting over only after 10 quiet seconds.
  * Returns true when the account was just created.
  */
