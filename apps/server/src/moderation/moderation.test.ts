@@ -3,7 +3,8 @@ import { eq } from 'drizzle-orm';
 import type { Db } from '../db';
 import { studyset } from '../db/schema';
 import { featuredSummaries, loadIndex } from '../public/explore';
-import { publishStudyset } from '../studysets/publishing';
+import { createReport, listReportedSets } from '../reports/reports';
+import { publishStudyset, unpublishStudyset } from '../studysets/publishing';
 import { createStudyset } from '../studysets/store';
 import { addUser, openTestDb, rowOf, T1, T2 } from '../testing/studysets';
 import {
@@ -166,6 +167,61 @@ test('unpublishSet takes a set off Explore but the owner can republish', () => {
     expect(unpublishSet(d, id, T3).status).toBe('unchanged');
     expect(publishStudyset(d, owner, id, 'science').status).toBe('ok');
     expect(indexIds(d)).toContain(id);
+});
+
+describe('open reports', () => {
+    const reportedIds = (d: Db) =>
+        listReportedSets(d).map((s) => s.studysetUUID);
+
+    // Two listed sets with the same owner, each with one report.
+    function reported(d: Db) {
+        const owner = addUser(d, 'a');
+        const reporterId = addUser(d, 'r');
+        const [id, other] = [listed(d, owner), listed(d, owner)];
+        for (const studysetUUID of [id, other]) {
+            createReport(d, {
+                studysetUUID,
+                reporterId,
+                reason: 'spam',
+                details: null,
+            });
+        }
+        return { owner, id, other };
+    }
+
+    test.each([
+        ['hideSet', hideSet],
+        ['unpublishSet', unpublishSet],
+    ])('%s closes that set’s reports only', (_name, op) => {
+        const d = db();
+        const { id, other } = reported(d);
+        expect(op(d, id).status).toBe('changed');
+        expect(reportedIds(d)).toEqual([other]);
+    });
+
+    test.each([
+        ['hideSet', hideSet, { isPublic: false, hiddenAt: T1 }],
+        ['unpublishSet', unpublishSet, { isPublic: false }],
+    ])('%s closes them on a set already down', (_name, op, change) => {
+        const d = db();
+        const { id, other } = reported(d);
+        d.update(studyset)
+            .set(change)
+            .where(eq(studyset.studysetUUID, id))
+            .run();
+        expect(op(d, id).status).toBe('unchanged');
+        expect(reportedIds(d)).toEqual([other]);
+    });
+
+    test('featuring, unhiding and the owner unpublishing leave them', () => {
+        const d = db();
+        const { owner, id, other } = reported(d);
+        featureSet(d, id);
+        unfeatureSet(d, id);
+        unhideSet(d, id);
+        unpublishStudyset(d, owner, id);
+        expect(reportedIds(d).sort()).toEqual([id, other].sort());
+    });
 });
 
 test('featuredCount counts only listed featured sets', () => {

@@ -10,3 +10,4 @@ export * from './userMetadata';
 export * from './username';
 export * from './classes';
 export * from './progress';
+export * from './reporting';

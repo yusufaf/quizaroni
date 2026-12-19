@@ -16,6 +16,7 @@ services:
         #     QZ_TRUST_PROXY: 'true' # when a reverse proxy sits in front
         #     QZ_SIGNUP_NOTIFY_EMAIL: you@example.org # email this address about new sign-ups; needs the QZ_SMTP_* settings
         #     QZ_FEEDBACK_EMAIL: you@example.org # email this address the feedback users send; needs the QZ_SMTP_* settings
+        #     QZ_REPORT_NOTIFY_EMAIL: you@example.org # email this address when a public set is reported; needs the QZ_SMTP_* settings
         #     QZ_GOOGLE_CLIENT_ID: '' # sign in with Google; also set QZ_GOOGLE_CLIENT_SECRET
         #     QZ_GITHUB_CLIENT_ID: '' # sign in with GitHub; also set QZ_GITHUB_CLIENT_SECRET
         healthcheck:

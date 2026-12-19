@@ -21,3 +21,16 @@ Versioning is one repo-wide line via release-please (`release-please-config.json
 - `.github/workflows/docs.yml` builds it on PRs that touch `docs/` and deploys it only when a release is published (or by manual dispatch with a `ref`), so it never describes unreleased behaviour. A docs-only `docs:` commit doesn't cut a release.
 - A user-visible change updates the docs in the same PR. Every `QZ_*` name in `USAGE` (`apps/server/src/config.ts`) needs an entry in `docs/src/content/docs/self-host/configuration.md`; `apps/server/src/config-docs.test.ts` enforces it.
 - Writing rules: name UI elements word for word from `apps/web/src/i18n/locales/en/`, in bold. Write every step out in text; a screenshot only adds to it, with alt text that says what to notice. Screenshots come from a local dev instance with seed data, in the Quizaroni Light theme at a fixed width, stored in `docs/src/assets/`. A page about a feature the server must switch on (classes, the class stream, AI chat) opens with a note naming the setting and linking to it on the configuration page.
+
+# PR previews
+
+Label a PR `preview` to deploy its full stack to https://quizaroni-preview.fly.dev (`.github/workflows/preview.yml`, `deploy/preview/`). Later pushes redeploy it while the label is on. There's one shared Fly app, so the last deploy wins: the PR's **View deployment** button and `/version.json` say which commit is live. Take the label off a PR you're done with.
+
+- Sign in as `preview@example.com` with the `QZ_ADMIN_PASSWORD` Fly secret. Classes and the class stream are on. Sign-up needs an invite.
+- Open it in a private window. PRs share an origin, so a normal window can show an earlier PR's cached app or hit a local database from a newer schema.
+- Every deploy starts with an empty database (no volume, on purpose, so one PR's migrations never run on another's data), then `seed.mjs` adds sample sets. Migrating existing data isn't exercised. The data survives restarts, but Fly can still lose it by moving the machine. If the sample sets are missing, take the label off and add it again to redeploy.
+- Keep `--ha=false` in the deploy: a second machine would have its own database.
+- A PR with a merge conflict doesn't deploy, and GitHub shows no error. Fork, Renovate, Dependabot and release PRs are skipped.
+- All visitors share one sign-in rate limit (10 a minute), since the rightmost `X-Forwarded-For` entry on Fly is the app's own address.
+- No email, and no Google or GitHub sign-in.
+- Set up once by hand: the Fly app and its `QZ_ADMIN_PASSWORD` secret, the `preview` label, and the `preview` GitHub environment holding `FLY_PREVIEW_API_TOKEN` (an app-scoped deploy token) and `PREVIEW_ADMIN_PASSWORD` (the same value as the Fly secret).

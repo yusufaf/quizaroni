@@ -3,6 +3,7 @@ import type {
     AssignmentStudySettings,
     ClassInviteRole,
     ClassRole,
+    ReportReason,
     StreamPolicy,
     StreamPostKind,
 } from '@quizaroni/shared-types';
@@ -513,5 +514,26 @@ export const cardProgressReset = sqliteTable(
     (t) => [
         primaryKey({ columns: [t.userId, t.studysetUUID] }),
         index('card_progress_reset_user_seq_idx').on(t.userId, t.seq),
+    ]
+);
+
+// One user's open report on a listed set (#570). A row exists only while the
+// report is open: hiding, unpublishing or dismissing deletes the set's rows.
+export const studysetReport = sqliteTable(
+    'studyset_report',
+    {
+        studysetUUID: text('studyset_uuid')
+            .notNull()
+            .references(() => studyset.studysetUUID, { onDelete: 'cascade' }),
+        reporterId: text('reporter_id')
+            .notNull()
+            .references(() => user.id, { onDelete: 'cascade' }),
+        reason: text('reason').$type<ReportReason>().notNull(),
+        details: text('details'),
+        createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    },
+    (t) => [
+        primaryKey({ columns: [t.studysetUUID, t.reporterId] }),
+        index('studyset_report_reporter_idx').on(t.reporterId),
     ]
 );

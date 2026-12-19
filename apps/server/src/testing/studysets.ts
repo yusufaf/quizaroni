@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { closeDatabase, type Db, openDatabase } from '../db';
 import { studyset, user, userProfile } from '../db/schema';
+import { createStudyset } from '../studysets/store';
 import type { StudysetWrite } from '../studysets/updates';
 import type { JsonObject } from '../users/metadata';
 import { apiRequest, type CallOptions, type RouteHarness } from './route-harness';
@@ -49,6 +50,37 @@ export function addUser(db: Db, id: string, username?: string): string {
             })
             .run();
     }
+    return id;
+}
+
+export const COMPLETE_CARDS: JsonObject[] = Array.from(
+    { length: 4 },
+    (_, i) => ({
+        cardUUID: `c${i}`,
+        term: `term ${i}`,
+        definition: `definition ${i}`,
+    })
+);
+
+// Listed, and publishable again through publishStudyset after a takedown.
+export function addListedSet(
+    db: Db,
+    ownerId: string,
+    change: Partial<typeof studyset.$inferInsert> = {}
+): string {
+    const created = createStudyset(db, ownerId, {});
+    if (created.status !== 'ok') throw new Error(created.status);
+    const id = created.studyset.studysetUUID;
+    db.update(studyset)
+        .set({
+            isPublic: true,
+            publishedAt: T1,
+            subject: 'science',
+            cards: COMPLETE_CARDS,
+            ...change,
+        })
+        .where(eq(studyset.studysetUUID, id))
+        .run();
     return id;
 }
 

@@ -3,7 +3,11 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+    focusManager,
+    QueryClient,
+    QueryClientProvider,
+} from '@tanstack/react-query';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
 import { settleOfflineSetWrites } from 'state/api/studysetsAPI';
 import { getDatabase, resetDatabase } from 'state/local/db';
@@ -248,6 +252,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+    focusManager.setFocused(undefined);
     useGlobalStore.getState().setLabelsDialogProps({ open: false });
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -404,6 +409,37 @@ describe('ViewStudySet for a set outside your library', () => {
         expect(callsTo('/studysets/copy-public-studyset')).toHaveLength(1);
         expect(callsTo('/studysets/get-studyset')).toHaveLength(getsBefore);
         expect(screen.getByRole('button', { name: 'save.saved' })).toBeTruthy();
+    });
+
+    // A refetch on window focus cleared the 404, which unmounted the fallback
+    // and the open dialog with it.
+    it('keeps a half-written report when the window regains focus', async () => {
+        authenticated = true;
+        getStudyset = () => json(404, { message: 'not found' });
+        getPublicStudyset = () => json(200, { studyset: publicSet() });
+        renderView();
+
+        fireEvent.click(
+            await screen.findByRole('button', { name: 'report.action' })
+        );
+        fireEvent.change(await screen.findByLabelText('report.detailsLabel'), {
+            target: { value: 'My words' },
+        });
+        const getsBefore = callsTo('/studysets/get-studyset').length;
+        // Still loading, as on a real network; an instant 404 hides the reset.
+        getStudyset = () => new Promise<Response>(() => {});
+
+        await act(async () => {
+            focusManager.setFocused(false);
+            focusManager.setFocused(true);
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+
+        expect(
+            screen.getByLabelText<HTMLTextAreaElement>('report.detailsLabel')
+                .value
+        ).toBe('My words');
+        expect(callsTo('/studysets/get-studyset')).toHaveLength(getsBefore);
     });
 
     it('shows the unavailable state when the set is private or missing', async () => {

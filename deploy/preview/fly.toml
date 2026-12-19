@@ -1,0 +1,36 @@
+# The one shared app that PRs labeled `preview` deploy to, from
+# .github/workflows/preview.yml. Usage, setup and limits are in CLAUDE.md.
+#
+# No volume, on purpose: every deploy starts with an empty database, so one
+# PR's migrations never run on another's data. persist_rootfs keeps /data when
+# the machine only restarts. The admin password is a Fly secret,
+# QZ_ADMIN_PASSWORD.
+app = 'quizaroni-preview'
+primary_region = 'lax'
+
+[env]
+  QZ_PUBLIC_URL = 'https://quizaroni-preview.fly.dev'
+  QZ_TRUST_PROXY = 'true'
+  QZ_ADMIN_EMAIL = 'preview@example.com'
+  QZ_CLASSES = 'true'
+  QZ_STREAM = 'true'
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'suspend'
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '15s'
+    method = 'GET'
+    path = '/api/health'
+
+[[vm]]
+  cpu_kind = 'shared'
+  cpus = 1
+  memory_mb = 512
+  persist_rootfs = 'restart'

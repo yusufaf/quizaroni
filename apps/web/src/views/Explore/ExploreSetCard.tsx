@@ -1,6 +1,7 @@
 import { Avatar } from '@mui/material';
 import type { ExploreSetSummary } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
+import ReportSetButton from 'shared/components/ReportSetButton/ReportSetButton';
 import SavePublicSetButton from 'shared/components/SavePublicSetButton/SavePublicSetButton';
 import { formatRelativeDate, toSubjectId } from './communityFeed';
 import {
@@ -87,6 +88,11 @@ const ExploreSetCard = ({ item }: Props) => {
                         </time>
                     </TileMeta>
                     <SavePublicSetButton
+                        studysetUUID={studysetUUID}
+                        title={displayTitle}
+                        variant="icon"
+                    />
+                    <ReportSetButton
                         studysetUUID={studysetUUID}
                         title={displayTitle}
                         variant="icon"

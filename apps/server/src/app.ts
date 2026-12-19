@@ -20,6 +20,7 @@ import type { Mailer } from './mail/mailer';
 import { progressRoutes } from './progress/routes';
 import { publicRoutes } from './public/routes';
 import { toPublicStudyset } from './public/views';
+import { type ReportDeps, reportRoutes } from './reports/routes';
 import {
     rebrandShell,
     renderSetShell,
@@ -55,6 +56,7 @@ export type AppDeps = {
     ai?: AiDeps;
     /** Omitted means feedback is off. */
     feedback?: FeedbackDeps;
+    reports?: ReportDeps;
     /** Publishing to Explore (QZ_PUBLISH); omitted means off. While off, no set is listed anywhere; rows keep their state. */
     publish?: boolean;
     /** Classrooms, still in development; omitted means off. */
@@ -116,6 +118,7 @@ export function createApp({
     social,
     ai = { enabled: false },
     feedback = {},
+    reports = {},
     publish = false,
     classes = false,
     stream = false,
@@ -193,6 +196,11 @@ export function createApp({
     app.route(
         '/api/feedback',
         feedbackRoutes({ db, auth, mailer, version, ...feedback })
+    );
+
+    app.route(
+        '/api/reports',
+        reportRoutes({ db, auth, mailer, publish, ...reports })
     );
 
     app.all('/api/*', (c) => c.json({ message: 'Not found' }, 404));

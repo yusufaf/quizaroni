@@ -19,6 +19,7 @@ import {
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import ImageGallery from 'components/ImageGallery/ImageGallery';
 import { CardFileMetadata } from 'shared/types';
+import ReportSetButton from 'shared/components/ReportSetButton/ReportSetButton';
 import SavePublicSetButton from 'shared/components/SavePublicSetButton/SavePublicSetButton';
 import { cardTextSx } from 'styles/cardText';
 
@@ -51,7 +52,7 @@ type Props = {
  * Read-only, unauthenticated view of a publicly-shared study set. This is what
  * logged-out visitors (and social/link recipients) land on at `/view/:id`. It
  * only reads the public endpoint — no user or sync hooks — and fires no
- * authorized request unless a signed-in user clicks Save. Owners viewing
+ * authorized request unless a signed-in user saves or reports. Owners viewing
  * while logged in continue to get the full `ViewStudySet` experience (routed
  * in AppRoutes). `ViewStudySet` also falls back to this view, with the sign-up
  * CTA hidden, when a logged-in user opens a set that isn't in their library.
@@ -131,6 +132,11 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                     />
                     <Stack direction="row" spacing={1} sx={{ ml: 'auto' }}>
                         <SavePublicSetButton
+                            studysetUUID={studysetUUID}
+                            title={displayTitle}
+                            variant="text"
+                        />
+                        <ReportSetButton
                             studysetUUID={studysetUUID}
                             title={displayTitle}
                             variant="text"

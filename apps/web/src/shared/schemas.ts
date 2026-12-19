@@ -7,6 +7,7 @@ import {
     ASSIGNMENT_TIME_PER_CARD_MAX,
     ASSIGNMENT_TIME_PER_CARD_MIN,
     DEFAULT_ASSIGNMENT_SETTINGS,
+    REPORT_REASONS,
     SUBJECT_IDS,
 } from '@quizaroni/shared-types';
 import type { PublishError } from '@quizaroni/shared-types';
@@ -914,6 +915,48 @@ export const PublishStatusResponseSchema = z.object({ enabled: z.boolean() });
 export const FeedbackStatusResponseSchema = z.object({ enabled: z.boolean() });
 
 export const SendFeedbackResponseSchema = z.object({ ok: z.literal(true) });
+// #endregion
+
+// #region Report Schemas
+export const ReportSetResponseSchema = z.object({
+    status: z.enum(['reported', 'already_reported']),
+});
+
+const ReportReasonSchema = z.enum(REPORT_REASONS);
+
+export const ReportedSetsResponseSchema = z.object({
+    reports: z.array(
+        z.object({
+            studysetUUID: z.string(),
+            title: z.string(),
+            listed: z.boolean(),
+            owner: z.object({
+                name: z.string(),
+                username: z.string().nullable(),
+                email: z.string().nullable(),
+            }),
+            reportCount: z.number().int(),
+            reasons: z.array(
+                z.object({
+                    reason: ReportReasonSchema,
+                    count: z.number().int(),
+                })
+            ),
+            details: z.array(
+                z.object({
+                    reason: ReportReasonSchema,
+                    text: z.string(),
+                    createdAt: TimestampSchema,
+                })
+            ),
+            latestReportedAt: TimestampSchema,
+        })
+    ),
+});
+
+export const ReportDecisionResponseSchema = z.object({
+    status: z.enum(['hidden', 'unpublished', 'dismissed']),
+});
 // #endregion
 
 // #region Self-host Account Deletion Schemas

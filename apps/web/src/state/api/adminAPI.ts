@@ -10,6 +10,8 @@ import {
     CreateInviteResponseSchema,
     ListInvitesResponseSchema,
     OutboxResponseSchema,
+    ReportDecisionResponseSchema,
+    ReportedSetsResponseSchema,
     RevokeInviteResponseSchema,
     TeacherDecisionResponseSchema,
     TeacherRequestsResponseSchema,
@@ -29,6 +31,10 @@ export type TeacherRequest = z.infer<
     typeof TeacherRequestsResponseSchema
 >['requests'][number];
 
+export type ReportedSet = z.infer<
+    typeof ReportedSetsResponseSchema
+>['reports'][number];
+
 export type CreateInviteInput = {
     email: string;
     days: number;
@@ -38,6 +44,13 @@ export type CreateInviteInput = {
 const INVITES_KEY = ['admin', 'invites'];
 const OUTBOX_KEY = ['admin', 'outbox'];
 const TEACHER_REQUESTS_KEY = ['admin', 'teacherRequests'];
+const REPORTS_KEY = ['admin', 'reports'];
+// Everything that shows public sets.
+const PUBLIC_SET_KEYS = [
+    ['explore-feed'],
+    ['explore-featured'],
+    ['public-studyset'],
+];
 
 export const useInvites = () =>
     useQuery({
@@ -193,3 +206,61 @@ export const useDeclineTeacher = () => {
         onSettled: invalidate,
     });
 };
+
+export const useReportedSets = () =>
+    useQuery({
+        queryKey: REPORTS_KEY,
+        queryFn: async () => {
+            const data = await fetchJson(`${BASE_API_URL}/admin/reports`, {
+                credentials: 'same-origin',
+            });
+            return validate({
+                schema: ReportedSetsResponseSchema,
+                data,
+                type: 'response',
+                context: 'ReportedSets',
+                reThrow: true,
+            }).reports;
+        },
+    });
+
+const useReportDecision = (
+    url: (studysetUUID: string) => string,
+    { takesDown }: { takesDown: boolean }
+) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (studysetUUID: string) =>
+            validate({
+                schema: ReportDecisionResponseSchema,
+                data: await fetchJson(url(encodeURIComponent(studysetUUID)), {
+                    ...(await getCommonPostRequestProps()),
+                    body: '{}',
+                }),
+                type: 'response',
+                context: 'ReportDecision',
+                reThrow: true,
+            }),
+        onSettled: () => {
+            const keys = [REPORTS_KEY, ...(takesDown ? PUBLIC_SET_KEYS : [])];
+            for (const queryKey of keys) {
+                queryClient.invalidateQueries({ queryKey });
+            }
+        },
+    });
+};
+
+export const useHideReportedSet = () =>
+    useReportDecision((id) => `${BASE_API_URL}/admin/reports/${id}/hide`, {
+        takesDown: true,
+    });
+
+export const useUnpublishReportedSet = () =>
+    useReportDecision((id) => `${BASE_API_URL}/admin/reports/${id}/unpublish`, {
+        takesDown: true,
+    });
+
+export const useDismissReports = () =>
+    useReportDecision((id) => `${BASE_API_URL}/admin/reports/${id}/dismiss`, {
+        takesDown: false,
+    });

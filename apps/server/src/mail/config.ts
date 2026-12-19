@@ -113,7 +113,10 @@ export function parseSmtpConfig(
 
 // The address is not a secret, so errors may echo it.
 function parseOperatorEmail(
-    name: 'QZ_SIGNUP_NOTIFY_EMAIL' | 'QZ_FEEDBACK_EMAIL',
+    name:
+        | 'QZ_SIGNUP_NOTIFY_EMAIL'
+        | 'QZ_FEEDBACK_EMAIL'
+        | 'QZ_REPORT_NOTIFY_EMAIL',
     env: Record<string, string | undefined>,
     smtp: SmtpConfig | undefined
 ): string | undefined {
@@ -143,6 +146,13 @@ export function parseFeedbackEmail(
     smtp: SmtpConfig | undefined
 ): string | undefined {
     return parseOperatorEmail('QZ_FEEDBACK_EMAIL', env, smtp);
+}
+
+export function parseReportNotifyEmail(
+    env: Record<string, string | undefined>,
+    smtp: SmtpConfig | undefined
+): string | undefined {
+    return parseOperatorEmail('QZ_REPORT_NOTIFY_EMAIL', env, smtp);
 }
 
 export function describeSmtp(cfg: SmtpConfig | undefined): string {

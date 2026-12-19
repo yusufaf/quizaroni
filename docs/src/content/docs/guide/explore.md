@@ -1,6 +1,6 @@
 ---
 title: Explore and save sets
-description: Find public study sets and save copies to your own library.
+description: Find public study sets, save copies to your own library and report sets that break the rules.
 sidebar:
   order: 6
 ---
@@ -30,6 +30,21 @@ Select **Save** on a public set, or on its card in **Explore**. You get your own
 The copy is separate from the original. Later changes the author makes don't reach it, and labels and notes aren't copied.
 
 If you're not signed in, **Save** takes you to sign in first. Come back to the set and select **Save** again afterwards.
+
+## Report a set
+
+If a public set is spam, offensive or otherwise shouldn't be there, tell the people who run the server.
+
+1. Open the set and select **Report**, or select the flag on its card in **Explore**.
+2. Under **What's wrong?**, choose a reason.
+3. Add anything that helps under **Details (optional)**.
+4. Select **Send report**. You'll see **Report sent**, and the button changes to **Reported**.
+
+The set's owner isn't told who reported it. You can't report your own sets, and reporting a set again before the admin has looked at it changes nothing.
+
+If you're not signed in, **Report** takes you to sign in first. Come back to the set and select **Report** again afterwards.
+
+A public set that one of your classes also shares with you opens as a class set, without the **Report** button. Report it from its card in **Explore** instead.
 
 ## Publish a set
 

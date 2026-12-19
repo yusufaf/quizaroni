@@ -1,11 +1,13 @@
 import { and, count, eq, isNotNull } from 'drizzle-orm';
 import type { Db } from '../db';
 import { studyset } from '../db/schema';
+import { deleteReports } from '../reports/reports';
 import { isListed, LISTED } from '../studysets/gate';
 import type { Row } from '../studysets/store';
 
-// Instance-level moderation for the CLI: not scoped to an owner, and every write
-// is an immediate transaction so it can't interleave with a running server's.
+// Instance-level moderation for the CLI and the admin page: not scoped to an
+// owner, and every write is an immediate transaction so the two processes
+// can't interleave.
 export type ModerationResult =
     | { status: 'not_found' }
     | { status: 'not_listed'; row: Row }
@@ -18,13 +20,16 @@ type Changes = Partial<
 function moderate(
     db: Db,
     id: string,
-    decide: (row: Row) => Changes | 'unchanged' | 'not_listed'
+    decide: (row: Row) => Changes | 'unchanged' | 'not_listed',
+    o: { closesReports?: boolean } = {}
 ): ModerationResult {
     return db.transaction(
         (tx): ModerationResult => {
             const where = eq(studyset.studysetUUID, id);
             const row = tx.select().from(studyset).where(where).get();
             if (!row) return { status: 'not_found' };
+            // Even when the set is already down, so it leaves the reports queue.
+            if (o.closesReports) deleteReports(tx, id);
             const decision = decide(row);
             if (decision === 'unchanged' || decision === 'not_listed') {
                 return { status: decision, row };
@@ -60,15 +65,19 @@ export function hideSet(
     id: string,
     now = new Date()
 ): ModerationResult {
-    return moderate(db, id, (row) =>
-        row.hiddenAt !== null && !row.isPublic && row.featuredAt === null
-            ? 'unchanged'
-            : {
-                  hiddenAt: row.hiddenAt ?? now,
-                  isPublic: false,
-                  featuredAt: null,
-                  updatedAt: now,
-              }
+    return moderate(
+        db,
+        id,
+        (row) =>
+            row.hiddenAt !== null && !row.isPublic && row.featuredAt === null
+                ? 'unchanged'
+                : {
+                      hiddenAt: row.hiddenAt ?? now,
+                      isPublic: false,
+                      featuredAt: null,
+                      updatedAt: now,
+                  },
+        { closesReports: true }
     );
 }
 
@@ -85,16 +94,21 @@ export function unhideSet(
     );
 }
 
-// Same effect as the owner unpublishing it.
+// Same effect as the owner unpublishing it, except that it closes the set's
+// reports: an owner can't clear those by unpublishing.
 export function unpublishSet(
     db: Db,
     id: string,
     now = new Date()
 ): ModerationResult {
-    return moderate(db, id, (row) =>
-        !row.isPublic && row.featuredAt === null
-            ? 'unchanged'
-            : { isPublic: false, featuredAt: null, updatedAt: now }
+    return moderate(
+        db,
+        id,
+        (row) =>
+            !row.isPublic && row.featuredAt === null
+                ? 'unchanged'
+                : { isPublic: false, featuredAt: null, updatedAt: now },
+        { closesReports: true }
     );
 }
 
