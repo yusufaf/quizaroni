@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { post, signInOrSignUp } from './account';
+import { openOrigin, post, signInOrSignUp } from './account';
 import { ADMIN } from './server';
 
 // Reporting a public set, through to the admin taking it down (#570).
@@ -59,7 +59,7 @@ test('a reported set reaches the admin, who hides it', async ({
     const id = await publishSet(owner, title);
     await ownerContext.close();
 
-    await page.goto('/login');
+    await openOrigin(page);
     await post(page, 'auth/sign-in/email', {
         email: ADMIN.email,
         password: ADMIN.pass,

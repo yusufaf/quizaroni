@@ -99,7 +99,7 @@ const submit = () =>
 const sentBodies = () =>
     fetchMock.mock.calls
         .filter(([url]) => String(url).endsWith('/reports'))
-        .map(([, init]) => JSON.parse(String((init as RequestInit).body)));
+        .map(([, init]) => JSON.parse((init as RequestInit).body as string));
 
 const dialogGone = () =>
     waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

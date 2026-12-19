@@ -1,3 +1,5 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 
 export async function post(page: Page, path: string, body: unknown) {
@@ -17,17 +19,35 @@ export async function post(page: Page, path: string, body: unknown) {
 }
 
 /**
- * Signs in to a fixed smoke account, creating it the first time. Sign-up
- * allows 5 per 10 minutes per IP for the whole smoke run, and Playwright
- * reruns beforeAll in a new worker after any failed test, so a suite that
- * signed up each time could lock the rest of the run out.
+ * Lands on the server's origin, for `post`, without loading the app, which
+ * would check the session (see signInOrSignUp).
+ */
+export const openOrigin = (page: Page) => page.goto('/robots.txt');
+
+// In a file, because Playwright starts a new worker after any failed test.
+const sessionFile = (email: string) =>
+    join(process.env.QZ_SMOKE_DATA_DIR!, `smoke-session-${email}.json`);
+
+async function reuseSession(page: Page, email: string): Promise<boolean> {
+    const file = sessionFile(email);
+    if (!existsSync(file)) return false;
+    await page.context().addCookies(JSON.parse(readFileSync(file, 'utf8')));
+    return true;
+}
+
+/**
+ * Signs in to a fixed smoke account, creating it the first time. Per IP, the
+ * server allows 5 sign-ups in 10 minutes and 10 sign-ins a minute, shared by
+ * the whole smoke run, so the suites that use an account share its session.
+ * Session checks count too: 100, starting over only after 10 quiet seconds.
  * Returns true when the account was just created.
  */
 export async function signInOrSignUp(
     page: Page,
     account: { email: string; name: string }
 ): Promise<boolean> {
-    await page.goto('/login');
+    await openOrigin(page);
+    if (await reuseSession(page, account.email)) return false;
     const login = { email: account.email, password: 'smoke-account-1' };
     const signedIn = await page.evaluate(
         async (b) =>
@@ -41,7 +61,15 @@ export async function signInOrSignUp(
             ).ok,
         login
     );
-    if (signedIn) return false;
-    await post(page, 'auth/sign-up/email', { ...login, name: account.name });
-    return true;
+    if (!signedIn) {
+        await post(page, 'auth/sign-up/email', {
+            ...login,
+            name: account.name,
+        });
+    }
+    writeFileSync(
+        sessionFile(account.email),
+        JSON.stringify(await page.context().cookies())
+    );
+    return !signedIn;
 }
