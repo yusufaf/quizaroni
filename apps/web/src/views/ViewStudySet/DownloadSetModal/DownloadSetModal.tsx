@@ -25,6 +25,7 @@ import { useGetUser } from 'state/api/usersAPI';
 import { useTranslation } from 'react-i18next';
 import { downloadTypeItems } from 'shared/components/downloadTypeItems';
 import { downloadFile } from 'shared/utilities/general';
+import { buildStudysetJSON } from 'shared/utilities/exportUtils';
 
 type Props = {
     onClose: () => void;
@@ -137,30 +138,10 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                 break;
             }
             case DOWNLOAD_FILE_TYPES.JSON: {
-                const mappedCards = cards.map((card: Card, index: number) => {
-                    const { definition, term, notes } = card;
-                    const cardData: any = {
-                        term,
-                        definition,
-                    };
-
-                    if (includeNotes) {
-                        cardData.notes = notes;
-                    }
-
-                    return {
-                        [`Card ${index + 1}`]: cardData,
-                    };
+                blobData = buildStudysetJSON(cards, {
+                    includeNotes,
+                    metadata: includeMetadata ? metadata : undefined,
                 });
-                const cleanedCards = Object.assign({}, ...mappedCards);
-                const studysetJSON: { cards: any; metadata?: object } = {
-                    cards: cleanedCards,
-                };
-                if (includeMetadata) {
-                    studysetJSON.metadata = metadata;
-                }
-
-                blobData = JSON.stringify(studysetJSON, null, 4);
                 break;
             }
             case DOWNLOAD_FILE_TYPES.MD: {
