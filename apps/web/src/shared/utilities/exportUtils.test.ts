@@ -34,7 +34,7 @@ const metadata = {
 };
 
 describe('buildStudysetJSON', () => {
-    it('round-trips every card field but the cardUUID through the importer', () => {
+    it('round-trips every card field but the IDs through the importer', () => {
         const json = buildStudysetJSON(cards, { includeNotes: true, metadata });
         const { cards: imported, error } = processImportedCards(json);
 
@@ -42,8 +42,18 @@ describe('buildStudysetJSON', () => {
         expect(imported).toHaveLength(2);
         imported.forEach((card, index) => {
             const source = cards[index] as Card;
-            expect(card).toEqual({ ...source, cardUUID: card.cardUUID });
+            expect(card).toEqual({
+                ...source,
+                cardUUID: expect.any(String),
+                notes: source.notes.map((note) => ({
+                    ...note,
+                    noteUUID: expect.any(String),
+                })),
+            });
             expect(card.cardUUID).not.toBe(source.cardUUID);
+            expect(card.notes.map((note) => note.noteUUID)).not.toContain(
+                'note-1'
+            );
         });
     });
 
@@ -61,5 +71,13 @@ describe('buildStudysetJSON', () => {
         );
         expect(Object.keys(file)).toEqual(['cards']);
         expect(file.cards['Card 1']).not.toHaveProperty('notes');
+    });
+
+    it('leaves images and the source cardUUID out of the file', () => {
+        const file = JSON.parse(
+            buildStudysetJSON(cards, { includeNotes: true })
+        );
+        expect(file.cards['Card 1']).not.toHaveProperty('files');
+        expect(file.cards['Card 1']).not.toHaveProperty('cardUUID');
     });
 });

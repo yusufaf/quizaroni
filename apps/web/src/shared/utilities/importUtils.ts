@@ -87,7 +87,13 @@ export const validateAndNormalizeCard = (rawCard: any): Card | null => {
             ? rawCard.categories.filter((cat: any) => typeof cat === 'string')
             : [],
         files: Array.isArray(rawCard.files) ? rawCard.files : [],
-        notes: Array.isArray(rawCard.notes) ? rawCard.notes : [],
+        // The notes drawer tracks the note being edited by noteUUID alone, so
+        // the file's IDs can't be reused here either.
+        notes: Array.isArray(rawCard.notes)
+            ? rawCard.notes
+                  .filter((note: any) => typeof note?.text === 'string')
+                  .map((note: any) => ({ ...note, noteUUID: randomUUID() }))
+            : [],
         important: rawCard.important === true,
         backgroundColor: rawCard.backgroundColor || undefined,
         textColor: rawCard.textColor || undefined,
@@ -399,10 +405,7 @@ const parseMarkdownCardBlocks = (
             const normalized = validateAndNormalizeCard({
                 term,
                 definition,
-                notes: noteLines.map((text) => ({
-                    text,
-                    noteUUID: randomUUID(),
-                })),
+                notes: noteLines.map((text) => ({ text })),
             });
             if (normalized) {
                 cards.push(normalized);

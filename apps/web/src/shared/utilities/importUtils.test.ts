@@ -385,6 +385,7 @@ describe('parseMarkdownCards', () => {
             'Found in eukaryotic cells',
             'Has its own DNA',
         ]);
+        expect(cards[0]?.notes.every((n) => n.noteUUID)).toBe(true);
     });
 
     it('skips the metadata header block (title/description/label/downloaded on)', () => {
@@ -551,6 +552,25 @@ describe('processImportedCards (JSON) remains intact', () => {
         });
         expect(card?.cardUUID).toBeTruthy();
         expect(card?.cardUUID).not.toBe('source-uuid');
+    });
+
+    it('keeps only notes with text and gives each a new noteUUID', () => {
+        const card = validateAndNormalizeCard({
+            term: 'A',
+            definition: 'B',
+            notes: [
+                { text: 'first', noteUUID: 'source-note' },
+                { text: '', noteUUID: 'source-note' },
+                { noteUUID: 'no-text' },
+                { text: 5 },
+                'plain string',
+                null,
+            ],
+        });
+        expect(card?.notes.map((note) => note.text)).toEqual(['first', '']);
+        const ids = card?.notes.map((note) => note.noteUUID) ?? [];
+        expect(ids.every(Boolean)).toBe(true);
+        expect(new Set([...ids, 'source-note']).size).toBe(3);
     });
 
     it.each([

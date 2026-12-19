@@ -59,5 +59,13 @@ it('downloads a JSON set that imports back with its card data', () => {
         downloadFile.mock.calls[0]?.[0] as string
     );
     expect(error).toBeNull();
-    expect(cards).toEqual([{ ...card, cardUUID: cards[0]?.cardUUID }]);
+    expect(cards).toEqual([
+        {
+            ...card,
+            cardUUID: expect.any(String),
+            notes: [
+                { text: 'Used before evening', noteUUID: expect.any(String) },
+            ],
+        },
+    ]);
 });
