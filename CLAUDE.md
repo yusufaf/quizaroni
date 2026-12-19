@@ -28,7 +28,7 @@ Label a PR `preview` to deploy its full stack to https://quizaroni-preview.fly.d
 
 - Sign in as `preview@example.com` with the `QZ_ADMIN_PASSWORD` Fly secret. Classes and the class stream are on. Sign-up needs an invite.
 - Open it in a private window. PRs share an origin, so a normal window can show an earlier PR's cached app or hit a local database from a newer schema.
-- Every deploy starts with an empty database (no volume, on purpose, so one PR's migrations never run on another's data), then `seed.mjs` adds sample sets. Migrating existing data isn't exercised.
+- Every deploy starts with an empty database (no volume, on purpose, so one PR's migrations never run on another's data), then `seed.mjs` adds sample sets. Migrating existing data isn't exercised. The data survives restarts, but Fly can still lose it by moving the machine. If the sample sets are missing, take the label off and add it again to redeploy.
 - Keep `--ha=false` in the deploy: a second machine would have its own database.
 - A PR with a merge conflict doesn't deploy, and GitHub shows no error. Fork, Renovate, Dependabot and release PRs are skipped.
 - All visitors share one sign-in rate limit (10 a minute), since the rightmost `X-Forwarded-For` entry on Fly is the app's own address.
