@@ -515,6 +515,33 @@ describe('processImportedCards (JSON) remains intact', () => {
         ).toHaveLength(2);
     });
 
+    it.each([
+        [
+            'keyed cards, as in a downloaded set',
+            '{"cards":{"Card 1":{"term":"A","definition":"B"},"Card 2":{"term":"C","definition":"D"}},"metadata":{"title":"t"}}',
+        ],
+        [
+            'a list of cards',
+            '{"cards":[{"term":"A","definition":"B"},{"term":"C","definition":"D"}]}',
+        ],
+    ])('parses a cards wrapper holding %s', (_shape, json) => {
+        const { cards, error } = processImportedCards(json);
+        expect(error).toBeNull();
+        expect(cards.map((card) => [card.term, card.definition])).toEqual([
+            ['A', 'B'],
+            ['C', 'D'],
+        ]);
+    });
+
+    it.each(['{"cards":{}}', '{"cards":[]}'])(
+        'reports no cards for an empty wrapper: %s',
+        (json) => {
+            const { cards, error } = processImportedCards(json);
+            expect(cards).toEqual([]);
+            expect(error).toBe('No cards found to import');
+        }
+    );
+
     it('reports invalid JSON', () => {
         const { cards, error } = processImportedCards('{not json');
         expect(cards).toHaveLength(0);
