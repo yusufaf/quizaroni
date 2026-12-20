@@ -116,7 +116,10 @@ const readDeckNames = (db: Database): Map<number, string[]> => {
     Object.entries(decks).forEach(([key, deck]) => {
         names.set(
             Number(deck?.id ?? key),
-            deckNameParts(String(deck?.name ?? ''), '::')
+            deckNameParts(
+                typeof deck?.name === 'string' ? deck.name : '',
+                '::'
+            )
         );
     });
     return names;
