@@ -32,9 +32,6 @@ export const CLIENT_EDITABLE_STUDYSET_FIELDS = [
     'title',
 ] as const;
 
-// DynamoDB's item limit, which a set had to fit before.
-export const MAX_STUDYSET_BYTES = 400 * 1024;
-
 const uuidSchema = z.uuid();
 
 // Lowercase only, the form crypto.randomUUID() makes, so one id can't be

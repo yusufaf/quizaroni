@@ -1,5 +1,6 @@
 import {
     isSubjectId,
+    MAX_STUDYSET_BYTES,
     type SubjectId,
     type UnpublishedOnSave,
 } from '@quizaroni/shared-types';
@@ -17,7 +18,6 @@ import {
     planCardFileCopies,
     studysetUUIDOfKey,
     EMPTY_WRITE,
-    MAX_STUDYSET_BYTES,
     type StudysetWrite,
 } from './updates';
 

@@ -11,3 +11,4 @@ export * from './username';
 export * from './classes';
 export * from './progress';
 export * from './reporting';
+export * from './limits';

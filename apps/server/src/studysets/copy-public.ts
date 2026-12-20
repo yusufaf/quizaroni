@@ -1,3 +1,4 @@
+import { MAX_STUDYSET_BYTES } from '@quizaroni/shared-types';
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { studyset, userProfile } from '../db/schema';
@@ -15,7 +16,6 @@ import {
 import {
     DEFAULT_STUDYSET_METADATA,
     type FileCopy,
-    MAX_STUDYSET_BYTES,
     planCardFileCopies,
 } from './updates';
 

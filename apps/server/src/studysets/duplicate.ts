@@ -1,3 +1,4 @@
+import { MAX_STUDYSET_BYTES } from '@quizaroni/shared-types';
 import type { Db } from '../db';
 import { studyset } from '../db/schema';
 import { isPlainObject } from '../users/metadata';
@@ -11,7 +12,6 @@ import {
 } from './store';
 import {
     type FileCopy,
-    MAX_STUDYSET_BYTES,
     planCardFileCopies,
     studysetUUIDOfKey,
 } from './updates';
