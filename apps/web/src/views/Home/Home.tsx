@@ -522,7 +522,9 @@ const Home = (props: Props) => {
                                                     newRowSelectionModel
                                                 );
                                             }}
-                                            rowSelectionModel={rowSelectionModel}
+                                            rowSelectionModel={
+                                                rowSelectionModel
+                                            }
                                             checkboxSelection
                                             // disableSelectionOnClick
                                             onRowDoubleClick={onRowDoubleClick}
@@ -543,8 +545,11 @@ const Home = (props: Props) => {
                                                     t,
                                                 },
                                                 row: {
-                                                    onContextMenu: handleContextMenu,
-                                                    style: { cursor: 'context-menu' },
+                                                    onContextMenu:
+                                                        handleContextMenu,
+                                                    style: {
+                                                        cursor: 'context-menu',
+                                                    },
                                                 },
                                             }}
                                             getRowId={(row) => row.studysetUUID}
@@ -555,7 +560,9 @@ const Home = (props: Props) => {
                                                 handleColumnVisibilityChange
                                             }
                                             density={density}
-                                            onDensityChange={handleDensityChange}
+                                            onDensityChange={
+                                                handleDensityChange
+                                            }
                                         />
                                         <SetActionsMenu
                                             anchorPosition={

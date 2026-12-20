@@ -28,7 +28,7 @@ const SwitchCTA = () => {
             >
                 <Box
                     sx={{
-                        maxWidth: '48rem',
+                        maxWidth: '56rem',
                         marginX: 'auto',
                         textAlign: 'center',
                     }}
