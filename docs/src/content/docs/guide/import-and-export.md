@@ -5,31 +5,46 @@ sidebar:
   order: 3
 ---
 
-## Import cards
+## Import cards into new sets
 
-You import cards into a set you're creating or editing.
+The import page turns a file or pasted text into one or more new study sets.
 
-1. Open the set's editor: select **Create Study Set**, or **Edit Study Set** on an existing set.
-2. Above the cards, select **Import Cards**.
-3. Choose the format: **JSON**, **Quizlet**, **Anki**, **Markdown** or **Anki (.apkg)**.
-4. Paste the text into **Text to import**, or upload or drag in a file. For **Anki (.apkg)**, select the drop area or drag the file onto it.
-5. Select **Preview**. Untick any cards you don't want.
-6. Select **Import 3 cards** (the number matches what you ticked).
-7. Select **Save Changes**. Imported cards are added to the editor, and aren't saved until you do.
+1. Sign in, then add `/import` to the end of your Quizaroni address, for example `https://quizaroni.example.com/import`.
+2. Select **Drop a file here, or click to choose one** and pick a `.csv`, `.txt`, `.md`, `.json` or `.apkg` file of up to 100 MB, or drag the file there. Quizaroni works out the format and goes straight to the preview.
 
-![The Import Cards dialog showing the "Preview your cards" step and "Found 3 cards", with a Term and Definition column, every row ticked, and the Import 3 cards button.](../../../assets/guide/import.png)
+   To paste text instead, paste it into **Text to import** and select **Preview**. If the wrong format was picked, choose another one above the box: **JSON**, **Quizlet**, **Anki** or **Markdown**.
+3. Under **Preview your cards**, untick any cards you don't want. Cards that look like copies of each other are flagged, and exact copies start unticked. Point at a flag to see which card it matches.
+4. Check **Set title**. It starts as the title in the file or the file's name.
+5. Select **Create set**. With more than one set, the button says how many, for example **Create 3 sets**.
 
-The preview flags cards that look like copies of each other or of cards already in the set. Exact copies start unticked. Point at a flag to see which card it matches.
+![The import page showing the "Preview your cards" step. Four of five cards are ticked, the fifth is flagged "Duplicate of row 3", and the set title "Cell biology" comes from the file's name. The Create set button is at the bottom.](../../../assets/guide/import-page.png)
+
+A single new set opens on its own page. For several, you get a list with a link to each one, **Go to my sets** and **Import more**.
+
+You can go to another page in Quizaroni while the sets are being created, and a message tells you when they're done. Your browser asks before you close or reload the tab. If a set couldn't be created, the import page says why, and offers **Try again** when that can help.
+
+### Large decks
+
+A set can hold up to 400 KB of text, which is roughly 1,200 to 1,600 cards. A bigger deck is split into numbered sets, such as "Biology (1 of 3)". **New sets** lists them before anything is created.
+
+### If you already have a set with that title
+
+Quizaroni tells you, and you choose for each set:
+
+- **Import as copy** creates it as "Biology Copy". This is the default.
+- **Skip** leaves it out.
 
 ### From Quizlet
 
-In Quizlet, open the set's export and copy the text. In Quizaroni, choose **Quizlet** and paste it.
+On the Quizlet website, open a set you made. Open the **More** menu (three dots), select **Export**, then copy the text. Paste it on the import page.
 
 Quizlet separates term and definition with a tab and cards with a new line, which are the defaults. If you chose other separators in Quizlet, pick the same ones under **Between term and definition** and **Between cards**, or choose **Custom…** and type your own. Each line is split at the first separator, so a definition can contain it.
 
+Images, audio and study progress don't carry over.
+
 ### From a CSV file
 
-Choose **Quizlet**, then upload a `.csv` file. Quizaroni switches to **CSV (quoted fields)** for you.
+Drop the `.csv` file on the import page. To import a spreadsheet, save it as CSV first.
 
 - If the first row has columns named **Term** and **Definition**, those columns are used. A CSV that Quizaroni exported works this way.
 - Otherwise the first column is the term and the second is the definition, and the first row counts as a card.
@@ -39,23 +54,27 @@ Choose **Quizlet**, then upload a `.csv` file. Quizaroni switches to **CSV (quot
 
 There are two ways.
 
-- **A deck package.** In Anki, export the deck as an `.apkg` file. In Quizaroni, choose **Anki (.apkg)** and drop the file in. The file is read in your browser, not uploaded, and can be up to 100 MB. The first two fields of each note become the term and the definition, and the note's tags become categories. Images and audio aren't imported; Quizaroni tells you how many cards had them.
-- **Plain text.** In Anki, export **Notes in Plain Text**. In Quizaroni, choose **Anki** and paste the text.
+- **A deck package.** In Anki, select **File > Export**, pick **Anki Deck Package** and export. Drop the `.apkg` file on the import page. The file is read in your browser, not uploaded. The first two fields of each note become the term and the definition, and the note's tags become categories, with a tab for each on the new set's page. All decks in the file become one set.
+- **Plain text.** In Anki, export **Notes in Plain Text** with **Include tags** unticked, because any column after the first two ends up in the definition. Then drop or paste the result.
 
-### From Markdown
+Images, audio and your review schedule don't carry over. For a deck package, Quizaroni tells you how many cards had images or audio. A whole-collection backup (`.colpkg`) can't be imported.
 
-Choose **Markdown** and paste lines like these:
+### From Obsidian and other Markdown
+
+Drop a note's `.md` file, or paste lines like these:
 
 ```md
 - bonjour:: hello
 - merci:: thank you
 ```
 
+If the note starts with a `# Heading`, it becomes the set's title. Images, other text in the note and spaced repetition dates don't carry over.
+
 A Markdown file that Quizaroni exported also works, including its notes.
 
 ### From JSON
 
-Choose **JSON** and paste or upload a list of cards. Each card needs a `term` and a `definition`:
+Drop or paste a list of cards. Each card needs a `term` and a `definition`:
 
 ```json
 [
@@ -64,7 +83,19 @@ Choose **JSON** and paste or upload a list of cards. Each card needs a `term` an
 ]
 ```
 
-A set you downloaded as JSON also works. It brings back each card's categories, star and colors, and its notes if you ticked **Include notes?** when you downloaded it. Images aren't in the file.
+A set you downloaded as JSON also works. It brings back each card's categories, star and colors, and its notes if you ticked **Include notes?** when you downloaded it. Its title comes back if you ticked **Include metadata?**. Images aren't in the file.
+
+## Add cards to a set you already have
+
+1. Open the set's editor: select **Edit Study Set** on the set, or **Create Study Set** for a new one.
+2. Above the cards, select **Import Cards**.
+3. Choose the format: **JSON**, **Quizlet**, **Anki**, **Markdown** or **Anki (.apkg)**. For a CSV file, choose **Quizlet**.
+4. Paste the text into **Text to import**, or upload or drag in a file. For **Anki (.apkg)**, select the drop area or drag the file onto it.
+5. Select **Preview**. Untick any cards you don't want. Cards that are already in the set are flagged too.
+6. Select **Import 3 cards** (the number matches what you ticked).
+7. Select **Save Changes**. Imported cards are added to the editor, and aren't saved until you do.
+
+![The Import Cards dialog showing the "Preview your cards" step and "Found 3 cards", with a Term and Definition column, every row ticked, and the Import 3 cards button.](../../../assets/guide/import.png)
 
 ## Download a set
 
