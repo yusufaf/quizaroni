@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { post } from './account';
+import { expect, type Page, test } from '@playwright/test';
+import { openOrigin, post } from './account';
 
 // The ways to the import page (#574): the landing page's call to action ends
 // there after sign-up, an empty Home offers it in every view, and the desktop
@@ -7,6 +7,15 @@ import { post } from './account';
 
 // Its own address, for its own sign-up (see signInOrSignUp).
 test.use({ extraHTTPHeaders: { 'x-forwarded-for': '192.0.2.4' } });
+
+// The page itself, then the address: a redirect can pass through /import
+// without ever showing it.
+const expectImportPage = async (page: Page) => {
+    await expect(
+        page.getByRole('heading', { level: 1, name: 'Import cards' })
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/import$/);
+};
 
 test('a new account gets from the landing page to importing', async ({
     page,
@@ -22,7 +31,7 @@ test('a new account gets from the landing page to importing', async ({
         await page.getByRole('textbox', { name, exact: true }).fill(value);
     }
     await page.getByRole('button', { name: 'Create account' }).click();
-    await expect(page).toHaveURL(/\/import$/);
+    await expectImportPage(page);
 
     await page.getByRole('banner').getByRole('link', { name: 'Home' }).click();
     const heading = page.getByRole('heading', { name: 'No study sets yet' });
@@ -77,4 +86,24 @@ test('a new account gets from the landing page to importing', async ({
         );
         expect(overflow, `sideways scroll in ${language}`).toBe(0);
     }
+});
+
+test('logging in returns to the import page', async ({ page, context }) => {
+    const login = {
+        email: 'import-return@example.com',
+        password: 'smoke-account-1',
+    };
+    await openOrigin(page);
+    await post(page, 'auth/sign-up/email', { ...login, name: 'Import Return' });
+    await context.clearCookies();
+
+    await page.goto('/import');
+    await page
+        .getByRole('textbox', { name: 'Email or username' })
+        .fill(login.email);
+    await page
+        .getByRole('textbox', { name: 'Password', exact: true })
+        .fill(login.password);
+    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await expectImportPage(page);
 });

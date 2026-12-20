@@ -9,7 +9,10 @@ import {
 } from 'vite-plus/test';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { SessionProvider } from 'shared/auth/session/SessionProvider';
+import {
+    SESSION_CACHE_KEY,
+    SessionProvider,
+} from 'shared/auth/session/SessionProvider';
 
 const providers = vi.hoisted(() => ({
     value: undefined as
@@ -129,6 +132,27 @@ describe('LoginForm', () => {
         submit('ada@example.com');
         expect(await screen.findByText('at:/explore')).toBeTruthy();
         expect(screen.getByTestId('url').textContent).toBe('/explore|null');
+    });
+
+    it.each([
+        [{ from: '/explore' }, 'at:/explore'],
+        [{ from: '//evil.com' }, 'at:/'],
+        [undefined, 'at:/'],
+    ])('sends someone already signed in on (%#)', async (state, where) => {
+        localStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(ADA));
+        fetchMock.mockReset();
+        fetchMock.mockReturnValue(new Promise(() => {}));
+        render(
+            <MemoryRouter initialEntries={[{ pathname: '/login', state }]}>
+                <SessionProvider>
+                    <Routes>
+                        <Route path="/login" element={<LoginForm />} />
+                        <Route path="*" element={<Where />} />
+                    </Routes>
+                </SessionProvider>
+            </MemoryRouter>
+        );
+        expect(await screen.findByText(where)).toBeTruthy();
     });
 
     it('ignores an unsafe return path', async () => {

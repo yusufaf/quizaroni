@@ -1,9 +1,7 @@
 import { FormEvent, useState } from 'react';
 import {
     Link as RouterLink,
-    Navigate,
     useLocation,
-    useNavigate,
     useSearchParams,
 } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -18,9 +16,9 @@ import {
 } from '@mui/material';
 import { PAGE_TITLES } from 'shared/constants';
 import { useSession } from 'shared/auth/session/SessionProvider';
-import { toReturnPath } from 'shared/utilities/returnPath';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { authErrorMessage } from 'views/Login/authErrorMessage';
+import SignedInRedirect from 'views/Login/SignedInRedirect';
 import SocialSignIn from 'views/Login/SocialSignIn';
 import { useOAuthError } from 'views/Login/useOAuthError';
 import {
@@ -40,7 +38,6 @@ const SignupForm = () => {
     useBrowserTitle(PAGE_TITLES.SIGN_UP);
     const { isAuthenticated, signUp } = useSession();
     const location = useLocation();
-    const navigate = useNavigate();
     const [params] = useSearchParams();
     const inviteToken = params.get('invite') || undefined;
     const [name, setName] = useState('');
@@ -52,7 +49,7 @@ const SignupForm = () => {
     const oauthError = useOAuthError(t);
     const [error, setError] = useState<string | null>(oauthError);
 
-    if (isAuthenticated && !pending) return <Navigate to="/" replace />;
+    if (isAuthenticated && !pending) return <SignedInRedirect />;
 
     const validate = (): FieldErrors => {
         const errors: FieldErrors = {};
@@ -82,14 +79,6 @@ const SignupForm = () => {
                 ...(inviteToken ? { inviteToken } : {}),
             });
             trackEvent('signup', { method: 'email' });
-            // Only our own join page sets joinClass; an outside link can't.
-            navigate(toReturnPath(location.state?.from) ?? '/', {
-                replace: true,
-                state:
-                    location.state?.joinClass === true
-                        ? { joinClass: true }
-                        : undefined,
-            });
         } catch (err) {
             setError(authErrorMessage(err, t));
             setPending(false);
@@ -98,6 +87,7 @@ const SignupForm = () => {
 
     return (
         <SignupPageContainer>
+            {isAuthenticated && <SignedInRedirect />}
             <Paper elevation={6}>
                 <SignupContainer>
                     <SignupTitle variant="h5" as="h1">
