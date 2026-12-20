@@ -254,3 +254,78 @@ describe('NewSetsPanel while the library is checked', () => {
         expect(screen.queryByText(/You're offline/)).toBeNull();
     });
 });
+
+describe('NewSetsPanel with Anki decks', () => {
+    const verbs = [card('hablar'), card('comer')];
+    const nouns = [card('perro')];
+    const decks = [
+        { title: 'Spanish › Verbs', cards: verbs },
+        { title: 'Spanish › Nouns', cards: nouns },
+    ];
+    const deckPreview = (more: Partial<ImportPreview> = {}) => ({
+        cards: [...verbs, ...nouns],
+        decks,
+        suggestedTitle: 'collection',
+        format: 'apkg' as const,
+        ...more,
+    });
+
+    it('makes one set per deck, named after it, with no title field', () => {
+        const { onCreate } = setup(deckPreview());
+        expect(screen.queryByRole('textbox', { name: 'Set title' })).toBeNull();
+        expect(screen.getByText('New sets')).toBeTruthy();
+        expect(screen.getByText('Spanish › Verbs')).toBeTruthy();
+        expect(screen.getByText('2 Cards')).toBeTruthy();
+        expect(screen.getByText('1 Card')).toBeTruthy();
+
+        click('Create 2 sets');
+        expect(createdTitles(onCreate)).toEqual([
+            'Spanish › Verbs',
+            'Spanish › Nouns',
+        ]);
+        expect(onCreate.mock.calls[0]![0][1]!.cards).toEqual(nouns);
+    });
+
+    it('numbers the parts of a deck that is too big', () => {
+        const { onCreate } = setup(
+            deckPreview({
+                decks: [
+                    { title: 'Big', cards: bigDeck() },
+                    { title: 'Small', cards: nouns },
+                ],
+            })
+        );
+        expect(screen.queryByText(/will be split/)).toBeNull();
+        click('Create 3 sets');
+        expect(createdTitles(onCreate)).toEqual([
+            'Big (1 of 2)',
+            'Big (2 of 2)',
+            'Small',
+        ]);
+    });
+
+    it('offers a choice for a deck whose title is taken', () => {
+        setLibrary(['Spanish › Nouns']);
+        const { onCreate } = setup(deckPreview());
+        expect(screen.getAllByRole('button', { name: 'Skip' })).toHaveLength(1);
+        click('Skip');
+        click('Create set');
+        expect(createdTitles(onCreate)).toEqual(['Spanish › Verbs']);
+    });
+
+    it('has nothing to create once every deck is skipped', () => {
+        setLibrary(['Spanish › Verbs', 'Spanish › Nouns']);
+        setup(deckPreview());
+        screen
+            .getAllByRole('button', { name: 'Skip' })
+            .forEach((skip) => fireEvent.click(skip));
+        expect(button('Nothing to create').disabled).toBe(true);
+    });
+
+    it('shows no list and creates nothing once every deck is unticked', () => {
+        setup(deckPreview({ cards: [], decks: [] }));
+        expect(button('Nothing to create').disabled).toBe(true);
+        expect(screen.queryByText('New sets')).toBeNull();
+        expect(screen.queryByRole('list')).toBeNull();
+    });
+});

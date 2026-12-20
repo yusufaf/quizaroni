@@ -15,6 +15,7 @@ import { VisuallyHidden } from 'components/VisuallyHidden/VisuallyHidden';
 import { strictKey } from 'shared/utilities/duplicateCards';
 import {
     IMPORT_TITLE_MAX,
+    planDeckSets,
     planSets,
     type PlannedSet,
 } from 'shared/utilities/importSets';
@@ -36,7 +37,7 @@ type PlannedRow = {
 
 /** The last step before creating: names the new sets and says what they'll be. */
 const NewSetsPanel = ({ preview, onCreate }: Props) => {
-    const { cards, suggestedTitle, onBack } = preview;
+    const { cards, suggestedTitle, onBack, decks } = preview;
     const { t } = useTranslation();
     const listHeadingId = useId();
     const library = useGetAllStudysets();
@@ -53,10 +54,18 @@ const NewSetsPanel = ({ preview, onCreate }: Props) => {
     const trimmedTitle = title.trim();
     const { sets, tooLarge } = useMemo(
         () =>
-            planSets(trimmedTitle, cards, (part, total) =>
-                t('import.partTitle', { title: trimmedTitle, part, total })
-            ),
-        [trimmedTitle, cards, t]
+            decks
+                ? planDeckSets(decks, (deckTitle, part, total) =>
+                      t('import.partTitle', { title: deckTitle, part, total })
+                  )
+                : planSets(trimmedTitle, cards, (part, total) =>
+                      t('import.partTitle', {
+                          title: trimmedTitle,
+                          part,
+                          total,
+                      })
+                  ),
+        [decks, trimmedTitle, cards, t]
     );
 
     const studysets = library.data?.studysets;
@@ -121,17 +130,20 @@ const NewSetsPanel = ({ preview, onCreate }: Props) => {
 
     return (
         <Stack spacing={2} sx={{ mt: 3 }}>
-            <TextField
-                label={t('import.setTitle')}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                error={!trimmedTitle}
-                helperText={trimmedTitle ? ' ' : t('import.titleRequired')}
-                inputProps={{ maxLength: IMPORT_TITLE_MAX }}
-                fullWidth
-            />
+            {/* Each deck is named after itself. */}
+            {!decks && (
+                <TextField
+                    label={t('import.setTitle')}
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    error={!trimmedTitle}
+                    helperText={trimmedTitle ? ' ' : t('import.titleRequired')}
+                    inputProps={{ maxLength: IMPORT_TITLE_MAX }}
+                    fullWidth
+                />
+            )}
 
-            {sets.length > 1 && (
+            {!decks && sets.length > 1 && (
                 <Alert severity="info" role="none">
                     {t('import.splitNotice', { count: sets.length })}
                 </Alert>
@@ -142,7 +154,7 @@ const NewSetsPanel = ({ preview, onCreate }: Props) => {
                 </Alert>
             )}
 
-            {(rows.length > 1 || anyTaken) && (
+            {((decks && rows.length > 0) || rows.length > 1 || anyTaken) && (
                 <Box component="section" aria-labelledby={listHeadingId}>
                     <Typography
                         id={listHeadingId}
@@ -152,10 +164,11 @@ const NewSetsPanel = ({ preview, onCreate }: Props) => {
                         {t('import.newSets')}
                     </Typography>
                     <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0 }}>
-                        {rows.map(({ set, taken, skipped, name }) => (
+                        {rows.map(({ set, taken, skipped, name }, index) => (
                             <Box
                                 component="li"
-                                key={set.title}
+                                // Two decks can share a title.
+                                key={`${index}-${set.title}`}
                                 sx={{
                                     py: 1.5,
                                     borderBottom: 1,
@@ -252,7 +265,9 @@ const NewSetsPanel = ({ preview, onCreate }: Props) => {
                 <Button
                     variant="contained"
                     onClick={handleCreate}
-                    disabled={!trimmedTitle || toCreate.length === 0}
+                    disabled={
+                        (!decks && !trimmedTitle) || toCreate.length === 0
+                    }
                     aria-disabled={isChecking || undefined}
                 >
                     {createLabel}
