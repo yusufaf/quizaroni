@@ -94,7 +94,7 @@ English for missing keys.
 
 ## Documentation
 
-The docs site (https://docs.quizaroni.yusufaf.dev) lives in `docs/`: Astro
+The docs site (https://docs.quizaroni.com) lives in `docs/`: Astro
 with Starlight, pages in `docs/src/content/docs/`. It's a separate pnpm
 project with its own lockfile, outside the workspace, so install and run it
 from that folder:

@@ -17,7 +17,7 @@ export const ERROR = 'error';
 export const ERROR_U = 'Error';
 
 // Absolute, so self-hosted servers link to the same docs.
-export const DOCS_URL = 'https://docs.quizaroni.yusufaf.dev';
+export const DOCS_URL = 'https://docs.quizaroni.com';
 
 // Upstream for every instance: it's for bugs in the app itself.
 export const GITHUB_NEW_ISSUE_URL =

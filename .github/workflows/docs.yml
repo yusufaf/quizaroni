@@ -1,7 +1,7 @@
 name: docs
 run-name: docs (${{ github.event_name == 'pull_request' && 'PR build' || inputs.ref || github.event.release.tag_name || 'latest release' }})
 
-# The site at https://docs.quizaroni.yusufaf.dev deploys from release tags, so it
+# The site at https://docs.quizaroni.com deploys from release tags, so it
 # describes what self-hosters download and what the hosted app runs. Deploying
 # every push to main would publish unreleased behaviour. Docs-only fixes wait for
 # the next release; dispatch with a `ref` to redeploy sooner. Release events

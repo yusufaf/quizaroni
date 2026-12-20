@@ -6,7 +6,7 @@ sidebar:
   order: 4
 ---
 
-Quizaroni doesn't serve HTTPS itself. Put a reverse proxy in front of it that does. Caddy is the shortest route: it gets and renews a Let's Encrypt certificate on its own. This is how the public instance at quizaroni.yusufaf.dev runs.
+Quizaroni doesn't serve HTTPS itself. Put a reverse proxy in front of it that does. Caddy is the shortest route: it gets and renews a Let's Encrypt certificate on its own. This is how the public instance at quizaroni.com runs.
 
 You need:
 

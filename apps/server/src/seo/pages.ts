@@ -4,7 +4,7 @@ import type { PublicStudyset } from '../public/views';
 
 // The web shell is built for the hosted instance and names it in its
 // canonical and OG tags; a self-host instance names itself instead.
-export const HOSTED_ORIGIN = 'https://quizaroni.yusufaf.dev';
+export const HOSTED_ORIGIN = 'https://quizaroni.com';
 
 export const SITEMAP_MAX_SETS = 49_999;
 

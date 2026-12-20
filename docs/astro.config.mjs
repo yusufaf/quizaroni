@@ -5,7 +5,7 @@ import starlightLinksValidator from 'starlight-links-validator';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import starlightPageActions from 'starlight-page-actions';
 
-const SITE = 'https://docs.quizaroni.yusufaf.dev';
+const SITE = 'https://docs.quizaroni.com';
 const REPO = 'https://github.com/yusufaf/quizaroni';
 
 export default defineConfig({
@@ -55,7 +55,7 @@ export default defineConfig({
                     optionalLinks: [
                         {
                             label: 'Public instance',
-                            url: 'https://quizaroni.yusufaf.dev',
+                            url: 'https://quizaroni.com',
                             description: 'The hosted Quizaroni anyone can use.',
                         },
                         {

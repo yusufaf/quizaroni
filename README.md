@@ -7,9 +7,9 @@
 Turn any topic into flashcards you'll actually enjoy studying, with five study
 modes, real spaced repetition, offline access, and public sharing. Free.
 
-**Try it: [quizaroni.yusufaf.dev](https://quizaroni.yusufaf.dev)**
+**Try it: [quizaroni.com](https://quizaroni.com)**
 
-**Run your own: [docs.quizaroni.yusufaf.dev](https://docs.quizaroni.yusufaf.dev/self-host/)**
+**Run your own: [docs.quizaroni.com](https://docs.quizaroni.com/self-host/)**
 covers the binaries for Windows, macOS and Linux, Docker Compose, HTTPS,
 backups and upgrades.
 
@@ -64,11 +64,11 @@ The server takes flags or the matching `QZ_*` environment variables (port,
 data directory, public URL, SMTP, Google/GitHub sign-in, ...). To list them,
 run a release binary with `--help`, or `bun src/index.ts --help` from
 `apps/server`. The docs site has the full
-[configuration reference](https://docs.quizaroni.yusufaf.dev/self-host/configuration/).
+[configuration reference](https://docs.quizaroni.com/self-host/configuration/).
 
 No secrets are committed. `apps/web/.env.example` lists the optional build-time
 flags. `deploy/hosted/` holds the Compose file, Caddyfile and `.env.example`
-for the hosted instance at quizaroni.yusufaf.dev.
+for the hosted instance at quizaroni.com.
 
 ### Repo scripts
 

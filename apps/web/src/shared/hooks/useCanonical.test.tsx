@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from 'vite-plus/test';
 import { renderHook } from '@testing-library/react';
 import useCanonical from './useCanonical';
 
-const SHELL_ORIGIN = 'https://quizaroni.yusufaf.dev';
+const SHELL_ORIGIN = 'https://quizaroni.com';
 const ORIGIN = window.location.origin;
 const NOINDEX = '<meta name="robots" content="noindex" />';
 

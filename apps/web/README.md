@@ -2,7 +2,7 @@
 
 A flashcard and quiz study application. Create study sets, organize cards with labels and notes, study with multiple modes, and share publicly.
 
-Live: [quizaroni.yusufaf.dev](https://quizaroni.yusufaf.dev)
+Live: [quizaroni.com](https://quizaroni.com)
 
 ## Tech Stack
 

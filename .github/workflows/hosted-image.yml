@@ -1,5 +1,5 @@
 # Runs when a GitHub Release is published: builds the hosted instance's image
-# (quizaroni.yusufaf.dev, #269) with the Umami tag baked in and pushes it to
+# (quizaroni.com, #269) with the Umami tag baked in and pushes it to
 # ghcr.io/<repo>-hosted. The stock image from release.yml carries no tag.
 # Use workflow_dispatch to rebuild an existing tag.
 name: hosted-image

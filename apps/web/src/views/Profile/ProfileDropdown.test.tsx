@@ -85,7 +85,7 @@ describe('ProfileDropdown', () => {
             name: /nav\.docs.*nav\.opensInNewTab/,
         });
         expect(docs.getAttribute('href')).toBe(
-            'https://docs.quizaroni.yusufaf.dev'
+            'https://docs.quizaroni.com'
         );
         expect(docs.getAttribute('target')).toBe('_blank');
         expect(docs.getAttribute('rel')).toBe('noopener noreferrer');

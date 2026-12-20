@@ -232,7 +232,7 @@ describe('Admin', () => {
         expect(screen.getByText(/^smtpOff/)).toBeTruthy();
         const docs = screen.getByRole('link', { name: /smtpDocsLink/ });
         expect(docs.getAttribute('href')).toBe(
-            'https://docs.quizaroni.yusufaf.dev/self-host/email/'
+            'https://docs.quizaroni.com/self-host/email/'
         );
         expect(docs.getAttribute('target')).toBe('_blank');
         expect(screen.getByDisplayValue(MESSAGE.link)).toBeTruthy();

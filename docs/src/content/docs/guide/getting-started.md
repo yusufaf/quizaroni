@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Quizaroni runs in your browser. Use the public instance at [quizaroni.yusufaf.dev](https://quizaroni.yusufaf.dev), or the address of a server your school or organization runs.
+Quizaroni runs in your browser. Use the public instance at [quizaroni.com](https://quizaroni.com), or the address of a server your school or organization runs.
 
 ## Create an account
 

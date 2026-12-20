@@ -15,7 +15,7 @@ Versioning is one repo-wide line via release-please (`release-please-config.json
 
 # Docs site
 
-`docs/` is the documentation site at https://docs.quizaroni.yusufaf.dev (Astro + Starlight, GitHub Pages).
+`docs/` is the documentation site at https://docs.quizaroni.com (Astro + Starlight, GitHub Pages).
 
 - It's its own pnpm root (`docs/pnpm-workspace.yaml`, `docs/pnpm-lock.yaml`), outside the app workspace, because the workspace forces vite-plus-core on every package. Run `pnpm install`, `pnpm dev`, `pnpm check` and `pnpm build` from `docs/`. Root `pnpm lint` ignores it.
 - `.github/workflows/docs.yml` builds it on PRs that touch `docs/` and deploys it only when a release is published (or by manual dispatch with a `ref`), so it never describes unreleased behaviour. A docs-only `docs:` commit doesn't cut a release.
