@@ -1,6 +1,7 @@
 import { MAX_STUDYSET_BYTES } from '@quizaroni/shared-types';
 import { DEFAULT_CATEGORIES } from 'shared/constants';
 import type { Card } from 'shared/types';
+import { findImportDuplicates } from './duplicateCards';
 
 export type PlannedSet = { title: string; cards: Card[]; categories: string[] };
 
@@ -138,4 +139,46 @@ export const planSets = (
         })),
         tooLarge,
     };
+};
+
+/** The cards one Anki deck turns into, under the deck's name. */
+export type DeckGroup = { title: string; cards: Card[] };
+
+/** Plans each deck as its own set, or numbered parts if it is too big. */
+export const planDeckSets = (
+    groups: DeckGroup[],
+    partTitle: (title: string, part: number, total: number) => string
+): { sets: PlannedSet[]; tooLarge: Card[] } => {
+    const sets: PlannedSet[] = [];
+    const tooLarge: Card[] = [];
+    for (const group of groups) {
+        const planned = planSets(group.title, group.cards, (part, total) =>
+            partTitle(group.title, part, total)
+        );
+        sets.push(...planned.sets);
+        tooLarge.push(...planned.tooLarge);
+    }
+    return { sets, tooLarge };
+};
+
+/**
+ * Joins decks into one list, leaving out a card that exactly repeats one in
+ * an earlier deck. One list of every deck unticks those on its own, so
+ * merging gives the same set. A repeat within a deck stays: the user saw it
+ * flagged in that deck and chose to keep it.
+ */
+export const mergeDeckGroups = (groups: DeckGroup[]): Card[] => {
+    const cards = groups.flatMap((group) => group.cards);
+    const groupOf = groups.flatMap((group, index) =>
+        group.cards.map(() => index)
+    );
+    const matches = findImportDuplicates(cards, []);
+    return cards.filter((_card, index) => {
+        const match = matches[index];
+        return !(
+            match?.kind === 'exact' &&
+            match.source === 'batch' &&
+            groupOf[match.matchIndex] !== groupOf[index]
+        );
+    });
 };

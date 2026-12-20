@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { MAX_STUDYSET_BYTES } from '@quizaroni/shared-types';
 import type { Card } from 'shared/types';
-import { jsonBytes, planSets, setCategories, splitCards } from './importSets';
+import {
+    jsonBytes,
+    mergeDeckGroups,
+    planDeckSets,
+    planSets,
+    setCategories,
+    splitCards,
+} from './importSets';
 
 const card = (term: string, rest: Partial<Card> = {}): Card => ({
     term,
@@ -126,5 +133,61 @@ describe('planSets', () => {
             sets: [],
             tooLarge: [],
         });
+    });
+});
+
+describe('planDeckSets', () => {
+    it('plans each deck under its own title, numbering a deck over the limit', () => {
+        const small = card('a');
+        const big = Array.from({ length: 600 }, () => sized(1_000));
+        const huge = sized(MAX_STUDYSET_BYTES);
+        const { sets, tooLarge } = planDeckSets(
+            [
+                { title: 'A', cards: [small, huge] },
+                { title: 'B', cards: big },
+            ],
+            (title, part, total) => `${title} (${part} of ${total})`
+        );
+        expect(sets.map((set) => set.title)).toEqual([
+            'A',
+            'B (1 of 2)',
+            'B (2 of 2)',
+        ]);
+        expect(sets[0]?.cards).toEqual([small]);
+        expect(tooLarge).toEqual([huge]);
+    });
+});
+
+describe('mergeDeckGroups', () => {
+    it('keeps one copy of a card repeated in a later deck', () => {
+        const first = card('Hola', { definition: 'hello' });
+        const repeat = card('hola', { definition: 'Hello ' });
+        const other = card('perro', { definition: 'dog' });
+        expect(
+            mergeDeckGroups([
+                { title: 'A', cards: [first] },
+                { title: 'B', cards: [repeat, other] },
+            ])
+        ).toEqual([first, other]);
+    });
+
+    it('keeps a repeat within one deck', () => {
+        const a = card('x', { definition: 'y' });
+        const b = card('x', { definition: 'y' });
+        expect(mergeDeckGroups([{ title: 'A', cards: [a, b] }])).toEqual([
+            a,
+            b,
+        ]);
+    });
+
+    it('keeps a card that only shares its term with another deck', () => {
+        const a = card('banco', { definition: 'bank' });
+        const b = card('banco', { definition: 'bench' });
+        expect(
+            mergeDeckGroups([
+                { title: 'A', cards: [a] },
+                { title: 'B', cards: [b] },
+            ])
+        ).toEqual([a, b]);
     });
 });
