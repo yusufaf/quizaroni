@@ -10,11 +10,11 @@ sidebar:
 The import page turns a file or pasted text into one or more new study sets.
 
 1. Sign in, then select **Import** in the top bar. On phones it's in the side menu. **Import Cards** on **Home** goes to the same page.
-2. Select **Drop a file here, or click to choose one** and pick a `.csv`, `.txt`, `.md`, `.json` or `.apkg` file of up to 100 MB, or drag the file there. Quizaroni works out the format and goes straight to the preview.
+2. Select **Drop a file here, or click to choose one** and pick a `.csv`, `.txt`, `.md`, `.json`, `.apkg` or `.colpkg` file of up to 100 MB, or drag the file there. Quizaroni works out the format and goes straight to the preview.
 
    To paste text instead, paste it into **Text to import** and select **Preview**. If the wrong format was picked, choose another one above the box: **JSON**, **Quizlet**, **Anki** or **Markdown**.
 3. Under **Preview your cards**, untick any cards you don't want. Cards that look like copies of each other are flagged, and exact copies start unticked. Point at a flag to see which card it matches.
-4. Check **Set title**. It starts as the title in the file or the file's name.
+4. Check **Set title**. It starts as the title in the file or the file's name. An Anki file with several decks has no **Set title**: each set is named after its deck (see [From Anki](#from-anki)).
 5. Select **Create set**. With more than one set, the button says how many, for example **Create 3 sets**.
 
 ![The import page showing the "Preview your cards" step. Four of five cards are ticked, the fifth is flagged "Duplicate of row 3", and the set title "Cell biology" comes from the file's name. The Create set button is at the bottom.](../../../assets/guide/import-page.png)
@@ -52,12 +52,17 @@ Drop the `.csv` file on the import page. To import a spreadsheet, save it as CSV
 
 ### From Anki
 
-There are two ways.
+There are three ways.
 
-- **A deck package.** In Anki, select **File > Export**, pick **Anki Deck Package** and export. Drop the `.apkg` file on the import page. The file is read in your browser, not uploaded. The first two fields of each note become the term and the definition, and the note's tags become categories, with a tab for each on the new set's page. All decks in the file become one set.
+- **A deck package.** In Anki, select **File > Export**, pick **Anki Deck Package** and export. Drop the `.apkg` file on the import page.
+- **A collection package.** To bring everything at once, pick **Anki Collection Package** instead and drop the `.colpkg` file. A backup that Anki made on its own works too.
 - **Plain text.** In Anki, export **Notes in Plain Text** with **Include tags** unticked, because any column after the first two ends up in the definition. Then drop or paste the result.
 
-Images, audio and your review schedule don't carry over. For a deck package, Quizaroni tells you how many cards had images or audio. A whole-collection backup (`.colpkg`) can't be imported.
+A package is read in your browser, not uploaded. The first two fields of each note become the term and the definition, and the note's tags become categories, with a tab for each on the new set's page.
+
+When a package holds more than one deck, **Decks** lists each deck with its card count. Untick a deck to leave it out, and choose one under **Deck to preview** to see its cards. Each deck becomes its own set, named with its full path, such as "Spanish › Verbs". Tick **Merge into one set** to make a single set instead; it leaves out an exact copy of a card from an earlier deck. Cards in a filtered deck go to their home deck.
+
+Images, audio and your review schedule don't carry over. For a package, Quizaroni tells you how many cards had images or audio. If the file is over 100 MB, export it again with **Include media** unticked. Anki's own backups have no images or audio, so they are usually small enough.
 
 ### From Obsidian and other Markdown
 
