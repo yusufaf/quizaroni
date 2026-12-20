@@ -1,6 +1,8 @@
-import { Box, Typography, useTheme } from '@mui/material';
+import { ArrowForward } from '@mui/icons-material';
+import { Box, Link, Typography, useTheme } from '@mui/material';
 import { m } from 'framer-motion';
 import { ReactNode } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 
 type FeatureCardProps = {
     icon: ReactNode;
@@ -8,6 +10,7 @@ type FeatureCardProps = {
     description: string;
     accentColor?: string;
     index?: number;
+    link?: { to: string; state?: unknown };
 };
 
 const FeatureCard = ({
@@ -16,6 +19,7 @@ const FeatureCard = ({
     description,
     accentColor,
     index = 0,
+    link,
 }: FeatureCardProps) => {
     const theme = useTheme();
     const isDark = theme.palette.mode === 'dark';
@@ -32,6 +36,7 @@ const FeatureCard = ({
         >
             <Box
                 sx={{
+                    position: 'relative',
                     height: '100%',
                     padding: '2rem',
                     borderRadius: '1.25rem',
@@ -80,7 +85,41 @@ const FeatureCard = ({
                         color: isDark ? '#ffffff' : theme.palette.text.primary,
                     }}
                 >
-                    {title}
+                    {link ? (
+                        <Link
+                            component={RouterLink}
+                            to={link.to}
+                            state={link.state}
+                            color="inherit"
+                            underline="hover"
+                            sx={{
+                                // Stretched over the card, so the whole card
+                                // is clickable but only the title is read out.
+                                '&::after': {
+                                    content: '""',
+                                    position: 'absolute',
+                                    inset: 0,
+                                    borderRadius: '1.25rem',
+                                },
+                                '&:focus-visible': { outline: 'none' },
+                                '&:focus-visible::after': {
+                                    outline: `2px solid ${theme.palette.primary.main}`,
+                                    outlineOffset: '2px',
+                                },
+                            }}
+                        >
+                            {title}
+                            <ArrowForward
+                                sx={{
+                                    fontSize: '1.125rem',
+                                    marginLeft: '0.375rem',
+                                    verticalAlign: 'text-bottom',
+                                }}
+                            />
+                        </Link>
+                    ) : (
+                        title
+                    )}
                 </Typography>
                 <Typography
                     sx={{

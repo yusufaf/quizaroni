@@ -20,6 +20,7 @@ const Features = () => {
             title: t('landing.features.create.title'),
             description: t('landing.features.create.description'),
             accent: theme.palette.other.accentFill.main,
+            link: { to: '/signUp', state: { from: '/import' } },
         },
         {
             icon: <StyleIcon fontSize="inherit" />,
@@ -103,6 +104,7 @@ const Features = () => {
                             title={f.title}
                             description={f.description}
                             accentColor={f.accent}
+                            link={f.link}
                             index={i}
                         />
                     ))}

@@ -278,6 +278,11 @@
                 "description": "Publica un set para que cualquiera lo estudie y explora la comunidad en Explorar, o mantenlo privado. Todo funciona sin conexión y puedes exportar tus datos cuando quieras."
             }
         },
+        "switching": {
+            "heading": "¿Vienes de Quizlet o Anki?",
+            "body": "Trae tus tarjetas. Regístrate gratis e importa tu exportación de Quizlet, tu mazo de Anki o un archivo CSV.",
+            "button": "Regístrate e Importa"
+        },
         "howItWorks": {
             "sectionTitle": "Empieza en menos de un minuto",
             "step1": {
