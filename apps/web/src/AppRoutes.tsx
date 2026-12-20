@@ -18,6 +18,7 @@ const CreateSet = lazy(() => import('views/Create/CreateSet'));
 const Profile = lazy(() => import('views/Profile/Profile'));
 const ViewStudySet = lazy(() => import('views/ViewStudySet/ViewStudySet'));
 const CombineSets = lazy(() => import('views/CombineSets/CombineSets'));
+const Import = lazy(() => import('views/Import/Import'));
 const Explore = lazy(() => import('views/Explore/Explore'));
 const NotFound = lazy(() => import('views/NotFound/NotFound'));
 const StudyMode = lazy(() => import('views/Study/StudyMode'));
@@ -98,6 +99,7 @@ const AppRoutes = () => {
         { path: '/profile', element: <Profile /> },
         { path: '/combine/:id', element: <CombineSets /> },
         { path: '/edit/:id', element: <CreateSet /> },
+        { path: '/import', element: <Import /> },
         { path: '/study/:studysetId/:mode', element: <StudyMode /> },
         { path: '/admin', element: <Admin /> },
         { path: CHANGE_PASSWORD_PATH, element: <ChangePasswordForm /> },

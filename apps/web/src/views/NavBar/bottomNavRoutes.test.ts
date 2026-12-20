@@ -18,6 +18,7 @@ describe('getBottomNavValue', () => {
         expect(getBottomNavValue('/combine/abc')).toBe(
             BOTTOM_NAV_VALUES.CREATE
         );
+        expect(getBottomNavValue('/import')).toBe(BOTTOM_NAV_VALUES.CREATE);
     });
 
     it('maps profile and auth routes to account', () => {

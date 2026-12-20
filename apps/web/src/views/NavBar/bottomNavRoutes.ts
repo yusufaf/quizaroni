@@ -22,7 +22,8 @@ export const getBottomNavValue = (pathname: string): BottomNavValue | false => {
     if (
         path.startsWith('/create') ||
         path.startsWith('/edit/') ||
-        path.startsWith('/combine/')
+        path.startsWith('/combine/') ||
+        path.startsWith('/import')
     ) {
         return BOTTOM_NAV_VALUES.CREATE;
     }

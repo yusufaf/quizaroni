@@ -1,0 +1,265 @@
+import { useId, useMemo, useState } from 'react';
+import {
+    Alert,
+    Box,
+    Button,
+    Stack,
+    TextField,
+    ToggleButton,
+    ToggleButtonGroup,
+    Typography,
+} from '@mui/material';
+import { useTranslation } from 'react-i18next';
+import type { ImportPreview } from 'components/ImportFlow/ImportFlow';
+import { VisuallyHidden } from 'components/VisuallyHidden/VisuallyHidden';
+import { strictKey } from 'shared/utilities/duplicateCards';
+import {
+    IMPORT_TITLE_MAX,
+    planSets,
+    type PlannedSet,
+} from 'shared/utilities/importSets';
+import { useGetAllStudysets } from 'state/api/studysetsAPI';
+
+type Props = {
+    preview: ImportPreview;
+    onCreate: (sets: PlannedSet[]) => void;
+};
+
+type PlannedRow = {
+    set: PlannedSet;
+    // The library already has a set with this title.
+    taken: boolean;
+    skipped: boolean;
+    // What it will be called: its title, or a free copy name.
+    name: string;
+};
+
+/** The last step before creating: names the new sets and says what they'll be. */
+const NewSetsPanel = ({ preview, onCreate }: Props) => {
+    const { cards, suggestedTitle, onBack } = preview;
+    const { t } = useTranslation();
+    const listHeadingId = useId();
+    const library = useGetAllStudysets();
+    const [title, setTitle] = useState(
+        () => suggestedTitle ?? t('import.defaultTitle')
+    );
+    // By planned title, since renaming the set or unticking cards can change
+    // which parts there are.
+    const [skippedTitles, setSkippedTitles] = useState<ReadonlySet<string>>(
+        new Set()
+    );
+    const [isOffline, setIsOffline] = useState(false);
+
+    const trimmedTitle = title.trim();
+    const { sets, tooLarge } = useMemo(
+        () =>
+            planSets(trimmedTitle, cards, (part, total) =>
+                t('import.partTitle', { title: trimmedTitle, part, total })
+            ),
+        [trimmedTitle, cards, t]
+    );
+
+    const studysets = library.data?.studysets;
+    const rows = useMemo(() => {
+        const taken = new Set(studysets?.map((set) => strictKey(set.title)));
+        const used = new Set([
+            ...taken,
+            ...sets.map((set) => strictKey(set.title)),
+        ]);
+        const copyName = (original: string): string => {
+            let name = t('import.copyTitle', { title: original });
+            for (let number = 2; used.has(strictKey(name)); number++) {
+                name = t('import.copyTitleNumbered', {
+                    title: original,
+                    number,
+                });
+            }
+            return name;
+        };
+        return sets.map((set): PlannedRow => {
+            if (!taken.has(strictKey(set.title))) {
+                return { set, taken: false, skipped: false, name: set.title };
+            }
+            const name = copyName(set.title);
+            used.add(strictKey(name));
+            return {
+                set,
+                taken: true,
+                skipped: skippedTitles.has(set.title),
+                name,
+            };
+        });
+    }, [sets, skippedTitles, studysets, t]);
+
+    const toCreate = rows.filter((row) => !row.skipped);
+    const anyTaken = rows.some((row) => row.taken);
+    // A refetch counts too: after Import more, the cached list doesn't have
+    // the sets made a moment ago yet.
+    const isChecking = library.isFetching;
+    const isUnchecked = !isChecking && (library.isError || library.isPaused);
+
+    const handleChoice = (setTitle: string, skip: boolean) =>
+        setSkippedTitles((prev) => {
+            const next = new Set(prev);
+            if (skip) next.add(setTitle);
+            else next.delete(setTitle);
+            return next;
+        });
+
+    const handleCreate = () => {
+        // Still focusable while checking, so it can still be pressed.
+        if (isChecking) return;
+        // Offline, the first create would wait without saying why.
+        setIsOffline(!navigator.onLine);
+        if (!navigator.onLine) return;
+        onCreate(toCreate.map(({ set, name }) => ({ ...set, title: name })));
+    };
+
+    let createLabel = t('import.createSets', { count: toCreate.length });
+    if (toCreate.length === 0) createLabel = t('import.nothingToCreate');
+    else if (isChecking) createLabel = t('import.checkingLibrary');
+
+    return (
+        <Stack spacing={2} sx={{ mt: 3 }}>
+            <TextField
+                label={t('import.setTitle')}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                error={!trimmedTitle}
+                helperText={trimmedTitle ? ' ' : t('import.titleRequired')}
+                inputProps={{ maxLength: IMPORT_TITLE_MAX }}
+                fullWidth
+            />
+
+            {sets.length > 1 && (
+                <Alert severity="info" role="none">
+                    {t('import.splitNotice', { count: sets.length })}
+                </Alert>
+            )}
+            {tooLarge.length > 0 && (
+                <Alert severity="warning" role="none">
+                    {t('import.cardTooLarge', { count: tooLarge.length })}
+                </Alert>
+            )}
+
+            {(rows.length > 1 || anyTaken) && (
+                <Box component="section" aria-labelledby={listHeadingId}>
+                    <Typography
+                        id={listHeadingId}
+                        component="h3"
+                        variant="subtitle1"
+                    >
+                        {t('import.newSets')}
+                    </Typography>
+                    <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0 }}>
+                        {rows.map(({ set, taken, skipped, name }) => (
+                            <Box
+                                component="li"
+                                key={set.title}
+                                sx={{
+                                    py: 1.5,
+                                    borderBottom: 1,
+                                    borderColor: 'divider',
+                                }}
+                            >
+                                <Typography sx={{ overflowWrap: 'anywhere' }}>
+                                    {set.title}
+                                </Typography>
+                                <Typography
+                                    variant="body2"
+                                    color="text.secondary"
+                                >
+                                    {t('create.cardCount', {
+                                        count: set.cards.length,
+                                    })}
+                                </Typography>
+                                {taken && (
+                                    <Stack
+                                        spacing={1}
+                                        sx={{ mt: 1 }}
+                                        alignItems="flex-start"
+                                    >
+                                        <Typography variant="body2">
+                                            {t('import.existsNotice')}
+                                        </Typography>
+                                        <ToggleButtonGroup
+                                            exclusive
+                                            size="small"
+                                            color="primary"
+                                            value={skipped ? 'skip' : 'copy'}
+                                            onChange={(
+                                                _e,
+                                                next: 'skip' | 'copy' | null
+                                            ) => {
+                                                if (!next) return;
+                                                handleChoice(
+                                                    set.title,
+                                                    next === 'skip'
+                                                );
+                                            }}
+                                            aria-label={t(
+                                                'import.existsChoice',
+                                                { title: set.title }
+                                            )}
+                                        >
+                                            <ToggleButton value="skip">
+                                                {t('import.skip')}
+                                            </ToggleButton>
+                                            <ToggleButton value="copy">
+                                                {t('import.importAsCopy')}
+                                            </ToggleButton>
+                                        </ToggleButtonGroup>
+                                        {!skipped && (
+                                            <Typography
+                                                variant="body2"
+                                                color="text.secondary"
+                                                sx={{
+                                                    overflowWrap: 'anywhere',
+                                                }}
+                                            >
+                                                {t('import.copyNamed', {
+                                                    title: name,
+                                                })}
+                                            </Typography>
+                                        )}
+                                    </Stack>
+                                )}
+                            </Box>
+                        ))}
+                    </Box>
+                </Box>
+            )}
+
+            {/* Always mounted, so screen readers notice the text change. */}
+            <Box role="status">
+                {anyTaken && (
+                    <VisuallyHidden>{t('import.existsNotice')}</VisuallyHidden>
+                )}
+                {isUnchecked && (
+                    <Alert severity="warning" role="none">
+                        {t('import.libraryUnchecked')}
+                    </Alert>
+                )}
+                {isOffline && (
+                    <Alert severity="error" role="none">
+                        {t('import.offline')}
+                    </Alert>
+                )}
+            </Box>
+
+            <Stack direction="row" spacing={1} justifyContent="flex-end">
+                <Button onClick={onBack}>{t('create.previewBack')}</Button>
+                <Button
+                    variant="contained"
+                    onClick={handleCreate}
+                    disabled={!trimmedTitle || toCreate.length === 0}
+                    aria-disabled={isChecking || undefined}
+                >
+                    {createLabel}
+                </Button>
+            </Stack>
+        </Stack>
+    );
+};
+
+export default NewSetsPanel;

@@ -15,7 +15,17 @@ vi.mock('shared/auth/useAuth', () => ({
 
 // Each view is a text stub; this test is only about which one a path reaches.
 vi.mock('views/Landing/Landing', () => ({ default: () => 'landing page' }));
-vi.mock('views/Login/LoginForm', () => ({ default: () => 'login page' }));
+vi.mock('views/Login/LoginForm', () => ({
+    default: function LoginStub() {
+        const state = useLocation().state as { from?: string } | null;
+        return (
+            <>
+                login page
+                <span>from:{state?.from ?? 'none'}</span>
+            </>
+        );
+    },
+}));
 vi.mock('views/Signup/SignupForm', () => ({ default: () => 'signup page' }));
 vi.mock('views/ForgotPassword/ForgotPasswordForm', () => ({
     default: () => 'forgot page',
@@ -33,6 +43,7 @@ vi.mock('views/ViewStudySet/ViewStudySet', () => ({
 vi.mock('views/CombineSets/CombineSets', () => ({
     default: () => 'combine page',
 }));
+vi.mock('views/Import/Import', () => ({ default: () => 'import page' }));
 vi.mock('views/Explore/Explore', () => ({ default: () => 'explore page' }));
 vi.mock('views/NotFound/NotFound', () => ({ default: () => 'not found' }));
 vi.mock('views/Study/StudyMode', () => ({ default: () => 'study page' }));
@@ -127,6 +138,20 @@ describe('AppRoutes', () => {
     ])('serves %s', async (path, page) => {
         renderAt(path);
         expect(await screen.findByText(page)).toBeTruthy();
+    });
+
+    it('serves the import page when signed in', async () => {
+        auth.isAuthenticated = true;
+        renderAt('/import');
+
+        expect(await screen.findByText('import page')).toBeTruthy();
+    });
+
+    it('sends a logged-out visitor to login and remembers the import page', async () => {
+        renderAt('/import');
+
+        expect(await screen.findByText('login page')).toBeTruthy();
+        expect(screen.getByText('from:/import')).toBeTruthy();
     });
 
     it('serves the admin page when signed in', async () => {
