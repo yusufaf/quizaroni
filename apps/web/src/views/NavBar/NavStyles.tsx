@@ -84,22 +84,33 @@ export const ProfileIconContainer = styled('div')(({ theme }) => ({
     },
 }));
 
-export const NavItemsContainer = styled('div')({
+export const NavItemsContainer = styled('div')(({ theme }) => ({
     display: 'flex',
     alignItems: 'center',
     width: '100%',
-    marginLeft: '3rem',
+    marginLeft: '1rem',
     padding: '0.5rem 0',
     transition: '0.2s ease',
     userSelect: 'none',
-});
+    [theme.breakpoints.up('lg')]: {
+        marginLeft: '3rem',
+    },
+}));
 
-export const NavLinksContainer = styled('div')({
+export const NavLinksContainer = styled('div')(({ theme }) => ({
     display: 'flex',
     flexDirection: 'row',
     alignItems: 'center',
     gap: '0.5rem',
-});
+    // Below lg the longest labels (German, with a streak badge) only fit with
+    // tighter spacing.
+    [theme.breakpoints.down('lg')]: {
+        gap: '0.25rem',
+        '& > a': { paddingLeft: '0.5rem', paddingRight: '0.5rem' },
+        '& > button': { padding: '0.5rem 0.75rem' },
+        '& > button .MuiButton-startIcon': { display: 'none' },
+    },
+}));
 
 export const NavRightActions = styled('div')({
     display: 'flex',

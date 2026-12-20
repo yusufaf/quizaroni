@@ -142,6 +142,21 @@ describe('NavDrawer', () => {
         ).toBe('/classes');
     });
 
+    it('links to the import page when signed in', () => {
+        setup();
+        openDrawer();
+        expect(
+            screen.getByText('nav.import').closest('a')?.getAttribute('href')
+        ).toBe('/import');
+    });
+
+    it('hides Import when signed out', () => {
+        isAuthenticated = false;
+        setup();
+        openDrawer();
+        expect(screen.queryByText('nav.import')).toBeNull();
+    });
+
     it('hides Feedback while the server takes none', () => {
         setup();
         openDrawer();

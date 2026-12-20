@@ -1,0 +1,79 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { render, screen } from '@testing-library/react';
+import { ThemeProvider } from '@mui/material/styles';
+import { createLightTheme } from 'shared/theme/themes';
+import NavBar from './NavBar';
+
+const muiTheme = createLightTheme();
+
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({ t: (k: string) => k }),
+}));
+
+// Mocked like the other component tests until #102 moves them to MemoryRouter.
+vi.mock('react-router-dom', () => {
+    const FakeLink = ({
+        to,
+        children,
+        ...rest
+    }: {
+        to: string;
+        children: React.ReactNode;
+    }) => (
+        <a href={to} {...rest}>
+            {children}
+        </a>
+    );
+    return { useNavigate: () => vi.fn(), Link: FakeLink, NavLink: FakeLink };
+});
+
+let isAuthenticated = true;
+vi.mock('shared/auth/useAuth', () => ({
+    useAuth: () => ({ isAuthenticated, signOut: vi.fn() }),
+}));
+
+vi.mock('state/api/teacherAPI', () => ({ useClassesEnabled: () => false }));
+vi.mock('state/api/feedbackAPI', () => ({ useFeedbackEnabled: () => false }));
+vi.mock('hooks/useLogout', () => ({ useLogout: () => vi.fn() }));
+vi.mock('hooks/useCreateStudysetAction', () => ({
+    useCreateStudysetAction: () => ({ createAndOpen: vi.fn() }),
+}));
+vi.mock('theme/useTheme', () => ({
+    useTheme: () => ({ isDarkMode: false, toggleDarkMode: vi.fn(), muiTheme }),
+}));
+vi.mock('views/Profile/ProfileDropdown', () => ({ default: () => null }));
+vi.mock('state/local/components/SyncStatusIndicator', () => ({
+    SyncStatusIndicator: () => null,
+}));
+vi.mock('shared/components/StreakBadge/StreakBadge', () => ({
+    default: () => null,
+}));
+
+const renderNavBar = () =>
+    render(
+        <ThemeProvider theme={muiTheme}>
+            <NavBar />
+        </ThemeProvider>
+    );
+
+describe('NavBar', () => {
+    beforeEach(() => {
+        isAuthenticated = true;
+    });
+
+    it('links to the import page next to Create Study Set', () => {
+        renderNavBar();
+        const link = screen.getByRole('link', { name: 'nav.import' });
+        expect(link.getAttribute('href')).toBe('/import');
+        expect(link.previousElementSibling).toBe(
+            screen.getByRole('button', { name: 'nav.createStudySet' })
+        );
+    });
+
+    it('has no import link when signed out', () => {
+        isAuthenticated = false;
+        renderNavBar();
+        expect(screen.queryByRole('link', { name: 'nav.import' })).toBeNull();
+    });
+});

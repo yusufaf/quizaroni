@@ -162,6 +162,21 @@ describe('Home', () => {
         }
     );
 
+    it.each(['table', 'grid', 'html'])(
+        'links to the import page from the toolbar (%s view)',
+        async (view) => {
+            localStorage.setItem('homeView', view);
+            renderHome();
+
+            await screen.findByText('Biology Basics');
+            expect(
+                screen
+                    .getByRole('link', { name: 'Import Cards' })
+                    .getAttribute('href')
+            ).toBe('/import');
+        }
+    );
+
     it('credits the creator on a grid card', async () => {
         localStorage.setItem('homeView', 'grid');
         renderHome();

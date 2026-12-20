@@ -101,7 +101,7 @@ const NavBar = (props: Props) => {
                     <Typography
                         color="primary"
                         sx={{
-                            fontSize: '2rem',
+                            fontSize: { xs: '2rem', md: '1.5rem', lg: '2rem' },
                             fontWeight: 700,
                         }}
                     >
@@ -130,6 +130,11 @@ const NavBar = (props: Props) => {
                             >
                                 {t('nav.createStudySet')}
                             </CreateStudySetButton>
+                            {authenticated && (
+                                <StyledNavLink to="/import">
+                                    {t('nav.import')}
+                                </StyledNavLink>
+                            )}
                         </NavLinksContainer>
                         <NavRightActions>
                             <Suspense fallback={null}>

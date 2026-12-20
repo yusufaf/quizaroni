@@ -24,6 +24,7 @@
         "explore": "Explore",
         "create": "Create",
         "createStudySet": "Create Study Set",
+        "import": "Import",
         "profile": "Profile",
         "logout": "Logout",
         "login": "Login",

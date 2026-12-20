@@ -19,6 +19,7 @@ import {
     Logout as LogoutIcon,
     Menu,
     School,
+    UploadFile,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { NavLink, useNavigate } from 'react-router-dom';
@@ -43,8 +44,9 @@ import { ROUTES } from 'shared/constants';
 /**
  * Mobile-only secondary menu. Primary destinations (Home, Explore, Create,
  * Profile/Login) live in MobileBottomNav; this drawer covers what the bottom
- * bar has no room for: feedback (when the server takes it), dark mode, and the full auth block
- * (login/signup/logout), which previously had no mobile entry point at all.
+ * bar has no room for: import, feedback (when the server takes it), dark mode,
+ * and the full auth block (login/signup/logout), which previously had no
+ * mobile entry point at all.
  */
 const NavDrawer = () => {
     const { t } = useTranslation();
@@ -138,6 +140,21 @@ const NavDrawer = () => {
                                     <School />
                                 </ListItemIcon>
                                 <ListItemText primary={t('nav.classes')} />
+                            </ListItemButton>
+                        </ListItem>
+                    )}
+                    {authenticated && (
+                        <ListItem disablePadding>
+                            <ListItemButton
+                                component={NavLink}
+                                to="/import"
+                                onClick={handleCloseDrawer}
+                                sx={activeNavLinkSx}
+                            >
+                                <ListItemIcon sx={{ minWidth: '2rem' }}>
+                                    <UploadFile />
+                                </ListItemIcon>
+                                <ListItemText primary={t('nav.import')} />
                             </ListItemButton>
                         </ListItem>
                     )}
