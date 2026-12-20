@@ -50,6 +50,12 @@ describe('getLibraryStatus', () => {
             false,
         ],
         [
+            'empty',
+            'no sets, background refetch failed',
+            { ...empty, isError: true },
+            false,
+        ],
+        [
             'loading',
             'out-of-date empty list, refetching',
             { ...empty, isFetching: true },
