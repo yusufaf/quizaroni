@@ -46,7 +46,8 @@
         "login": "ログイン",
         "signUp": "新規登録",
         "explore": "探す",
-        "profile": "プロフィール"
+        "profile": "プロフィール",
+        "import": "インポート"
     },
     "labels": {
         "title": "タイトル",
@@ -680,6 +681,66 @@
         "imageLoadFailed": "読み込めませんでした",
         "deleteImage": "画像を削除",
         "replaceImage": "画像を差し替え"
+    },
+    "import": {
+        "title": "カードをインポート",
+        "intro": "ファイルや貼り付けたテキストから新しい学習セットを作成します。",
+        "dropPrompt": "ここにファイルをドロップするか、クリックして選択してください",
+        "dropOverlay": "ここにファイルをドロップ",
+        "dropTypes": "CSV、TXT、Markdown、JSON、Anki（.apkg）、100 MBまで",
+        "pasteHeading": "またはカードを貼り付け",
+        "oneFileOnly": "ファイルは1つずつインポートしてください。",
+        "fileTooLarge": "このファイルは100 MBを超えているため、インポートできません。",
+        "unsupportedFile": "この種類のファイルはインポートできません。.csv、.txt、.md、.json、.apkgのいずれかを使用してください。スプレッドシートは先にCSVとして保存してください。",
+        "setTitle": "セットのタイトル",
+        "titleRequired": "タイトルを入力してください",
+        "defaultTitle": "インポートしたセット",
+        "partTitle": "{{title}}（{{part}}/{{total}}）",
+        "copyTitle": "{{title}} コピー",
+        "copyTitleNumbered": "{{title}} コピー {{number}}",
+        "newSets": "新しいセット",
+        "splitNotice_other": "1つのセットには大きすぎるため、{{count}}個のセットに分割されます。",
+        "cardTooLarge_other": "{{count}}枚のカードは大きすぎて保存できないため、スキップされます。",
+        "existsNotice": "このタイトルのセットはすでにあります。",
+        "existsChoice": "{{title}}の処理方法",
+        "skip": "スキップ",
+        "importAsCopy": "コピーとしてインポート",
+        "copyNamed": "「{{title}}」という名前になります",
+        "checkingLibrary": "セットを確認しています…",
+        "libraryUnchecked": "同じタイトルのセットがすでにあるか確認できませんでした。",
+        "offline": "オフラインです。セットを作成するにはインターネットに接続してください。",
+        "createSets_other": "{{count}}個のセットを作成",
+        "nothingToCreate": "作成するセットがありません",
+        "creatingHeading": "セットを作成しています",
+        "progress": "{{total}}個中{{current}}個目のセットを作成しています",
+        "createdHeading_other": "{{count}}個のセットを作成しました",
+        "failedHeading": "セットを作成できませんでした",
+        "failedList_other": "{{count}}個のセットを作成できませんでした",
+        "failedTooLarge": "このセットは大きすぎて保存できません。カードを減らしてインポートし直してください。",
+        "failedOther": "このセットの保存中に問題が発生しました。",
+        "leftFailed_other": "{{count}}個のセットを作成できませんでした。理由はインポートページで確認できます。",
+        "retry": "再試行",
+        "goToSets": "自分のセットへ",
+        "importMore": "さらにインポート",
+        "guides": {
+            "heading": "他のアプリからエクスポートする方法",
+            "notIncluded": "引き継がれないもの",
+            "quizlet": {
+                "title": "Quizlet",
+                "steps": "Quizletのウェブサイトで自分が作成したセットを開きます。その他メニュー（3つの点）を開き、「エクスポート」、「テキストをコピー」の順に選び、ここに貼り付けます。",
+                "missing": "画像、音声、学習の進捗。"
+            },
+            "anki": {
+                "title": "Anki",
+                "steps": "Ankiで「ファイル」>「書き出す」を選び、形式に「Anki デッキパッケージ」を選んで書き出します。.apkgファイルをここにドロップします。",
+                "missing": "画像、音声、復習スケジュール、3番目以降のフィールド。ファイル内のすべてのデッキが1つのセットになります。"
+            },
+            "obsidian": {
+                "title": "Obsidian",
+                "steps": "保管庫のフォルダーでノートの.mdファイルを見つけ、ここにドロップします。「用語:: 定義」のような各行がカードになります。",
+                "missing": "画像、ノート内の他のテキスト、間隔反復の日付。"
+            }
+        }
     },
     "footer": {
         "socials": "SNS",

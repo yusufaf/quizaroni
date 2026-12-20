@@ -510,6 +510,7 @@ export const DEFAULT_USER_RESPONSE: { user: User } = {
 
 export const LOADING_ACTIONS = {
     CREATE_STUDYSET: 'CREATE_STUDYSET',
+    IMPORT_STUDYSETS: 'IMPORT_STUDYSETS',
 } as const;
 
 export type LoadingAction =

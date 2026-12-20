@@ -25,7 +25,12 @@ describe('detectTextFormat', () => {
             'tab',
         ],
         ['tab-separated rows', 'a\tb\nc\td', 'quizlet', 'tab'],
-        ['Term:: Definition lines', '# Bio\n\n- a:: b\n- c:: d', 'markdown', 'tab'],
+        [
+            'Term:: Definition lines',
+            '# Bio\n\n- a:: b\n- c:: d',
+            'markdown',
+            'tab',
+        ],
         [
             'a list indented with tabs',
             '- Chapter 1\n\t- a:: b\n\t- c:: d\n\t- e:: f',
@@ -103,12 +108,15 @@ describe('detectImportFile', () => {
 
 describe('suggestTitle', () => {
     it('prefers the title inside the file', () => {
-        const json = JSON.stringify({ cards: [], metadata: { title: ' Bio ' } });
+        const json = JSON.stringify({
+            cards: [],
+            metadata: { title: ' Bio ' },
+        });
         expect(suggestTitle('json', json, 'a.json')).toBe('Bio');
         expect(suggestTitle('json', '{"title":"Chem"}', 'a.json')).toBe('Chem');
-        expect(
-            suggestTitle('markdown', '\n# Cells\n\na:: b', 'a.md')
-        ).toBe('Cells');
+        expect(suggestTitle('markdown', '\n# Cells\n\na:: b', 'a.md')).toBe(
+            'Cells'
+        );
     });
 
     it('falls back to the file name without its extension', () => {
@@ -126,8 +134,8 @@ describe('suggestTitle', () => {
     it('has none for pasted text, and cuts a long one', () => {
         expect(suggestTitle('quizlet', 'a\tb', null)).toBeNull();
         expect(suggestTitle('quizlet', '', '.csv')).toBeNull();
-        expect(
-            suggestTitle('quizlet', '', `${'x'.repeat(199)}🎉.csv`)
-        ).toBe('x'.repeat(199));
+        expect(suggestTitle('quizlet', '', `${'x'.repeat(199)}🎉.csv`)).toBe(
+            'x'.repeat(199)
+        );
     });
 });

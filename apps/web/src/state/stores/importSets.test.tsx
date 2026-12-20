@@ -1,0 +1,282 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+import type { ReactNode } from 'react';
+import { renderHook } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { Card, CreateStudysetResponse } from 'shared/types';
+import type { PlannedSet } from 'shared/utilities/importSets';
+import { HttpError } from 'state/api/apiClient';
+import { useCreateStudyset, type NewStudyset } from 'state/api/studysetsAPI';
+import { useGlobalStore } from './global';
+import { type CreateSet, useImportSetsStore } from './importSets';
+
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({ t: (k: string) => k }),
+}));
+vi.mock('i18next', () => ({
+    default: { t: (k: string, o?: { count: number }) => `${k} ${o?.count}` },
+}));
+const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('react-toastify', () => ({ toast: toastMock }));
+const trackEvent = vi.hoisted(() => vi.fn());
+vi.mock('../../analytics/events', () => ({ trackEvent }));
+
+const planned = (title: string, categories: string[] = []): PlannedSet => ({
+    title,
+    cards: [{ term: title } as Card],
+    categories,
+});
+
+const ok = (set: NewStudyset) =>
+    ({
+        studyset: { studysetUUID: set.studysetUUID },
+    }) as CreateStudysetResponse;
+
+const creator = (respond: (set: NewStudyset) => CreateStudysetResponse = ok) =>
+    vi.fn<CreateSet>(async (set) => respond(set));
+
+const failing = (titles: Record<string, Error>) =>
+    creator((set) => {
+        const error = titles[set.title ?? ''];
+        if (error) throw error;
+        return ok(set);
+    });
+
+const tooLarge = () => new HttpError(413, 'too large');
+
+const leavingIsBlocked = () => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+};
+
+const store = () => useImportSetsStore.getState();
+const loading = () => useGlobalStore.getState().loadingActions;
+
+describe('useImportSetsStore', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        useGlobalStore.setState({ loadingActions: [] });
+        useImportSetsStore.setState({
+            status: 'idle',
+            format: null,
+            items: [],
+            pageOpen: true,
+        });
+    });
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+    });
+
+    it('creates the sets one at a time, in order', async () => {
+        const create = creator();
+        await store().start(
+            [planned('a', ['Bio']), planned('b')],
+            'apkg',
+            create
+        );
+
+        expect(create.mock.calls.map(([set]) => set)).toEqual([
+            {
+                studysetUUID: expect.any(String),
+                title: 'a',
+                cards: [{ term: 'a' }],
+                labels: [],
+                categories: ['Bio'],
+            },
+            expect.objectContaining({ title: 'b', categories: [] }),
+        ]);
+        expect(store().status).toBe('done');
+        expect(store().items).toEqual([
+            expect.objectContaining({
+                title: 'a',
+                status: 'created',
+                cards: [],
+                cardCount: 1,
+            }),
+            expect.objectContaining({ title: 'b', status: 'created' }),
+        ]);
+        expect(trackEvent).toHaveBeenCalledWith('import-completed', {
+            format: 'apkg',
+            sets: 2,
+            mode: 'create',
+        });
+        expect(toastMock.success).not.toHaveBeenCalled();
+    });
+
+    it('carries on after a failure and says which were too large', async () => {
+        await store().start(
+            [planned('a'), planned('b'), planned('c')],
+            'quizlet',
+            failing({ a: tooLarge(), b: new Error('offline') })
+        );
+
+        expect(store().items.map((i) => [i.status, i.failure])).toEqual([
+            ['failed', 'tooLarge'],
+            ['failed', 'other'],
+            ['created', undefined],
+        ]);
+        expect(trackEvent).toHaveBeenCalledWith(
+            'import-completed',
+            expect.objectContaining({ sets: 1 })
+        );
+    });
+
+    it('treats a response for a different set as a failure', async () => {
+        await store().start(
+            [planned('a')],
+            'json',
+            creator(() => ok({ studysetUUID: 'other' } as NewStudyset))
+        );
+        expect(store().items[0]).toMatchObject({
+            status: 'failed',
+            failure: 'other',
+        });
+        expect(trackEvent).not.toHaveBeenCalled();
+    });
+
+    it('retries only what can succeed, with the same id and cards', async () => {
+        const first = failing({ a: tooLarge(), b: new Error('offline') });
+        await store().start(
+            [planned('a'), planned('b'), planned('c')],
+            'json',
+            first
+        );
+        const again = creator();
+        await store().retry(again);
+
+        expect(again).toHaveBeenCalledOnce();
+        expect(again.mock.calls[0]![0]).toEqual(first.mock.calls[1]![0]);
+        expect(store().items.map((i) => i.status)).toEqual([
+            'failed',
+            'created',
+            'created',
+        ]);
+
+        await store().retry(again);
+        expect(again).toHaveBeenCalledOnce();
+    });
+
+    it('guards the page and shows the loading bar only while creating', async () => {
+        let finish = () => {};
+        const create = vi.fn<CreateSet>(
+            (set) =>
+                new Promise((resolve) => {
+                    finish = () => resolve(ok(set));
+                })
+        );
+        expect(leavingIsBlocked()).toBe(false);
+
+        const run = store().start([planned('a')], 'json', create);
+        expect(leavingIsBlocked()).toBe(true);
+        expect(loading()).toEqual(['IMPORT_STUDYSETS']);
+
+        // Neither a second import nor a reset can interrupt it.
+        await store().start([planned('b')], 'json', create);
+        store().reset();
+        expect(create).toHaveBeenCalledOnce();
+        expect(store().items.map((i) => i.title)).toEqual(['a']);
+
+        finish();
+        await run;
+        expect(leavingIsBlocked()).toBe(false);
+        expect(loading()).toEqual([]);
+    });
+
+    it('stops guarding after a failure too', async () => {
+        await store().start([planned('a')], 'json', failing({ a: tooLarge() }));
+        expect(leavingIsBlocked()).toBe(false);
+        expect(loading()).toEqual([]);
+    });
+
+    it('says so when it finishes after the page was left', async () => {
+        store().setPageOpen(false);
+        await store().start([planned('a'), planned('b')], 'json', creator());
+        expect(toastMock.success).toHaveBeenCalledWith(
+            'import.createdHeading 2'
+        );
+        expect(store()).toMatchObject({ status: 'idle', items: [] });
+    });
+
+    it('keeps the failures for the page when it was left', async () => {
+        store().setPageOpen(false);
+        await store().start(
+            [planned('a'), planned('b')],
+            'json',
+            failing({ a: new Error('offline') })
+        );
+        expect(toastMock.error).toHaveBeenCalledWith('import.leftFailed 1');
+        expect(toastMock.success).not.toHaveBeenCalled();
+        expect(store().status).toBe('done');
+        expect(store().items).toHaveLength(2);
+    });
+
+    it('creates the remaining sets after the page unmounts', async () => {
+        const NOW = '2026-10-01T12:00:00.000Z';
+        const titles: string[] = [];
+        let unmountPage = () => {};
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async (_url: string, init: RequestInit) => {
+                const { studyset } = JSON.parse(init.body as string) as {
+                    studyset: NewStudyset;
+                };
+                titles.push(studyset.title!);
+                unmountPage();
+                return new Response(
+                    JSON.stringify({
+                        success: true,
+                        message: '',
+                        studyset: {
+                            ...studyset,
+                            cards: [],
+                            createdAt: NOW,
+                            updatedAt: NOW,
+                            lastViewed: NOW,
+                            description: '',
+                            favorited: false,
+                            metadata: {},
+                            userUUID: studyset.studysetUUID,
+                            username: 'a',
+                        },
+                    }),
+                    { headers: { 'Content-Type': 'application/json' } }
+                );
+            })
+        );
+        const client = new QueryClient();
+        const { result, unmount } = renderHook(
+            () => useCreateStudyset('import'),
+            {
+                wrapper: ({ children }: { children: ReactNode }) => (
+                    <QueryClientProvider client={client}>
+                        {children}
+                    </QueryClientProvider>
+                ),
+            }
+        );
+        unmountPage = unmount;
+
+        await store().start(
+            [planned('a'), planned('b'), planned('c')],
+            'json',
+            result.current.mutateAsync
+        );
+        expect(titles).toEqual(['a', 'b', 'c']);
+        expect(store().items.map((i) => i.status)).toEqual([
+            'created',
+            'created',
+            'created',
+        ]);
+    });
+});

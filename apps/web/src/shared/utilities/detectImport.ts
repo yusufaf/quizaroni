@@ -16,7 +16,8 @@ export type DetectedFile =
     | { format: 'apkg'; bytes: Uint8Array }
     | (DetectedText & { text: string });
 
-const ANKI_HEADER = /^#(separator|html|tags|columns|notetype|deck|guid)\b[^\n:]*:/i;
+const ANKI_HEADER =
+    /^#(separator|html|tags|columns|notetype|deck|guid)\b[^\n:]*:/i;
 const NUL_CHECK_BYTES = 8192;
 
 const isJson = (text: string): boolean => {

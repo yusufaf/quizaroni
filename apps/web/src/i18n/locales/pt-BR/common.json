@@ -46,7 +46,8 @@
         "login": "Entrar",
         "signUp": "Cadastrar-se",
         "explore": "Explorar",
-        "profile": "Perfil"
+        "profile": "Perfil",
+        "import": "Importar"
     },
     "labels": {
         "title": "Título",
@@ -700,6 +701,72 @@
         "imageLoadFailed": "Falha ao carregar",
         "deleteImage": "Excluir imagem",
         "replaceImage": "Substituir imagem"
+    },
+    "import": {
+        "title": "Importar cartões",
+        "intro": "Transforme um arquivo ou texto colado em novos conjuntos de estudo.",
+        "dropPrompt": "Solte um arquivo aqui ou clique para escolher",
+        "dropOverlay": "Solte seu arquivo aqui",
+        "dropTypes": "CSV, TXT, Markdown, JSON ou Anki (.apkg), até 100 MB",
+        "pasteHeading": "Ou cole seus cartões",
+        "oneFileOnly": "Importe um arquivo por vez.",
+        "fileTooLarge": "Este arquivo tem mais de 100 MB e é grande demais para importar.",
+        "unsupportedFile": "Este tipo de arquivo não pode ser importado. Use um arquivo .csv, .txt, .md, .json ou .apkg. Para importar uma planilha, salve-a primeiro como CSV.",
+        "setTitle": "Título do conjunto",
+        "titleRequired": "Digite um título",
+        "defaultTitle": "Conjunto importado",
+        "partTitle": "{{title}} ({{part}} de {{total}})",
+        "copyTitle": "{{title}} Cópia",
+        "copyTitleNumbered": "{{title}} Cópia {{number}}",
+        "newSets": "Novos conjuntos",
+        "splitNotice_one": "Isto é grande demais para um só conjunto, então será dividido em {{count}} conjunto.",
+        "splitNotice_other": "Isto é grande demais para um só conjunto, então será dividido em {{count}} conjuntos.",
+        "cardTooLarge_one": "{{count}} cartão é grande demais para salvar e será ignorado.",
+        "cardTooLarge_other": "{{count}} cartões são grandes demais para salvar e serão ignorados.",
+        "existsNotice": "Você já tem um conjunto com este título.",
+        "existsChoice": "O que fazer com {{title}}",
+        "skip": "Pular",
+        "importAsCopy": "Importar como cópia",
+        "copyNamed": "Terá o nome {{title}}",
+        "checkingLibrary": "Verificando seus conjuntos…",
+        "libraryUnchecked": "Não foi possível verificar se você já tem conjuntos com estes títulos.",
+        "offline": "Você está offline. Conecte-se à internet para criar seus conjuntos.",
+        "createSets_one": "Criar conjunto",
+        "createSets_other": "Criar {{count}} conjuntos",
+        "nothingToCreate": "Nada para criar",
+        "creatingHeading": "Criando seus conjuntos",
+        "progress": "Criando o conjunto {{current}} de {{total}}",
+        "createdHeading_one": "{{count}} conjunto criado",
+        "createdHeading_other": "{{count}} conjuntos criados",
+        "failedHeading": "Não foi possível criar seus conjuntos",
+        "failedList_one": "{{count}} conjunto não foi criado",
+        "failedList_other": "{{count}} conjuntos não foram criados",
+        "failedTooLarge": "Este conjunto é grande demais para salvar. Importe-o novamente com menos cartões.",
+        "failedOther": "Algo deu errado ao salvar este conjunto.",
+        "leftFailed_one": "{{count}} conjunto não foi criado. Abra a página de importação para ver o motivo.",
+        "leftFailed_other": "{{count}} conjuntos não foram criados. Abra a página de importação para ver o motivo.",
+        "retry": "Tentar novamente",
+        "goToSets": "Ir para meus conjuntos",
+        "importMore": "Importar mais",
+        "guides": {
+            "heading": "Como exportar de outros apps",
+            "notIncluded": "Não é transferido",
+            "quizlet": {
+                "title": "Quizlet",
+                "steps": "No site do Quizlet, abra um conjunto que você criou. Abra o menu Mais (três pontos), escolha Exportar e depois copiar texto. Cole aqui.",
+                "missing": "Imagens, áudio e progresso de estudo."
+            },
+            "anki": {
+                "title": "Anki",
+                "steps": "No Anki, escolha Arquivo > Exportar, selecione Pacote de Baralho do Anki como formato e exporte. Solte o arquivo .apkg aqui.",
+                "missing": "Imagens, áudio, sua agenda de revisões e qualquer campo depois dos dois primeiros. Todos os baralhos do arquivo viram um só conjunto."
+            },
+            "obsidian": {
+                "title": "Obsidian",
+                "steps": "Encontre o arquivo .md da nota na pasta do seu cofre e solte-o aqui. Cada linha como Termo:: Definição vira um cartão.",
+                "missing": "Imagens, o restante do texto da nota e datas de repetição espaçada."
+            }
+        }
     },
     "footer": {
         "socials": "Redes Sociais",

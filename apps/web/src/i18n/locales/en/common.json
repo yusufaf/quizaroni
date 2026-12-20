@@ -50,7 +50,8 @@
         "profile": "Profile",
         "classes": "Classes",
         "joinClass": "Join a class",
-        "class": "Class"
+        "class": "Class",
+        "import": "Import"
     },
     "labels": {
         "title": "Title",
@@ -736,6 +737,72 @@
         "imageLoadFailed": "Failed to load",
         "deleteImage": "Delete image",
         "replaceImage": "Replace image"
+    },
+    "import": {
+        "title": "Import cards",
+        "intro": "Turn a file or pasted text into new study sets.",
+        "dropPrompt": "Drop a file here, or click to choose one",
+        "dropOverlay": "Drop your file here",
+        "dropTypes": "CSV, TXT, Markdown, JSON or Anki (.apkg), up to 100 MB",
+        "pasteHeading": "Or paste your cards",
+        "oneFileOnly": "Import one file at a time.",
+        "fileTooLarge": "This file is over 100 MB, which is too large to import.",
+        "unsupportedFile": "This file type can't be imported. Use a .csv, .txt, .md, .json or .apkg file. To import a spreadsheet, save it as CSV first.",
+        "setTitle": "Set title",
+        "titleRequired": "Enter a title",
+        "defaultTitle": "Imported set",
+        "partTitle": "{{title}} ({{part}} of {{total}})",
+        "copyTitle": "{{title}} Copy",
+        "copyTitleNumbered": "{{title}} Copy {{number}}",
+        "newSets": "New sets",
+        "splitNotice_one": "This is too big for one set, so it will be split into {{count}} set.",
+        "splitNotice_other": "This is too big for one set, so it will be split into {{count}} sets.",
+        "cardTooLarge_one": "{{count}} card is too large to save and will be skipped.",
+        "cardTooLarge_other": "{{count}} cards are too large to save and will be skipped.",
+        "existsNotice": "You already have a set with this title.",
+        "existsChoice": "What to do with {{title}}",
+        "skip": "Skip",
+        "importAsCopy": "Import as copy",
+        "copyNamed": "Will be named {{title}}",
+        "checkingLibrary": "Checking your sets…",
+        "libraryUnchecked": "Couldn't check whether you already have sets with these titles.",
+        "offline": "You're offline. Connect to the internet to create your sets.",
+        "createSets_one": "Create set",
+        "createSets_other": "Create {{count}} sets",
+        "nothingToCreate": "Nothing to create",
+        "creatingHeading": "Creating your sets",
+        "progress": "Creating set {{current}} of {{total}}",
+        "createdHeading_one": "Created {{count}} set",
+        "createdHeading_other": "Created {{count}} sets",
+        "failedHeading": "Couldn't create your sets",
+        "failedList_one": "{{count}} set wasn't created",
+        "failedList_other": "{{count}} sets weren't created",
+        "failedTooLarge": "This set is too large to save. Import it again with fewer cards.",
+        "failedOther": "Something went wrong while saving this set.",
+        "leftFailed_one": "{{count}} set wasn't created. Open the import page to see why.",
+        "leftFailed_other": "{{count}} sets weren't created. Open the import page to see why.",
+        "retry": "Try again",
+        "goToSets": "Go to my sets",
+        "importMore": "Import more",
+        "guides": {
+            "heading": "How to export from other apps",
+            "notIncluded": "Doesn't carry over",
+            "quizlet": {
+                "title": "Quizlet",
+                "steps": "On the Quizlet website, open a set you made. Open the More menu (three dots), choose Export, then Copy text. Paste it here.",
+                "missing": "Images, audio and study progress."
+            },
+            "anki": {
+                "title": "Anki",
+                "steps": "In Anki, choose File > Export, pick Anki Deck Package as the format and export. Drop the .apkg file here.",
+                "missing": "Images, audio, your review schedule, and any field after the first two. All decks in the file become one set."
+            },
+            "obsidian": {
+                "title": "Obsidian",
+                "steps": "Find the note's .md file in your vault folder and drop it here. Each line like Term:: Definition becomes a card.",
+                "missing": "Images, other text in the note and spaced repetition dates."
+            }
+        }
     },
     "footer": {
         "socials": "Socials",

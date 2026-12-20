@@ -46,7 +46,8 @@
         "login": "Connexion",
         "signUp": "S'inscrire",
         "explore": "Explorer",
-        "profile": "Profil"
+        "profile": "Profil",
+        "import": "Importer"
     },
     "labels": {
         "title": "Titre",
@@ -700,6 +701,72 @@
         "imageLoadFailed": "Échec du chargement",
         "deleteImage": "Supprimer l'image",
         "replaceImage": "Remplacer l'image"
+    },
+    "import": {
+        "title": "Importer des cartes",
+        "intro": "Transformez un fichier ou du texte collé en nouvelles listes d'étude.",
+        "dropPrompt": "Déposez un fichier ici, ou cliquez pour en choisir un",
+        "dropOverlay": "Déposez votre fichier ici",
+        "dropTypes": "CSV, TXT, Markdown, JSON ou Anki (.apkg), jusqu'à 100 Mo",
+        "pasteHeading": "Ou collez vos cartes",
+        "oneFileOnly": "Importez un seul fichier à la fois.",
+        "fileTooLarge": "Ce fichier dépasse 100 Mo et est trop volumineux pour être importé.",
+        "unsupportedFile": "Ce type de fichier ne peut pas être importé. Utilisez un fichier .csv, .txt, .md, .json ou .apkg. Pour importer une feuille de calcul, enregistrez-la d'abord au format CSV.",
+        "setTitle": "Titre de la liste",
+        "titleRequired": "Saisissez un titre",
+        "defaultTitle": "Liste importée",
+        "partTitle": "{{title}} ({{part}} sur {{total}})",
+        "copyTitle": "{{title}} Copie",
+        "copyTitleNumbered": "{{title}} Copie {{number}}",
+        "newSets": "Nouvelles listes",
+        "splitNotice_one": "C'est trop volumineux pour une seule liste, le contenu sera donc réparti sur {{count}} liste.",
+        "splitNotice_other": "C'est trop volumineux pour une seule liste, le contenu sera donc réparti sur {{count}} listes.",
+        "cardTooLarge_one": "{{count}} carte est trop volumineuse pour être enregistrée et sera ignorée.",
+        "cardTooLarge_other": "{{count}} cartes sont trop volumineuses pour être enregistrées et seront ignorées.",
+        "existsNotice": "Vous avez déjà une liste avec ce titre.",
+        "existsChoice": "Que faire de {{title}}",
+        "skip": "Ignorer",
+        "importAsCopy": "Importer comme copie",
+        "copyNamed": "Sera nommée {{title}}",
+        "checkingLibrary": "Vérification de vos listes…",
+        "libraryUnchecked": "Impossible de vérifier si vous avez déjà des listes avec ces titres.",
+        "offline": "Vous êtes hors ligne. Connectez-vous à Internet pour créer vos listes.",
+        "createSets_one": "Créer la liste",
+        "createSets_other": "Créer {{count}} listes",
+        "nothingToCreate": "Rien à créer",
+        "creatingHeading": "Création de vos listes",
+        "progress": "Création de la liste {{current}} sur {{total}}",
+        "createdHeading_one": "{{count}} liste créée",
+        "createdHeading_other": "{{count}} listes créées",
+        "failedHeading": "Impossible de créer vos listes",
+        "failedList_one": "{{count}} liste n'a pas été créée",
+        "failedList_other": "{{count}} listes n'ont pas été créées",
+        "failedTooLarge": "Cette liste est trop volumineuse pour être enregistrée. Importez-la à nouveau avec moins de cartes.",
+        "failedOther": "Un problème est survenu lors de l'enregistrement de cette liste.",
+        "leftFailed_one": "{{count}} liste n'a pas été créée. Ouvrez la page d'importation pour savoir pourquoi.",
+        "leftFailed_other": "{{count}} listes n'ont pas été créées. Ouvrez la page d'importation pour savoir pourquoi.",
+        "retry": "Réessayer",
+        "goToSets": "Voir mes listes",
+        "importMore": "Importer d'autres cartes",
+        "guides": {
+            "heading": "Comment exporter depuis d'autres applications",
+            "notIncluded": "N'est pas repris",
+            "quizlet": {
+                "title": "Quizlet",
+                "steps": "Sur le site de Quizlet, ouvrez une liste que vous avez créée. Ouvrez le menu Plus (trois points), choisissez Exporter, puis copier le texte. Collez-le ici.",
+                "missing": "Les images, l'audio et la progression."
+            },
+            "anki": {
+                "title": "Anki",
+                "steps": "Dans Anki, choisissez Fichier > Exporter, sélectionnez le format Paquet de paquets Anki et exportez. Déposez le fichier .apkg ici.",
+                "missing": "Les images, l'audio, votre calendrier de révision et tous les champs après les deux premiers. Tous les paquets du fichier forment une seule liste."
+            },
+            "obsidian": {
+                "title": "Obsidian",
+                "steps": "Trouvez le fichier .md de la note dans le dossier de votre coffre et déposez-le ici. Chaque ligne du type Terme:: Définition devient une carte.",
+                "missing": "Les images, le reste du texte de la note et les dates de répétition espacée."
+            }
+        }
     },
     "footer": {
         "socials": "Réseaux sociaux",

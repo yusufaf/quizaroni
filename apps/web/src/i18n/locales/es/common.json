@@ -50,7 +50,8 @@
         "profile": "Perfil",
         "classes": "Clases",
         "joinClass": "Unirse a una clase",
-        "class": "Clase"
+        "class": "Clase",
+        "import": "Importar"
     },
     "labels": {
         "title": "Título",
@@ -736,6 +737,72 @@
         "imageLoadFailed": "Error al cargar",
         "deleteImage": "Eliminar imagen",
         "replaceImage": "Reemplazar imagen"
+    },
+    "import": {
+        "title": "Importar tarjetas",
+        "intro": "Convierte un archivo o texto pegado en nuevos sets de estudio.",
+        "dropPrompt": "Suelta un archivo aquí o haz clic para elegir uno",
+        "dropOverlay": "Suelta tu archivo aquí",
+        "dropTypes": "CSV, TXT, Markdown, JSON o Anki (.apkg), hasta 100 MB",
+        "pasteHeading": "O pega tus tarjetas",
+        "oneFileOnly": "Importa los archivos de uno en uno.",
+        "fileTooLarge": "Este archivo supera los 100 MB y es demasiado grande para importarlo.",
+        "unsupportedFile": "Este tipo de archivo no se puede importar. Usa un archivo .csv, .txt, .md, .json o .apkg. Para importar una hoja de cálculo, guárdala primero como CSV.",
+        "setTitle": "Título del set",
+        "titleRequired": "Escribe un título",
+        "defaultTitle": "Set importado",
+        "partTitle": "{{title}} ({{part}} de {{total}})",
+        "copyTitle": "{{title}} Copia",
+        "copyTitleNumbered": "{{title}} Copia {{number}}",
+        "newSets": "Sets nuevos",
+        "splitNotice_one": "Es demasiado grande para un solo set, así que se dividirá en {{count}} set.",
+        "splitNotice_other": "Es demasiado grande para un solo set, así que se dividirá en {{count}} sets.",
+        "cardTooLarge_one": "{{count}} tarjeta es demasiado grande para guardarla y se omitirá.",
+        "cardTooLarge_other": "{{count}} tarjetas son demasiado grandes para guardarlas y se omitirán.",
+        "existsNotice": "Ya tienes un set con este título.",
+        "existsChoice": "Qué hacer con {{title}}",
+        "skip": "Omitir",
+        "importAsCopy": "Importar como copia",
+        "copyNamed": "Se llamará {{title}}",
+        "checkingLibrary": "Comprobando tus sets…",
+        "libraryUnchecked": "No se pudo comprobar si ya tienes sets con estos títulos.",
+        "offline": "No tienes conexión. Conéctate a internet para crear tus sets.",
+        "createSets_one": "Crear set",
+        "createSets_other": "Crear {{count}} sets",
+        "nothingToCreate": "Nada que crear",
+        "creatingHeading": "Creando tus sets",
+        "progress": "Creando el set {{current}} de {{total}}",
+        "createdHeading_one": "{{count}} set creado",
+        "createdHeading_other": "{{count}} sets creados",
+        "failedHeading": "No se pudieron crear tus sets",
+        "failedList_one": "{{count}} set no se creó",
+        "failedList_other": "{{count}} sets no se crearon",
+        "failedTooLarge": "Este set es demasiado grande para guardarlo. Vuelve a importarlo con menos tarjetas.",
+        "failedOther": "Algo salió mal al guardar este set.",
+        "leftFailed_one": "{{count}} set no se creó. Abre la página de importación para ver por qué.",
+        "leftFailed_other": "{{count}} sets no se crearon. Abre la página de importación para ver por qué.",
+        "retry": "Reintentar",
+        "goToSets": "Ir a mis sets",
+        "importMore": "Importar más",
+        "guides": {
+            "heading": "Cómo exportar desde otras apps",
+            "notIncluded": "No se transfiere",
+            "quizlet": {
+                "title": "Quizlet",
+                "steps": "En el sitio web de Quizlet, abre un set creado por ti. Abre el menú Más (tres puntos), elige Exportar y luego copiar texto. Pégalo aquí.",
+                "missing": "Imágenes, audio y progreso de estudio."
+            },
+            "anki": {
+                "title": "Anki",
+                "steps": "En Anki, elige Archivo > Exportar, selecciona Paquete de mazos Anki como formato y exporta. Suelta aquí el archivo .apkg.",
+                "missing": "Imágenes, audio, tu calendario de repasos y cualquier campo después de los dos primeros. Todos los mazos del archivo se convierten en un solo set."
+            },
+            "obsidian": {
+                "title": "Obsidian",
+                "steps": "Busca el archivo .md de la nota en la carpeta de tu bóveda y suéltalo aquí. Cada línea como Término:: Definición se convierte en una tarjeta.",
+                "missing": "Imágenes, el resto del texto de la nota y las fechas de repetición espaciada."
+            }
+        }
     },
     "footer": {
         "socials": "Redes Sociales",

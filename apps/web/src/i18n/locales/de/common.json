@@ -46,7 +46,8 @@
         "login": "Anmelden",
         "signUp": "Registrieren",
         "explore": "Entdecken",
-        "profile": "Profil"
+        "profile": "Profil",
+        "import": "Importieren"
     },
     "labels": {
         "title": "Titel",
@@ -700,6 +701,72 @@
         "imageLoadFailed": "Laden fehlgeschlagen",
         "deleteImage": "Bild löschen",
         "replaceImage": "Bild ersetzen"
+    },
+    "import": {
+        "title": "Karten importieren",
+        "intro": "Mach aus einer Datei oder eingefügtem Text neue Lernsets.",
+        "dropPrompt": "Datei hier ablegen oder zum Auswählen klicken",
+        "dropOverlay": "Datei hier ablegen",
+        "dropTypes": "CSV, TXT, Markdown, JSON oder Anki (.apkg), bis zu 100 MB",
+        "pasteHeading": "Oder füge deine Karten ein",
+        "oneFileOnly": "Importiere immer nur eine Datei auf einmal.",
+        "fileTooLarge": "Diese Datei ist größer als 100 MB und damit zu groß für den Import.",
+        "unsupportedFile": "Dieser Dateityp kann nicht importiert werden. Verwende eine .csv-, .txt-, .md-, .json- oder .apkg-Datei. Speichere eine Tabelle vor dem Import als CSV.",
+        "setTitle": "Titel des Lernsets",
+        "titleRequired": "Gib einen Titel ein",
+        "defaultTitle": "Importiertes Lernset",
+        "partTitle": "{{title}} ({{part}} von {{total}})",
+        "copyTitle": "{{title}} Kopie",
+        "copyTitleNumbered": "{{title}} Kopie {{number}}",
+        "newSets": "Neue Lernsets",
+        "splitNotice_one": "Das ist zu groß für ein Lernset und wird deshalb auf {{count}} Lernset aufgeteilt.",
+        "splitNotice_other": "Das ist zu groß für ein Lernset und wird deshalb auf {{count}} Lernsets aufgeteilt.",
+        "cardTooLarge_one": "{{count}} Karte ist zu groß zum Speichern und wird übersprungen.",
+        "cardTooLarge_other": "{{count}} Karten sind zu groß zum Speichern und werden übersprungen.",
+        "existsNotice": "Du hast bereits ein Lernset mit diesem Titel.",
+        "existsChoice": "Was soll mit {{title}} passieren?",
+        "skip": "Überspringen",
+        "importAsCopy": "Als Kopie importieren",
+        "copyNamed": "Wird {{title}} heißen",
+        "checkingLibrary": "Deine Lernsets werden geprüft…",
+        "libraryUnchecked": "Es konnte nicht geprüft werden, ob du bereits Lernsets mit diesen Titeln hast.",
+        "offline": "Du bist offline. Stelle eine Internetverbindung her, um deine Lernsets zu erstellen.",
+        "createSets_one": "Lernset erstellen",
+        "createSets_other": "{{count}} Lernsets erstellen",
+        "nothingToCreate": "Nichts zu erstellen",
+        "creatingHeading": "Deine Lernsets werden erstellt",
+        "progress": "Lernset {{current}} von {{total}} wird erstellt",
+        "createdHeading_one": "{{count}} Lernset erstellt",
+        "createdHeading_other": "{{count}} Lernsets erstellt",
+        "failedHeading": "Deine Lernsets konnten nicht erstellt werden",
+        "failedList_one": "{{count}} Lernset wurde nicht erstellt",
+        "failedList_other": "{{count}} Lernsets wurden nicht erstellt",
+        "failedTooLarge": "Dieses Lernset ist zu groß zum Speichern. Importiere es noch einmal mit weniger Karten.",
+        "failedOther": "Beim Speichern dieses Lernsets ist etwas schiefgelaufen.",
+        "leftFailed_one": "{{count}} Lernset wurde nicht erstellt. Öffne die Importseite, um den Grund zu sehen.",
+        "leftFailed_other": "{{count}} Lernsets wurden nicht erstellt. Öffne die Importseite, um den Grund zu sehen.",
+        "retry": "Erneut versuchen",
+        "goToSets": "Zu meinen Lernsets",
+        "importMore": "Weitere importieren",
+        "guides": {
+            "heading": "So exportierst du aus anderen Apps",
+            "notIncluded": "Wird nicht übernommen",
+            "quizlet": {
+                "title": "Quizlet",
+                "steps": "Öffne auf der Quizlet-Website ein Lernset, das du selbst erstellt hast. Öffne das Mehr-Menü (drei Punkte), wähle Exportieren und dann Text kopieren. Füge den Text hier ein.",
+                "missing": "Bilder, Audio und Lernfortschritt."
+            },
+            "anki": {
+                "title": "Anki",
+                "steps": "Wähle in Anki Datei > Exportieren, dann Anki-Stapelpaket als Format, und exportiere. Lege die .apkg-Datei hier ab.",
+                "missing": "Bilder, Audio, dein Wiederholungsplan und alle Felder nach den ersten beiden. Alle Stapel in der Datei werden zu einem Lernset."
+            },
+            "obsidian": {
+                "title": "Obsidian",
+                "steps": "Suche die .md-Datei der Notiz in deinem Vault-Ordner und lege sie hier ab. Jede Zeile wie Begriff:: Definition wird zu einer Karte.",
+                "missing": "Bilder, anderer Text in der Notiz und Termine für verteilte Wiederholung."
+            }
+        }
     },
     "footer": {
         "socials": "Soziale Medien",
