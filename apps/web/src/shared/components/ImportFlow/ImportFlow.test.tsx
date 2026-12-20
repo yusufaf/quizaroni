@@ -49,13 +49,15 @@ const makeCard = (term: string, definition: string): Card => ({
     important: false,
 });
 
+type FlowProps = React.ComponentProps<typeof ImportFlow>;
+
 const renderFlow = (
-    props?: Partial<React.ComponentProps<typeof ImportFlow>>
+    props?: Partial<Extract<FlowProps, { mode: 'append' }>>
 ) => {
     const onImport = vi.fn();
     render(
         <ThemeProvider theme={theme}>
-            <ImportFlow mode="create" onImport={onImport} {...props} />
+            <ImportFlow mode="append" onImport={onImport} {...props} />
         </ThemeProvider>
     );
     return { onImport };
@@ -205,7 +207,7 @@ describe('ImportFlow focus and announcements', () => {
         render(
             <StrictMode>
                 <ThemeProvider theme={theme}>
-                    <ImportFlow mode="create" onImport={vi.fn()} />
+                    <ImportFlow mode="append" onImport={vi.fn()} />
                 </ThemeProvider>
             </StrictMode>
         );
@@ -213,7 +215,11 @@ describe('ImportFlow focus and announcements', () => {
     });
 
     it('uses a level 2 heading on a page and level 3 in a dialog', () => {
-        renderFlow();
+        render(
+            <ThemeProvider theme={theme}>
+                <ImportFlow mode="create" renderConfirm={() => null} />
+            </ThemeProvider>
+        );
         expect(
             screen.getByRole('heading', {
                 name: 'create.importStepInput',

@@ -1,0 +1,377 @@
+// @vitest-environment jsdom
+import type { ReactNode } from 'react';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react';
+import { ThemeProvider } from '@mui/material/styles';
+import ImportFlow, { type ImportPreview } from './ImportFlow';
+import type { Card } from 'shared/types';
+import { createLightTheme } from 'shared/theme/themes';
+
+const theme = createLightTheme();
+
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({ t: (k: string) => k }),
+}));
+
+// The real package needs React 19 (see ImportCardsModal.test.tsx).
+vi.mock('react-router-dom', () => ({
+    Link: ({ children }: { children?: ReactNode }) => <>{children}</>,
+}));
+
+const parseApkgMock = vi.fn();
+vi.mock('utilities/ankiApkg', () => ({
+    parseApkg: (...args: unknown[]) => parseApkgMock(...args),
+    MAX_APKG_BYTES: 1024,
+}));
+
+const ankiCard: Card = {
+    term: 'Hund',
+    definition: 'dog',
+    cardUUID: 'c',
+    categories: ['Tiere'],
+    files: [],
+    notes: [],
+    important: false,
+};
+
+let preview: ImportPreview | null = null;
+
+const renderFlow = () =>
+    render(
+        <ThemeProvider theme={theme}>
+            <ImportFlow
+                mode="create"
+                renderConfirm={(next) => {
+                    preview = next;
+                    return <button onClick={next.onBack}>back</button>;
+                }}
+                inputFooter={<p>footer</p>}
+            />
+        </ThemeProvider>
+    );
+
+const dropZone = () =>
+    screen.getByRole('button', { name: /import\.dropPrompt/ });
+const textbox = () =>
+    screen.getByRole<HTMLTextAreaElement>('textbox', {
+        name: 'create.importTextLabel',
+    });
+const previewButton = () =>
+    screen.getByRole<HTMLButtonElement>('button', { name: 'create.preview' });
+const choose = (name: string) =>
+    fireEvent.click(screen.getByRole('button', { name }));
+const chosenFormat = () =>
+    screen
+        .getAllByRole('button', { pressed: true })
+        .map((button) => button.textContent);
+
+const transfer = (...files: File[]) => ({
+    dataTransfer: {
+        files: { length: files.length, item: (i: number) => files[i] ?? null },
+    },
+});
+const drop = (...files: File[]) =>
+    fireEvent.drop(dropZone(), transfer(...files));
+const file = (name: string, content: string) => new File([content], name);
+
+const paste = (text: string) => {
+    const box = textbox();
+    box.setSelectionRange(0, box.value.length);
+    fireEvent.paste(box);
+    fireEvent.change(box, { target: { value: text } });
+};
+
+const previewed = async () => {
+    await screen.findByRole('table');
+    return {
+        terms: preview!.cards.map((card) => card.term),
+        format: preview!.format,
+        title: preview!.suggestedTitle,
+    };
+};
+const goBack = () => choose('back');
+const alertText = async () => (await screen.findByRole('alert')).textContent;
+const leavingIsBlocked = () => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+};
+
+beforeEach(() => {
+    preview = null;
+    parseApkgMock.mockReset();
+    parseApkgMock.mockResolvedValue({
+        cards: [ankiCard],
+        mediaSkippedCount: 0,
+    });
+});
+afterEach(cleanup);
+
+describe('ImportFlow create mode files', () => {
+    const json = JSON.stringify({
+        cards: { 'Card 1': { term: 'DNA', definition: 'acid' } },
+        metadata: { title: 'Biology' },
+    });
+
+    it.each([
+        ['cells.txt', 'DNA\tacid', 'quizlet', 'cells'],
+        ['cells.csv', 'Term,Definition\nDNA,acid', 'quizlet', 'cells'],
+        ['cells.md', '# Cells\n\nDNA:: acid', 'markdown', 'Cells'],
+        ['cells.json', json, 'json', 'Biology'],
+    ])(
+        'takes %s straight to its preview',
+        async (name, text, format, title) => {
+            renderFlow();
+            drop(file(name, text));
+            expect(await previewed()).toEqual({
+                terms: ['DNA'],
+                format,
+                title,
+            });
+            expect(screen.queryByText('footer')).toBeNull();
+        }
+    );
+
+    it('takes an .apkg from the file picker straight to its preview', async () => {
+        renderFlow();
+        const input =
+            document.querySelector<HTMLInputElement>('input[type="file"]')!;
+        const click = vi.spyOn(input, 'click');
+        fireEvent.click(dropZone());
+        expect(click).toHaveBeenCalledOnce();
+
+        fireEvent.change(input, {
+            target: { files: [file('German.apkg', 'zip')] },
+        });
+        expect(await previewed()).toEqual({
+            terms: ['Hund'],
+            format: 'apkg',
+            title: 'German',
+        });
+    });
+
+    it('also takes a file dropped on the text box', async () => {
+        renderFlow();
+        fireEvent.drop(textbox(), transfer(file('cells.txt', 'DNA\tacid')));
+        expect((await previewed()).title).toBe('cells');
+    });
+
+    it('keeps the text and the guessed format when a file has no cards', async () => {
+        renderFlow();
+        drop(file('cells.txt', 'DNA - acid'));
+        expect(await alertText()).toMatch(/No rows contained/);
+        expect(textbox().value).toBe('DNA - acid');
+        expect(chosenFormat()).toEqual(['create.formatQuizlet']);
+    });
+
+    it.each([
+        [
+            'another kind of file',
+            [file('a.pdf', '%PDF-1.7')],
+            'unsupportedFile',
+        ],
+        [
+            'a file that is too large',
+            [file('a.txt', 'x'.repeat(1025))],
+            'fileTooLarge',
+        ],
+        [
+            'two files',
+            [file('a.txt', 'a\tb'), file('b.txt', 'a\tb')],
+            'oneFileOnly',
+        ],
+    ])('refuses %s', async (_name, files, message) => {
+        renderFlow();
+        paste('mine\tkept');
+        drop(...files);
+        expect(await alertText()).toBe(`import.${message}`);
+        expect(textbox().value).toBe('mine\tkept');
+    });
+
+    it('leaves the box alone when an .apkg fails, and keeps focus', async () => {
+        parseApkgMock.mockResolvedValue({
+            cards: [],
+            error: 'bad',
+            errorKey: 'archiveUnreadable',
+        });
+        renderFlow();
+        paste('mine\tkept');
+        dropZone().focus();
+        drop(file('deck.apkg', 'zip'));
+        expect(await alertText()).toBe('create.apkgArchiveUnreadable');
+        expect(textbox().value).toBe('mine\tkept');
+        expect(chosenFormat()).toEqual(['create.formatQuizlet']);
+        expect(document.activeElement).toBe(dropZone());
+    });
+
+    it('never parses an earlier .apkg again', async () => {
+        renderFlow();
+        choose('create.formatQuizlet');
+        drop(file('German.apkg', 'zip'));
+        await previewed();
+        goBack();
+        expect(previewButton().disabled).toBe(true);
+        paste('DNA\tacid');
+        fireEvent.click(previewButton());
+        expect(await previewed()).toEqual({
+            terms: ['DNA'],
+            format: 'quizlet',
+            title: null,
+        });
+    });
+
+    it('drops a read that a newer file replaced, and guards the page meanwhile', async () => {
+        const finish: ((value: ArrayBuffer) => void)[] = [];
+        const slow = (name: string) => {
+            const slowFile = file(name, 'x');
+            slowFile.arrayBuffer = () =>
+                new Promise((resolve) => finish.push(resolve));
+            return slowFile;
+        };
+        const bytes = (text: string) =>
+            new TextEncoder().encode(text).buffer as ArrayBuffer;
+        renderFlow();
+        expect(leavingIsBlocked()).toBe(false);
+        drop(slow('first.txt'));
+        drop(slow('second.txt'));
+        expect(leavingIsBlocked()).toBe(true);
+
+        await act(async () => finish[0]!(bytes('first\tcard')));
+        expect(screen.queryByRole('table')).toBeNull();
+        await act(async () => finish[1]!(bytes('second\tcard')));
+        expect(await previewed()).toMatchObject({
+            terms: ['second'],
+            title: 'second',
+        });
+        expect(leavingIsBlocked()).toBe(false);
+    });
+
+    it('removes images in a JSON file and counts them as skipped', async () => {
+        renderFlow();
+        drop(
+            file(
+                'a.json',
+                JSON.stringify([
+                    { term: 'a', definition: 'b', files: [{ key: 'x/y' }] },
+                    { term: 'c', definition: 'd' },
+                ])
+            )
+        );
+        await previewed();
+        expect(preview!.cards.map((card) => card.files)).toEqual([[], []]);
+        expect(screen.getAllByText('create.apkgMediaSkipped')).not.toEqual([]);
+    });
+
+    it('shows no overlay on the text box while dragging over the drop zone', () => {
+        renderFlow();
+        const items = { dataTransfer: { items: [{}] } };
+        fireEvent.dragEnter(dropZone(), items);
+        expect(screen.queryByText('import.dropOverlay')).toBeNull();
+        fireEvent.dragEnter(textbox(), items);
+        expect(screen.getByText('import.dropOverlay')).toBeTruthy();
+    });
+});
+
+describe('ImportFlow create mode text', () => {
+    it('offers the text formats only, starting on Quizlet', () => {
+        renderFlow();
+        expect(chosenFormat()).toEqual(['create.formatQuizlet']);
+        expect(
+            screen.queryByRole('button', { name: 'create.formatApkg' })
+        ).toBeNull();
+        expect(screen.getByText('footer')).toBeTruthy();
+    });
+
+    it('picks the format of pasted text, unless the user chose one', () => {
+        renderFlow();
+        paste('DNA:: acid');
+        expect(chosenFormat()).toEqual(['create.formatMarkdown']);
+
+        choose('create.formatAnki');
+        paste('[{"term":"a","definition":"b"}]');
+        expect(chosenFormat()).toEqual(['create.formatAnki']);
+
+        choose('create.clearEditor');
+        paste('[{"term":"a","definition":"b"}]');
+        expect(chosenFormat()).toEqual(['create.formatJson']);
+    });
+
+    it('sets the separator of a pasted CSV too', async () => {
+        renderFlow();
+        paste('Term,Definition\nDNA,acid');
+        fireEvent.click(previewButton());
+        expect((await previewed()).terms).toEqual(['DNA']);
+    });
+
+    it('forgets the file name once the text is replaced, not when it is edited', async () => {
+        renderFlow();
+        drop(file('biology.csv', 'DNA,acid'));
+        await previewed();
+
+        goBack();
+        fireEvent.change(textbox(), { target: { value: 'DNA,acid!' } });
+        fireEvent.click(previewButton());
+        expect((await previewed()).title).toBe('biology');
+
+        goBack();
+        paste('Hund\tdog');
+        fireEvent.click(previewButton());
+        expect((await previewed()).title).toBeNull();
+    });
+
+    it('keeps the file name when its format is corrected', async () => {
+        renderFlow();
+        drop(file('biology.txt', 'DNA\tacid'));
+        await previewed();
+        goBack();
+        choose('create.formatAnki');
+        fireEvent.click(previewButton());
+        expect(await previewed()).toMatchObject({
+            format: 'anki',
+            title: 'biology',
+        });
+    });
+
+    it('drops the JSON error when the text becomes another format', async () => {
+        renderFlow();
+        drop(file('a.json', '[{"term":"a","definition":"b"}]'));
+        await previewed();
+        goBack();
+        paste('DNA\tacid');
+        expect(previewButton().disabled).toBe(false);
+        fireEvent.click(previewButton());
+        expect((await previewed()).terms).toEqual(['DNA']);
+
+        goBack();
+        choose('create.formatJson');
+        fireEvent.change(textbox(), { target: { value: '{"term":' } });
+        expect(previewButton().disabled).toBe(true);
+        drop(file('b.txt', 'RNA\tacid'));
+        await previewed();
+        goBack();
+        await waitFor(() => expect(previewButton().disabled).toBe(false));
+    });
+
+    it('hands over only the ticked cards', async () => {
+        renderFlow();
+        paste('a\tb\nc\td');
+        fireEvent.click(previewButton());
+        await previewed();
+        fireEvent.click(screen.getAllByRole('checkbox')[1]!);
+        expect(preview!.cards.map((card) => card.term)).toEqual(['c']);
+    });
+});
