@@ -30,6 +30,9 @@ type Props = {
     existingCards: Card[];
     onToggle: (index: number) => void;
     onToggleAll: (next: boolean) => void;
+    // On a page, where the flags' colours don't have enough contrast with the
+    // page's own background.
+    onPage?: boolean;
 };
 
 const ImportPreviewTable = ({
@@ -39,6 +42,7 @@ const ImportPreviewTable = ({
     existingCards,
     onToggle,
     onToggleAll,
+    onPage,
 }: Props) => {
     const { t } = useTranslation();
     const baseId = useId();
@@ -58,6 +62,7 @@ const ImportPreviewTable = ({
                     border: '1px solid',
                     borderColor: 'divider',
                     borderRadius: '0.25rem',
+                    bgcolor: onPage ? 'background.paper' : undefined,
                 }}
             >
                 <Table size="small" stickyHeader>

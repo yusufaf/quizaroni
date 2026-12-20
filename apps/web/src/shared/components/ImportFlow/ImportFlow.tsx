@@ -914,6 +914,7 @@ const ImportFlow = (props: Props) => {
                                 existingCards={existingCards}
                                 onToggle={handleToggleRow}
                                 onToggleAll={handleToggleAllRows}
+                                onPage={isCreate}
                             />
                         </>
                     ) : (

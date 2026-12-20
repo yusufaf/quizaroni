@@ -75,6 +75,18 @@
             "issue": "#500"
         }
     },
+    "import-page-preview": {
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        }
+    },
+    "import-page": {
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        }
+    },
     "landing-320": {
         "landmark-one-main": {
             "max": 1,
