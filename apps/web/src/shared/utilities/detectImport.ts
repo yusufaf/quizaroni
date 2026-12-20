@@ -96,9 +96,11 @@ export const detectImportFile = (
     bytes: Uint8Array
 ): DetectedFile | null => {
     const extension = extensionOf(name);
-    if (extension === 'apkg') return { format: 'apkg', bytes };
+    if (extension === 'apkg' || extension === 'colpkg') {
+        return { format: 'apkg', bytes };
+    }
     if (startsWith(bytes, ZIP_SIGNATURE)) {
-        // Office files and .colpkg backups (#576) are zips too.
+        // Office files are zips too.
         return extension === 'zip' || extension === ''
             ? { format: 'apkg', bytes }
             : null;
@@ -121,7 +123,7 @@ export const detectImportFile = (
     }
 };
 
-const cleanTitle = (value: unknown): string | null => {
+export const cleanTitle = (value: unknown): string | null => {
     if (typeof value !== 'string') return null;
     const title = value
         .trim()

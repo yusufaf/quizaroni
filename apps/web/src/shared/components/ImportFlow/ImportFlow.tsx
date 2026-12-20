@@ -100,7 +100,7 @@ type ImportSource = {
 
 const NO_CARDS: Card[] = [];
 
-const CREATE_ACCEPT = '.apkg,.csv,.tsv,.txt,.text,.md,.markdown,.json';
+const CREATE_ACCEPT = '.apkg,.colpkg,.csv,.tsv,.txt,.text,.md,.markdown,.json';
 
 // The order the format buttons appear in.
 const FORMAT_ORDER: ImportFormat[] = [
