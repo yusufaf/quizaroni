@@ -294,25 +294,26 @@ const ImportFlow = (props: Props) => {
     const isBusy = isProcessing || isReading;
 
     const duplicateCounts = useMemo(() => {
-        // An unticked deck's duplicates won't be imported either way.
-        const excluded = (previewDecks ?? []).filter(
-            (_deck, index) => !includedDecks[index]
-        );
         let skipped = 0;
         let possible = 0;
-        duplicateMatches.forEach((match, index) => {
-            if (!match) return;
-            if (
-                excluded.some(
-                    (deck) =>
-                        index >= deck.start && index < deck.start + deck.count
-                )
-            ) {
-                return;
+        const count = (start: number, end: number) => {
+            for (let index = start; index < end; index++) {
+                const match = duplicateMatches[index];
+                if (!match) continue;
+                if (match.autoDeselect) skipped++;
+                else possible++;
             }
-            if (match.autoDeselect) skipped++;
-            else possible++;
-        });
+        };
+        if (previewDecks) {
+            // An unticked deck's duplicates won't be imported either way.
+            previewDecks.forEach((deck, index) => {
+                if (includedDecks[index]) {
+                    count(deck.start, deck.start + deck.count);
+                }
+            });
+        } else {
+            count(0, duplicateMatches.length);
+        }
         return { skipped, possible };
     }, [duplicateMatches, previewDecks, includedDecks]);
 
