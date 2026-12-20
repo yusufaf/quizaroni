@@ -25,7 +25,6 @@ const OWNER = '33333333-3333-4333-8333-333333333333';
 const OLDER_ID = '11111111-1111-4111-8111-111111111111';
 const NEWER_ID = '22222222-2222-4222-8222-222222222222';
 
-const createSpy = vi.fn();
 const dueSpy = vi.fn();
 const lastStudiedSpy = vi.fn();
 let gam: { currentStreak: number; lastStudyDate: string | null };
@@ -82,13 +81,6 @@ vi.mock('state/local/repositories', () => ({
 vi.mock('state/stores/gamification', () => ({
     useGamificationStore: <T,>(sel: (s: { state: typeof gam }) => T) =>
         sel({ state: gam }),
-}));
-
-vi.mock('hooks/useCreateStudysetAction', () => ({
-    useCreateStudysetAction: () => ({
-        createAndOpen: createSpy,
-        isPending: false,
-    }),
 }));
 
 const R1_ID = '44444444-4444-4444-8444-444444444441';
@@ -190,10 +182,10 @@ const staleSet = () =>
 
 const fetchMock = vi.fn((_input: RequestInfo | URL) => withSets());
 
-const renderExplore = () => {
-    const qc = new QueryClient({
-        defaultOptions: { queries: { retry: false } },
-    });
+const createTestClient = () =>
+    new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+const renderExplore = (qc = createTestClient()) => {
     return render(
         <ThemeProvider theme={createLightTheme()}>
             <QueryClientProvider client={qc}>
@@ -238,7 +230,6 @@ const stubXs = () =>
 
 describe('Explore', () => {
     beforeEach(() => {
-        createSpy.mockClear();
         dueSpy.mockReset();
         dueSpy.mockResolvedValue(new Map());
         lastStudiedSpy.mockReset();
@@ -275,7 +266,9 @@ describe('Explore', () => {
             fetchMock.mockImplementation(() => json(200, { studysets: [] }));
             renderExplore();
             expect(
-                await screen.findByRole('button', { name: 'empty.createSet' })
+                await screen.findByRole('link', {
+                    name: 'home.createFirstStudySet',
+                })
             ).toBeTruthy();
         });
 
@@ -314,16 +307,36 @@ describe('Explore', () => {
         fetchMock.mockImplementation(() => json(200, { studysets: [] }));
         renderExplore();
 
-        const button = await screen.findByRole('button', {
-            name: 'empty.createSet',
+        const create = await screen.findByRole('link', {
+            name: 'home.createFirstStudySet',
         });
+        expect(create.getAttribute('href')).toBe('/create');
+        expect(
+            screen
+                .getByRole('link', { name: 'create.importCards' })
+                .getAttribute('href')
+        ).toBe('/import');
         expect(
             screen.queryByRole('heading', { name: 'forYou.heading' })
         ).toBeNull();
         expect(screen.queryByRole('article')).toBeNull();
+    });
 
-        fireEvent.click(button);
-        expect(createSpy).toHaveBeenCalledTimes(1);
+    // The import page caches the empty list, then makes sets.
+    it('shows skeletons, not the empty state, when sets were made since', async () => {
+        fetchMock.mockImplementation(() => new Promise<Response>(() => {}));
+        const qc = createTestClient();
+        qc.setQueryData(['studysets'], { studysets: [] });
+        await qc.invalidateQueries({ queryKey: ['studysets'] });
+        renderExplore(qc);
+
+        await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+        expect(
+            screen.getByRole('heading', { name: 'forYou.heading' })
+        ).toBeTruthy();
+        expect(
+            screen.queryByRole('link', { name: 'home.createFirstStudySet' })
+        ).toBeNull();
     });
 
     it('marks the list busy and hides skeletons while loading', () => {

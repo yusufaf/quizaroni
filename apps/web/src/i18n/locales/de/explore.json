@@ -33,11 +33,6 @@
             "lastStudiedYesterday": "Zuletzt gestern gelernt"
         }
     },
-    "empty": {
-        "heading": "Noch keine Lernsets",
-        "body": "Erstelle dein erstes Lernset und es erscheint hier.",
-        "createSet": "Lernset erstellen"
-    },
     "signUpBanner": {
         "heading": "Mach diese Lernsets zu deinen eigenen",
         "body": "Registriere dich kostenlos, um öffentliche Lernsets zu speichern, mit verteiltem Lernen zu üben und deinen Fortschritt zu verfolgen.",

@@ -162,7 +162,7 @@ describe('Explore, logged out', () => {
         expect(heading('community.heading')).toBeTruthy();
         expect(heading('forYou.heading')).toBeNull();
         expect(
-            screen.queryByRole('button', { name: 'empty.createSet' })
+            screen.queryByRole('link', { name: 'home.createFirstStudySet' })
         ).toBeNull();
     });
 

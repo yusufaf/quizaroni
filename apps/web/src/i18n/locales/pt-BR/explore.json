@@ -33,11 +33,6 @@
             "lastStudiedYesterday": "Último estudo ontem"
         }
     },
-    "empty": {
-        "heading": "Nenhum conjunto de estudo ainda",
-        "body": "Crie seu primeiro conjunto e ele aparecerá aqui.",
-        "createSet": "Criar conjunto"
-    },
     "signUpBanner": {
         "heading": "Torne estes conjuntos seus",
         "body": "Cadastre-se grátis para salvar conjuntos públicos, estudar com repetição espaçada e acompanhar seu progresso.",

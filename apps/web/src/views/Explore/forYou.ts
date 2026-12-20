@@ -176,6 +176,3 @@ export const selectRevisit = (
         .sort((a, b) => newestFirst(a.activity, b.activity))
         .map(({ studyset }) => studyset);
 };
-
-export const hasCompleteStudysets = (studysets: unknown): boolean =>
-    Array.isArray(studysets) && studysets.some(isCompleteStudyset);

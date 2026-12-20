@@ -33,11 +33,6 @@
             "lastStudiedYesterday": "Estudiaste por última vez ayer"
         }
     },
-    "empty": {
-        "heading": "Aún no tienes sets de estudio",
-        "body": "Crea tu primer set y aparecerá aquí.",
-        "createSet": "Crear set"
-    },
     "signUpBanner": {
         "heading": "Haz tuyos estos sets",
         "body": "Regístrate gratis para guardar sets públicos, estudiarlos con repetición espaciada y seguir tu progreso.",

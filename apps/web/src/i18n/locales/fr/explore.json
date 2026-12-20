@@ -33,11 +33,6 @@
             "lastStudiedYesterday": "Dernière étude hier"
         }
     },
-    "empty": {
-        "heading": "Aucune liste d'étude pour le moment",
-        "body": "Créez votre première liste et elle s'affichera ici.",
-        "createSet": "Créer une liste"
-    },
     "signUpBanner": {
         "heading": "Appropriez-vous ces listes",
         "body": "Inscrivez-vous gratuitement pour enregistrer des listes publiques, les étudier avec la répétition espacée et suivre vos progrès.",

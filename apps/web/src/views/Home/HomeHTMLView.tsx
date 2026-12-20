@@ -9,6 +9,7 @@ import { IconButton } from '@mui/material';
 import { MoreHoriz } from '@mui/icons-material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import HomeNoResults from './HomeNoResults';
 import SetActionsMenu from './SetActionsMenu';
 import { GhostLink } from 'styles/AppStyles';
 import { useGetUser } from 'state/api/usersAPI';
@@ -16,6 +17,7 @@ import { formatDateUsingPreferred } from 'shared/utilities/general';
 
 type Props = {
     studysets: Studyset[];
+    isLoading?: boolean;
 };
 
 const HTML_TABLE_COLUMNS = [
@@ -28,7 +30,7 @@ const HTML_TABLE_COLUMNS = [
     'favorited',
 ] as const;
 
-const HomeHTMLView = ({ studysets }: Props) => {
+const HomeHTMLView = ({ studysets, isLoading = false }: Props) => {
     const { t } = useTranslation();
     const [localSelectedStudyset, setLocalSelectedStudyset] =
         useState<Studyset | null>(null);
@@ -56,6 +58,8 @@ const HomeHTMLView = ({ studysets }: Props) => {
         setAnchorEl(null);
         setActionsMenuOpen(false);
     };
+
+    if (!isLoading && studysets.length === 0) return <HomeNoResults />;
 
     return (
         <>

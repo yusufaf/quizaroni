@@ -4,7 +4,6 @@ import {
     composeForYou,
     DueSummary,
     forYouTileKey,
-    hasCompleteStudysets,
     REVISIT_AFTER_DAYS,
     selectFavorites,
     selectJumpBackIn,
@@ -295,18 +294,6 @@ describe('selectJumpBackIn', () => {
     it('returns [] for non-array input', () => {
         expect(selectJumpBackIn(undefined)).toEqual([]);
         expect(selectJumpBackIn({})).toEqual([]);
-    });
-});
-
-describe('hasCompleteStudysets', () => {
-    it('is true when one valid set sits among stubs', () => {
-        expect(hasCompleteStudysets([stub, makeSet('a'), null])).toBe(true);
-    });
-
-    it('is false for empty lists, stubs only, or no data', () => {
-        expect(hasCompleteStudysets([])).toBe(false);
-        expect(hasCompleteStudysets([stub, null])).toBe(false);
-        expect(hasCompleteStudysets(undefined)).toBe(false);
     });
 });
 

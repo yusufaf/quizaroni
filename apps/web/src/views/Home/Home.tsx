@@ -26,7 +26,8 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { useGetAllStudysets, useUpdateStudyset } from 'state/api/studysetsAPI';
+import { useLibrary } from 'shared/hooks/useLibrary';
+import { useUpdateStudyset } from 'state/api/studysetsAPI';
 import { useGetUser, useUpdateUserMetadata } from 'state/api/usersAPI';
 import {
     DEFAULT_USER_RESPONSE,
@@ -35,8 +36,10 @@ import {
     SORT_DIRECTIONS,
 } from 'shared/constants';
 import DueAssignments from './DueAssignments';
+import HomeEmptyState from './HomeEmptyState';
 import HomeGridView from './HomeGridView';
 import HomeHTMLView from './HomeHTMLView';
+import HomeNoResults from './HomeNoResults';
 import {
     HomeContainer,
     HomePage,
@@ -52,6 +55,7 @@ import {
     getFormattedTimestamp,
 } from 'shared/utilities/general';
 import {
+    Alert,
     Box,
     Button,
     Chip,
@@ -139,9 +143,9 @@ const Home = (props: Props) => {
     const { data: userData = DEFAULT_USER_RESPONSE } = useGetUser();
     const preferredDateFormat = userData.user?.metadata?.preferredDateFormat;
 
-    const { data: studysetsResponse, isLoading: isGetAllStudysetsLoading } =
-        useGetAllStudysets();
-    const studysets = studysetsResponse?.studysets ?? [];
+    const { library, status: libraryStatus } = useLibrary();
+    const studysets = library.data?.studysets ?? [];
+    const isLibraryLoading = libraryStatus === 'loading';
 
     const { mutate: updateStudyset } = useUpdateStudyset();
     const { mutate: updateUserMetadata } = useUpdateUserMetadata();
@@ -479,90 +483,118 @@ const Home = (props: Props) => {
                         selectedStudysetUUIDs={rowSelectionModel as string[]}
                     />
                     <HomeSetsContainer>
-                        {selectedView === HOME_LAYOUTS.TABLE && (
+                        {libraryStatus === 'failed' ? (
+                            <Alert
+                                severity="error"
+                                action={
+                                    <Button
+                                        color="inherit"
+                                        size="small"
+                                        onClick={() => void library.refetch()}
+                                    >
+                                        {t('buttons.retry')}
+                                    </Button>
+                                }
+                            >
+                                {t('home.loadFailed')}
+                            </Alert>
+                        ) : libraryStatus === 'empty' ? (
+                            // Not the table's noRowsOverlay: role="grid"
+                            // allows no buttons or links inside it.
+                            <HomeEmptyState />
+                        ) : (
                             <>
-                                <StyledDataGrid
-                                    loading={isGetAllStudysetsLoading}
-                                    rows={searchedStudysets}
-                                    columns={columns}
-                                    pageSizeOptions={[10, 25, 100]}
-                                    sortModel={sortModel}
-                                    onSortModelChange={(model) =>
-                                        setSortModel(model)
-                                    }
-                                    onRowSelectionModelChange={(
-                                        newRowSelectionModel
-                                    ) => {
-                                        setRowSelectionModel(
-                                            newRowSelectionModel
-                                        );
-                                    }}
-                                    rowSelectionModel={rowSelectionModel}
-                                    checkboxSelection
-                                    // disableSelectionOnClick
-                                    onRowDoubleClick={onRowDoubleClick}
-                                    slots={{
-                                        toolbar: CustomToolbar,
-                                    }}
-                                    // density=
-                                    slotProps={{
-                                        toolbar: {
-                                            csvOptions: {
-                                                fileName: `Quizaroni_Studysets_${getFormattedTimestamp()}`,
-                                            },
-                                            showQuickFilter: true,
-                                            columnVisibilityModel,
-                                            density,
-                                            t,
-                                        },
-                                        row: {
-                                            onContextMenu: handleContextMenu,
-                                            style: { cursor: 'context-menu' },
-                                        },
-                                    }}
-                                    getRowId={(row) => row.studysetUUID}
-                                    columnVisibilityModel={
-                                        columnVisibilityModel
-                                    }
-                                    onColumnVisibilityModelChange={
-                                        handleColumnVisibilityChange
-                                    }
-                                    density={density}
-                                    onDensityChange={handleDensityChange}
-                                />
-                                <SetActionsMenu
-                                    anchorPosition={
-                                        contextMenu !== null
-                                            ? {
-                                                  top: contextMenu.mouseY,
-                                                  left: contextMenu.mouseX,
-                                              }
-                                            : undefined
-                                    }
-                                    anchorReference="anchorPosition"
-                                    onClose={handleCloseContextMenu}
-                                    open={contextMenu !== null}
-                                    slotProps={{
-                                        root: {
-                                            onContextMenu: (e) => {
-                                                e.preventDefault();
-                                                handleCloseContextMenu();
-                                            },
-                                        },
-                                    }}
-                                    studyset={contextMenuStudyset}
-                                    anchorEl={null}
-                                />
+                                {selectedView === HOME_LAYOUTS.TABLE && (
+                                    <>
+                                        <StyledDataGrid
+                                            loading={isLibraryLoading}
+                                            rows={searchedStudysets}
+                                            columns={columns}
+                                            pageSizeOptions={[10, 25, 100]}
+                                            sortModel={sortModel}
+                                            onSortModelChange={(model) =>
+                                                setSortModel(model)
+                                            }
+                                            onRowSelectionModelChange={(
+                                                newRowSelectionModel
+                                            ) => {
+                                                setRowSelectionModel(
+                                                    newRowSelectionModel
+                                                );
+                                            }}
+                                            rowSelectionModel={rowSelectionModel}
+                                            checkboxSelection
+                                            // disableSelectionOnClick
+                                            onRowDoubleClick={onRowDoubleClick}
+                                            slots={{
+                                                toolbar: CustomToolbar,
+                                                noRowsOverlay: HomeNoResults,
+                                                noResultsOverlay: HomeNoResults,
+                                            }}
+                                            // density=
+                                            slotProps={{
+                                                toolbar: {
+                                                    csvOptions: {
+                                                        fileName: `Quizaroni_Studysets_${getFormattedTimestamp()}`,
+                                                    },
+                                                    showQuickFilter: true,
+                                                    columnVisibilityModel,
+                                                    density,
+                                                    t,
+                                                },
+                                                row: {
+                                                    onContextMenu: handleContextMenu,
+                                                    style: { cursor: 'context-menu' },
+                                                },
+                                            }}
+                                            getRowId={(row) => row.studysetUUID}
+                                            columnVisibilityModel={
+                                                columnVisibilityModel
+                                            }
+                                            onColumnVisibilityModelChange={
+                                                handleColumnVisibilityChange
+                                            }
+                                            density={density}
+                                            onDensityChange={handleDensityChange}
+                                        />
+                                        <SetActionsMenu
+                                            anchorPosition={
+                                                contextMenu !== null
+                                                    ? {
+                                                          top: contextMenu.mouseY,
+                                                          left: contextMenu.mouseX,
+                                                      }
+                                                    : undefined
+                                            }
+                                            anchorReference="anchorPosition"
+                                            onClose={handleCloseContextMenu}
+                                            open={contextMenu !== null}
+                                            slotProps={{
+                                                root: {
+                                                    onContextMenu: (e) => {
+                                                        e.preventDefault();
+                                                        handleCloseContextMenu();
+                                                    },
+                                                },
+                                            }}
+                                            studyset={contextMenuStudyset}
+                                            anchorEl={null}
+                                        />
+                                    </>
+                                )}
+                                {selectedView === HOME_LAYOUTS.GRID && (
+                                    <HomeGridView
+                                        studysets={searchedStudysets}
+                                        isLoading={isLibraryLoading}
+                                    />
+                                )}
+                                {selectedView === HOME_LAYOUTS.HTML && (
+                                    <HomeHTMLView
+                                        studysets={searchedStudysets}
+                                        isLoading={isLibraryLoading}
+                                    />
+                                )}
                             </>
-                        )}
-                        {selectedView === HOME_LAYOUTS.GRID && (
-                            <HomeGridView
-                                studysets={searchedStudysets}
-                                isLoading={isGetAllStudysetsLoading}
-                            />
-                        )}
-                        {selectedView === HOME_LAYOUTS.HTML && (
-                            <HomeHTMLView studysets={searchedStudysets} />
                         )}
                     </HomeSetsContainer>
                 </HomeContainer>
