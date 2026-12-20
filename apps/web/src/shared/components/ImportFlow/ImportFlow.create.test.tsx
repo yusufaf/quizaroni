@@ -499,6 +499,21 @@ describe('ImportFlow create mode Anki decks', () => {
         expect(terms(preview!.cards)).toEqual(['hablar', 'comer', 'perro']);
     });
 
+    it('counts duplicates only in the decks being imported', async () => {
+        mockDecks(
+            ['Spanish › Verbs', [hablar, anki('hablar')]],
+            ['Spanish › Nouns', [perro]]
+        );
+        await openDecks();
+        expect(
+            screen.queryAllByText(/create\.previewDuplicateCount/)
+        ).not.toEqual([]);
+        fireEvent.click(deckBox('Spanish › Verbs'));
+        expect(screen.queryAllByText(/create\.previewDuplicateCount/)).toEqual(
+            []
+        );
+    });
+
     it('shows no deck list for a package with one deck', async () => {
         mockDecks(['Spanish', [hablar, perro]]);
         await openDecks();
