@@ -640,7 +640,7 @@
         "apkgMediaSkipped_other": "{{count}}枚のカードに含まれるメディア（画像・音声）はインポートされませんでした",
         "apkgParseFailed": "このAnkiパッケージを読み込めませんでした。ファイルを確認してもう一度お試しください。",
         "apkgTooLarge": "ファイルサイズが大きすぎるため、有効なAnkiパッケージとして処理できません。",
-        "apkgArchiveUnreadable": "このファイルをAnkiパッケージ（.apkg）アーカイブとして読み込めませんでした。",
+        "apkgArchiveUnreadable": "このファイルをAnkiパッケージとして読み込めませんでした。",
         "apkgNoCollection": "有効なAnkiパッケージではありません（コレクションデータベースが見つかりません）。",
         "apkgDecompressFailed": "このAnkiパッケージを展開できませんでした。",
         "apkgInvalidCollection": "有効なAnkiコレクションデータベースではありません。",
@@ -694,11 +694,11 @@
         "intro": "ファイルや貼り付けたテキストから新しい学習セットを作成します。",
         "dropPrompt": "ここにファイルをドロップするか、クリックして選択してください",
         "dropOverlay": "ここにファイルをドロップ",
-        "dropTypes": "CSV、TXT、Markdown、JSON、Anki（.apkg）、100 MBまで",
+        "dropTypes": "CSV、TXT、Markdown、JSON、Anki（.apkg、.colpkg）、100 MBまで",
         "pasteHeading": "またはカードを貼り付け",
         "oneFileOnly": "ファイルは1つずつインポートしてください。",
-        "fileTooLarge": "このファイルは100 MBを超えているため、インポートできません。",
-        "unsupportedFile": "この種類のファイルはインポートできません。.csv、.txt、.md、.json、.apkgのいずれかを使用してください。スプレッドシートは先にCSVとして保存してください。",
+        "fileTooLarge": "このファイルは100 MBを超えているため、インポートできません。Ankiのファイルは、「メディアを含める」のチェックを外して書き出し直してください。",
+        "unsupportedFile": "この種類のファイルはインポートできません。.csv、.txt、.md、.json、.apkg、.colpkgのいずれかを使用してください。スプレッドシートは先にCSVとして保存してください。",
         "setTitle": "セットのタイトル",
         "titleRequired": "タイトルを入力してください",
         "defaultTitle": "インポートしたセット",
@@ -742,8 +742,8 @@
             },
             "anki": {
                 "title": "Anki",
-                "steps": "Ankiで「ファイル」>「書き出す」を選び、形式に「Anki デッキパッケージ」を選んで書き出します。.apkgファイルをここにドロップします。",
-                "missing": "画像、音声、復習スケジュール、3番目以降のフィールド。ファイル内のすべてのデッキが1つのセットになります。"
+                "steps": "Ankiで「ファイル」>「書き出す」を選び、形式に「Anki デッキパッケージ」（すべてを書き出す場合は「Anki コレクションパッケージ」）を選んで書き出します。ファイルをここにドロップします。",
+                "missing": "画像、音声、復習スケジュール、3番目以降のフィールド。"
             },
             "obsidian": {
                 "title": "Obsidian",

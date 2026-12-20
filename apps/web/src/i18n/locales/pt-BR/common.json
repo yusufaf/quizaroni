@@ -653,7 +653,7 @@
         "apkgMediaSkipped_other": "{{count}} cartões tinham mídia (imagens/áudio) que não foi importada",
         "apkgParseFailed": "Falha ao ler este pacote do Anki. Verifique o arquivo e tente novamente.",
         "apkgTooLarge": "Este arquivo é grande demais para ser um pacote válido do Anki.",
-        "apkgArchiveUnreadable": "Não foi possível ler este arquivo como um pacote do Anki (.apkg).",
+        "apkgArchiveUnreadable": "Não foi possível ler este arquivo como um pacote do Anki.",
         "apkgNoCollection": "Este arquivo não parece ser um pacote válido do Anki (banco de dados da coleção não encontrado).",
         "apkgDecompressFailed": "Não foi possível descompactar este pacote do Anki.",
         "apkgInvalidCollection": "Este arquivo não parece ser um banco de dados de coleção válido do Anki.",
@@ -714,11 +714,11 @@
         "intro": "Transforme um arquivo ou texto colado em novos conjuntos de estudo.",
         "dropPrompt": "Solte um arquivo aqui ou clique para escolher",
         "dropOverlay": "Solte seu arquivo aqui",
-        "dropTypes": "CSV, TXT, Markdown, JSON ou Anki (.apkg), até 100 MB",
+        "dropTypes": "CSV, TXT, Markdown, JSON ou Anki (.apkg, .colpkg), até 100 MB",
         "pasteHeading": "Ou cole seus cartões",
         "oneFileOnly": "Importe um arquivo por vez.",
-        "fileTooLarge": "Este arquivo tem mais de 100 MB e é grande demais para importar.",
-        "unsupportedFile": "Este tipo de arquivo não pode ser importado. Use um arquivo .csv, .txt, .md, .json ou .apkg. Para importar uma planilha, salve-a primeiro como CSV.",
+        "fileTooLarge": "Este arquivo tem mais de 100 MB e é grande demais para importar. Se for do Anki, exporte de novo sem marcar Incluir mídia.",
+        "unsupportedFile": "Este tipo de arquivo não pode ser importado. Use um arquivo .csv, .txt, .md, .json, .apkg ou .colpkg. Para importar uma planilha, salve-a primeiro como CSV.",
         "setTitle": "Título do conjunto",
         "titleRequired": "Digite um título",
         "defaultTitle": "Conjunto importado",
@@ -768,8 +768,8 @@
             },
             "anki": {
                 "title": "Anki",
-                "steps": "No Anki, escolha Arquivo > Exportar, selecione Pacote de Baralho do Anki como formato e exporte. Solte o arquivo .apkg aqui.",
-                "missing": "Imagens, áudio, sua agenda de revisões e qualquer campo depois dos dois primeiros. Todos os baralhos do arquivo viram um só conjunto."
+                "steps": "No Anki, escolha Arquivo > Exportar, selecione Pacote de Baralho do Anki, ou Pacote de Coleção do Anki para exportar tudo, e exporte. Solte o arquivo aqui.",
+                "missing": "Imagens, áudio, sua agenda de revisões e qualquer campo depois dos dois primeiros."
             },
             "obsidian": {
                 "title": "Obsidian",

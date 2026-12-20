@@ -689,7 +689,7 @@
         "apkgMediaSkipped_other": "{{count}} cards had media (images/audio) that was not imported",
         "apkgParseFailed": "Failed to read this Anki package. Please check the file and try again.",
         "apkgTooLarge": "This file is too large to be a valid Anki package.",
-        "apkgArchiveUnreadable": "Could not read this file as an Anki package (.apkg) archive.",
+        "apkgArchiveUnreadable": "Could not read this file as an Anki package.",
         "apkgNoCollection": "This does not look like a valid Anki package (no collection database found).",
         "apkgDecompressFailed": "Could not decompress this Anki package.",
         "apkgInvalidCollection": "This does not look like a valid Anki collection database.",
@@ -750,11 +750,11 @@
         "intro": "Turn a file or pasted text into new study sets.",
         "dropPrompt": "Drop a file here, or click to choose one",
         "dropOverlay": "Drop your file here",
-        "dropTypes": "CSV, TXT, Markdown, JSON or Anki (.apkg), up to 100 MB",
+        "dropTypes": "CSV, TXT, Markdown, JSON or Anki (.apkg, .colpkg), up to 100 MB",
         "pasteHeading": "Or paste your cards",
         "oneFileOnly": "Import one file at a time.",
-        "fileTooLarge": "This file is over 100 MB, which is too large to import.",
-        "unsupportedFile": "This file type can't be imported. Use a .csv, .txt, .md, .json or .apkg file. To import a spreadsheet, save it as CSV first.",
+        "fileTooLarge": "This file is over 100 MB, which is too large to import. For an Anki file, export it again with Include media unticked.",
+        "unsupportedFile": "This file type can't be imported. Use a .csv, .txt, .md, .json, .apkg or .colpkg file. To import a spreadsheet, save it as CSV first.",
         "setTitle": "Set title",
         "titleRequired": "Enter a title",
         "defaultTitle": "Imported set",
@@ -804,8 +804,8 @@
             },
             "anki": {
                 "title": "Anki",
-                "steps": "In Anki, choose File > Export, pick Anki Deck Package as the format and export. Drop the .apkg file here.",
-                "missing": "Images, audio, your review schedule, and any field after the first two. All decks in the file become one set."
+                "steps": "In Anki, choose File > Export, pick Anki Deck Package, or Anki Collection Package for everything, and export. Drop the file here.",
+                "missing": "Images, audio, your review schedule, and any field after the first two."
             },
             "obsidian": {
                 "title": "Obsidian",

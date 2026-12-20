@@ -653,7 +653,7 @@
         "apkgMediaSkipped_other": "{{count}} cartes contenaient des médias (images/audio) qui n'ont pas été importés",
         "apkgParseFailed": "Impossible de lire ce paquet Anki. Veuillez vérifier le fichier et réessayer.",
         "apkgTooLarge": "Ce fichier est trop volumineux pour être un paquet Anki valide.",
-        "apkgArchiveUnreadable": "Impossible de lire ce fichier comme une archive de paquet Anki (.apkg).",
+        "apkgArchiveUnreadable": "Impossible de lire ce fichier comme un paquet Anki.",
         "apkgNoCollection": "Cela ne semble pas être un paquet Anki valide (aucune base de données de collection trouvée).",
         "apkgDecompressFailed": "Impossible de décompresser ce paquet Anki.",
         "apkgInvalidCollection": "Cela ne semble pas être une base de données de collection Anki valide.",
@@ -714,11 +714,11 @@
         "intro": "Transformez un fichier ou du texte collé en nouvelles listes d'étude.",
         "dropPrompt": "Déposez un fichier ici, ou cliquez pour en choisir un",
         "dropOverlay": "Déposez votre fichier ici",
-        "dropTypes": "CSV, TXT, Markdown, JSON ou Anki (.apkg), jusqu'à 100 Mo",
+        "dropTypes": "CSV, TXT, Markdown, JSON ou Anki (.apkg, .colpkg), jusqu'à 100 Mo",
         "pasteHeading": "Ou collez vos cartes",
         "oneFileOnly": "Importez un seul fichier à la fois.",
-        "fileTooLarge": "Ce fichier dépasse 100 Mo et est trop volumineux pour être importé.",
-        "unsupportedFile": "Ce type de fichier ne peut pas être importé. Utilisez un fichier .csv, .txt, .md, .json ou .apkg. Pour importer une feuille de calcul, enregistrez-la d'abord au format CSV.",
+        "fileTooLarge": "Ce fichier dépasse 100 Mo et est trop volumineux pour être importé. Pour un fichier Anki, exportez-le à nouveau en décochant Inclure les médias.",
+        "unsupportedFile": "Ce type de fichier ne peut pas être importé. Utilisez un fichier .csv, .txt, .md, .json, .apkg ou .colpkg. Pour importer une feuille de calcul, enregistrez-la d'abord au format CSV.",
         "setTitle": "Titre de la liste",
         "titleRequired": "Saisissez un titre",
         "defaultTitle": "Liste importée",
@@ -768,8 +768,8 @@
             },
             "anki": {
                 "title": "Anki",
-                "steps": "Dans Anki, choisissez Fichier > Exporter, sélectionnez le format Paquet de paquets Anki et exportez. Déposez le fichier .apkg ici.",
-                "missing": "Les images, l'audio, votre calendrier de révision et tous les champs après les deux premiers. Tous les paquets du fichier forment une seule liste."
+                "steps": "Dans Anki, choisissez Fichier > Exporter, sélectionnez le format Paquet de paquets Anki, ou Paquet de collection Anki pour tout exporter, et exportez. Déposez le fichier ici.",
+                "missing": "Les images, l'audio, votre calendrier de révision et tous les champs après les deux premiers."
             },
             "obsidian": {
                 "title": "Obsidian",

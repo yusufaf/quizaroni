@@ -653,7 +653,7 @@
         "apkgMediaSkipped_other": "{{count}} Karten enthielten Medien (Bilder/Audio), die nicht importiert wurden",
         "apkgParseFailed": "Dieses Anki-Paket konnte nicht gelesen werden. Bitte überprüfe die Datei und versuche es erneut.",
         "apkgTooLarge": "Diese Datei ist zu groß für ein gültiges Anki-Paket.",
-        "apkgArchiveUnreadable": "Diese Datei konnte nicht als Anki-Paket (.apkg) gelesen werden.",
+        "apkgArchiveUnreadable": "Diese Datei konnte nicht als Anki-Paket gelesen werden.",
         "apkgNoCollection": "Dies scheint kein gültiges Anki-Paket zu sein (keine Sammlungsdatenbank gefunden).",
         "apkgDecompressFailed": "Dieses Anki-Paket konnte nicht entpackt werden.",
         "apkgInvalidCollection": "Dies scheint keine gültige Anki-Sammlungsdatenbank zu sein.",
@@ -714,11 +714,11 @@
         "intro": "Mach aus einer Datei oder eingefügtem Text neue Lernsets.",
         "dropPrompt": "Datei hier ablegen oder zum Auswählen klicken",
         "dropOverlay": "Datei hier ablegen",
-        "dropTypes": "CSV, TXT, Markdown, JSON oder Anki (.apkg), bis zu 100 MB",
+        "dropTypes": "CSV, TXT, Markdown, JSON oder Anki (.apkg, .colpkg), bis zu 100 MB",
         "pasteHeading": "Oder füge deine Karten ein",
         "oneFileOnly": "Importiere immer nur eine Datei auf einmal.",
-        "fileTooLarge": "Diese Datei ist größer als 100 MB und damit zu groß für den Import.",
-        "unsupportedFile": "Dieser Dateityp kann nicht importiert werden. Verwende eine .csv-, .txt-, .md-, .json- oder .apkg-Datei. Speichere eine Tabelle vor dem Import als CSV.",
+        "fileTooLarge": "Diese Datei ist größer als 100 MB und damit zu groß für den Import. Exportiere eine Anki-Datei erneut, ohne Häkchen bei Medien einschließen.",
+        "unsupportedFile": "Dieser Dateityp kann nicht importiert werden. Verwende eine .csv-, .txt-, .md-, .json-, .apkg- oder .colpkg-Datei. Speichere eine Tabelle vor dem Import als CSV.",
         "setTitle": "Titel des Lernsets",
         "titleRequired": "Gib einen Titel ein",
         "defaultTitle": "Importiertes Lernset",
@@ -768,8 +768,8 @@
             },
             "anki": {
                 "title": "Anki",
-                "steps": "Wähle in Anki Datei > Exportieren, dann Anki-Stapelpaket als Format, und exportiere. Lege die .apkg-Datei hier ab.",
-                "missing": "Bilder, Audio, dein Wiederholungsplan und alle Felder nach den ersten beiden. Alle Stapel in der Datei werden zu einem Lernset."
+                "steps": "Wähle in Anki Datei > Exportieren, dann Anki-Stapelpaket oder für alles Anki-Sammlungspaket als Format, und exportiere. Lege die Datei hier ab.",
+                "missing": "Bilder, Audio, dein Wiederholungsplan und alle Felder nach den ersten beiden."
             },
             "obsidian": {
                 "title": "Obsidian",

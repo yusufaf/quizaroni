@@ -689,7 +689,7 @@
         "apkgMediaSkipped_other": "{{count}} tarjetas tenían contenido multimedia (imágenes/audio) que no se importó",
         "apkgParseFailed": "No se pudo leer este paquete de Anki. Verifica el archivo e inténtalo de nuevo.",
         "apkgTooLarge": "Este archivo es demasiado grande para ser un paquete de Anki válido.",
-        "apkgArchiveUnreadable": "No se pudo leer este archivo como un paquete de Anki (.apkg).",
+        "apkgArchiveUnreadable": "No se pudo leer este archivo como un paquete de Anki.",
         "apkgNoCollection": "Esto no parece un paquete de Anki válido (no se encontró la base de datos de la colección).",
         "apkgDecompressFailed": "No se pudo descomprimir este paquete de Anki.",
         "apkgInvalidCollection": "Esto no parece una base de datos de colección de Anki válida.",
@@ -750,11 +750,11 @@
         "intro": "Convierte un archivo o texto pegado en nuevos sets de estudio.",
         "dropPrompt": "Suelta un archivo aquí o haz clic para elegir uno",
         "dropOverlay": "Suelta tu archivo aquí",
-        "dropTypes": "CSV, TXT, Markdown, JSON o Anki (.apkg), hasta 100 MB",
+        "dropTypes": "CSV, TXT, Markdown, JSON o Anki (.apkg, .colpkg), hasta 100 MB",
         "pasteHeading": "O pega tus tarjetas",
         "oneFileOnly": "Importa los archivos de uno en uno.",
-        "fileTooLarge": "Este archivo supera los 100 MB y es demasiado grande para importarlo.",
-        "unsupportedFile": "Este tipo de archivo no se puede importar. Usa un archivo .csv, .txt, .md, .json o .apkg. Para importar una hoja de cálculo, guárdala primero como CSV.",
+        "fileTooLarge": "Este archivo supera los 100 MB y es demasiado grande para importarlo. Si es de Anki, vuelve a exportarlo sin marcar Incluir multimedia.",
+        "unsupportedFile": "Este tipo de archivo no se puede importar. Usa un archivo .csv, .txt, .md, .json, .apkg o .colpkg. Para importar una hoja de cálculo, guárdala primero como CSV.",
         "setTitle": "Título del set",
         "titleRequired": "Escribe un título",
         "defaultTitle": "Set importado",
@@ -804,8 +804,8 @@
             },
             "anki": {
                 "title": "Anki",
-                "steps": "En Anki, elige Archivo > Exportar, selecciona Paquete de mazos Anki como formato y exporta. Suelta aquí el archivo .apkg.",
-                "missing": "Imágenes, audio, tu calendario de repasos y cualquier campo después de los dos primeros. Todos los mazos del archivo se convierten en un solo set."
+                "steps": "En Anki, elige Archivo > Exportar, selecciona Paquete de mazos Anki, o Paquete de colección Anki para exportarlo todo, y exporta. Suelta aquí el archivo.",
+                "missing": "Imágenes, audio, tu calendario de repasos y cualquier campo después de los dos primeros."
             },
             "obsidian": {
                 "title": "Obsidian",
