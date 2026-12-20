@@ -510,3 +510,108 @@ describe('parseApkg decks', () => {
         ]);
     });
 });
+
+/** The note every .colpkg carries in collection.anki2 for Anki 2.1.49 and older. */
+const stubCollection = () =>
+    singleDeck([
+        {
+            flds: 'Please update to the latest Anki version, then import the .colpkg/.apkg file again.\x1fx',
+        },
+    ]);
+
+const twoDecks = (schema: 11 | 18) => {
+    const separator = schema === 18 ? '\x1f' : '::';
+    return buildCollection({
+        schema,
+        decks: [
+            { id: 1, name: 'Default' },
+            { id: 10, name: `Spanish${separator}Verbs` },
+            { id: 20, name: `Spanish${separator}Nouns` },
+        ],
+        ...spanish,
+    });
+};
+
+/**
+ * Rewrites one entry's compression method in both its local header and its
+ * central-directory record.
+ */
+const setCompressionMethod = (zip: Uint8Array, entry: string, method: number) => {
+    const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+    const headers = [
+        { signature: 0x04034b50, method: 8, nameLength: 26, name: 30 },
+        { signature: 0x02014b50, method: 10, nameLength: 28, name: 46 },
+    ];
+    for (let i = 0; i + 4 <= zip.length; i += 1) {
+        const header = headers.find((h) => h.signature === view.getUint32(i, true));
+        if (!header) continue;
+        const length = view.getUint16(i + header.nameLength, true);
+        const name = new TextDecoder().decode(
+            zip.subarray(i + header.name, i + header.name + length)
+        );
+        if (name === entry) view.setUint16(i + header.method, method, true);
+    }
+};
+
+describe('parseApkg .colpkg', () => {
+    it('reads a collection package from current Anki and skips the stub', async () => {
+        const zipped = pkg({
+            'collection.anki21b': [zstd(await twoDecks(18)), { level: 0 }],
+            'collection.anki2': await stubCollection(),
+            media: [zstd(new TextEncoder().encode('')), { level: 0 }],
+            '0': new Uint8Array([7, 7, 7, 7]),
+        });
+
+        const { cards, decks, error } = await parseApkg(zipped);
+
+        expect(error).toBeNull();
+        expect(decks.map((deck) => deck.name)).toEqual([
+            'Spanish › Nouns',
+            'Spanish › Verbs',
+        ]);
+        expect(terms(cards)).not.toContain('Please update');
+        expect(cards).toHaveLength(3);
+    });
+
+    it('reads a collection package exported for older Anki versions', async () => {
+        const zipped = pkg({
+            'collection.anki21': await twoDecks(11),
+            'collection.anki2': await stubCollection(),
+            media: new TextEncoder().encode('{}'),
+        });
+
+        const { decks, error } = await parseApkg(zipped);
+
+        expect(error).toBeNull();
+        expect(decks.map((deck) => deck.name)).toEqual([
+            'Spanish › Nouns',
+            'Spanish › Verbs',
+        ]);
+    });
+
+    it('reads a collection package from Anki 2.0', async () => {
+        const zipped = pkg({
+            'collection.anki2': await twoDecks(11),
+            media: new TextEncoder().encode('{"0":"a.jpg"}'),
+        });
+
+        const { cards, error } = await parseApkg(zipped);
+
+        expect(error).toBeNull();
+        expect(terms(cards)).toEqual(['perro', 'hablar', 'comer']);
+    });
+
+    it('never inflates entries other than the collection', async () => {
+        // fflate throws on an unknown compression method, but only for the
+        // entries it extracts.
+        const zipped = pkg({
+            'collection.anki2': await twoDecks(11),
+            '0': new Uint8Array([1, 2, 3]),
+        });
+        setCompressionMethod(zipped, '0', 99);
+
+        const { error } = await parseApkg(zipped);
+
+        expect(error).toBeNull();
+    });
+});

@@ -2,9 +2,9 @@ import { Card } from 'shared/types';
 import { validateAndNormalizeCard } from './importUtils';
 
 /**
- * Client-side parser for Anki `.apkg` packages: a zip archive containing a
- * SQLite `collection.anki2`/`.anki21`/`.anki21b` database (notes) plus media
- * files. Parsing happens entirely in the browser — no upload — since decks
+ * Client-side parser for Anki `.apkg` and `.colpkg` packages: a zip archive
+ * containing a SQLite `collection.anki2`/`.anki21`/`.anki21b` database
+ * (notes, cards, decks) plus media files. Parsing happens entirely in the browser — no upload — since decks
  * may contain personal study data.
  *
  * `sql.js` and `fzstd` are dynamically imported so their WASM/JS payload
@@ -51,9 +51,10 @@ const COLLECTION_ENTRY_PRIORITY = [
 export const MAX_APKG_BYTES = 100 * 1024 * 1024;
 
 /**
- * Picks the collection database entry to read from an .apkg's file list,
- * preferring the newest schema generation present. Returns null if none of
- * the known entry names are found (not a valid Anki package).
+ * Picks the collection database entry to read from an .apkg or .colpkg's
+ * file list, preferring the newest schema generation present, so the stub
+ * `collection.anki2` a newer export carries is skipped. Returns null if none
+ * of the known entry names are found (not a valid Anki package).
  */
 export const pickCollectionEntry = (names: string[]): string | null => {
     for (const candidate of COLLECTION_ENTRY_PRIORITY) {
@@ -191,7 +192,11 @@ export const parseApkg = async (
     let entries: Record<string, Uint8Array>;
     try {
         const { unzipSync } = await import('fflate');
-        entries = unzipSync(bytes);
+        // Only the collection candidates: a .colpkg can hold thousands of
+        // media files that would otherwise all be inflated for nothing.
+        entries = unzipSync(bytes, {
+            filter: ({ name }) => COLLECTION_ENTRY_PRIORITY.includes(name),
+        });
     } catch {
         return failure(
             'Could not read this file as an Anki package.',
