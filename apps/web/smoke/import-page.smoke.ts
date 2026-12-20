@@ -1,11 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { zipSync } from 'fflate';
+import * as zlib from 'node:zlib';
 import initSqlJs from 'sql.js';
 import { post, signInOrSignUp } from './account';
 
 // The import page (#573): every kind of file becomes a new set without the
-// editor, a deck over the size limit becomes numbered sets, and leaving the
-// page doesn't stop the sets still being made.
+// editor, a deck over the size limit becomes numbered sets, an Anki
+// collection with several decks becomes one set per deck (#576), and leaving
+// the page doesn't stop the sets still being made.
 
 // Its own address, for its own sign-up and session checks (see
 // signInOrSignUp).
@@ -18,17 +20,98 @@ test.beforeEach(async ({ page }) => {
     });
 });
 
-async function buildApkg(): Promise<Buffer> {
+// @types/node 20 doesn't declare zstdCompressSync; Node 22.15+ has it.
+const zstd = (bytes: Uint8Array): Uint8Array =>
+    new Uint8Array(
+        (
+            zlib as unknown as {
+                zstdCompressSync(b: Uint8Array): Uint8Array;
+            }
+        ).zstdCompressSync(bytes)
+    );
+
+// An Anki collection: schema 11 keeps deck names in col.decks, schema 18 in
+// a decks table with levels separated by \x1f.
+async function buildCollection(
+    schema: 11 | 18,
+    decks: { id: number; name: string }[],
+    notes: { tags: string; flds: string; did: number }[]
+): Promise<Uint8Array> {
     const SQL = await initSqlJs();
     const db = new SQL.Database();
     db.run('CREATE TABLE notes (id INTEGER PRIMARY KEY, tags TEXT, flds TEXT)');
-    db.run('INSERT INTO notes (tags, flds) VALUES (?, ?)', [
-        ' Animals ',
-        'Hund\x1fdog',
-    ]);
+    db.run(
+        'CREATE TABLE cards (id INTEGER PRIMARY KEY, nid INTEGER, did INTEGER, ord INTEGER, odid INTEGER)'
+    );
+    db.run('CREATE TABLE col (id INTEGER PRIMARY KEY, decks TEXT)');
+    notes.forEach((note, index) => {
+        db.run('INSERT INTO notes (id, tags, flds) VALUES (?, ?, ?)', [
+            index + 1,
+            note.tags,
+            note.flds,
+        ]);
+        db.run(
+            'INSERT INTO cards (nid, did, ord, odid) VALUES (?, ?, 0, 0)',
+            [index + 1, note.did]
+        );
+    });
+    if (schema === 11) {
+        db.run('INSERT INTO col (id, decks) VALUES (1, ?)', [
+            JSON.stringify(
+                Object.fromEntries(decks.map((deck) => [deck.id, deck]))
+            ),
+        ]);
+    } else {
+        db.run("INSERT INTO col (id, decks) VALUES (1, '')");
+        db.run('CREATE TABLE decks (id INTEGER PRIMARY KEY, name TEXT)');
+        decks.forEach((deck) =>
+            db.run('INSERT INTO decks (id, name) VALUES (?, ?)', [
+                deck.id,
+                deck.name,
+            ])
+        );
+    }
     const bytes = db.export();
     db.close();
-    return Buffer.from(zipSync({ 'collection.anki2': bytes }));
+    return bytes;
+}
+
+async function buildApkg(): Promise<Buffer> {
+    const collection = await buildCollection(
+        11,
+        [{ id: 1, name: 'Default' }],
+        [{ tags: ' Animals ', flds: 'Hund\x1fdog', did: 1 }]
+    );
+    return Buffer.from(zipSync({ 'collection.anki2': collection }));
+}
+
+// What current Anki writes: a zstd collection.anki21b, plus a stub
+// collection.anki2 telling older versions to update.
+async function buildColpkg(): Promise<Buffer> {
+    const collection = await buildCollection(
+        18,
+        [
+            { id: 1, name: 'Default' },
+            { id: 10, name: 'Languages\x1fGerman' },
+            { id: 20, name: 'Languages\x1fFrench' },
+        ],
+        [
+            { tags: '', flds: 'Katze\x1fcat', did: 10 },
+            { tags: '', flds: 'chien\x1fdog', did: 20 },
+        ]
+    );
+    const stub = await buildCollection(
+        11,
+        [{ id: 1, name: 'Default' }],
+        [{ tags: '', flds: 'Please update to the latest Anki version\x1fx', did: 1 }]
+    );
+    return Buffer.from(
+        zipSync({
+            'collection.anki21b': [zstd(collection), { level: 0 }],
+            'collection.anki2': stub,
+            media: [zstd(new Uint8Array()), { level: 0 }],
+        })
+    );
 }
 
 const chooseFile = (page: Page, name: string, buffer: Buffer) =>
@@ -169,4 +252,29 @@ test('leaving the page does not stop the sets being made', async ({ page }) => {
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByText(`Created ${count} sets`)).toBeVisible();
     expect(await setsTitled(page, 'Left deck (')).toHaveLength(count);
+});
+
+test('an Anki collection with two decks becomes two sets', async ({ page }) => {
+    const before = (await setsTitled(page, 'Languages › ')).length;
+    await page.goto('/import');
+    await chooseFile(page, 'collection.colpkg', await buildColpkg());
+
+    await expect(page.getByRole('heading', { name: 'Decks' })).toBeVisible();
+    await expect(
+        page.getByRole('checkbox', { name: 'Languages › French (1 Card)' })
+    ).toBeChecked();
+    await expect(
+        page.getByRole('checkbox', { name: 'Languages › German (1 Card)' })
+    ).toBeChecked();
+    await expect(page.getByLabel('Set title')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Create 2 sets' }).click();
+
+    await expect(
+        page.getByRole('heading', { name: 'Created 2 sets' })
+    ).toBeFocused();
+    const sets = await setsTitled(page, 'Languages › ');
+    expect(sets.length - before).toBe(2);
+    expect(sets.map((set) => set.title).sort()).toEqual(
+        expect.arrayContaining(['Languages › French', 'Languages › German'])
+    );
 });
