@@ -75,6 +75,32 @@
             "issue": "#500"
         }
     },
+    "home-empty": {
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        },
+        "page-has-heading-one": {
+            "max": 1,
+            "issue": "#500"
+        }
+    },
+    "home-empty-320": {
+        "page-has-heading-one": {
+            "max": 1,
+            "issue": "#500"
+        }
+    },
+    "home-no-results": {
+        "label-content-name-mismatch": {
+            "max": 3,
+            "issue": "#514"
+        },
+        "page-has-heading-one": {
+            "max": 1,
+            "issue": "#500"
+        }
+    },
     "import-page-preview": {
         "label-content-name-mismatch": {
             "max": 1,

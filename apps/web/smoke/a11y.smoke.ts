@@ -305,6 +305,14 @@ test.describe('signed in', () => {
         await scan(page, testInfo, 'home');
     });
 
+    test('home-no-results', async ({ page }, testInfo) => {
+        await page.reload();
+        await expect(page.getByText(SET_TITLE).first()).toBeVisible();
+        await page.getByLabel('Search study sets').fill('zzz');
+        await expect(page.getByText('No results found')).toBeVisible();
+        await scan(page, testInfo, 'home-no-results');
+    });
+
     test('home-dark', async ({ page }, testInfo) => {
         await page.emulateMedia({ colorScheme: 'dark' });
         await page.reload();
@@ -397,5 +405,38 @@ test.describe('signed in', () => {
         await page.keyboard.press('?');
         await expect(page.getByRole('dialog')).toBeVisible();
         await scan(page, testInfo, 'shortcut-help');
+    });
+});
+
+test.describe('empty library', () => {
+    test.beforeEach(async ({ page }) => {
+        await signInOrSignUp(page, {
+            email: 'axe-empty@example.com',
+            name: 'Axe Empty',
+        });
+    });
+
+    const openHome = async (page: Page) => {
+        await page.goto('/');
+        await expect(
+            page.getByRole('heading', { name: 'No study sets yet' })
+        ).toBeVisible();
+    };
+
+    test('home-empty', async ({ page }, testInfo) => {
+        await openHome(page);
+        await scan(page, testInfo, 'home-empty');
+    });
+
+    test('home-empty-320', async ({ page }, testInfo) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await openHome(page);
+        await scan(page, testInfo, 'home-empty-320');
+        const overflow = await page.evaluate(
+            () =>
+                document.documentElement.scrollWidth -
+                document.documentElement.clientWidth
+        );
+        expect(overflow).toBeLessThanOrEqual(0);
     });
 });
