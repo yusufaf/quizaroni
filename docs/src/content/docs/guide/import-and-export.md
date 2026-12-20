@@ -9,7 +9,7 @@ sidebar:
 
 The import page turns a file or pasted text into one or more new study sets.
 
-1. Sign in, then add `/import` to the end of your Quizaroni address, for example `https://quizaroni.example.com/import`.
+1. Sign in, then select **Import** in the top bar. On phones it's in the side menu. **Import Cards** on **Home** goes to the same page.
 2. Select **Drop a file here, or click to choose one** and pick a `.csv`, `.txt`, `.md`, `.json` or `.apkg` file of up to 100 MB, or drag the file there. Quizaroni works out the format and goes straight to the preview.
 
    To paste text instead, paste it into **Text to import** and select **Preview**. If the wrong format was picked, choose another one above the box: **JSON**, **Quizlet**, **Anki** or **Markdown**.

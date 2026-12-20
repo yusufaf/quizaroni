@@ -39,8 +39,11 @@ The top bar has:
 - **Explore**: public sets from other people.
 - **Classes**: your classes, when your server has them turned on.
 - **Create Study Set**: start a new set.
+- **Import**: turn a file or pasted text into new sets, once you're signed in. On phones it's in the side menu.
 
 On the right are icons that show whether your progress is synced, sign you out (**Logout**), and switch between light and dark. The last icon opens a menu with **Profile**, where your settings and account live.
+
+While you have no sets, **Home** shows **Create Your First Study Set** and **Import Cards**. Later, **Import Cards** stays above your sets.
 
 **Help & docs**, in that menu (the side menu on phones) and at the bottom of the page, opens these docs in a new tab.
 
@@ -50,6 +53,6 @@ Without an account you can still browse **Explore** and open public sets. Creati
 
 ## Next steps
 
-- [Create a study set](/guide/create-a-set/), or [import cards](/guide/import-and-export/) from Quizlet or Anki.
+- [Create a study set](/guide/create-a-set/), or [import cards](/guide/import-and-export/) from Quizlet, Anki or a file.
 - [Study it](/guide/study-modes/) in one of five modes.
 - Let [spaced repetition](/guide/spaced-repetition/) tell you what to review each day.
