@@ -56,15 +56,12 @@ describe('detectImportFile', () => {
         'BACKUP.COLPKG',
         'deck.zip',
         'deck',
-    ])(
-        'reads %s as an Anki package',
-        (name) => {
-            expect(detectImportFile(name, ZIP)).toEqual({
-                format: 'apkg',
-                bytes: ZIP,
-            });
-        }
-    );
+    ])('reads %s as an Anki package', (name) => {
+        expect(detectImportFile(name, ZIP)).toEqual({
+            format: 'apkg',
+            bytes: ZIP,
+        });
+    });
 
     it.each(['sheet.xlsx', 'notes.docx', 'cards.csv'])(
         'refuses %s, a zip that is not a package',

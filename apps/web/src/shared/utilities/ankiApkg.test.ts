@@ -536,14 +536,20 @@ const twoDecks = (schema: 11 | 18) => {
  * Rewrites one entry's compression method in both its local header and its
  * central-directory record.
  */
-const setCompressionMethod = (zip: Uint8Array, entry: string, method: number) => {
+const setCompressionMethod = (
+    zip: Uint8Array,
+    entry: string,
+    method: number
+) => {
     const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
     const headers = [
         { signature: 0x04034b50, method: 8, nameLength: 26, name: 30 },
         { signature: 0x02014b50, method: 10, nameLength: 28, name: 46 },
     ];
     for (let i = 0; i + 4 <= zip.length; i += 1) {
-        const header = headers.find((h) => h.signature === view.getUint32(i, true));
+        const header = headers.find(
+            (h) => h.signature === view.getUint32(i, true)
+        );
         if (!header) continue;
         const length = view.getUint16(i + header.nameLength, true);
         const name = new TextDecoder().decode(

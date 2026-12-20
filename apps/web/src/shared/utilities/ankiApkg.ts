@@ -83,9 +83,13 @@ export const deckNameParts = (
 export const compareDeckNames = (a: string[], b: string[]): number => {
     const shared = Math.min(a.length, b.length);
     for (let i = 0; i < shared; i += 1) {
-        const order = (a[i] as string).localeCompare(b[i] as string, undefined, {
-            sensitivity: 'base',
-        });
+        const order = (a[i] as string).localeCompare(
+            b[i] as string,
+            undefined,
+            {
+                sensitivity: 'base',
+            }
+        );
         if (order !== 0) return order;
     }
     return a.length - b.length;
@@ -116,10 +120,7 @@ const readDeckNames = (db: Database): Map<number, string[]> => {
     Object.entries(decks).forEach(([key, deck]) => {
         names.set(
             Number(deck?.id ?? key),
-            deckNameParts(
-                typeof deck?.name === 'string' ? deck.name : '',
-                '::'
-            )
+            deckNameParts(typeof deck?.name === 'string' ? deck.name : '', '::')
         );
     });
     return names;

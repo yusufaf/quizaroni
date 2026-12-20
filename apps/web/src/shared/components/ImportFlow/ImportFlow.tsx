@@ -51,10 +51,7 @@ import {
     detectTextFormat,
     suggestTitle,
 } from 'utilities/detectImport';
-import {
-    type DeckGroup,
-    mergeDeckGroups,
-} from 'shared/utilities/importSets';
+import { type DeckGroup, mergeDeckGroups } from 'shared/utilities/importSets';
 import { guardUnload } from 'utilities/guardUnload';
 import { useTranslation } from 'react-i18next';
 import type { ParseKeys } from 'i18next';
@@ -1386,8 +1383,7 @@ const ImportFlow = (props: Props) => {
                 props.renderConfirm({
                     ...previewSource,
                     cards: confirmedCards,
-                    decks:
-                        previewDecks && !mergeDecks ? deckGroups : undefined,
+                    decks: previewDecks && !mergeDecks ? deckGroups : undefined,
                     onBack: handleBackToEdit,
                 })
             ) : (

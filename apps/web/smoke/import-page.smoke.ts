@@ -50,10 +50,10 @@ async function buildCollection(
             note.tags,
             note.flds,
         ]);
-        db.run(
-            'INSERT INTO cards (nid, did, ord, odid) VALUES (?, ?, 0, 0)',
-            [index + 1, note.did]
-        );
+        db.run('INSERT INTO cards (nid, did, ord, odid) VALUES (?, ?, 0, 0)', [
+            index + 1,
+            note.did,
+        ]);
     });
     if (schema === 11) {
         db.run('INSERT INTO col (id, decks) VALUES (1, ?)', [
@@ -103,7 +103,13 @@ async function buildColpkg(): Promise<Buffer> {
     const stub = await buildCollection(
         11,
         [{ id: 1, name: 'Default' }],
-        [{ tags: '', flds: 'Please update to the latest Anki version\x1fx', did: 1 }]
+        [
+            {
+                tags: '',
+                flds: 'Please update to the latest Anki version\x1fx',
+                did: 1,
+            },
+        ]
     );
     return Buffer.from(
         zipSync({
