@@ -39,15 +39,26 @@ import {
     ImportRowError,
 } from 'utilities/importUtils';
 import { decodeCsvBytes } from 'utilities/csv';
-import { parseApkg, ApkgErrorKey, MAX_APKG_BYTES } from 'utilities/ankiApkg';
 import {
+    parseApkg,
+    type AnkiDeck,
+    ApkgErrorKey,
+    MAX_APKG_BYTES,
+} from 'utilities/ankiApkg';
+import {
+    cleanTitle,
     detectImportFile,
     detectTextFormat,
     suggestTitle,
 } from 'utilities/detectImport';
+import {
+    type DeckGroup,
+    mergeDeckGroups,
+} from 'shared/utilities/importSets';
 import { guardUnload } from 'utilities/guardUnload';
 import { useTranslation } from 'react-i18next';
 import type { ParseKeys } from 'i18next';
+import ImportDeckPicker from './ImportDeckPicker';
 import ImportDropZone from './ImportDropZone';
 import ImportPreviewTable from './ImportPreviewTable';
 import ImportRowErrorList from './ImportRowErrorList';
@@ -66,8 +77,10 @@ import {
 
 /** What a create-mode preview holds, for the parent's confirm step. */
 export type ImportPreview = {
-    // Only the ticked cards.
+    // Only the ticked cards (of the included decks).
     cards: Card[];
+    // One set per deck. Undefined when the cards make one set.
+    decks?: DeckGroup[];
     format: ImportFormat;
     suggestedTitle: string | null;
     onBack: () => void;
@@ -268,6 +281,15 @@ const ImportFlow = (props: Props) => {
         (DuplicateMatch | null)[]
     >([]);
     const [rowErrors, setRowErrors] = useState<ImportRowError[]>([]);
+    // Create mode, an Anki package with several decks: where each deck's
+    // cards sit in previewCards, which decks to import, whether to merge
+    // them, and which one the table shows.
+    const [previewDecks, setPreviewDecks] = useState<
+        { name: string; start: number; count: number }[] | null
+    >(null);
+    const [includedDecks, setIncludedDecks] = useState<boolean[]>([]);
+    const [mergeDecks, setMergeDecks] = useState<boolean>(false);
+    const [shownDeck, setShownDeck] = useState<number>(0);
 
     const resolvedFieldSep = fieldSep === 'custom' ? fieldSepCustom : fieldSep;
     const resolvedRowSep = rowSep === 'custom' ? rowSepCustom : rowSep;
@@ -292,6 +314,10 @@ const ImportFlow = (props: Props) => {
         setMediaSkippedCount(0);
         setDuplicateMatches([]);
         setRowErrors([]);
+        setPreviewDecks(null);
+        setIncludedDecks([]);
+        setMergeDecks(false);
+        setShownDeck(0);
     }, []);
 
     const handleChange = useCallback(
@@ -518,7 +544,11 @@ const ImportFlow = (props: Props) => {
                 setSubmitError(message);
                 finish();
             };
-            const showPreview = (parsed: Card[], skippedMedia: number) => {
+            const showPreview = (
+                parsed: Card[],
+                skippedMedia: number,
+                decks?: AnkiDeck[]
+            ) => {
                 let cards = parsed;
                 let skipped = skippedMedia;
                 if (isCreate) {
@@ -530,8 +560,39 @@ const ImportFlow = (props: Props) => {
                         return { ...card, files: [] };
                     });
                 }
-                const matches = findImportDuplicates(cards, existingCards);
+                let ranges: { name: string; start: number; count: number }[] =
+                    [];
+                if (isCreate && decks && decks.length > 1) {
+                    let start = 0;
+                    ranges = decks.map((deck) => {
+                        const range = {
+                            name: deck.name,
+                            start,
+                            count: deck.cards.length,
+                        };
+                        start += deck.cards.length;
+                        return range;
+                    });
+                }
+                // Per deck, since the table shows one deck at a time and its
+                // duplicate chips name rows of that deck.
+                const matches =
+                    ranges.length > 0
+                        ? ranges.flatMap((range) =>
+                              findImportDuplicates(
+                                  cards.slice(
+                                      range.start,
+                                      range.start + range.count
+                                  ),
+                                  existingCards
+                              )
+                          )
+                        : findImportDuplicates(cards, existingCards);
                 setPreviewCards(cards);
+                setPreviewDecks(ranges.length > 0 ? ranges : null);
+                setIncludedDecks(ranges.map(() => true));
+                setMergeDecks(false);
+                setShownDeck(0);
                 setPreviewSource({
                     format,
                     suggestedTitle: isCreate
@@ -552,6 +613,7 @@ const ImportFlow = (props: Props) => {
 
                 const {
                     cards,
+                    decks,
                     error: importError,
                     errorKey,
                     mediaSkippedCount: skippedCount,
@@ -567,7 +629,7 @@ const ImportFlow = (props: Props) => {
                     return;
                 }
 
-                showPreview(cards, skippedCount);
+                showPreview(cards, skippedCount, decks);
                 return;
             }
 
@@ -752,6 +814,45 @@ const ImportFlow = (props: Props) => {
         });
     }, []);
 
+    const handleToggleRange = useCallback(
+        (start: number, count: number, next: boolean) => {
+            setSelectedRows((prev) =>
+                prev.map((value, index) =>
+                    index >= start && index < start + count ? next : value
+                )
+            );
+        },
+        []
+    );
+
+    const handleToggleDeck = useCallback((index: number) => {
+        setIncludedDecks((prev) =>
+            prev.map((value, i) => (i === index ? !value : value))
+        );
+    }, []);
+
+    // The ticked cards of each included deck, under the deck's name.
+    const deckGroups = useMemo<DeckGroup[]>(
+        () =>
+            (previewDecks ?? []).flatMap((deck, index) => {
+                if (!includedDecks[index]) return [];
+                const cards = (previewCards ?? [])
+                    .slice(deck.start, deck.start + deck.count)
+                    .filter((_card, i) => selectedRows[deck.start + i]);
+                return cards.length > 0
+                    ? [{ title: cleanTitle(deck.name) ?? deck.name, cards }]
+                    : [];
+            }),
+        [previewDecks, includedDecks, previewCards, selectedRows]
+    );
+
+    const confirmedCards = useMemo(() => {
+        if (!previewDecks) return selectedCards;
+        return mergeDecks
+            ? mergeDeckGroups(deckGroups)
+            : deckGroups.flatMap((group) => group.cards);
+    }, [previewDecks, mergeDecks, deckGroups, selectedCards]);
+
     const handleToggleAllRows = useCallback(
         (next: boolean) => {
             setSelectedRows(
@@ -781,6 +882,12 @@ const ImportFlow = (props: Props) => {
             (format === 'apkg' ? !apkgBytes : !jsonInputText.trim()));
 
     const selectedCount = selectedCards.length;
+
+    const shownDeckRange = previewDecks?.[shownDeck];
+    const shownRange = shownDeckRange && {
+        start: shownDeckRange.start,
+        end: shownDeckRange.start + shownDeckRange.count,
+    };
 
     const { hintKey, uploadKey, dropKey, placeholderKey, accept } =
         FORMATS[format];
@@ -907,15 +1014,64 @@ const ImportFlow = (props: Props) => {
                                     })}
                                 </Alert>
                             )}
-                            <ImportPreviewTable
-                                cards={previewCards}
-                                selected={selectedRows}
-                                duplicateMatches={duplicateMatches}
-                                existingCards={existingCards}
-                                onToggle={handleToggleRow}
-                                onToggleAll={handleToggleAllRows}
-                                onPage={isCreate}
-                            />
+                            {shownRange ? (
+                                <>
+                                    <ImportDeckPicker
+                                        decks={(previewDecks ?? []).map(
+                                            (deck) => ({
+                                                name: deck.name,
+                                                count: deck.count,
+                                            })
+                                        )}
+                                        included={includedDecks}
+                                        onToggle={handleToggleDeck}
+                                        merge={mergeDecks}
+                                        onMergeChange={setMergeDecks}
+                                        shown={shownDeck}
+                                        onShow={setShownDeck}
+                                    />
+                                    <ImportPreviewTable
+                                        key={shownDeck}
+                                        cards={previewCards.slice(
+                                            shownRange.start,
+                                            shownRange.end
+                                        )}
+                                        selected={selectedRows.slice(
+                                            shownRange.start,
+                                            shownRange.end
+                                        )}
+                                        duplicateMatches={duplicateMatches.slice(
+                                            shownRange.start,
+                                            shownRange.end
+                                        )}
+                                        existingCards={existingCards}
+                                        onToggle={(index) =>
+                                            handleToggleRow(
+                                                shownRange.start + index
+                                            )
+                                        }
+                                        onToggleAll={(next) =>
+                                            handleToggleRange(
+                                                shownRange.start,
+                                                shownRange.end -
+                                                    shownRange.start,
+                                                next
+                                            )
+                                        }
+                                        onPage
+                                    />
+                                </>
+                            ) : (
+                                <ImportPreviewTable
+                                    cards={previewCards}
+                                    selected={selectedRows}
+                                    duplicateMatches={duplicateMatches}
+                                    existingCards={existingCards}
+                                    onToggle={handleToggleRow}
+                                    onToggleAll={handleToggleAllRows}
+                                    onPage={isCreate}
+                                />
+                            )}
                         </>
                     ) : (
                         <>
@@ -1229,7 +1385,9 @@ const ImportFlow = (props: Props) => {
             {props.mode === 'create' && previewSource ? (
                 props.renderConfirm({
                     ...previewSource,
-                    cards: selectedCards,
+                    cards: confirmedCards,
+                    decks:
+                        previewDecks && !mergeDecks ? deckGroups : undefined,
                     onBack: handleBackToEdit,
                 })
             ) : (

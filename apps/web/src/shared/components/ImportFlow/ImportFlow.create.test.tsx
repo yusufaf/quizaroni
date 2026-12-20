@@ -116,6 +116,7 @@ beforeEach(() => {
     parseApkgMock.mockReset();
     parseApkgMock.mockResolvedValue({
         cards: [ankiCard],
+        decks: [{ id: 1, name: 'Default', cards: [ankiCard] }],
         mediaSkippedCount: 0,
     });
 });
@@ -373,5 +374,136 @@ describe('ImportFlow create mode text', () => {
         await previewed();
         fireEvent.click(screen.getAllByRole('checkbox')[1]!);
         expect(preview!.cards.map((card) => card.term)).toEqual(['c']);
+    });
+});
+
+describe('ImportFlow create mode Anki decks', () => {
+    const anki = (term: string, definition = `${term} def`): Card => ({
+        ...ankiCard,
+        term,
+        definition,
+        cardUUID: term,
+        categories: [],
+    });
+    const hablar = anki('hablar');
+    const comer = anki('comer');
+    const perro = anki('perro');
+
+    const mockDecks = (...decks: [string, Card[]][]) =>
+        parseApkgMock.mockResolvedValue({
+            cards: decks.flatMap(([, cards]) => cards),
+            decks: decks.map(([name, cards], index) => ({
+                id: index + 10,
+                name,
+                cards,
+            })),
+            mediaSkippedCount: 0,
+        });
+
+    const openDecks = async () => {
+        renderFlow();
+        drop(file('collection.colpkg', 'zip'));
+        await screen.findByRole('table');
+    };
+    const deckBox = (name: string) =>
+        screen.getByRole('checkbox', { name: `${name} (create.cardCount)` });
+    const groups = () =>
+        preview!.decks?.map((deck) => [deck.title, terms(deck.cards)]);
+    const terms = (cards: Card[]) => cards.map((card) => card.term);
+    const rowTerms = () =>
+        screen
+            .getAllByRole('checkbox', { name: 'create.previewSelectCard' })
+            .map((box) => box.closest('tr')!.textContent);
+    const showDeck = (name: string) => {
+        fireEvent.mouseDown(
+            screen.getByRole('combobox', { name: 'import.deckToPreview' })
+        );
+        fireEvent.click(screen.getByRole('option', { name }));
+    };
+
+    beforeEach(() => {
+        mockDecks(
+            ['Spanish › Verbs', [hablar, comer]],
+            ['Spanish › Nouns', [perro]]
+        );
+    });
+
+    it('lists the decks and hands over one set per deck', async () => {
+        await openDecks();
+        expect(
+            screen.getByRole('heading', { name: 'import.decksHeading' })
+        ).toBeTruthy();
+        expect(deckBox('Spanish › Verbs')).toHaveProperty('checked', true);
+        expect(deckBox('Spanish › Nouns')).toHaveProperty('checked', true);
+        expect(
+            screen.getByRole('checkbox', { name: 'import.mergeDecks' })
+        ).toHaveProperty('checked', false);
+        expect(groups()).toEqual([
+            ['Spanish › Verbs', ['hablar', 'comer']],
+            ['Spanish › Nouns', ['perro']],
+        ]);
+        expect(terms(preview!.cards)).toEqual(['hablar', 'comer', 'perro']);
+    });
+
+    it('shows one deck at a time', async () => {
+        await openDecks();
+        expect(rowTerms().join()).toContain('hablar');
+        expect(rowTerms().join()).not.toContain('perro');
+        showDeck('Spanish › Nouns');
+        expect(rowTerms().join()).toContain('perro');
+        expect(rowTerms().join()).not.toContain('hablar');
+    });
+
+    it('leaves out an unticked deck and an unticked card', async () => {
+        await openDecks();
+        fireEvent.click(deckBox('Spanish › Nouns'));
+        expect(groups()).toEqual([['Spanish › Verbs', ['hablar', 'comer']]]);
+
+        fireEvent.click(
+            screen.getAllByRole('checkbox', {
+                name: 'create.previewSelectCard',
+            })[0]!
+        );
+        expect(groups()).toEqual([['Spanish › Verbs', ['comer']]]);
+        expect(terms(preview!.cards)).toEqual(['comer']);
+    });
+
+    it('unticks a whole deck from the table without touching the others', async () => {
+        await openDecks();
+        showDeck('Spanish › Nouns');
+        fireEvent.click(
+            screen.getByRole('checkbox', { name: 'create.previewSelectAll' })
+        );
+        expect(groups()).toEqual([['Spanish › Verbs', ['hablar', 'comer']]]);
+    });
+
+    it('hands over nothing once every deck is unticked', async () => {
+        await openDecks();
+        fireEvent.click(deckBox('Spanish › Verbs'));
+        fireEvent.click(deckBox('Spanish › Nouns'));
+        expect(preview!.cards).toEqual([]);
+        expect(preview!.decks).toEqual([]);
+    });
+
+    it('merges the decks into one set, once per repeated card', async () => {
+        const again = anki('hablar');
+        mockDecks(
+            ['Spanish › Verbs', [hablar, comer]],
+            ['Spanish › Review', [again, perro]]
+        );
+        await openDecks();
+        fireEvent.click(
+            screen.getByRole('checkbox', { name: 'import.mergeDecks' })
+        );
+        expect(preview!.decks).toBeUndefined();
+        expect(terms(preview!.cards)).toEqual(['hablar', 'comer', 'perro']);
+    });
+
+    it('shows no deck list for a package with one deck', async () => {
+        mockDecks(['Spanish', [hablar, perro]]);
+        await openDecks();
+        expect(screen.queryByText('import.decksHeading')).toBeNull();
+        expect(preview!.decks).toBeUndefined();
+        expect(terms(preview!.cards)).toEqual(['hablar', 'perro']);
     });
 });
