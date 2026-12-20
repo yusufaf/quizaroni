@@ -1,0 +1,141 @@
+import { MAX_STUDYSET_BYTES } from '@quizaroni/shared-types';
+import { DEFAULT_CATEGORIES } from 'shared/constants';
+import type { Card } from 'shared/types';
+
+export type PlannedSet = { title: string; cards: Card[]; categories: string[] };
+
+export const IMPORT_TITLE_MAX = 200;
+
+// The server measures the whole stored row. This covers what isn't the title,
+// the cards or their categories: ids, dates, the username and the default
+// display settings, plus a "(1 of N)" or "Copy" added to the title.
+export const SET_OVERHEAD_BYTES = 4096;
+
+const encoder = new TextEncoder();
+
+/** UTF-8 bytes of a value's JSON, which is how the server counts a set. */
+export const jsonBytes = (value: unknown): number =>
+    encoder.encode(JSON.stringify(value)).length;
+
+// Cards are never mutated, so ticking a row doesn't re-serialize the deck.
+const cardSizes = new WeakMap<Card, number>();
+const cardBytes = (card: Card): number => {
+    let size = cardSizes.get(card);
+    if (size === undefined) {
+        size = jsonBytes(card) + 1; // the comma
+        cardSizes.set(card, size);
+    }
+    return size;
+};
+
+// The set page always has these two tabs.
+const BUILT_IN_CATEGORIES = new Set<string>(Object.values(DEFAULT_CATEGORIES));
+
+const addCategories = (card: Card, seen: Set<string>): number => {
+    let bytes = 0;
+    for (const category of card.categories) {
+        if (
+            !category.trim() ||
+            BUILT_IN_CATEGORIES.has(category) ||
+            seen.has(category)
+        ) {
+            continue;
+        }
+        seen.add(category);
+        bytes += jsonBytes(category) + 1;
+    }
+    return bytes;
+};
+
+/** The categories a set needs to list for its cards to be filtered by them. */
+export const setCategories = (cards: Card[]): string[] => {
+    const seen = new Set<string>();
+    for (const card of cards) addCategories(card, seen);
+    return [...seen];
+};
+
+const aloneBytes = (card: Card): number =>
+    cardBytes(card) + addCategories(card, new Set());
+
+const pack = (cards: Card[], cap: number): Card[][] => {
+    const parts: Card[][] = [];
+    let seen = new Set<string>();
+    let size = 0;
+    for (const card of cards) {
+        const part = parts.at(-1);
+        const added = cardBytes(card) + addCategories(card, seen);
+        if (part && size + added <= cap) {
+            part.push(card);
+            size += added;
+        } else {
+            parts.push([card]);
+            seen = new Set();
+            size = cardBytes(card) + addCategories(card, seen);
+        }
+    }
+    return parts;
+};
+
+/**
+ * Splits cards, in order, into as few parts as fit the budget, and evens the
+ * parts out so the last one isn't a handful of leftovers. Cards that are over
+ * the budget on their own come back in `tooLarge`.
+ */
+export const splitCards = (
+    cards: Card[],
+    budget: number
+): { parts: Card[][]; tooLarge: Card[] } => {
+    const fits: Card[] = [];
+    const tooLarge: Card[] = [];
+    let biggest = 0;
+    for (const card of cards) {
+        const size = aloneBytes(card);
+        if (size > budget) {
+            tooLarge.push(card);
+        } else {
+            fits.push(card);
+            biggest = Math.max(biggest, size);
+        }
+    }
+
+    let parts = pack(fits, budget);
+    const count = parts.length;
+    if (count > 1) {
+        // The smallest cap that still needs no more parts gives the most even
+        // split.
+        let low = biggest;
+        let high = budget;
+        while (low < high) {
+            const cap = Math.floor((low + high) / 2);
+            const attempt = pack(fits, cap);
+            if (attempt.length <= count) {
+                parts = attempt;
+                high = cap;
+            } else {
+                low = cap + 1;
+            }
+        }
+    }
+    return { parts, tooLarge };
+};
+
+/** Plans the sets an import makes: one, or numbered parts if it is too big. */
+export const planSets = (
+    title: string,
+    cards: Card[],
+    partTitle: (part: number, total: number) => string
+): { sets: PlannedSet[]; tooLarge: Card[] } => {
+    const { parts, tooLarge } = splitCards(
+        cards,
+        MAX_STUDYSET_BYTES - SET_OVERHEAD_BYTES - jsonBytes(title)
+    );
+    return {
+        sets: parts.map((part, index) => ({
+            title:
+                parts.length === 1 ? title : partTitle(index + 1, parts.length),
+            cards: part,
+            categories: setCategories(part),
+        })),
+        tooLarge,
+    };
+};

@@ -356,11 +356,11 @@ export const parseAnkiExport = (text: string): ImportResult => {
  * ==========================================================================*/
 
 const MD_CARD_HEADING = /^##\s*Card\s+\d+/i;
-const MD_TERM_LINE = /^\*\*Term:\*\*\s*(.*)$/i;
+export const MD_TERM_LINE = /^\*\*Term:\*\*\s*(.*)$/i;
 const MD_DEFINITION_LINE = /^\*\*Definition:\*\*\s*(.*)$/i;
 const MD_NOTES_LINE = /^\*\*Notes:\*\*\s*$/i;
 const MD_BULLET_LINE = /^[-*]\s+(.*)$/;
-const MD_LINE_SHAPE = /^[-*]?\s*(.+?)\s*::\s*(.+)$/;
+export const MD_LINE_SHAPE = /^[-*]?\s*(.+?)\s*::\s*(.+)$/;
 
 /**
  * Parses the app's own `## Card N` / `**Term:**` / `**Definition:**` export
