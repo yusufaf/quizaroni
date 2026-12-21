@@ -21,6 +21,8 @@ If the server offers them, you can also select **Continue with Google** or **Con
 
 Select **Login**, enter your **Email or username** and **Password**, and select **Log in**.
 
+To check what you typed in a password field, select the eye icon (**Show password**) at the end of the field. Select it again to hide the password.
+
 ### Forgot your password?
 
 1. On the sign-in page, select **Forgot password?**.

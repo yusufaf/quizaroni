@@ -16,6 +16,7 @@ import {
 } from '@mui/material';
 import { PAGE_TITLES } from 'shared/constants';
 import { useSession } from 'shared/auth/session/SessionProvider';
+import PasswordField from 'shared/components/PasswordField/PasswordField';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { authErrorMessage } from 'views/Login/authErrorMessage';
 import SignedInRedirect from 'views/Login/SignedInRedirect';
@@ -138,10 +139,9 @@ const SignupForm = () => {
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                         />
-                        <TextField
+                        <PasswordField
                             id="signup-password"
                             label={t('fields.password')}
-                            type="password"
                             autoComplete="new-password"
                             required
                             value={password}
@@ -151,10 +151,9 @@ const SignupForm = () => {
                                 fieldErrors.password ?? t('hints.password')
                             }
                         />
-                        <TextField
+                        <PasswordField
                             id="signup-confirm"
                             label={t('fields.confirmPassword')}
-                            type="password"
                             autoComplete="new-password"
                             required
                             value={confirm}

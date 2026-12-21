@@ -16,6 +16,7 @@ import {
 } from '@mui/material';
 import { PAGE_TITLES } from 'shared/constants';
 import { useSession } from 'shared/auth/session/SessionProvider';
+import PasswordField from 'shared/components/PasswordField/PasswordField';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { authErrorMessage } from './authErrorMessage';
 import SignedInRedirect from './SignedInRedirect';
@@ -95,10 +96,9 @@ const LoginForm = () => {
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                         />
-                        <TextField
+                        <PasswordField
                             id="login-password"
                             label={t('fields.password')}
-                            type="password"
                             autoComplete="current-password"
                             required
                             value={password}

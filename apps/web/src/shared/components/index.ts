@@ -7,6 +7,7 @@ export { default as GlobalConfirmDialog } from './GlobalConfirmDialog/GlobalConf
 export { default as LoadingIndicator } from './LoadingIndicator/LoadingIndicator';
 export { default as ManageLabelsDialog } from './ManageLabelsDialog/ManageLabelsDialog';
 export { default as NamedColorsDialog } from './NamedColorsDialog/NamedColorsDialog';
+export { default as PasswordField } from './PasswordField/PasswordField';
 export { default as ScrollToTopFab } from './ScrollToTopFab/ScrollToTopFab';
 export { default as SettingsToggle } from './SettingsToggle/SettingsToggle';
 export { default as StandardDialogTitle } from './StandardDialogTitle/StandardDialogTitle';
