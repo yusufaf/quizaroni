@@ -2,6 +2,7 @@ import {
     BASE_API_URL,
     fetchJson,
     getCommonPostRequestProps,
+    UNKNOWN_REVISION,
 } from 'state/api/apiClient';
 import type {
     AnswerBatch,
@@ -62,6 +63,7 @@ export const syncApiClient = {
                     studysetUUID,
                     updates,
                     isMetadataUpdate: false,
+                    baseRevision: updates.revision ?? UNKNOWN_REVISION,
                 }),
             }
         );

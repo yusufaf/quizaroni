@@ -125,6 +125,8 @@ describe('SyncEngine against a self-host server', () => {
             studysetUUID: LOCAL_SET.studysetUUID,
             updates: { ...LOCAL_SET, title: 'Renamed' },
             isMetadataUpdate: false,
+            // This server's answers hold no revision.
+            baseRevision: -1,
         });
     });
 

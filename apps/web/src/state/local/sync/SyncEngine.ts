@@ -68,6 +68,9 @@ export interface SyncOptions {
     enabled: boolean;
 }
 
+const revisionIn = (response: unknown): number | undefined =>
+    (response as { studyset?: Studyset } | undefined)?.studyset?.revision;
+
 const DEFAULT_OPTIONS: SyncOptions = {
     apiClient: null,
     pollInterval: 30000,
@@ -377,10 +380,13 @@ export class SyncEngine {
         // Process creates
         for (const studyset of creates) {
             try {
-                await this.options.apiClient.createStudyset(
+                const response = await this.options.apiClient.createStudyset(
                     stripLocalMetadata(studyset)
                 );
-                await studysetRepository.markAsSynced(studyset.studysetUUID);
+                await studysetRepository.markAsSynced(
+                    studyset.studysetUUID,
+                    revisionIn(response)
+                );
             } catch (error) {
                 console.error(
                     'Failed to create studyset:',
@@ -394,11 +400,14 @@ export class SyncEngine {
         // Process updates
         for (const studyset of updates) {
             try {
-                await this.options.apiClient.updateStudyset(
+                const response = await this.options.apiClient.updateStudyset(
                     studyset.studysetUUID,
                     stripLocalMetadata(studyset)
                 );
-                await studysetRepository.markAsSynced(studyset.studysetUUID);
+                await studysetRepository.markAsSynced(
+                    studyset.studysetUUID,
+                    revisionIn(response)
+                );
             } catch (error) {
                 console.error(
                     'Failed to update studyset:',
@@ -419,7 +428,10 @@ export class SyncEngine {
         if (!isRetryableSyncError(error)) {
             await studysetRepository.recordRejection(
                 studyset.studysetUUID,
-                this.options.maxRetries
+                // The set was changed elsewhere since this copy was synced, so
+                // sending it again can't work. There's no older copy here to
+                // merge from; the local one stays on the device (#610).
+                isHttpStatus(error, 409) ? 0 : this.options.maxRetries
             );
         }
     }

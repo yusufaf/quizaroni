@@ -285,6 +285,53 @@ describe('SyncEngine', () => {
         });
     });
 
+    describe('stale sets (#610)', () => {
+        it('sends the revision the last save returned', async () => {
+            await claimLocalData('user-1');
+            const api = fakeApi();
+            api.createStudyset.mockResolvedValue({ studyset: { revision: 0 } });
+            api.updateStudyset.mockResolvedValue({ studyset: { revision: 1 } });
+            const engine = new SyncEngine({ apiClient: api });
+            await studysetRepository.create(set('a'));
+            await engine.forceSync();
+
+            for (const title of ['one', 'two']) {
+                await studysetRepository.update('a', { title });
+                await engine.forceSync();
+            }
+            expect(
+                api.updateStudyset.mock.calls.map(([, sent]) => sent.revision)
+            ).toEqual([0, 1]);
+        });
+
+        it.each(['create', 'update'] as const)(
+            'keeps a set whose %s conflicts, and stops sending it',
+            async (kind) => {
+                vi.spyOn(console, 'error').mockImplementation(() => {});
+                await claimLocalData('user-1');
+                const api = fakeApi();
+                const engine = new SyncEngine({ apiClient: api });
+                await studysetRepository.create(set('a'));
+                if (kind === 'update') {
+                    await engine.forceSync();
+                    await studysetRepository.update('a', { title: 'mine' });
+                }
+                const send = api[`${kind}Studyset`];
+                send.mockReset().mockRejectedValue(new HttpError(409, 'stale'));
+
+                await engine.forceSync();
+                await engine.forceSync();
+
+                expect(send).toHaveBeenCalledTimes(1);
+                expect(await getDatabase().studysets.get('a')).toMatchObject({
+                    _syncStatus: 'failed',
+                    title: kind === 'update' ? 'mine' : 'Set a',
+                });
+                vi.restoreAllMocks();
+            }
+        );
+    });
+
     describe('queued deletes', () => {
         it('deletes a synced set once and leaves nothing pending (#296)', async () => {
             await claimLocalData('user-1');

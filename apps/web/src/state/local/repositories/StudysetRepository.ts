@@ -212,11 +212,13 @@ export class StudysetRepository {
 
     // ========== Sync Helpers ==========
 
-    async markAsSynced(studysetUUID: UUID): Promise<void> {
+    // `revision` is what the server answered; the next save names it.
+    async markAsSynced(studysetUUID: UUID, revision?: number): Promise<void> {
         await this.db.studysets.update(studysetUUID, {
             _syncStatus: 'synced',
             _localOnly: false,
             _syncAttempts: 0,
+            ...(revision !== undefined && { revision }),
         });
     }
 
