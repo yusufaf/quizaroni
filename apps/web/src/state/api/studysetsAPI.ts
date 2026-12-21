@@ -10,9 +10,14 @@ import {
     BASE_API_URL,
     fetchJson,
     getCommonPostRequestProps,
+    HttpError,
     isHttpStatus,
 } from './apiClient';
-import { validate } from 'shared/validation';
+import { safeValidate, validate } from 'shared/validation';
+import {
+    mergeStudysetSave,
+    type StudysetConflict,
+} from 'shared/utilities/mergeStudyset';
 import {
     BaseResponseSchema,
     GetAllStudysetsResponseSchema,
@@ -409,7 +414,12 @@ export const useBatchDuplicateStudysets = () => {
     });
 };
 
-type SetSaves = { last: Promise<unknown>; unsettled: number };
+type SetSaves = {
+    last: Promise<unknown>;
+    unsettled: number;
+    /** The set as the last finished save left it. */
+    latest?: Studyset;
+};
 
 // Keyed by client so each test's QueryClient starts with no queued saves.
 const setSavesByClient = new WeakMap<QueryClient, Map<string, SetSaves>>();
@@ -428,11 +438,112 @@ const setSavesFor = (client: QueryClient, studysetUUID: string): SetSaves => {
     return saves;
 };
 
+/** Never matches a set, so the server refuses the save instead of guessing. */
+export const UNKNOWN_REVISION = -1;
+
+const CONTENT_FIELDS = [
+    'title',
+    'description',
+    'cards',
+    'categories',
+    'labels',
+] as const;
+
+/** Both sides changed the same thing, and the caller wants to ask about it. */
+export class StudysetConflictError extends Error {
+    constructor(
+        public current: Studyset,
+        public conflicts: StudysetConflict[]
+    ) {
+        super('The study set was changed elsewhere');
+        this.name = 'StudysetConflictError';
+    }
+}
+
+const currentSetIn = (error: unknown): Studyset | undefined => {
+    if (!(error instanceof HttpError) || error.status !== 409) return undefined;
+    try {
+        const body = safeValidate(
+            GetStudysetResponseSchema,
+            JSON.parse(error.body)
+        );
+        return body.success ? (body.data.studyset as Studyset) : undefined;
+    } catch {
+        return undefined;
+    }
+};
+
+const MAX_MERGES = 3;
+
+// Sends a save. If the set was changed elsewhere since `base` was loaded, the
+// server refuses it with the current set, and the save is merged into that.
+const sendUpdate = async (
+    { studysetUUID, updates, isMetadataUpdate, base }: UpdateStudysetRequest,
+    latest: Studyset | undefined,
+    askOnConflict: boolean
+) => {
+    const hasContent =
+        !isMetadataUpdate &&
+        CONTENT_FIELDS.some((field) => updates[field] !== undefined);
+    const revisionOf = (set?: Studyset) => set?.revision ?? UNKNOWN_REVISION;
+    // A queued save was built before the previous one finished.
+    let current =
+        base && revisionOf(latest) > revisionOf(base) ? latest : undefined;
+
+    for (let merges = 0; ; merges++) {
+        let toSend = updates;
+        if (base && current && hasContent) {
+            const merged = mergeStudysetSave({ base, updates, current });
+            if (askOnConflict && merged.conflicts.length > 0) {
+                throw new StudysetConflictError(current, merged.conflicts);
+            }
+            toSend = merged.updates;
+        }
+        try {
+            // fetchJson() throws on a non-2xx response, so an error body
+            // (which won't match UpdateStudysetResponseSchema) can't fall
+            // through validate()'s logs-and-swallows default as if the
+            // mutation succeeded — firing onSuccess and losing the edit
+            // silently, the bug PR #41 fixed by hand here originally.
+            const data = await fetchJson(
+                `${BASE_API_URL}/studysets/update-studyset`,
+                {
+                    ...(await getCommonPostRequestProps()),
+                    body: JSON.stringify({
+                        studysetUUID,
+                        updates: toSend,
+                        isMetadataUpdate,
+                        ...(hasContent && {
+                            baseRevision: revisionOf(current ?? base),
+                        }),
+                    }),
+                }
+            );
+            return validate({
+                schema: UpdateStudysetResponseSchema,
+                data,
+                type: 'response',
+                context: 'UpdateStudyset',
+            });
+        } catch (error) {
+            const newer =
+                base && merges < MAX_MERGES ? currentSetIn(error) : undefined;
+            if (!newer) throw error;
+            current = newer;
+        }
+    }
+};
+
 type UseUpdateStudysetOptions = {
     /** i18n key for the failure toast; false when the caller reports failures itself. */
     errorToast?: ParseKeys<'common'> | false;
     /** false for an editor that keeps its own copy of the set: a cache write would reload its form. */
     optimistic?: boolean;
+    /**
+     * Reject with StudysetConflictError when both sides changed the same
+     * thing. Otherwise this save wins.
+     */
+    askOnConflict?: boolean;
 };
 
 // Data that's loaded, not being fetched and not marked stale; anything else
@@ -483,46 +594,30 @@ const putSavedStudyset = (queryClient: QueryClient, studyset: Studyset) => {
 export const useUpdateStudyset = ({
     errorToast = 'errors.saveFailed',
     optimistic = true,
+    askOnConflict = false,
 }: UseUpdateStudysetOptions = {}) => {
     const queryClient = useQueryClient();
     const { t } = useTranslation();
     const onPublicationChange = usePublicationMutationSuccess();
     return useMutation({
-        mutationFn: ({
-            studysetUUID,
-            updates,
-            isMetadataUpdate,
-        }: UpdateStudysetRequest) => {
+        mutationFn: (update: UpdateStudysetRequest) => {
             // Whole-cards payloads are built from the cached set, so a set's
             // saves must reach the server one at a time, in the order they
             // were made (#222). onMutate is synchronous, so this runs in
             // mutate() order.
-            const saves = setSavesFor(queryClient, studysetUUID);
+            const saves = setSavesFor(queryClient, update.studysetUUID);
             const request = saves.last
                 .catch(() => undefined)
                 .then(async () => {
-                    // fetchJson() throws on a non-2xx response, so an error body
-                    // (which won't match UpdateStudysetResponseSchema) can't fall
-                    // through validate()'s logs-and-swallows default as if the
-                    // mutation succeeded — firing onSuccess and losing the edit
-                    // silently, the bug PR #41 fixed by hand here originally.
-                    const data = await fetchJson(
-                        `${BASE_API_URL}/studysets/update-studyset`,
-                        {
-                            ...(await getCommonPostRequestProps()),
-                            body: JSON.stringify({
-                                studysetUUID,
-                                updates,
-                                isMetadataUpdate,
-                            }),
-                        }
+                    const data = await sendUpdate(
+                        update,
+                        saves.latest,
+                        askOnConflict
                     );
-                    return validate({
-                        schema: UpdateStudysetResponseSchema,
-                        data,
-                        type: 'response',
-                        context: 'UpdateStudyset',
-                    });
+                    if (isCompleteStudyset(data?.studyset)) {
+                        saves.latest = data.studyset;
+                    }
+                    return data;
                 });
             saves.last = request;
             return request;
@@ -575,8 +670,9 @@ export const useUpdateStudyset = ({
         },
         // Hook-level so it still runs when a later save on the same hook or
         // an unmount drops the per-call mutate callbacks (#218).
-        onError: () => {
+        onError: (error) => {
             if (errorToast === false) return;
+            if (error instanceof StudysetConflictError) return;
             toast.error(t(errorToast), {
                 position: toast.POSITION.BOTTOM_LEFT,
                 toastId: `updateStudyset:${errorToast}`,

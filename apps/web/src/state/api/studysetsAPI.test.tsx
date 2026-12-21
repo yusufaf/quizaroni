@@ -10,6 +10,7 @@ import {
 import {
     isCompleteStudyset,
     PublishStudysetError,
+    StudysetConflictError,
     settleOfflineSetWrites,
     useBatchDeleteStudysets,
     useCopyPublicStudyset,
@@ -25,6 +26,7 @@ import {
 import { isHttpStatus } from './apiClient';
 import type { SetSource } from '../../analytics/events';
 import { EMPTY_CARD } from 'shared/constants';
+import type { Card, Studyset } from 'shared/types';
 import en from 'i18n/locales/en/common.json';
 import { getDatabase, resetDatabase } from 'state/local/db';
 import { LOCAL_DATA_OWNER_KEY } from 'state/local/owner';
@@ -820,6 +822,213 @@ describe('useUpdateStudyset overlapping saves', () => {
             .catch(() => {});
 
         expect(isInvalidated(qc, ['studysets', ID])).toBe(false);
+    });
+});
+
+// #610: a save built from an old copy must not undo what was saved since.
+describe('useUpdateStudyset with a stale copy', () => {
+    const card = (n: number) => ({
+        ...EMPTY_CARD,
+        cardUUID: `cccccccc-cccc-4ccc-8ccc-${String(n).padStart(12, '0')}`,
+        term: `term ${n}`,
+        definition: `definition ${n}`,
+    });
+    const loaded = {
+        ...validSet,
+        revision: 1,
+        cards: [card(1), card(2), card(3)],
+    } as Studyset;
+    const [a, b, c] = loaded.cards as [Card, Card, Card];
+    const starred = [{ ...a, important: true }, b, c];
+    const added = Array.from({ length: 9 }, (_, i) => card(10 + i));
+    const newer = { ...loaded, revision: 2, cards: [a, b, c, ...added] };
+
+    type Body = {
+        updates: Partial<Studyset>;
+        baseRevision?: number;
+    };
+
+    // Answers like the server: 409 with the stored set unless the revision fits.
+    const stubServer = (stored: Studyset) => {
+        const server = { stored, sent: [] as Body[] };
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async (_url: string, init: RequestInit) => {
+                const body = JSON.parse(String(init.body)) as Body;
+                server.sent.push(body);
+                const { baseRevision, updates } = body;
+                const stale =
+                    baseRevision !== undefined &&
+                    baseRevision !== server.stored.revision;
+                if (!stale) {
+                    server.stored = {
+                        ...server.stored,
+                        ...updates,
+                        revision: (server.stored.revision ?? 0) + 1,
+                    };
+                }
+                return new Response(
+                    JSON.stringify({ message: '', studyset: server.stored }),
+                    { status: stale ? 409 : 200 }
+                );
+            })
+        );
+        return server;
+    };
+
+    const respondAlways = (body: string) => {
+        const fetchMock = vi.fn(async () => new Response(body, { status: 409 }));
+        vi.stubGlobal('fetch', fetchMock);
+        return fetchMock;
+    };
+
+    const render = (options?: Parameters<typeof useUpdateStudyset>[0]) => {
+        const qc = new QueryClient();
+        qc.setQueryData(['studysets', ID], { studyset: loaded });
+        const wrapper = ({ children }: { children: React.ReactNode }) => (
+            <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+        );
+        const { result } = renderHook(() => useUpdateStudyset(options), {
+            wrapper,
+        });
+        const save = (updates: object, base?: Studyset) =>
+            result.current.mutateAsync({ studysetUUID: ID, updates, base });
+        const cached = () =>
+            qc.getQueryData<{ studyset: Studyset }>(['studysets', ID])?.studyset;
+        return { result, save, cached };
+    };
+
+    beforeEach(() => vi.clearAllMocks());
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('names the revision a content save was built from', async () => {
+        const server = stubServer(loaded);
+        const { save } = render();
+        await save({ cards: starred }, loaded);
+        expect(server.sent).toEqual([
+            { studysetUUID: ID, updates: { cards: starred }, baseRevision: 1 },
+        ]);
+    });
+
+    it('sends no revision for view state or display settings', async () => {
+        const server = stubServer(newer);
+        const { result, save } = render();
+        await save({ lastViewed: NOW }, loaded);
+        await result.current.mutateAsync({
+            studysetUUID: ID,
+            updates: { terminology: 'Q/A' },
+            isMetadataUpdate: true,
+        });
+        expect(server.sent.map((body) => body.baseRevision)).toEqual([
+            undefined,
+            undefined,
+        ]);
+    });
+
+    it('sends -1 when it does not know the revision', async () => {
+        const server = stubServer(newer);
+        const { save } = render();
+        await save({ cards: starred }, { ...loaded, revision: undefined });
+        expect(server.sent.map((body) => body.baseRevision)).toEqual([-1, 2]);
+        expect(server.stored.cards).toHaveLength(12);
+
+        await expect(save({ title: 'No base' })).rejects.toThrow();
+        expect(server.sent.at(-1)?.baseRevision).toBe(-1);
+    });
+
+    it('merges a star into the cards added on another device', async () => {
+        const server = stubServer(newer);
+        const { save, cached } = render();
+        await save({ cards: starred }, loaded);
+        expect(server.sent.map((body) => body.baseRevision)).toEqual([1, 2]);
+        expect(server.stored.cards).toEqual([...starred, ...added]);
+        await waitFor(() => expect(cached()?.cards).toHaveLength(12));
+        expect(cached()?.cards[0]?.important).toBe(true);
+        expect(toastMock.error).not.toHaveBeenCalled();
+    });
+
+    it("builds a queued save on the previous one's response", async () => {
+        const server = stubServer(newer);
+        const { save, cached } = render();
+        const first = save({ cards: starred }, loaded);
+        // Built from the optimistic cards, as a second click would be.
+        const both = [starred[0]!, { ...b, important: true }, c];
+        const second = save({ cards: both }, { ...loaded, cards: starred });
+        await Promise.all([first, second]);
+        expect(server.sent.map((body) => body.baseRevision)).toEqual([1, 2, 3]);
+        expect(server.stored.cards).toEqual([...both, ...added]);
+        await waitFor(() => expect(cached()?.cards).toHaveLength(12));
+    });
+
+    it('keeps an order changed elsewhere when only a star changed here', async () => {
+        const server = stubServer({ ...newer, cards: [c, b, a] });
+        await render().save({ cards: starred }, loaded);
+        expect(server.stored.cards).toEqual([c, b, starred[0]]);
+    });
+
+    it('lets a drag on the set page win over an order changed elsewhere', async () => {
+        const server = stubServer({ ...newer, cards: [c, b, a] });
+        await render().save({ cards: [b, a, c] }, loaded);
+        expect(server.stored.cards).toEqual([b, a, c]);
+        expect(toastMock.error).not.toHaveBeenCalled();
+    });
+
+    it('gives up after 3 merges', async () => {
+        const fetchMock = respondAlways(JSON.stringify({ studyset: newer }));
+        await expect(
+            render().save({ cards: starred }, loaded)
+        ).rejects.toMatchObject({ status: 409 });
+        expect(fetchMock).toHaveBeenCalledTimes(4);
+        expect(toastMock.error).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ['is not JSON', '<html>conflict</html>'],
+        [
+            'holds a malformed set',
+            JSON.stringify({
+                studyset: { ...newer, cards: [{ ...a, files: undefined }] },
+            }),
+        ],
+    ])('fails when the 409 body %s', async (_name, body) => {
+        const fetchMock = respondAlways(body);
+        await expect(
+            render().save({ cards: starred }, loaded)
+        ).rejects.toMatchObject({ name: 'HttpError', status: 409 });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    describe('for an editor that asks', () => {
+        const editor = { optimistic: false, askOnConflict: true };
+
+        it.each([
+            [
+                'the same card',
+                [{ ...a, term: 'theirs' }, b, c],
+                [{ ...a, term: 'mine' }, b, c],
+                'card',
+            ],
+            ['the order', [c, b, a], [b, a, c], 'order'],
+        ])('stops when both sides changed %s', async (_n, theirs, mine, kind) => {
+            const server = stubServer({ ...newer, cards: theirs });
+            const { save, cached } = render(editor);
+            const error = await save({ cards: mine }, loaded).catch((e) => e);
+            expect(error).toBeInstanceOf(StudysetConflictError);
+            expect(error.current).toEqual({ ...newer, cards: theirs });
+            expect(error.conflicts).toMatchObject([{ kind }]);
+            expect(server.sent).toHaveLength(1);
+            expect(toastMock.error).not.toHaveBeenCalled();
+            expect(cached()).toEqual(loaded);
+        });
+
+        it('merges without asking when nothing overlaps', async () => {
+            const server = stubServer(newer);
+            await render(editor).save({ title: 'Mine', cards: starred }, loaded);
+            expect(server.stored).toMatchObject({
+                title: 'Mine',
+                cards: [...starred, ...added],
+            });
+        });
     });
 });
 

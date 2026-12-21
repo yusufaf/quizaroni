@@ -132,6 +132,7 @@ const ManageCategoriesDialog = (props: Props) => {
                 await updateStudySet({
                     studysetUUID: studysetUUIDRef.current,
                     updates,
+                    base: selectedStudysetRef.current,
                 });
                 return true;
             } catch {

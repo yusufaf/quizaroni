@@ -342,6 +342,7 @@ const OwnedStudySet = (props: Props) => {
         updates: {
           cards: reorderedCards,
         },
+        base: selectedStudyset,
       });
     }
   };

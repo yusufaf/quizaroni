@@ -1,14 +1,18 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Studyset } from 'shared/types';
 import SuggestedCards from './SuggestedCards';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k }),
 }));
+const updateStudyset = vi.hoisted(() => vi.fn());
 vi.mock('state/api/studysetsAPI', () => ({
-    useUpdateStudyset: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useUpdateStudyset: () => ({
+        mutateAsync: updateStudyset,
+        isPending: false,
+    }),
 }));
 
 describe('SuggestedCards', () => {
@@ -29,5 +33,31 @@ describe('SuggestedCards', () => {
             expect(style.whiteSpace).toBe('pre-wrap');
             expect(style.wordBreak).toBe('break-word');
         }
+    });
+
+    it('adds the cards to the copy it names as the base (#610)', async () => {
+        const studyset = {
+            studysetUUID: 'set-1',
+            cards: [{ cardUUID: 'c1' }],
+        } as unknown as Studyset;
+        render(
+            <SuggestedCards
+                cards={[{ term: 'T', definition: 'D' }]}
+                studyset={studyset}
+            />
+        );
+        fireEvent.click(screen.getByRole('button'));
+        await waitFor(() =>
+            expect(updateStudyset).toHaveBeenCalledExactlyOnceWith({
+                studysetUUID: 'set-1',
+                updates: {
+                    cards: [
+                        studyset.cards[0],
+                        expect.objectContaining({ term: 'T', definition: 'D' }),
+                    ],
+                },
+                base: studyset,
+            })
+        );
     });
 });

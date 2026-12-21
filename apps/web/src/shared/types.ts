@@ -352,6 +352,12 @@ export type UpdateStudysetRequest = {
     studysetUUID: string;
     updates: Updates;
     isMetadataUpdate?: boolean;
+    /**
+     * The copy `updates` was built from. A save of cards or other content
+     * needs it to merge with changes made elsewhere; without it, the save is
+     * refused.
+     */
+    base?: Studyset;
 };
 
 export type UpdateStudysetResponse = BaseResponse & {

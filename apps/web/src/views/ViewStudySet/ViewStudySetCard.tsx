@@ -141,6 +141,7 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
             updates: {
                 cards: updatedCards,
             },
+            base: selectedStudyset,
         });
     };
 

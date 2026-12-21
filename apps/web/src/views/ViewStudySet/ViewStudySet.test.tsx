@@ -8,7 +8,8 @@ import {
     QueryClient,
     QueryClientProvider,
 } from '@tanstack/react-query';
-import { DEFAULT_USER_RESPONSE } from 'shared/constants';
+import type { DndContextProps, DragEndEvent } from '@dnd-kit/core';
+import { DEFAULT_USER_RESPONSE, EMPTY_CARD } from 'shared/constants';
 import { settleOfflineSetWrites } from 'state/api/studysetsAPI';
 import { getDatabase, resetDatabase } from 'state/local/db';
 import { classSetRepository } from 'state/local/repositories/ClassSetRepository';
@@ -82,6 +83,21 @@ vi.mock('react-router-dom', () => {
 vi.mock('theme/useTheme', () => ({
     useTheme: () => ({ muiTheme }),
 }));
+
+// jsdom can't drag, so a test calls the page's handler itself.
+const dnd = vi.hoisted(() => ({
+    drop: undefined as ((event: DragEndEvent) => void) | undefined,
+}));
+vi.mock('@dnd-kit/core', async (importOriginal) => {
+    const original = await importOriginal<typeof import('@dnd-kit/core')>();
+    return {
+        ...original,
+        DndContext: (props: DndContextProps) => {
+            dnd.drop = props.onDragEnd;
+            return <original.DndContext {...props} />;
+        },
+    };
+});
 
 vi.mock('./DownloadSetModal/DownloadSetModal', () => ({ default: () => null }));
 vi.mock('./ManageCategoriesDialog/ManageCategoriesDialog', () => ({
@@ -370,6 +386,27 @@ describe('ViewStudySet lastViewed', () => {
         await waitFor(() => expect(updateCalls()).toHaveLength(2));
         expect(updateBody(1)).toMatchObject({ studysetUUID: ID2 });
     });
+});
+
+it('saves a drag with the revision it was built from (#610)', async () => {
+    const cards = [ID1, ID2].map((cardUUID) => ({ ...EMPTY_CARD, cardUUID }));
+    getStudyset = () =>
+        json(200, { studyset: ownedSet(ID1, { cards, revision: 4 }) });
+    renderView();
+    await waitFor(() => expect(updateCalls()).toHaveLength(1));
+
+    act(() =>
+        dnd.drop?.({
+            active: { id: ID1 },
+            over: { id: ID2 },
+        } as unknown as DragEndEvent)
+    );
+    await waitFor(() => expect(updateCalls()).toHaveLength(2));
+    const body = updateBody(1);
+    expect(
+        body.updates.cards.map((c: { cardUUID: string }) => c.cardUUID)
+    ).toEqual([ID2, ID1]);
+    expect(body.baseRevision).toBe(4);
 });
 
 describe('ViewStudySet for a set outside your library', () => {

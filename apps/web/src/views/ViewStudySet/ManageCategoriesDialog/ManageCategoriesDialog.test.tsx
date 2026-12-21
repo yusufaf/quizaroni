@@ -395,6 +395,18 @@ describe('ManageCategoriesDialog', () => {
             expect(onClose).toHaveBeenCalled();
         });
 
+        it('names the revision the pick was built from (#610)', async () => {
+            fetchMock.mockImplementation(() => Promise.resolve(ok()));
+            renderDialog({ studyset: { ...fixture, revision: 4 } });
+            pickUnusedOnC1();
+            fireEvent.click(screen.getByLabelText('close'));
+
+            await waitFor(() => expect(updateCalls()).toHaveLength(1));
+            expect(
+                JSON.parse(updateCalls()[0]![1].body as string).baseRevision
+            ).toBe(4);
+        });
+
         it('shows new server data for the selected card', () => {
             const { rerenderWith } = renderDialog();
             openTab('assign');

@@ -83,6 +83,7 @@ export const StudysetSchema = z.object({
     lastViewed: TimestampSchema,
     metadata: StudysetMetadataSchema,
     publishedAt: TimestampSchema.optional(),
+    revision: z.number().int().optional(),
     studysetUUID: UUIDSchema,
     subject: z.enum(SUBJECT_IDS).optional(),
     title: z.string(),

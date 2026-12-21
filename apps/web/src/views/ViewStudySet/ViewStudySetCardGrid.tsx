@@ -74,6 +74,7 @@ const ViewStudySetCardGrid = ({ card, index, selectedStudyset }: Props) => {
         updateStudySet({
             studysetUUID,
             updates: { cards: updatedCards },
+            base: selectedStudyset,
         });
     };
 

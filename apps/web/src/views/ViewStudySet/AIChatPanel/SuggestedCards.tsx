@@ -50,6 +50,7 @@ const SuggestedCards = ({ cards, studyset }: Props) => {
             await updateStudyset.mutateAsync({
                 studysetUUID: studyset.studysetUUID,
                 updates: { cards: [...studyset.cards, ...newCards] },
+                base: studyset,
             });
             setAdded(true);
             toast.success(

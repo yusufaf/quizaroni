@@ -231,7 +231,7 @@ const CreateSet = (props: Props) => {
         };
 
         updateStudyset(
-            { studysetUUID, updates: updatedStudyset },
+            { studysetUUID, updates: updatedStudyset, base: selectedStudyset },
             { onSuccess: () => openSaved(studysetUUID) }
         );
     };

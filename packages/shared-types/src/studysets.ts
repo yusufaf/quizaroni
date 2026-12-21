@@ -66,6 +66,8 @@ export type StudysetBase = {
     lastViewed: Timestamp;
     metadata: StudysetMetadata;
     publishedAt?: Timestamp;
+    /** Counts content changes; a save names the one it was built from. */
+    revision?: number;
     studysetUUID: UUID;
     subject?: SubjectId;
     title: string;
