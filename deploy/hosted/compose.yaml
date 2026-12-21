@@ -27,7 +27,6 @@ services:
         environment:
             QZ_PUBLIC_URL: ${QZ_PUBLIC_URL:-https://quizaroni.com}
             QZ_TRUST_PROXY: 'true'
-            QZ_PUBLISH: 'false' # until users can report sets (#570)
         volumes:
             - quizaroni-data:/data
         logging: &logging

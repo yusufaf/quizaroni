@@ -71,13 +71,12 @@ jobs:
         id: lh
         uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
         with:
-          # No set page while deploy/hosted/compose.yaml has QZ_PUBLISH off: sets
-          # are served noindex, which fails the SEO minimum. When it's turned on,
-          # add back /view/124ab08d-6292-591b-a27e-0abeed412841 (Medical prefixes
-          # & suffixes, a starter set).
+          # The set is Medical prefixes & suffixes, a starter set. It must stay
+          # public: any other set is served noindex, which fails the SEO minimum.
           urls: |
             ${{ env.SITE }}/
             ${{ env.SITE }}/explore
+            ${{ env.SITE }}/view/124ab08d-6292-591b-a27e-0abeed412841
           configPath: ./lighthouserc.json
           runs: 3
           uploadArtifacts: true
