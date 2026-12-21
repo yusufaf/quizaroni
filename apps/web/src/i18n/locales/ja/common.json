@@ -645,6 +645,9 @@
         "apkgDecompressFailed": "このAnkiパッケージを展開できませんでした。",
         "apkgInvalidCollection": "有効なAnkiコレクションデータベースではありません。",
         "apkgNoCards": "このAnkiパッケージ内に有効なカードが見つかりませんでした。",
+        "apkgReversedCards_other": "逆向きのカードも{{count}}枚作成する",
+        "apkgImageOcclusionSkipped_other": "Image Occlusionのノート{{count}}件をスキップしました",
+        "apkgNoCardsImageOcclusion_other": "このAnkiパッケージ内に有効なカードが見つかりませんでした。Image Occlusionのノート{{count}}件をスキップしました。",
         "preview": "プレビュー",
         "previewFoundCards_other": "カードが{{count}}枚見つかりました",
         "previewDuplicateCount_other": "重複{{count}}件",
@@ -743,7 +746,7 @@
             "anki": {
                 "title": "Anki",
                 "steps": "Ankiで「ファイル」>「書き出す」を選び、形式に「Anki デッキパッケージ」（すべてを書き出す場合は「Anki コレクションパッケージ」）を選んで書き出します。ファイルをここにドロップします。",
-                "missing": "画像、音声、復習スケジュール、3番目以降のフィールド。"
+                "missing": "画像、音声、復習スケジュール、Image Occlusionのノート。"
             },
             "obsidian": {
                 "title": "Obsidian",

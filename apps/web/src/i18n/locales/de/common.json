@@ -658,6 +658,12 @@
         "apkgDecompressFailed": "Dieses Anki-Paket konnte nicht entpackt werden.",
         "apkgInvalidCollection": "Dies scheint keine gültige Anki-Sammlungsdatenbank zu sein.",
         "apkgNoCards": "In diesem Anki-Paket wurden keine gültigen Karten gefunden.",
+        "apkgReversedCards_one": "Auch {{count}} umgekehrte Karte erstellen",
+        "apkgReversedCards_other": "Auch {{count}} umgekehrte Karten erstellen",
+        "apkgImageOcclusionSkipped_one": "{{count}} Image-Occlusion-Notiz wurde übersprungen",
+        "apkgImageOcclusionSkipped_other": "{{count}} Image-Occlusion-Notizen wurden übersprungen",
+        "apkgNoCardsImageOcclusion_one": "In diesem Anki-Paket wurden keine gültigen Karten gefunden. {{count}} Image-Occlusion-Notiz wurde übersprungen.",
+        "apkgNoCardsImageOcclusion_other": "In diesem Anki-Paket wurden keine gültigen Karten gefunden. {{count}} Image-Occlusion-Notizen wurden übersprungen.",
         "preview": "Vorschau",
         "previewFoundCards_one": "{{count}} Karte gefunden",
         "previewFoundCards_other": "{{count}} Karten gefunden",
@@ -769,7 +775,7 @@
             "anki": {
                 "title": "Anki",
                 "steps": "Wähle in Anki Datei > Exportieren, dann Anki-Stapelpaket oder für alles Anki-Sammlungspaket als Format, und exportiere. Lege die Datei hier ab.",
-                "missing": "Bilder, Audio, dein Wiederholungsplan und alle Felder nach den ersten beiden."
+                "missing": "Bilder, Audio, dein Wiederholungsplan und Image-Occlusion-Notizen."
             },
             "obsidian": {
                 "title": "Obsidian",

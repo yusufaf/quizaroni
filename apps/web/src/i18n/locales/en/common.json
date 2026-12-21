@@ -694,6 +694,12 @@
         "apkgDecompressFailed": "Could not decompress this Anki package.",
         "apkgInvalidCollection": "This does not look like a valid Anki collection database.",
         "apkgNoCards": "No valid cards found in this Anki package.",
+        "apkgReversedCards_one": "Also make {{count}} reversed card",
+        "apkgReversedCards_other": "Also make {{count}} reversed cards",
+        "apkgImageOcclusionSkipped_one": "{{count}} Image Occlusion note was skipped",
+        "apkgImageOcclusionSkipped_other": "{{count}} Image Occlusion notes were skipped",
+        "apkgNoCardsImageOcclusion_one": "No valid cards found in this Anki package. {{count}} Image Occlusion note was skipped.",
+        "apkgNoCardsImageOcclusion_other": "No valid cards found in this Anki package. {{count}} Image Occlusion notes were skipped.",
         "preview": "Preview",
         "previewFoundCards_one": "Found {{count}} card",
         "previewFoundCards_other": "Found {{count}} cards",
@@ -805,7 +811,7 @@
             "anki": {
                 "title": "Anki",
                 "steps": "In Anki, choose File > Export, pick Anki Deck Package, or Anki Collection Package for everything, and export. Drop the file here.",
-                "missing": "Images, audio, your review schedule, and any field after the first two."
+                "missing": "Images, audio, your review schedule, and Image Occlusion notes."
             },
             "obsidian": {
                 "title": "Obsidian",

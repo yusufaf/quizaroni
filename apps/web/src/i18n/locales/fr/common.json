@@ -658,6 +658,12 @@
         "apkgDecompressFailed": "Impossible de décompresser ce paquet Anki.",
         "apkgInvalidCollection": "Cela ne semble pas être une base de données de collection Anki valide.",
         "apkgNoCards": "Aucune carte valide trouvée dans ce paquet Anki.",
+        "apkgReversedCards_one": "Créer aussi {{count}} carte inversée",
+        "apkgReversedCards_other": "Créer aussi {{count}} cartes inversées",
+        "apkgImageOcclusionSkipped_one": "{{count}} note Image Occlusion a été ignorée",
+        "apkgImageOcclusionSkipped_other": "{{count}} notes Image Occlusion ont été ignorées",
+        "apkgNoCardsImageOcclusion_one": "Aucune carte valide trouvée dans ce paquet Anki. {{count}} note Image Occlusion a été ignorée.",
+        "apkgNoCardsImageOcclusion_other": "Aucune carte valide trouvée dans ce paquet Anki. {{count}} notes Image Occlusion ont été ignorées.",
         "preview": "Aperçu",
         "previewFoundCards_one": "{{count}} carte trouvée",
         "previewFoundCards_other": "{{count}} cartes trouvées",
@@ -769,7 +775,7 @@
             "anki": {
                 "title": "Anki",
                 "steps": "Dans Anki, choisissez Fichier > Exporter, sélectionnez le format Paquet de paquets Anki, ou Paquet de collection Anki pour tout exporter, et exportez. Déposez le fichier ici.",
-                "missing": "Les images, l'audio, votre calendrier de révision et tous les champs après les deux premiers."
+                "missing": "Les images, l'audio, votre calendrier de révision et les notes Image Occlusion."
             },
             "obsidian": {
                 "title": "Obsidian",
