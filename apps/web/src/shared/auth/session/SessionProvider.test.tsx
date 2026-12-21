@@ -28,7 +28,13 @@ const { clearLocalData, deleteApiKeysOf } = vi.hoisted(() => ({
     deleteApiKeysOf: vi.fn<(id: string) => Promise<void>>(),
 }));
 
+const unload = vi.hoisted(() => ({ leaveWithoutAsking: vi.fn() }));
+
 vi.mock('state/local/localData', () => ({ clearLocalData }));
+vi.mock('shared/utilities/guardUnload', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    ...unload,
+}));
 vi.mock('shared/ai/aiKeyStorage', () => ({ deleteApiKeysOf }));
 
 const ADA: SessionUser = {
@@ -74,6 +80,7 @@ beforeEach(() => {
     fetchMock.mockReset();
     clearLocalData.mockReset().mockResolvedValue(undefined);
     deleteApiKeysOf.mockReset().mockResolvedValue(undefined);
+    unload.leaveWithoutAsking.mockClear();
     vi.stubGlobal('fetch', fetchMock);
 });
 
@@ -198,6 +205,10 @@ describe('SessionProvider', () => {
         expect(init?.body).toBe('{}');
         expect(cached()).toBeNull();
         expect(assign).toHaveBeenCalledWith('/');
+        // Signed out already: an unsaved-changes prompt now would strand them.
+        expect(
+            unload.leaveWithoutAsking.mock.invocationCallOrder[0]
+        ).toBeLessThan(assign.mock.invocationCallOrder[0]!);
     });
 
     it('changes the password and clears the must-change flag', async () => {
@@ -270,6 +281,9 @@ describe('SessionProvider', () => {
             expect(localStorage.getItem(LOCAL_DATA_OWNER_KEY)).toBeNull();
             expect(cached()).toBeNull();
             expect(assign).toHaveBeenCalledWith('/login?accountDeleted=1');
+            expect(
+                unload.leaveWithoutAsking.mock.invocationCallOrder[0]
+            ).toBeLessThan(assign.mock.invocationCallOrder[0]!);
         });
 
         it('keeps the owner marker when the wipe fails, and still leaves', async () => {

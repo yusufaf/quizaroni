@@ -1,5 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import { DEFAULT_USER_RESPONSE, EMPTY_CARD } from 'shared/constants';
@@ -28,6 +35,21 @@ vi.mock('react-router-dom', () => ({
     Link: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
     useNavigate: () => router.navigate,
     useParams: () => router.params,
+}));
+
+// The guard itself is tested with a real router; here, only what the editor
+// hands it and does with its answer.
+type Blocker = { state: string; reset?: () => void; proceed?: () => void };
+const guard = vi.hoisted(() => ({
+    dirty: undefined as boolean | undefined,
+    allowLeaving: vi.fn(),
+    blocker: { state: 'unblocked' } as Blocker,
+}));
+vi.mock('shared/hooks/useUnsavedChangesGuard', () => ({
+    useUnsavedChangesGuard: (dirty: boolean) => {
+        guard.dirty = dirty;
+        return { blocker: guard.blocker, allowLeaving: guard.allowLeaving };
+    },
 }));
 
 vi.mock('react-toastify', () => ({
@@ -503,9 +525,7 @@ describe('CreateSet save conflicts', () => {
     ])('%s', (_name, attached) => {
         const file = { key: 'k', association: 'term' } as CardFileMetadata;
         renderCreateSet();
-        act(() =>
-            (uploads.get(a.cardUUID) as OnFileUploaded)(file, attached)
-        );
+        act(() => (uploads.get(a.cardUUID) as OnFileUploaded)(file, attached));
         save();
         const sent = request() as {
             updates: { cards: Card[] };
@@ -549,7 +569,10 @@ describe('CreateSet refetch of the open set (#612)', () => {
         typeTerm('mine');
 
         studysetResult.data = {
-            studyset: { ...loaded.studyset, lastViewed: '2026-12-21T00:00:00Z' },
+            studyset: {
+                ...loaded.studyset,
+                lastViewed: '2026-12-21T00:00:00Z',
+            },
         };
         rerenderCreateSet(view);
         expect(terms()[0]).toBe('mine');
@@ -585,5 +608,109 @@ describe('CreateSet refetch of the open set (#612)', () => {
         };
         rerenderCreateSet(view);
         expect(terms()).toEqual(['x']);
+    });
+});
+
+describe('CreateSet unsaved changes (#613)', () => {
+    const loaded = studysetResult.data as { studyset: Studyset };
+    const restore = () => {
+        router.params = { id: 'set-1' };
+        studysetResult.data = loaded;
+        studysetResult.isSuccess = true;
+        guard.blocker = { state: 'unblocked' };
+    };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        restore();
+    });
+    afterEach(restore);
+
+    const typeTerm = (value: string) =>
+        fireEvent.change(
+            screen.getAllByPlaceholderText('create.enterTerm')[0] as Element,
+            { target: { value } }
+        );
+    const openNew = () => {
+        router.params = {};
+        studysetResult.data = undefined;
+        studysetResult.isSuccess = false;
+        renderCreateSet();
+    };
+
+    it('shows the dialog while leaving is held', () => {
+        const reset = vi.fn();
+        const proceed = vi.fn();
+        guard.blocker = { state: 'blocked', reset, proceed };
+        renderCreateSet();
+
+        expect(
+            screen.getByRole('dialog', { name: /unsavedChanges\.title/ })
+        ).toBeTruthy();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'unsavedChanges.stay' })
+        );
+        expect(reset).toHaveBeenCalledTimes(1);
+        fireEvent.click(
+            screen.getByRole('button', { name: 'unsavedChanges.leave' })
+        );
+        expect(proceed).toHaveBeenCalledTimes(1);
+    });
+
+    it('a loaded set has no unsaved changes', () => {
+        renderCreateSet();
+        expect(guard.dirty).toBe(false);
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('typing makes a change, typing it back undoes it', () => {
+        renderCreateSet();
+        typeTerm('mine');
+        expect(guard.dirty).toBe(true);
+        typeTerm('term a');
+        expect(guard.dirty).toBe(false);
+    });
+
+    it('a fresh /create form has none until something is typed', () => {
+        openNew();
+        expect(guard.dirty).toBe(false);
+        act(() => captured.header!.onTitleChange({ target: { value: 'New' } }));
+        expect(guard.dirty).toBe(true);
+    });
+
+    it('a blank card added at /create is a change', () => {
+        openNew();
+        fireEvent.click(screen.getByRole('button', { name: 'create.addCard' }));
+        expect(guard.dirty).toBe(true);
+    });
+
+    it('an upload the server attached is not an unsaved change', () => {
+        const file = { key: 'k', association: 'term' } as CardFileMetadata;
+        renderCreateSet();
+        const [first] = loaded.studyset.cards;
+        act(() => (uploads.get(first!.cardUUID) as OnFileUploaded)(file, true));
+        expect(guard.dirty).toBe(false);
+    });
+
+    it.each([
+        ['an update', () => renderCreateSet(), mutations.update],
+        [
+            'a first save at /create',
+            () => {
+                openNew();
+                act(() =>
+                    captured.header!.onTitleChange({ target: { value: 'New' } })
+                );
+            },
+            mutations.create,
+        ],
+    ])('a save allows leaving before it opens the set: %s', (_n, open, m) => {
+        open();
+        save();
+        lastCall(m.mutate)[1].onSuccess();
+        expect(guard.allowLeaving).toHaveBeenCalledTimes(1);
+        expect(guard.allowLeaving.mock.invocationCallOrder[0]).toBeLessThan(
+            router.navigate.mock.invocationCallOrder[0]!
+        );
     });
 });

@@ -968,6 +968,12 @@
         "confirm": "Trotzdem abmelden",
         "cancel": "Angemeldet bleiben"
     },
+    "unsavedChanges": {
+        "title": "Ungespeicherte Änderungen verwerfen?",
+        "body": "Du hast Änderungen, die noch nicht gespeichert sind. Wenn du diese Seite verlässt, gehen sie verloren.",
+        "stay": "Weiter bearbeiten",
+        "leave": "Änderungen verwerfen"
+    },
     "notFound": {
         "title": "Seite nicht gefunden",
         "body": "Wir konnten die gesuchte Seite nicht finden. Sie wurde möglicherweise verschoben oder der Link ist fehlerhaft.",

@@ -8,9 +8,11 @@ import { getDatabase, hasFailedSync, hasPendingSync } from './db';
 import { FILES_CACHE_NAME } from './pwa/cacheNames';
 import { syncPendingAnswers } from './sync/answerSync';
 import { pushPendingCardProgress } from './sync/cardProgressSync';
+import { leaveWithoutAsking } from 'shared/utilities/guardUnload';
 import {
     handleOwnerStorageEvent,
     markStoredOwnerSignedOut,
+    reloadPage,
     setClaimedOwner,
     storedOwnerId,
     writeStoredOwner,
@@ -80,8 +82,13 @@ export async function claimLocalData(userUUID: string): Promise<boolean> {
 
     if (!storageListenerInstalled) {
         storageListenerInstalled = true;
+        // Without asking about unsaved changes: staying would let this tab
+        // save the old account's edits as the new one.
         window.addEventListener('storage', (event) =>
-            handleOwnerStorageEvent(event)
+            handleOwnerStorageEvent(event, () => {
+                leaveWithoutAsking();
+                reloadPage();
+            })
         );
     }
 

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { useGlobalStore } from 'state/stores/global';
 import { clearLocalData, hasUnsyncedLocalChanges } from 'state/local/localData';
 import { reloadPage } from 'state/local/owner';
+import { leaveWithoutAsking } from 'shared/utilities/guardUnload';
 import { useLogout, useSignOut } from './useLogout';
 
 const signOut = vi.fn<() => Promise<void>>();
@@ -16,6 +17,10 @@ vi.mock('state/local/owner', () => ({
     reloadPage: vi.fn(),
 }));
 
+vi.mock('shared/utilities/guardUnload', () => ({
+    leaveWithoutAsking: vi.fn(),
+}));
+
 vi.mock('state/local/localData', () => ({
     clearLocalData: vi.fn(),
     hasUnsyncedLocalChanges: vi.fn(),
@@ -26,6 +31,7 @@ const logout = () => renderHook(() => useLogout()).result.current();
 describe('useLogout', () => {
     afterEach(() => {
         vi.mocked(reloadPage).mockReset();
+        vi.mocked(leaveWithoutAsking).mockReset();
         vi.mocked(clearLocalData).mockReset();
         vi.mocked(hasUnsyncedLocalChanges).mockReset();
         signOut.mockReset();
@@ -97,6 +103,10 @@ describe('useLogout', () => {
         await logout();
 
         expect(reloadPage).toHaveBeenCalledOnce();
+        // Local data is gone already; staying put on a prompt can't help.
+        expect(
+            vi.mocked(leaveWithoutAsking).mock.invocationCallOrder[0]
+        ).toBeLessThan(vi.mocked(reloadPage).mock.invocationCallOrder[0]!);
         expect(useGlobalStore.getState().authenticated).toBe(true);
         consoleError.mockRestore();
     });

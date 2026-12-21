@@ -8,6 +8,7 @@ import {
     useState,
 } from 'react';
 import { LOCAL_DATA_OWNER_KEY } from 'state/local/owner';
+import { leaveWithoutAsking } from 'shared/utilities/guardUnload';
 import {
     changePassword as changePasswordRequest,
     deleteAccount as deleteAccountRequest,
@@ -139,6 +140,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
         await signOutSession();
         writeCache(null);
         // A full navigation drops the previous account's in-memory state.
+        leaveWithoutAsking();
         window.location.assign('/');
     }, []);
 
@@ -192,6 +194,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
             }
 
             writeCache(null);
+            leaveWithoutAsking();
             window.location.assign('/login?accountDeleted=1');
         },
         [deletedId]

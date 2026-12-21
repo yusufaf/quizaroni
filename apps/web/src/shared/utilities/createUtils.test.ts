@@ -61,9 +61,7 @@ describe('formChanged', () => {
     });
 
     it('adding a label is a change', () => {
-        expect(formChanged({ ...saved, labels: ['a', 'b'] }, saved)).toBe(
-            true
-        );
+        expect(formChanged({ ...saved, labels: ['a', 'b'] }, saved)).toBe(true);
     });
 
     it('a file whose keys come back in another order is not a change', () => {

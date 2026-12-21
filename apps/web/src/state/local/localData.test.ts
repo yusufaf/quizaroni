@@ -41,15 +41,26 @@ import {
     isClaimCurrent,
     markStoredOwnerSignedOut,
     readStoredOwner,
+    reloadPage,
     setClaimedOwner,
     storedOwnerId,
     writeStoredOwner,
 } from './owner';
+import { leaveWithoutAsking } from 'shared/utilities/guardUnload';
 import { cardProgressRepository } from './repositories';
 import { gamificationRepository } from './repositories/GamificationRepository';
 import { pushGamificationToServer } from './sync/gamificationSync';
 import { syncPendingAnswers } from './sync/answerSync';
 import { pushPendingCardProgress } from './sync/cardProgressSync';
+
+vi.mock('./owner', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    reloadPage: vi.fn(),
+}));
+vi.mock('shared/utilities/guardUnload', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    leaveWithoutAsking: vi.fn(),
+}));
 
 vi.mock('./sync/answerSync', () => ({
     syncPendingAnswers: vi.fn(() => Promise.resolve()),
@@ -547,5 +558,31 @@ describe('clearLocalData and the files cache', () => {
         vi.stubGlobal('caches', undefined);
         Reflect.deleteProperty(globalThis, 'caches');
         await expect(clearLocalData()).resolves.toBeUndefined();
+    });
+});
+
+describe('another account claiming this device', () => {
+    afterEach(async () => {
+        await clearLocalData();
+        localStorage.clear();
+        setClaimedOwner(null);
+        vi.mocked(reloadPage).mockReset();
+        vi.mocked(leaveWithoutAsking).mockReset();
+    });
+
+    // The reload is how this tab drops the old account's state, so an
+    // unsaved-changes prompt must not hold it there (#613).
+    it('reloads without asking about unsaved changes', async () => {
+        await claimLocalData('user-A');
+        window.dispatchEvent(
+            new StorageEvent('storage', {
+                key: LOCAL_DATA_OWNER_KEY,
+                newValue: 'user-B',
+            })
+        );
+        expect(reloadPage).toHaveBeenCalledOnce();
+        expect(
+            vi.mocked(leaveWithoutAsking).mock.invocationCallOrder[0]
+        ).toBeLessThan(vi.mocked(reloadPage).mock.invocationCallOrder[0]!);
     });
 });

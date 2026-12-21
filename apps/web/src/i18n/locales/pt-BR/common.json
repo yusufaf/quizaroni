@@ -968,6 +968,12 @@
         "confirm": "Sair mesmo assim",
         "cancel": "Continuar conectado"
     },
+    "unsavedChanges": {
+        "title": "Descartar alterações não salvas?",
+        "body": "Você tem alterações que ainda não foram salvas. Se sair desta página, elas serão perdidas.",
+        "stay": "Continuar editando",
+        "leave": "Descartar alterações"
+    },
     "notFound": {
         "title": "Página não encontrada",
         "body": "Não encontramos a página que você estava procurando. Ela pode ter sido movida ou o link pode estar incorreto.",

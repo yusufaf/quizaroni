@@ -26,6 +26,8 @@ import ImportCardsModal from './ImportCardsModal/ImportCardsModal';
 import NewCardInput from './NewCardInput/NewCardInput';
 import SetModificationButtons from './SetModificationButtons';
 import SaveConflictDialog from './SaveConflictDialog';
+import UnsavedChangesDialog from 'components/UnsavedChangesDialog/UnsavedChangesDialog';
+import { useUnsavedChangesGuard } from 'shared/hooks/useUnsavedChangesGuard';
 import { Virtuoso } from 'react-virtuoso';
 import { EMPTY_CARD } from 'shared/constants';
 import {
@@ -39,7 +41,13 @@ import {
 import { findEditorDuplicates } from 'shared/utilities/duplicateCards';
 import { Create } from '@mui/icons-material';
 import NamedColorsDialog from 'components/NamedColorsDialog/NamedColorsDialog';
-import type { Card, CardFileMetadata, Studyset, Updates, UUID } from 'shared/types';
+import type {
+    Card,
+    CardFileMetadata,
+    Studyset,
+    Updates,
+    UUID,
+} from 'shared/types';
 import { SimpleFlexContainer, SpacedFlexContainer } from 'styles/AppStyles';
 import { Button, SelectChangeEvent, Tooltip, Typography } from '@mui/material';
 import { useGlobalStore } from 'state/stores/global';
@@ -154,6 +162,7 @@ const CreateSet = (props: Props) => {
             ),
         [title, description, selectedLabels, createdSetCards, savedForm]
     );
+    const { blocker, allowLeaving } = useUnsavedChangesGuard(hasUnsavedChanges);
 
     /* User Input Error Checking */
     const [showErrorText, setShowErrorText] = useState({
@@ -259,8 +268,10 @@ const CreateSet = (props: Props) => {
     );
 
     // The set page announces the save, so there's no success toast (#555).
-    const openSaved = (uuid: string) =>
+    const openSaved = (uuid: string) => {
+        allowLeaving();
         void navigate(`/view/${uuid}`, { state: { saved: true } });
+    };
 
     const saveExisting = (id: UUID, updates: Updates, base: Studyset) =>
         updateStudyset(
@@ -590,6 +601,12 @@ const CreateSet = (props: Props) => {
                     conflicts={saveConflict.conflicts}
                     onKeep={resolveConflict}
                     onClose={() => setSaveConflict(null)}
+                />
+            )}
+            {blocker.state === 'blocked' && (
+                <UnsavedChangesDialog
+                    onStay={blocker.reset}
+                    onLeave={blocker.proceed}
                 />
             )}
             {namedColorsDialogProps.open && <NamedColorsDialog />}

@@ -1004,6 +1004,12 @@
         "confirm": "Cerrar sesión de todos modos",
         "cancel": "Seguir con la sesión iniciada"
     },
+    "unsavedChanges": {
+        "title": "¿Descartar los cambios sin guardar?",
+        "body": "Tienes cambios que aún no se han guardado. Si sales de esta página, se perderán.",
+        "stay": "Seguir editando",
+        "leave": "Descartar cambios"
+    },
     "notFound": {
         "title": "Página no encontrada",
         "body": "No encontramos la página que buscabas. Puede que se haya movido o que el enlace sea incorrecto.",

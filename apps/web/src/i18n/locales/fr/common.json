@@ -968,6 +968,12 @@
         "confirm": "Se déconnecter quand même",
         "cancel": "Rester connecté"
     },
+    "unsavedChanges": {
+        "title": "Abandonner les modifications non enregistrées ?",
+        "body": "Vous avez des modifications qui n'ont pas été enregistrées. Si vous quittez cette page, elles seront perdues.",
+        "stay": "Continuer la modification",
+        "leave": "Abandonner les modifications"
+    },
     "notFound": {
         "title": "Page introuvable",
         "body": "Nous n'avons pas trouvé la page que vous cherchiez. Elle a peut-être été déplacée ou le lien est incorrect.",

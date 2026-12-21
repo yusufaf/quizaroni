@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useAuth } from 'shared/auth/useAuth';
 import { reloadPage } from 'state/local/owner';
+import { leaveWithoutAsking } from 'shared/utilities/guardUnload';
 import { useGlobalStore } from 'state/stores/global';
 
 // Module-level so a double click on any sign-out control (nav, drawer, the
@@ -38,6 +39,7 @@ export const useSignOut = () => {
                 // Still signed in with the local data already cleared. A
                 // reload claims it again and pulls progress back from the
                 // server, instead of leaving pushes blocked and the UI empty.
+                leaveWithoutAsking();
                 reloadPage();
                 return;
             }
