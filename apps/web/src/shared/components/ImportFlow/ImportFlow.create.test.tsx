@@ -522,3 +522,197 @@ describe('ImportFlow create mode Anki decks', () => {
         expect(terms(preview!.cards)).toEqual(['hablar', 'perro']);
     });
 });
+
+describe('ImportFlow create mode Anki options', () => {
+    const anki = (term: string): Card => ({
+        ...ankiCard,
+        term,
+        definition: `${term} def`,
+        cardUUID: term,
+        categories: [],
+    });
+    const result = (
+        decks: [string, Card[]][],
+        extra: { reverseCardCount?: number; imageOcclusionSkipped?: number }
+    ) => ({
+        cards: decks.flatMap(([, cards]) => cards),
+        decks: decks.map(([name, cards], index) => ({
+            id: index + 10,
+            name,
+            cards,
+        })),
+        error: null,
+        errorKey: null,
+        mediaSkippedCount: 0,
+        cardRefs: new Map(),
+        reverseCardCount: 0,
+        imageOcclusionSkipped: 0,
+        ...extra,
+    });
+    const deferred = () => {
+        let resolve: (value: unknown) => void = () => {};
+        const promise = new Promise((done) => {
+            resolve = done;
+        });
+        return { promise, resolve };
+    };
+    const reversedBox = () =>
+        screen.queryByRole<HTMLInputElement>('checkbox', {
+            name: 'create.apkgReversedCards',
+        });
+    const open = async () => {
+        renderFlow();
+        drop(file('German.apkg', 'zip'));
+        await screen.findByRole('table');
+    };
+    const rowTerms = () =>
+        screen
+            .getAllByRole('checkbox', { name: 'create.previewSelectCard' })
+            .map((box) => box.closest('tr')!.textContent);
+
+    it('offers reversed cards only when the package has them', async () => {
+        parseApkgMock.mockResolvedValue(
+            result([['German', [anki('Hund')]]], { reverseCardCount: 2 })
+        );
+        await open();
+        expect(reversedBox()).toHaveProperty('checked', false);
+        goBack();
+
+        parseApkgMock.mockResolvedValue(
+            result([['German', [anki('Hund')]]], {})
+        );
+        drop(file('German.apkg', 'zip'));
+        await screen.findByRole('table');
+        expect(reversedBox()).toBeNull();
+    });
+
+    it('parses the package again with reversed cards, keeping focus', async () => {
+        parseApkgMock.mockResolvedValue(
+            result([['German', [anki('Hund')]]], { reverseCardCount: 1 })
+        );
+        await open();
+        const next = deferred();
+        parseApkgMock.mockReturnValueOnce(next.promise);
+
+        const box = reversedBox()!;
+        box.focus();
+        fireEvent.click(box);
+        expect(parseApkgMock).toHaveBeenLastCalledWith(expect.any(Uint8Array), {
+            reversedCards: true,
+        });
+        expect(box.getAttribute('aria-disabled')).toBe('true');
+        expect(document.activeElement).toBe(box);
+
+        await act(async () => {
+            next.resolve(
+                result([['German', [anki('Hund'), anki('dog')]]], {
+                    reverseCardCount: 1,
+                })
+            );
+        });
+        expect(preview!.cards.map((card) => card.term)).toEqual([
+            'Hund',
+            'dog',
+        ]);
+        expect(reversedBox()).toHaveProperty('checked', true);
+        expect(reversedBox()!.getAttribute('aria-disabled')).toBeNull();
+    });
+
+    it('keeps the deck choices when reversed cards are added', async () => {
+        parseApkgMock.mockResolvedValue(
+            result(
+                [
+                    ['Spanish › Verbs', [anki('hablar')]],
+                    ['Spanish › Nouns', [anki('perro')]],
+                ],
+                { reverseCardCount: 2 }
+            )
+        );
+        renderFlow();
+        drop(file('collection.colpkg', 'zip'));
+        await screen.findByRole('table');
+        fireEvent.click(
+            screen.getByRole('checkbox', {
+                name: 'Spanish › Nouns (create.cardCount)',
+            })
+        );
+        fireEvent.mouseDown(
+            screen.getByRole('combobox', { name: 'import.deckToPreview' })
+        );
+        fireEvent.click(
+            screen.getByRole('option', { name: 'Spanish › Nouns' })
+        );
+
+        parseApkgMock.mockResolvedValue(
+            result(
+                [
+                    ['Spanish › Verbs', [anki('hablar'), anki('to speak')]],
+                    ['Spanish › Nouns', [anki('perro'), anki('dog')]],
+                ],
+                { reverseCardCount: 2 }
+            )
+        );
+        fireEvent.click(reversedBox()!);
+        await waitFor(() =>
+            expect(reversedBox()).toHaveProperty('checked', true)
+        );
+
+        expect(
+            screen.getByRole('checkbox', {
+                name: 'Spanish › Nouns (create.cardCount)',
+            })
+        ).toHaveProperty('checked', false);
+        expect(rowTerms().join()).toContain('dog');
+        expect(preview!.decks?.map((deck) => deck.title)).toEqual([
+            'Spanish › Verbs',
+        ]);
+    });
+
+    it('drops a re-parse that finishes after Back', async () => {
+        parseApkgMock.mockResolvedValue(
+            result([['German', [anki('Hund')]]], { reverseCardCount: 1 })
+        );
+        await open();
+        const next = deferred();
+        parseApkgMock.mockReturnValueOnce(next.promise);
+        fireEvent.click(reversedBox()!);
+        preview = null;
+        goBack();
+
+        await act(async () => {
+            next.resolve(
+                result([['German', [anki('Hund'), anki('dog')]]], {
+                    reverseCardCount: 1,
+                })
+            );
+        });
+        expect(screen.queryByRole('table')).toBeNull();
+        expect(preview).toBeNull();
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(dropZone()).toBeTruthy();
+    });
+
+    it('says how many Image Occlusion notes were skipped', async () => {
+        parseApkgMock.mockResolvedValue(
+            result([['German', [anki('Hund')]]], { imageOcclusionSkipped: 3 })
+        );
+        await open();
+        expect(
+            screen.getAllByText('create.apkgImageOcclusionSkipped')
+        ).not.toEqual([]);
+        expect(screen.getByRole('status').textContent).toContain(
+            'create.apkgImageOcclusionSkipped'
+        );
+    });
+
+    it('names the skipped Image Occlusion notes when nothing else is left', async () => {
+        parseApkgMock.mockResolvedValue({
+            ...result([], { imageOcclusionSkipped: 2 }),
+            error: 'No valid cards found in this Anki package.',
+            errorKey: 'noCards',
+        });
+        renderFlow();
+        drop(file('German.apkg', 'zip'));
+        expect(await alertText()).toBe('create.apkgNoCardsImageOcclusion');
+    });
+});

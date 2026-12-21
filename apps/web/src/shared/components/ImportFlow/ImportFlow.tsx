@@ -2,9 +2,11 @@ import {
     Alert,
     Box,
     Button,
+    Checkbox,
     CircularProgress,
     DialogContent,
     FormControl,
+    FormControlLabel,
     IconButton,
     InputLabel,
     MenuItem,
@@ -106,6 +108,7 @@ type ImportSource = {
     fieldSeparator: string;
     rowSeparator: string;
     fileName: string | null;
+    reversedCards?: boolean;
 };
 
 const NO_CARDS: Card[] = [];
@@ -287,6 +290,23 @@ const ImportFlow = (props: Props) => {
     const [includedDecks, setIncludedDecks] = useState<boolean[]>([]);
     const [mergeDecks, setMergeDecks] = useState<boolean>(false);
     const [shownDeck, setShownDeck] = useState<number>(0);
+    // An Anki package: whether its extra cards (such as reversed ones) are
+    // in, how many it has, and how many Image Occlusion notes were left out.
+    const [reversedCards, setReversedCards] = useState<boolean>(false);
+    const [reverseCardCount, setReverseCardCount] = useState<number>(0);
+    const [imageOcclusionSkipped, setImageOcclusionSkipped] =
+        useState<number>(0);
+    // Toggling reversed cards parses the same package again, keeping the
+    // deck choices by name.
+    const lastApkgSourceRef = useRef<ImportSource | null>(null);
+    const keptDeckStateRef = useRef<{
+        included: Map<string, boolean>;
+        shown: string | undefined;
+        merge: boolean;
+    } | null>(null);
+    // Bumped when the preview is reset, so a parse that finishes afterwards
+    // (Back pressed during a re-parse) is dropped.
+    const parseGenerationRef = useRef<number>(0);
 
     const resolvedFieldSep = fieldSep === 'custom' ? fieldSepCustom : fieldSep;
     const resolvedRowSep = rowSep === 'custom' ? rowSepCustom : rowSep;
@@ -328,6 +348,12 @@ const ImportFlow = (props: Props) => {
         setIncludedDecks([]);
         setMergeDecks(false);
         setShownDeck(0);
+        setReversedCards(false);
+        setReverseCardCount(0);
+        setImageOcclusionSkipped(0);
+        lastApkgSourceRef.current = null;
+        keptDeckStateRef.current = null;
+        parseGenerationRef.current += 1;
     }, []);
 
     const handleChange = useCallback(
@@ -542,6 +568,7 @@ const ImportFlow = (props: Props) => {
     const parseSource = useCallback(
         async (source: ImportSource) => {
             const { format, text, apkgBytes, fieldSeparator } = source;
+            const generation = parseGenerationRef.current;
             setIsProcessing(true);
             setIsParsingApkg(format === 'apkg');
             setSubmitError(null);
@@ -551,6 +578,7 @@ const ImportFlow = (props: Props) => {
                 setIsParsingApkg(false);
             };
             const fail = (message: string) => {
+                keptDeckStateRef.current = null;
                 setSubmitError(message);
                 finish();
             };
@@ -559,6 +587,8 @@ const ImportFlow = (props: Props) => {
                 skippedMedia: number,
                 decks?: AnkiDeck[]
             ) => {
+                const kept = keptDeckStateRef.current;
+                keptDeckStateRef.current = null;
                 let cards = parsed;
                 let skipped = skippedMedia;
                 if (isCreate) {
@@ -600,9 +630,18 @@ const ImportFlow = (props: Props) => {
                         : findImportDuplicates(cards, existingCards);
                 setPreviewCards(cards);
                 setPreviewDecks(ranges.length > 0 ? ranges : null);
-                setIncludedDecks(ranges.map(() => true));
-                setMergeDecks(false);
-                setShownDeck(0);
+                setIncludedDecks(
+                    ranges.map(
+                        (range) => kept?.included.get(range.name) ?? true
+                    )
+                );
+                setMergeDecks(kept?.merge ?? false);
+                setShownDeck(
+                    Math.max(
+                        0,
+                        ranges.findIndex((range) => range.name === kept?.shown)
+                    )
+                );
                 setPreviewSource({
                     format,
                     suggestedTitle: isCreate
@@ -621,14 +660,26 @@ const ImportFlow = (props: Props) => {
                     return;
                 }
 
-                const {
-                    cards,
-                    decks,
-                    error: importError,
-                    errorKey,
-                    mediaSkippedCount: skippedCount,
-                } = await parseApkg(apkgBytes);
-                if (importError) {
+                const result = await parseApkg(apkgBytes, {
+                    reversedCards: source.reversedCards ?? false,
+                });
+                if (generation !== parseGenerationRef.current) {
+                    finish();
+                    return;
+                }
+                const { errorKey } = result;
+                if (result.error) {
+                    if (
+                        errorKey === 'noCards' &&
+                        result.imageOcclusionSkipped > 0
+                    ) {
+                        fail(
+                            t('create.apkgNoCardsImageOcclusion', {
+                                count: result.imageOcclusionSkipped,
+                            })
+                        );
+                        return;
+                    }
                     fail(
                         t(
                             errorKey
@@ -639,7 +690,15 @@ const ImportFlow = (props: Props) => {
                     return;
                 }
 
-                showPreview(cards, skippedCount, decks);
+                setReverseCardCount(result.reverseCardCount);
+                setImageOcclusionSkipped(result.imageOcclusionSkipped);
+                setReversedCards(source.reversedCards ?? false);
+                lastApkgSourceRef.current = source;
+                showPreview(
+                    result.cards,
+                    result.mediaSkippedCount,
+                    result.decks
+                );
                 return;
             }
 
@@ -673,6 +732,8 @@ const ImportFlow = (props: Props) => {
             }
 
             setRowErrors(parsedRowErrors ?? []);
+            setReverseCardCount(0);
+            setImageOcclusionSkipped(0);
             showPreview(cards, 0);
         },
         [existingCards, isCreate, t]
@@ -816,6 +877,34 @@ const ImportFlow = (props: Props) => {
         resetPreview();
     }, [resetPreview]);
 
+    const handleReversedChange = useCallback(
+        (next: boolean) => {
+            const source = lastApkgSourceRef.current;
+            if (isBusy || !source) return;
+            keptDeckStateRef.current = previewDecks
+                ? {
+                      included: new Map(
+                          previewDecks.map((deck, index) => [
+                              deck.name,
+                              includedDecks[index] ?? true,
+                          ])
+                      ),
+                      shown: previewDecks[shownDeck]?.name,
+                      merge: mergeDecks,
+                  }
+                : null;
+            void parseSource({ ...source, reversedCards: next });
+        },
+        [
+            isBusy,
+            previewDecks,
+            includedDecks,
+            shownDeck,
+            mergeDecks,
+            parseSource,
+        ]
+    );
+
     const handleToggleRow = useCallback((index: number) => {
         setSelectedRows((prev) => {
             const next = [...prev];
@@ -927,6 +1016,11 @@ const ImportFlow = (props: Props) => {
                 t('create.previewRowErrors', { count: rowErrors.length }),
             mediaSkippedCount > 0 &&
                 t('create.apkgMediaSkipped', { count: mediaSkippedCount }),
+            previewSource?.format === 'apkg' &&
+                imageOcclusionSkipped > 0 &&
+                t('create.apkgImageOcclusionSkipped', {
+                    count: imageOcclusionSkipped,
+                }),
         ]
             .filter(Boolean)
             .join('. ');
@@ -1024,6 +1118,37 @@ const ImportFlow = (props: Props) => {
                                     })}
                                 </Alert>
                             )}
+                            {previewSource?.format === 'apkg' &&
+                                imageOcclusionSkipped > 0 && (
+                                    <Alert severity="info" role="none">
+                                        {t('create.apkgImageOcclusionSkipped', {
+                                            count: imageOcclusionSkipped,
+                                        })}
+                                    </Alert>
+                                )}
+                            {previewSource?.format === 'apkg' &&
+                                reverseCardCount > 0 && (
+                                    <FormControlLabel
+                                        control={
+                                            <Checkbox
+                                                size="small"
+                                                checked={reversedCards}
+                                                onChange={(event) =>
+                                                    handleReversedChange(
+                                                        event.target.checked
+                                                    )
+                                                }
+                                                inputProps={{
+                                                    'aria-disabled':
+                                                        isBusy || undefined,
+                                                }}
+                                            />
+                                        }
+                                        label={t('create.apkgReversedCards', {
+                                            count: reverseCardCount,
+                                        })}
+                                    />
+                                )}
                             {shownRange ? (
                                 <>
                                     <ImportDeckPicker

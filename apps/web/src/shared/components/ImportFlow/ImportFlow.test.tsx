@@ -380,6 +380,50 @@ describe('ImportFlow onImport', () => {
     });
 });
 
+describe('ImportFlow Anki reversed cards', () => {
+    it('parses the same package again with reversed cards', async () => {
+        parseApkgMock.mockResolvedValue({
+            cards: [makeCard('Hund', 'dog')],
+            mediaSkippedCount: 0,
+            reverseCardCount: 1,
+            imageOcclusionSkipped: 0,
+        });
+        const { onImport } = renderFlow();
+        fireEvent.click(await uploadApkg());
+        await screen.findByRole('table');
+
+        parseApkgMock.mockResolvedValue({
+            cards: [makeCard('Hund', 'dog'), makeCard('dog', 'Hund')],
+            mediaSkippedCount: 0,
+            reverseCardCount: 1,
+            imageOcclusionSkipped: 0,
+        });
+        fireEvent.click(
+            screen.getByRole('checkbox', { name: 'create.apkgReversedCards' })
+        );
+        await waitFor(() => expect(parseApkgMock).toHaveBeenCalledTimes(2));
+        const [first, second] = parseApkgMock.mock.calls as [
+            Uint8Array,
+            { reversedCards: boolean },
+        ][];
+        expect(second![0]).toBe(first![0]);
+        expect(second![1]).toEqual({ reversedCards: true });
+
+        await waitFor(() =>
+            expect(
+                screen.getByRole('checkbox', {
+                    name: 'create.apkgReversedCards',
+                })
+            ).toHaveProperty('checked', true)
+        );
+        fireEvent.click(
+            screen.getByRole('button', { name: 'create.previewImportCount' })
+        );
+        const [cards] = onImport.mock.calls[0] as [Card[]];
+        expect(cards.map((card) => card.term)).toEqual(['Hund', 'dog']);
+    });
+});
+
 const getPreview = () =>
     screen.getByRole<HTMLButtonElement>('button', {
         name: /create\.(preview|readingFile)$/,
@@ -526,7 +570,9 @@ describe('ImportFlow while a file is being read', () => {
 
         finishRead(1, bytes(2));
         await openPreview();
-        expect(parseApkgMock.mock.calls).toEqual([[new Uint8Array([2])]]);
+        expect(parseApkgMock.mock.calls).toEqual([
+            [new Uint8Array([2]), { reversedCards: false }],
+        ]);
     });
 
     it('keeps the newest file when reads finish out of order', () => {
