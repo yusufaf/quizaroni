@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.9.0](https://github.com/yusufaf/quizaroni/compare/v0.8.0...v0.9.0) (2026-12-21)
+
+
+### Features
+
+* move the hosted instance to quizaroni.com ([#600](https://github.com/yusufaf/quizaroni/issues/600)) ([@yusufaf](https://github.com/yusufaf)) ([d60184e](https://github.com/yusufaf/quizaroni/commit/d60184e793e870972fc9a11e7f01606e814e9e13))
+* report a public study set, with a reports queue for the admin ([#590](https://github.com/yusufaf/quizaroni/issues/590)) ([@yusufaf](https://github.com/yusufaf)) ([56fa936](https://github.com/yusufaf/quizaroni/commit/56fa936d93223d36693c422d8937c383f3f0f9eb))
+* send feedback from the app to the instance operator by email ([#585](https://github.com/yusufaf/quizaroni/issues/585)) ([@yusufaf](https://github.com/yusufaf)) ([8ee1fdf](https://github.com/yusufaf/quizaroni/commit/8ee1fdf8a8f10e148efa08981e49206c86166101))
+* **web:** add an import page that turns files into new study sets ([#597](https://github.com/yusufaf/quizaroni/issues/597)) ([@yusufaf](https://github.com/yusufaf)) ([cc198e4](https://github.com/yusufaf/quizaroni/commit/cc198e42280401f3d1ee08efc777ec6abda3bc62))
+* **web:** import Anki decks as separate sets and accept .colpkg ([#599](https://github.com/yusufaf/quizaroni/issues/599)) ([@yusufaf](https://github.com/yusufaf)) ([3f296e8](https://github.com/yusufaf/quizaroni/commit/3f296e8079164906bb530ff94e233cdfb18efdfe)), refs [#576](https://github.com/yusufaf/quizaroni/issues/576)
+* **web:** point new and returning users at the import page ([#598](https://github.com/yusufaf/quizaroni/issues/598)) ([@yusufaf](https://github.com/yusufaf)) ([811b96e](https://github.com/yusufaf/quizaroni/commit/811b96e7a4fbe57edb1de6ac0834ceb8a46be7f3))
+* **web:** track sign-ups, set creation, imports and study starts in Umami ([#583](https://github.com/yusufaf/quizaroni/issues/583)) ([@yusufaf](https://github.com/yusufaf)) ([d7446a1](https://github.com/yusufaf/quizaroni/commit/d7446a1d6b54dee06598f421f1c214a606d3220b))
+
+
+### Bug Fixes
+
+* **web:** import a set downloaded as JSON ([#587](https://github.com/yusufaf/quizaroni/issues/587)) ([@yusufaf](https://github.com/yusufaf)) ([a1e3c8e](https://github.com/yusufaf/quizaroni/commit/a1e3c8e3dcc25ea6d3e91af2d27f00a07b6bb419))
+* **web:** label icon buttons and search fields ([#595](https://github.com/yusufaf/quizaroni/issues/595)) ([@minutechreview](https://github.com/minutechreview)) ([4f2aaa7](https://github.com/yusufaf/quizaroni/commit/4f2aaa753f196290b585efb6f7102194cf217dba)), refs [#405](https://github.com/yusufaf/quizaroni/issues/405)
+* **web:** make the import steps work with keyboards and screen readers ([#592](https://github.com/yusufaf/quizaroni/issues/592)) ([@yusufaf](https://github.com/yusufaf)) ([a0033f2](https://github.com/yusufaf/quizaroni/commit/a0033f23957d7c5d312618dff1a3bc1a63f24506))
+* **web:** wait for an import file to load and ignore the case of its extension ([#596](https://github.com/yusufaf/quizaroni/issues/596)) ([@yusufaf](https://github.com/yusufaf)) ([da20b6c](https://github.com/yusufaf/quizaroni/commit/da20b6cb8914c1582305d3814d26774205919d5f))
+
 ## [0.8.0](https://github.com/yusufaf/quizaroni/compare/v0.7.0...v0.8.0) (2026-12-17)
 
 
