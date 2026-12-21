@@ -58,11 +58,15 @@ There are three ways.
 - **A collection package.** To bring everything at once, pick **Anki Collection Package** instead and drop the `.colpkg` file. A backup that Anki made on its own works too.
 - **Plain text.** In Anki, export **Notes in Plain Text** with **Include tags** unticked, because any column after the first two ends up in the definition. Then drop or paste the result.
 
-A package is read in your browser, not uploaded. The first two fields of each note become the term and the definition, and the note's tags become categories, with a tab for each on the new set's page.
+A package is read in your browser, not uploaded. Each note's term is the field on the front of its card, and the definition is the first field on the back: in Anki's **Basic** note type, **Front** and **Back**. Any other field goes into the card's notes, labelled with its field name. The note's tags become categories, with a tab for each on the new set's page.
+
+A **Cloze** note becomes one card per cloze number. On each card, that number's deletions show as `[...]`, or as their hint, and the other deletions show their text. The definition is the hidden text, and **Back Extra** goes into the card's notes.
+
+A note that Anki studies both ways, such as **Basic (and reversed card)**, becomes one card, since study can already ask either way when **Answer with** is set to **Mixed**. To also import the other cards Anki makes from each note, such as the back-to-front card, tick **Also make 2 reversed cards** in the preview (the number matches your file). Each one goes to the deck Anki keeps it in. A reversed card in the same deck as its original is flagged as a reversed duplicate.
 
 When a package holds more than one deck, **Decks** lists each deck with its card count. Untick a deck to leave it out, and choose one under **Deck to preview** to see its cards. Each deck becomes its own set, named with its full path, such as "Spanish › Verbs". Tick **Merge into one set** to make a single set instead; it leaves out an exact copy of a card from an earlier deck. Cards in a filtered deck go to their home deck.
 
-Images, audio and your review schedule don't carry over. For a package, Quizaroni tells you how many cards had images or audio. If the file is over 100 MB, export it again with **Include media** unticked. Anki's own backups have no images or audio, so they are usually small enough.
+Images, audio and your review schedule don't carry over, and **Image Occlusion** notes are skipped. For a package, Quizaroni tells you how many cards had images or audio and how many Image Occlusion notes it skipped. If the file is over 100 MB, export it again with **Include media** unticked. Anki's own backups have no images or audio, so they are usually small enough.
 
 ### From Obsidian and other Markdown
 
