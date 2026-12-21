@@ -117,6 +117,7 @@ export type StudysetJson = {
     lastViewed: string;
     createdAt: string;
     updatedAt: string;
+    revision: number;
     subject?: string;
     publishedAt?: string;
     copiedFrom?: { studysetUUID: string };

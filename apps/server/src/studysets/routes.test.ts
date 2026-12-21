@@ -410,6 +410,127 @@ describe('update-studyset', () => {
     });
 });
 
+describe('a save built from an old copy', () => {
+    const cards = (from: number, to: number) =>
+        Array.from({ length: to - from }, (_, i) => ({
+            ...CARD,
+            cardUUID: `c${from + i}`,
+            term: `term ${from + i}`,
+        }));
+
+    // A tablet loads 2 cards, then a laptop adds 10.
+    async function setup() {
+        const h = await harness();
+        const { cookie } = await signUp(h);
+        await createSet(h, cookie, {
+            studyset: { ...LOCAL_SET, cards: cards(0, 2) },
+        });
+        const tablet = await getSet(h, cookie, CLIENT_ID);
+        const save = (updates: unknown, baseRevision?: unknown) =>
+            post(h, '/update-studyset', {
+                cookie,
+                body: { studysetUUID: CLIENT_ID, updates, baseRevision },
+            });
+        const laptop = await okJson<{ studyset: Studyset }>(
+            save({ cards: [...tablet.cards, ...cards(2, 12)] }, tablet.revision)
+        );
+        expect(laptop.studyset.cards).toHaveLength(12);
+        return { h, cookie, tablet, laptop: laptop.studyset, save };
+    }
+
+    test.each([
+        [
+            'star',
+            ([a, b]: Studyset['cards']) => ({
+                cards: [{ ...a, important: true }, b],
+            }),
+        ],
+        ['reorder', ([a, b]: Studyset['cards']) => ({ cards: [b, a] })],
+        [
+            'editor',
+            (stored: Studyset['cards']) => ({
+                cards: stored,
+                title: 'Edited',
+                description: 'x',
+                labels: [],
+            }),
+        ],
+    ])('a stale %s is refused with the current set', async (_name, updates) => {
+        const { h, cookie, tablet, laptop, save } = await setup();
+        const res = await save(updates(tablet.cards), tablet.revision);
+        expect(res.status).toBe(409);
+        expect(await res.json()).toEqual({
+            message: 'Study set changed since it was loaded',
+            studyset: laptop,
+        });
+        expect(await getSet(h, cookie, CLIENT_ID)).toEqual(laptop);
+    });
+
+    test('the current revision saves, and so does a client that sends none', async () => {
+        const { laptop, save } = await setup();
+        expect((await save({ title: 'A' }, laptop.revision)).status).toBe(200);
+        expect((await save({ title: 'B' })).status).toBe(200);
+    });
+
+    test('view state and display settings ignore the revision', async () => {
+        const { h, cookie, save } = await setup();
+        for (const updates of [
+            { favorited: true },
+            { lastViewed: new Date().toISOString() },
+            { metadata: { terminology: 'X' } },
+        ]) {
+            expect((await save(updates, 0)).status).toBe(200);
+        }
+        const res = await post(h, '/update-studyset', {
+            cookie,
+            body: {
+                studysetUUID: CLIENT_ID,
+                updates: { terminology: 'Y' },
+                isMetadataUpdate: true,
+                baseRevision: 0,
+            },
+        });
+        expect(res.status).toBe(200);
+    });
+
+    test('-1 (unknown) never matches; anything but an integer is a 400', async () => {
+        const { save } = await setup();
+        expect((await save({ title: 'x' }, -1)).status).toBe(409);
+        for (const bad of ['1', 1.5, null]) {
+            const res = await save({ title: 'x' }, bad);
+            expect(res.status).toBe(400);
+            expect(await res.json()).toEqual({ message: 'Invalid baseRevision' });
+        }
+    });
+
+    test("another user's set is a 404, not a conflict", async () => {
+        const { h } = await setup();
+        const other = await signUp(h);
+        const res = await post(h, '/update-studyset', {
+            cookie: other.cookie,
+            body: {
+                studysetUUID: CLIENT_ID,
+                updates: { title: 'x' },
+                baseRevision: 0,
+            },
+        });
+        expect(res.status).toBe(404);
+    });
+
+    test('a repeated create is refused once the set was edited', async () => {
+        const { h, cookie, laptop } = await setup();
+        const again = (studyset: object) =>
+            post(h, '/create-studyset', { cookie, body: { studyset } });
+        const res = await again({ ...LOCAL_SET, cards: cards(0, 2) });
+        expect(res.status).toBe(409);
+        expect(await res.json()).toMatchObject({ studyset: laptop });
+        expect(await getSet(h, cookie, CLIENT_ID)).toEqual(laptop);
+
+        const same = await again({ ...LOCAL_SET, cards: laptop.cards });
+        expect(same.status).toBe(200);
+    });
+});
+
 describe('get-studyset', () => {
     test.each([
         [{ studysetUUID: 'abc' }],

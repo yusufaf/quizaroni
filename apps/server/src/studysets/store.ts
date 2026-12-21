@@ -136,6 +136,9 @@ const CONTENT_FIELDS = [
     'labels',
 ] as const;
 
+const hasContent = (fields: StudysetFields): boolean =>
+    CONTENT_FIELDS.some((name) => fields[name] !== undefined);
+
 function changesContent(row: Row, fields: StudysetFields): boolean {
     return CONTENT_FIELDS.some(
         (name) =>
@@ -173,6 +176,10 @@ export type WriteResult =
           unpublished?: UnpublishedOnSave;
       }
     | { status: 'forbidden' };
+
+// The save was built from an older copy. Nothing was written; the caller gets
+// the current set to merge with.
+export type ConflictResult = { status: 'conflict'; studyset: StudysetView };
 
 export function ownedRows(conn: Conn, ownerId: string): Row[] {
     return conn
@@ -322,17 +329,18 @@ export function getStudyset(
 
 // With a client id (the SyncEngine's offline create), a repeat of the
 // caller's own id applies the write as an update, so a retried create is
-// idempotent. Another owner's id is refused.
+// idempotent. Once the set was edited, a repeat would undo that edit, so it's
+// a conflict. Another owner's id is refused.
 export function createStudyset(
     db: Db,
     ownerId: string,
     input: { studysetUUID?: string; write?: StudysetWrite } = {},
     now = new Date()
-): WriteResult {
+): WriteResult | ConflictResult {
     const write = input.write ?? EMPTY_WRITE;
     const id = input.studysetUUID ?? crypto.randomUUID();
     return db.transaction(
-        (tx): WriteResult => {
+        (tx): WriteResult | ConflictResult => {
             const existing = tx
                 .select()
                 .from(studyset)
@@ -340,6 +348,12 @@ export function createStudyset(
                 .get();
             if (existing) {
                 if (existing.ownerId !== ownerId) return { status: 'forbidden' };
+                if (
+                    existing.revision !== 0 &&
+                    changesContent(existing, write.fields)
+                ) {
+                    return { status: 'conflict', studyset: toView(existing) };
+                }
                 return writeOwned(tx, existing, write, now);
             }
             const username =
@@ -394,17 +408,27 @@ export function createStudyset(
     );
 }
 
+// `baseRevision` is the revision the write was built from. Clients from before
+// revisions send none and aren't checked.
 export function updateStudyset(
     db: Db,
     ownerId: string,
     studysetUUID: string,
     write: StudysetWrite,
-    now = new Date()
-): WriteResult | { status: 'not_found' } {
+    now = new Date(),
+    baseRevision?: number
+): WriteResult | ConflictResult | { status: 'not_found' } {
     return db.transaction(
-        (tx): WriteResult | { status: 'not_found' } => {
+        (tx): WriteResult | ConflictResult | { status: 'not_found' } => {
             const row = ownedRow(tx, ownerId, studysetUUID);
             if (!row) return { status: 'not_found' };
+            if (
+                baseRevision !== undefined &&
+                baseRevision !== row.revision &&
+                hasContent(write.fields)
+            ) {
+                return { status: 'conflict', studyset: toView(row) };
+            }
             return writeOwned(tx, row, write, now);
         },
         { behavior: 'immediate' }

@@ -73,6 +73,12 @@ export const useImportSetsStore = create<ImportSetsState>((set, get) => {
             update(studysetUUID, { status: 'created', cards: [] });
             return true;
         } catch (error) {
+            // An earlier try landed and the set was edited since: the items
+            // never change between tries.
+            if (isHttpStatus(error, 409)) {
+                update(studysetUUID, { status: 'created', cards: [] });
+                return true;
+            }
             console.error('Could not create an imported set', error);
             update(studysetUUID, {
                 status: 'failed',

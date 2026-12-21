@@ -167,6 +167,18 @@ describe('useImportSetsStore', () => {
         expect(again).toHaveBeenCalledOnce();
     });
 
+    it('counts a set that landed earlier and was edited since as created', async () => {
+        await store().start(
+            [planned('a')],
+            'apkg',
+            failing({ a: new Error('offline') })
+        );
+        expect(store().items[0]?.status).toBe('failed');
+
+        await store().retry(failing({ a: new HttpError(409, 'changed') }));
+        expect(store().items[0]).toMatchObject({ status: 'created', cards: [] });
+    });
+
     it('guards the page and shows the loading bar only while creating', async () => {
         let finish = () => {};
         const create = vi.fn<CreateSet>(

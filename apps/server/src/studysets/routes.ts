@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { AuthHandle } from '../auth/auth';
 import type { Db } from '../db';
@@ -23,6 +23,7 @@ import {
     listStudysets,
     unlistedView,
     updateStudyset,
+    type ConflictResult,
     type StudysetView,
 } from './store';
 import {
@@ -34,6 +35,9 @@ import {
 
 // Room for a set at its 400 KB cap plus the request wrapping.
 const BODY_LIMIT_BYTES = 512 * 1024;
+
+const isRevision = (value: unknown): value is number =>
+    Number.isSafeInteger(value);
 
 // Same paths and response shapes as the Lambdas, so the web client and its
 // SyncEngine are unchanged.
@@ -50,6 +54,14 @@ export function studysetRoutes(deps: {
     const routes = new Hono<SessionEnv>();
     const present = (view: StudysetView) =>
         deps.publish ? view : unlistedView(view);
+    const conflict = (c: Context, result: ConflictResult) =>
+        c.json(
+            {
+                message: 'Study set changed since it was loaded',
+                studyset: present(result.studyset),
+            },
+            409
+        );
 
     routes.use('*', noStore());
     routes.use('*', requireSession(deps.auth));
@@ -111,6 +123,7 @@ export function studysetRoutes(deps: {
         if (result.status === 'forbidden') {
             return message(c, 'Forbidden', 403);
         }
+        if (result.status === 'conflict') return conflict(c, result);
         files.copyAll(result.fileCopies);
         return c.json({
             message: 'Successfully created study set',
@@ -131,11 +144,17 @@ export function studysetRoutes(deps: {
             body.isMetadataUpdate === true
         );
         if (!parsed.ok) return message(c, parsed.message, parsed.status);
+        const { baseRevision } = body;
+        if (baseRevision !== undefined && !isRevision(baseRevision)) {
+            return message(c, 'Invalid baseRevision', 400);
+        }
         const result = updateStudyset(
             db,
             c.get('userId'),
             body.studysetUUID,
-            parsed.value
+            parsed.value,
+            undefined,
+            baseRevision
         );
         if (result.status === 'not_found') {
             return message(c, 'Study set not found', 404);
@@ -143,6 +162,7 @@ export function studysetRoutes(deps: {
         if (result.status === 'forbidden') {
             return message(c, 'Forbidden', 403);
         }
+        if (result.status === 'conflict') return conflict(c, result);
         files.copyAll(result.fileCopies);
         return c.json({
             message: 'Successfully updated study set',
