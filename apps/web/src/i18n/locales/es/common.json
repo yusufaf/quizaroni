@@ -749,7 +749,18 @@
         "deleteCard": "Eliminar esta tarjeta",
         "imageLoadFailed": "Error al cargar",
         "deleteImage": "Eliminar imagen",
-        "replaceImage": "Reemplazar imagen"
+        "replaceImage": "Reemplazar imagen",
+        "conflict": {
+            "title": "Este set se modificó en otro lugar",
+            "body": "Esto se editó aquí y también en otra ventana o en otro dispositivo. Elige qué versión conservar. Todos los demás cambios de ambos lados se conservan.",
+            "yours": "Tu versión",
+            "theirs": "La otra versión",
+            "deleted": "Eliminada",
+            "colorsDiffer": "Los colores de la tarjeta son distintos",
+            "order": "El orden de las tarjetas",
+            "keepMine": "Conservar mi versión",
+            "keepTheirs": "Conservar la otra versión"
+        }
     },
     "import": {
         "title": "Importar tarjetas",

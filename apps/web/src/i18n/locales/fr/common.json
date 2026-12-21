@@ -713,7 +713,18 @@
         "deleteCard": "Supprimer cette carte",
         "imageLoadFailed": "Échec du chargement",
         "deleteImage": "Supprimer l'image",
-        "replaceImage": "Remplacer l'image"
+        "replaceImage": "Remplacer l'image",
+        "conflict": {
+            "title": "Cette liste a été modifiée ailleurs",
+            "body": "Ces éléments ont été modifiés ici et dans une autre fenêtre ou sur un autre appareil. Choisissez la version à conserver. Toutes les autres modifications des deux côtés sont conservées.",
+            "yours": "Votre version",
+            "theirs": "Autre version",
+            "deleted": "Supprimée",
+            "colorsDiffer": "Les couleurs de la carte diffèrent",
+            "order": "L'ordre des cartes",
+            "keepMine": "Conserver ma version",
+            "keepTheirs": "Conserver l'autre version"
+        }
     },
     "import": {
         "title": "Importer des cartes",

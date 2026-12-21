@@ -45,6 +45,7 @@ type Uploaded = {
     size: number;
     signedURL: string;
     uploadedAt: string;
+    attached: boolean;
 };
 
 async function setWithCard(h: RouteHarness, cookie: string) {
@@ -75,7 +76,7 @@ describe('upload and view', () => {
         const h = await harness();
         const { cookie } = await signUp(h);
         const set = await setWithCard(h, cookie);
-        const file = await okJson<Uploaded>(
+        const { attached, ...file } = await okJson<Uploaded>(
             uploadCardFile(h, cookie, {
                 studysetUUID: set,
                 bytes: PNG_BYTES,
@@ -83,6 +84,7 @@ describe('upload and view', () => {
                 association: 'term',
             })
         );
+        expect(attached).toBe(true);
         expect(file).toMatchObject({
             name: 'cat.png',
             size: PNG_BYTES.length,
@@ -115,6 +117,7 @@ describe('upload and view', () => {
         const file = await okJson<Uploaded>(
             uploadCardFile(h, a.cookie, { studysetUUID: set, bytes: PNG_BYTES })
         );
+        expect(file.attached).toBe(false);
         const etag = `"${file.key.split('/')[1]}"`;
         const headers = { 'If-None-Match': etag };
         const mine = await apiGet(h, file.signedURL, { cookie: a.cookie, headers });
@@ -140,6 +143,7 @@ describe('upload and view', () => {
                 association: 'term',
             })
         );
+        expect(file.attached).toBe(false);
         expect((await apiGet(h, file.signedURL, { cookie })).status).toBe(200);
         expect((await getSet(h, cookie, set)).updatedAt).toBe(before);
     });

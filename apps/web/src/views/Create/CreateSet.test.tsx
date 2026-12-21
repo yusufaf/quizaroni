@@ -5,6 +5,10 @@ import { ThemeProvider } from '@mui/material/styles';
 import { DEFAULT_USER_RESPONSE, EMPTY_CARD } from 'shared/constants';
 import { createLightTheme } from 'shared/theme/themes';
 import { toast } from 'react-toastify';
+import type { Card, CardFileMetadata, Studyset } from 'shared/types';
+import type { StudysetConflict } from 'shared/utilities/mergeStudyset';
+import { HttpError } from 'state/api/apiClient';
+import { StudysetConflictError } from 'state/api/studysetsAPI';
 import CreateSet from './CreateSet';
 
 const muiTheme = createLightTheme();
@@ -37,8 +41,13 @@ vi.mock('react-toastify', () => ({
 
 vi.mock('theme/useTheme', () => ({ useTheme: () => ({ muiTheme }) }));
 vi.mock('hooks/useBrowserTitle', () => ({ default: () => undefined }));
+type OnFileUploaded = (file: CardFileMetadata, attached: boolean) => void;
+const uploads = vi.hoisted(() => new Map<string, unknown>());
 vi.mock('hooks/useFileUpload', () => ({
-    default: () => ({ uploadFile: vi.fn() }),
+    default: (props: { cardUUID: string; onFileUploaded: unknown }) => {
+        uploads.set(props.cardUUID, props.onFileUploaded);
+        return { uploadFile: vi.fn() };
+    },
 }));
 vi.mock('components/ScrollToTopFab/ScrollToTopFab', () => ({
     default: () => null,
@@ -51,6 +60,7 @@ const captured = vi.hoisted(() => ({
         | { onTitleChange: (e: { target: { value: string } }) => void }
         | undefined,
     setShowImportModal: undefined as ((open: boolean) => void) | undefined,
+    setCards: undefined as ((cards: unknown[]) => void) | undefined,
     onImportCards: undefined as ((cards: unknown[]) => void) | undefined,
 }));
 vi.mock('./CreateSetHeader', () => ({
@@ -60,8 +70,12 @@ vi.mock('./CreateSetHeader', () => ({
     },
 }));
 vi.mock('./SetModificationButtons', () => ({
-    default: (props: { setShowImportModal: (open: boolean) => void }) => {
+    default: (props: {
+        setShowImportModal: (open: boolean) => void;
+        setCardsCallback: (cards: unknown[]) => void;
+    }) => {
         captured.setShowImportModal = props.setShowImportModal;
+        captured.setCards = props.setCardsCallback;
         return null;
     },
 }));
@@ -100,6 +114,14 @@ vi.mock('state/api/studysetsAPI', () => ({
     useGetStudyset: () => studysetResult,
     useCreateStudyset: () => mutations.create,
     useUpdateStudyset: () => mutations.update,
+    StudysetConflictError: class extends Error {
+        constructor(
+            public current: unknown,
+            public conflicts: unknown
+        ) {
+            super();
+        }
+    },
 }));
 
 // Counts how often each card's header renders. The header sits directly
@@ -329,6 +351,31 @@ describe('CreateSet save', () => {
         );
     });
 
+    it('makes a separate set when the id was already used and edited (#610)', () => {
+        router.params = {};
+        studysetResult.data = undefined;
+        studysetResult.isSuccess = false;
+        renderCreateSet();
+        act(() => captured.header!.onTitleChange({ target: { value: 'New' } }));
+        fireEvent.change(screen.getByPlaceholderText('create.enterTerm'), {
+            target: { value: 'typed term' },
+        });
+
+        save();
+        const [first, { onError }] = lastCall(mutations.create.mutate);
+        act(() => onError(new HttpError(409, 'changed')));
+        expect(toast.error).toHaveBeenCalledTimes(1);
+
+        save();
+        const [second] = lastCall(mutations.create.mutate);
+        expect(second.studysetUUID).not.toBe(first.studysetUUID);
+        const [before] = first.cards as Card[];
+        const [after] = second.cards as Card[];
+        // Progress is stored per card id, so the two sets can't share them.
+        expect(after!.cardUUID).not.toBe(before!.cardUUID);
+        expect({ ...after, cardUUID: '' }).toEqual({ ...before, cardUUID: '' });
+    });
+
     it('updates an existing set and opens it without a toast (#555)', () => {
         renderCreateSet();
 
@@ -342,5 +389,129 @@ describe('CreateSet save', () => {
             state: { saved: true },
         });
         expect(toast.success).not.toHaveBeenCalled();
+    });
+});
+
+// #610: the set was changed elsewhere while the editor was open.
+describe('CreateSet save conflicts', () => {
+    const base = (studysetResult.data as { studyset: Studyset }).studyset;
+    const [a, b, c] = base.cards as [Card, Card, Card];
+    const newer = (changes: Partial<Studyset>) => ({ ...base, ...changes });
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        router.params = { id: 'set-1' };
+    });
+
+    const typeTerm = (value: string) =>
+        fireEvent.change(
+            screen.getAllByPlaceholderText('create.enterTerm')[0] as Element,
+            { target: { value } }
+        );
+    const request = () => lastCall(mutations.update.mutate)[0];
+    const refuse = (current: Studyset, conflicts: StudysetConflict[]) =>
+        act(() =>
+            lastCall(mutations.update.mutate)[1].onError(
+                new StudysetConflictError(current, conflicts)
+            )
+        );
+    const click = (name: string) =>
+        fireEvent.click(screen.getByRole('button', { name }));
+
+    it('sends only what the editor edits, with the copy it loaded', () => {
+        renderCreateSet();
+        typeTerm('mine');
+        save();
+        expect(request()).toEqual({
+            studysetUUID: 'set-1',
+            updates: {
+                title: 'Set',
+                description: '',
+                labels: [],
+                cards: [{ ...a, term: 'mine' }, b, c],
+            },
+            base,
+        });
+    });
+
+    it('asks about an overlap and saves the version picked', () => {
+        const theirs = { ...a, term: 'theirs' };
+        const added = { ...a, cardUUID: 'card-new' };
+        const current = newer({ cards: [theirs, b, c, added] });
+        for (const [button, term] of [
+            ['create.conflict.keepMine', 'mine'],
+            ['create.conflict.keepTheirs', 'theirs'],
+        ] as const) {
+            const { unmount } = renderCreateSet();
+            typeTerm('mine');
+            save();
+            refuse(current, [
+                {
+                    kind: 'card',
+                    cardUUID: a.cardUUID,
+                    mine: { ...a, term: 'mine' },
+                    theirs,
+                },
+            ]);
+            expect(screen.getByRole('dialog')).toBeTruthy();
+            expect(router.navigate).not.toHaveBeenCalled();
+
+            click(button);
+            expect(screen.queryByRole('dialog')).toBeNull();
+            expect(request()).toMatchObject({
+                updates: { cards: [{ ...a, term }, b, c, added] },
+                base: current,
+            });
+            unmount();
+        }
+    });
+
+    it('asks about the card order and saves the order picked', () => {
+        const current = newer({ cards: [c, b, a] });
+        renderCreateSet();
+        act(() => captured.setCards?.([b, a, c]));
+        save();
+        refuse(current, [{ kind: 'order' }]);
+        expect(screen.getByText('create.conflict.order')).toBeTruthy();
+
+        click('create.conflict.keepTheirs');
+        expect(request()).toMatchObject({
+            updates: { cards: [c, b, a] },
+            base: current,
+        });
+    });
+
+    it('keeps the typed text after Cancel', () => {
+        renderCreateSet();
+        typeTerm('mine');
+        save();
+        refuse(newer({ title: 'Theirs' }), [
+            { kind: 'field', field: 'title', mine: 'Set', theirs: 'Theirs' },
+        ]);
+        click('buttons.cancel');
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(mutations.update.mutate).toHaveBeenCalledTimes(1);
+        expect(terms()[0]).toBe('mine');
+
+        save();
+        expect(request().base).toEqual(base);
+    });
+
+    it.each([
+        ['counts an upload the server attached as already saved', true],
+        ['keeps an upload the server could not attach as a change', false],
+    ])('%s', (_name, attached) => {
+        const file = { key: 'k', association: 'term' } as CardFileMetadata;
+        renderCreateSet();
+        act(() =>
+            (uploads.get(a.cardUUID) as OnFileUploaded)(file, attached)
+        );
+        save();
+        const sent = request() as {
+            updates: { cards: Card[] };
+            base: Studyset;
+        };
+        expect(sent.updates.cards[0]!.files).toEqual([file]);
+        expect(sent.base.cards[0]!.files).toEqual(attached ? [file] : []);
     });
 });

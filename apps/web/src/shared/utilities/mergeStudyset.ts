@@ -296,7 +296,8 @@ export function mergeStudysetSave({
         // card in it: without it listed, no tab would show that card.
         const cards: Card[] = merged.cards ?? current.cards;
         const listed: string[] = merged.categories ?? current.categories;
-        const stillUsed = base.categories.filter(
+        // An old stored copy may lack the field.
+        const stillUsed = (base.categories ?? []).filter(
             (category) =>
                 !listed.includes(category) &&
                 cards.some((card) => card.categories?.includes(category))

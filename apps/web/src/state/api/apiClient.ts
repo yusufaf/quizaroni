@@ -14,6 +14,9 @@ export class HttpError extends Error {
     }
 }
 
+/** Never matches a set, so the server refuses the save instead of guessing. */
+export const UNKNOWN_REVISION = -1;
+
 // A 409 answers with a whole study set, too much for a console line.
 const MAX_BODY_IN_MESSAGE = 500;
 
@@ -116,7 +119,10 @@ type CompleteMultipartUploadProps = {
     uploadId: string;
 };
 
-type CompleteMultipartUploadResponse = FileMetadata;
+type CompleteMultipartUploadResponse = FileMetadata & {
+    /** Whether the server added the file to its card. */
+    attached?: boolean;
+};
 export const completeMultipartUpload = async ({
     association,
     cardUUID,

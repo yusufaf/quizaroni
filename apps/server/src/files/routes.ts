@@ -383,6 +383,7 @@ async function assembleAndAttach(
     const uploadedAt = new Date().toISOString();
     const file = { name, key, size, signedURL: fileURL(key), uploadedAt };
     const { cardUUID, association } = body;
+    let attached = false;
     try {
         if (
             typeof cardUUID === 'string' &&
@@ -396,6 +397,7 @@ async function assembleAndAttach(
                 files.remove(key);
                 return message(c, 'Study set not found', 404);
             }
+            attached = result === 'attached';
         } else if (!ownedRow(db, userId, setId)) {
             files.remove(key);
             return message(c, 'Study set not found', 404);
@@ -404,5 +406,7 @@ async function assembleAndAttach(
         files.remove(key);
         throw err;
     }
-    return c.json(file);
+    // False when the card isn't in the stored set (yet), so the editor knows
+    // its next save is what adds the file.
+    return c.json({ ...file, attached });
 }

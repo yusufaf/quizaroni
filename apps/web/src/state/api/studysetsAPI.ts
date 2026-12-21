@@ -12,6 +12,7 @@ import {
     getCommonPostRequestProps,
     HttpError,
     isHttpStatus,
+    UNKNOWN_REVISION,
 } from './apiClient';
 import { safeValidate, validate } from 'shared/validation';
 import {
@@ -437,9 +438,6 @@ const setSavesFor = (client: QueryClient, studysetUUID: string): SetSaves => {
     }
     return saves;
 };
-
-/** Never matches a set, so the server refuses the save instead of guessing. */
-export const UNKNOWN_REVISION = -1;
 
 const CONTENT_FIELDS = [
     'title',

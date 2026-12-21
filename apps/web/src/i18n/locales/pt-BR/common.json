@@ -713,7 +713,18 @@
         "deleteCard": "Excluir este cartão",
         "imageLoadFailed": "Falha ao carregar",
         "deleteImage": "Excluir imagem",
-        "replaceImage": "Substituir imagem"
+        "replaceImage": "Substituir imagem",
+        "conflict": {
+            "title": "Este conjunto foi alterado em outro lugar",
+            "body": "Estes itens foram editados aqui e também em outra janela ou em outro dispositivo. Escolha qual versão manter. Todas as outras alterações dos dois lados são mantidas.",
+            "yours": "Sua versão",
+            "theirs": "Outra versão",
+            "deleted": "Excluído",
+            "colorsDiffer": "As cores do cartão são diferentes",
+            "order": "A ordem dos cartões",
+            "keepMine": "Manter minha versão",
+            "keepTheirs": "Manter a outra versão"
+        }
     },
     "import": {
         "title": "Importar cartões",

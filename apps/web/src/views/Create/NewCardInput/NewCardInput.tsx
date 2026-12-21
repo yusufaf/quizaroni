@@ -1,6 +1,6 @@
 import { Add, DragIndicator, AddPhotoAlternate } from '@mui/icons-material';
 import FileUpload from 'components/FileUpload/FileUpload';
-import type { Card, CardFileMetadata, TODO } from 'shared/types';
+import type { Card, CardFileMetadata, TODO, UUID } from 'shared/types';
 import {
     Dispatch,
     DragEvent,
@@ -64,6 +64,8 @@ type Props = {
     index: number;
     isLast: boolean;
     onColorChange: (event: any, property: string, index: number) => void;
+    /** The server already added this upload to the stored card. */
+    onFileAttached: (cardUUID: UUID, file: CardFileMetadata) => void;
     setActionsStack: Dispatch<SetStateAction<TODO[]>>;
     setCreatedSetCards: Dispatch<SetStateAction<Card[]>>;
     updateCardValue: (index: number, property: string, value: any) => void;
@@ -77,6 +79,7 @@ const NewCardInput = ({
     index,
     isLast,
     onColorChange,
+    onFileAttached,
     setActionsStack,
     setCreatedSetCards,
     updateCardValue,
@@ -100,9 +103,11 @@ const NewCardInput = ({
     const setStateCallback = setCreatedSetCards;
 
     const onFileUploaded = useCallback(
-        (file: CardFileMetadata) =>
-            setCreatedSetCards((cards) => addFileToCard(cards, cardUUID, file)),
-        [cardUUID, setCreatedSetCards]
+        (file: CardFileMetadata, attached: boolean) => {
+            if (attached) onFileAttached(cardUUID, file);
+            setCreatedSetCards((cards) => addFileToCard(cards, cardUUID, file));
+        },
+        [cardUUID, onFileAttached, setCreatedSetCards]
     );
 
     const { uploadFile } = useFileUpload({

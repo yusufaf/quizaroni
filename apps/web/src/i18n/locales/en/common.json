@@ -749,7 +749,18 @@
         "deleteCard": "Delete this card",
         "imageLoadFailed": "Failed to load",
         "deleteImage": "Delete image",
-        "replaceImage": "Replace image"
+        "replaceImage": "Replace image",
+        "conflict": {
+            "title": "This set was changed somewhere else",
+            "body": "These were edited both here and in another window or on another device. Choose which version to keep. All other changes from both sides are kept.",
+            "yours": "Your version",
+            "theirs": "Other version",
+            "deleted": "Deleted",
+            "colorsDiffer": "Card colors differ",
+            "order": "The order of the cards",
+            "keepMine": "Keep my version",
+            "keepTheirs": "Keep the other version"
+        }
     },
     "import": {
         "title": "Import cards",

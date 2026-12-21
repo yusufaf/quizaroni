@@ -11,7 +11,9 @@ import {
 } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { isHttpStatus } from 'state/api/apiClient';
 import {
+    StudysetConflictError,
     useCreateStudyset,
     useGetStudyset,
     useUpdateStudyset,
@@ -23,17 +25,19 @@ import { AddCardButton, AddCardIcon, CreateSetPage } from './CreateSetStyles';
 import ImportCardsModal from './ImportCardsModal/ImportCardsModal';
 import NewCardInput from './NewCardInput/NewCardInput';
 import SetModificationButtons from './SetModificationButtons';
+import SaveConflictDialog from './SaveConflictDialog';
 import { Virtuoso } from 'react-virtuoso';
 import { EMPTY_CARD } from 'shared/constants';
 import {
     addCard,
+    addFileToCard,
     generateEmptyCards,
     sameIds,
 } from 'shared/utilities/createUtils';
 import { findEditorDuplicates } from 'shared/utilities/duplicateCards';
 import { Create } from '@mui/icons-material';
 import NamedColorsDialog from 'components/NamedColorsDialog/NamedColorsDialog';
-import { Card, Studyset } from 'shared/types';
+import type { Card, CardFileMetadata, Studyset, Updates, UUID } from 'shared/types';
 import { SimpleFlexContainer, SpacedFlexContainer } from 'styles/AppStyles';
 import { Button, SelectChangeEvent, Tooltip, Typography } from '@mui/material';
 import { useGlobalStore } from 'state/stores/global';
@@ -54,12 +58,23 @@ import {
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { useTranslation } from 'react-i18next';
+import {
+    mergeStudysetSave,
+    type StudysetConflict,
+} from 'shared/utilities/mergeStudyset';
 import { randomUUID } from 'shared/utilities/uuid';
 
 // A constant, not an inline object: new sensor options on every render make
 // dnd-kit hand every sortable card a new context, which re-renders them all.
 const KEYBOARD_SENSOR_OPTIONS = {
     coordinateGetter: sortableKeyboardCoordinates,
+};
+
+type SaveConflict = {
+    base: Studyset;
+    updates: Updates;
+    current: Studyset;
+    conflicts: StudysetConflict[];
 };
 
 type Props = {};
@@ -99,10 +114,11 @@ const CreateSet = (props: Props) => {
     const selectedStudyset = studysetResponse?.studyset ?? ({} as Studyset);
 
     const { mutate: createStudyset } = useCreateStudyset('blank');
-    const [newStudysetUUID] = useState(randomUUID);
+    const [newStudysetUUID, setNewStudysetUUID] = useState(randomUUID);
     const { mutate: updateStudyset } = useUpdateStudyset({
         errorToast: 'create.errorUpdate',
         optimistic: false,
+        askOnConflict: true,
     });
 
     /* Local State */
@@ -123,6 +139,11 @@ const CreateSet = (props: Props) => {
     });
 
     const [showImportModal, setShowImportModal] = useState<boolean>(false);
+    const [saveConflict, setSaveConflict] = useState<SaveConflict | null>(null);
+
+    // The saved set the form was filled from. A save is merged against it if
+    // the set was changed elsewhere since (#610).
+    const baseRef = useRef(selectedStudyset);
 
     useBrowserTitle('Edit');
 
@@ -182,6 +203,7 @@ const CreateSet = (props: Props) => {
     useEffect(() => {
         if (isStudySetSuccess && selectedStudyset) {
             const { cards, description, labels, title } = selectedStudyset;
+            baseRef.current = selectedStudyset;
             setCreatedSetCards(cards);
             setDescription(description);
             setSelectedLabels(labels || []);
@@ -189,14 +211,47 @@ const CreateSet = (props: Props) => {
         }
     }, [selectedStudyset]);
 
+    // Without this, the editor's own upload would look like a change made
+    // elsewhere: the server has already added the file to the stored card.
+    const onFileAttached = useCallback(
+        (cardUUID: UUID, file: CardFileMetadata) => {
+            const base = baseRef.current;
+            baseRef.current = {
+                ...base,
+                cards: addFileToCard(base.cards, cardUUID, file),
+            };
+        },
+        []
+    );
+
+    // The set page announces the save, so there's no success toast (#555).
+    const openSaved = (uuid: string) =>
+        void navigate(`/view/${uuid}`, { state: { saved: true } });
+
+    const saveExisting = (id: UUID, updates: Updates, base: Studyset) =>
+        updateStudyset(
+            { studysetUUID: id, updates, base },
+            {
+                onSuccess: () => openSaved(id),
+                onError: (error) => {
+                    if (!(error instanceof StudysetConflictError)) return;
+                    const { current, conflicts } = error;
+                    setSaveConflict({ base, updates, current, conflicts });
+                },
+            }
+        );
+
+    const resolveConflict = (prefer: 'mine' | 'theirs') => {
+        if (!saveConflict || !studysetUUID) return;
+        setSaveConflict(null);
+        const { updates } = mergeStudysetSave({ ...saveConflict, prefer });
+        saveExisting(studysetUUID, updates, saveConflict.current);
+    };
+
     /**
      * Update studyset with new changes
      */
     const saveChanges = () => {
-        // The set page announces the save, so there's no success toast (#555).
-        const openSaved = (uuid: string) =>
-            void navigate(`/view/${uuid}`, { state: { saved: true } });
-
         // /create has no set yet: the first save creates it (#554). The id is
         // fixed for this editor, so a retry after a failure writes the same
         // set instead of making a second one.
@@ -213,6 +268,20 @@ const CreateSet = (props: Props) => {
                     onSuccess: () => openSaved(newStudysetUUID),
                     onError: (error) => {
                         console.error('Error creating studyset:', error);
+                        // An earlier try did land and the set was edited
+                        // since, so this one becomes a set of its own. New card
+                        // ids too: study progress is stored per card id.
+                        if (isHttpStatus(error, 409)) {
+                            setNewStudysetUUID(randomUUID());
+                            setCreatedSetCards((cards) =>
+                                cards.map((card) => ({
+                                    ...card,
+                                    cardUUID: randomUUID(),
+                                }))
+                            );
+                            // Its entries name the old ids.
+                            setActionsStack([]);
+                        }
                         toast.error(t('errors.createFailed'), {
                             position: toast.POSITION.BOTTOM_LEFT,
                         });
@@ -222,17 +291,15 @@ const CreateSet = (props: Props) => {
             return;
         }
 
-        const updatedStudyset: Studyset = {
-            ...selectedStudyset,
-            cards: createdSetCards,
-            title,
-            description,
-            labels: selectedLabels,
-        };
-
-        updateStudyset(
-            { studysetUUID, updates: updatedStudyset, base: selectedStudyset },
-            { onSuccess: () => openSaved(studysetUUID) }
+        saveExisting(
+            studysetUUID,
+            {
+                cards: createdSetCards,
+                title,
+                description,
+                labels: selectedLabels,
+            },
+            baseRef.current
         );
     };
 
@@ -311,6 +378,7 @@ const CreateSet = (props: Props) => {
                     index={index}
                     isLast={index === lastIndex}
                     onColorChange={onColorChange}
+                    onFileAttached={onFileAttached}
                     setActionsStack={setActionsStack}
                     setCreatedSetCards={setCreatedSetCards}
                     updateCardValue={updateCardValue}
@@ -323,6 +391,7 @@ const CreateSet = (props: Props) => {
         getActionsStack,
         getCreatedSetCards,
         onColorChange,
+        onFileAttached,
         updateCardValue,
     ]);
 
@@ -480,6 +549,13 @@ const CreateSet = (props: Props) => {
                     setShowImportModal={setShowImportModal}
                     onImportCards={handleImportCards}
                     existingCards={createdSetCards}
+                />
+            )}
+            {saveConflict && (
+                <SaveConflictDialog
+                    conflicts={saveConflict.conflicts}
+                    onKeep={resolveConflict}
+                    onClose={() => setSaveConflict(null)}
                 />
             )}
             {namedColorsDialogProps.open && <NamedColorsDialog />}

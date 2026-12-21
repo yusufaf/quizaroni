@@ -12,7 +12,8 @@ const FILE_CHUNK_SIZE = 10_000_000; // 10 MB
 type UseFileUploadProps = {
     cardUUID?: UUID;
     studysetUUID?: UUID;
-    onFileUploaded?: (file: CardFileMetadata) => void;
+    /** `attached`: the server already added the file to the stored card. */
+    onFileUploaded?: (file: CardFileMetadata, attached: boolean) => void;
 };
 
 const uploadParts = async (
@@ -69,7 +70,7 @@ const useFileUpload = ({
                     signedURLs,
                     FILE_CHUNK_SIZE
                 );
-                const metadata = await completeMultipartUpload({
+                const { attached, ...metadata } = await completeMultipartUpload({
                     association,
                     cardUUID,
                     fileName,
@@ -85,7 +86,10 @@ const useFileUpload = ({
                     queryKey: ['studysets'],
                     refetchType: 'none',
                 });
-                onFileUploaded?.({ ...metadata, association });
+                onFileUploaded?.(
+                    { ...metadata, association },
+                    attached === true
+                );
             }
         },
         [cardUUID, studysetUUID, onFileUploaded, queryClient]

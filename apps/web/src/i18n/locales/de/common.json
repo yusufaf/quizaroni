@@ -713,7 +713,18 @@
         "deleteCard": "Diese Karte löschen",
         "imageLoadFailed": "Laden fehlgeschlagen",
         "deleteImage": "Bild löschen",
-        "replaceImage": "Bild ersetzen"
+        "replaceImage": "Bild ersetzen",
+        "conflict": {
+            "title": "Dieses Lernset wurde anderswo geändert",
+            "body": "Diese Stellen wurden hier und in einem anderen Fenster oder auf einem anderen Gerät bearbeitet. Wähle, welche Version du behalten möchtest. Alle anderen Änderungen von beiden Seiten bleiben erhalten.",
+            "yours": "Deine Version",
+            "theirs": "Andere Version",
+            "deleted": "Gelöscht",
+            "colorsDiffer": "Die Kartenfarben unterscheiden sich",
+            "order": "Die Reihenfolge der Karten",
+            "keepMine": "Meine Version behalten",
+            "keepTheirs": "Andere Version behalten"
+        }
     },
     "import": {
         "title": "Karten importieren",
