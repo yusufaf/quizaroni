@@ -398,6 +398,20 @@ describe('mergeStudysetSave: set fields', () => {
         expect(result.updates).toEqual({ categories: ['X'] });
     });
 
+    // Saving in an editor whose set never loaded.
+    it('asks, and deletes nothing, without a base to compare with', () => {
+        const current = set({ title: 'Stored' });
+        const result = mergeStudysetSave({
+            base: {} as Studyset,
+            updates: { title: 'Typed', cards: cards('blank') },
+            current,
+        });
+        expect(result.conflicts).toEqual([
+            { kind: 'field', field: 'title', mine: 'Typed', theirs: 'Stored' },
+        ]);
+        expect(ids(result)).toEqual(['blank', 'a', 'b']);
+    });
+
     it('passes a save without content through', () => {
         const updates = { lastViewed: 'now', metadata: { cardCountVisible: true } };
         const result = merge({

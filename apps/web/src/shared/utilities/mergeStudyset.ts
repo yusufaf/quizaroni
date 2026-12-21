@@ -255,6 +255,7 @@ function mergeCards(
  * `prefer` decides and the overlap is listed in `conflicts`.
  */
 export function mergeStudysetSave({
+    // Empty when an editor saves before its set has loaded.
     base,
     updates,
     current,
@@ -282,7 +283,7 @@ export function mergeStudysetSave({
     }
     if (updates.cards !== undefined) {
         const result = mergeCards(
-            base.cards,
+            base.cards ?? [],
             updates.cards,
             current.cards,
             prefer
@@ -296,7 +297,6 @@ export function mergeStudysetSave({
         // card in it: without it listed, no tab would show that card.
         const cards: Card[] = merged.cards ?? current.cards;
         const listed: string[] = merged.categories ?? current.categories;
-        // An old stored copy may lack the field.
         const stillUsed = (base.categories ?? []).filter(
             (category) =>
                 !listed.includes(category) &&

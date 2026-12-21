@@ -136,9 +136,6 @@ const CONTENT_FIELDS = [
     'labels',
 ] as const;
 
-const hasContent = (fields: StudysetFields): boolean =>
-    CONTENT_FIELDS.some((name) => fields[name] !== undefined);
-
 function changesContent(row: Row, fields: StudysetFields): boolean {
     return CONTENT_FIELDS.some(
         (name) =>
@@ -425,7 +422,7 @@ export function updateStudyset(
             if (
                 baseRevision !== undefined &&
                 baseRevision !== row.revision &&
-                hasContent(write.fields)
+                changesContent(row, write.fields)
             ) {
                 return { status: 'conflict', studyset: toView(row) };
             }

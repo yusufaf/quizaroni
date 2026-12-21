@@ -472,6 +472,16 @@ describe('a save built from an old copy', () => {
         expect((await save({ title: 'B' })).status).toBe(200);
     });
 
+    test('a stale save of what is already stored is not a conflict', async () => {
+        const { laptop, save } = await setup();
+        const { title, cards: stored } = laptop;
+        const res = await save({ title, cards: stored, favorited: true }, 0);
+        expect(res.status).toBe(200);
+        expect(await res.json()).toMatchObject({
+            studyset: { revision: laptop.revision, favorited: true },
+        });
+    });
+
     test('view state and display settings ignore the revision', async () => {
         const { h, cookie, save } = await setup();
         for (const updates of [
