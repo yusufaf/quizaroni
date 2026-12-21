@@ -3,8 +3,8 @@
         "collect": {
             "settings": {
                 "blockedUrlPatterns": [
-                    "https://quizaroni.yusufaf.dev/q/s.js*",
-                    "https://quizaroni.yusufaf.dev/q/api/e*"
+                    "https://quizaroni.com/q/s.js*",
+                    "https://quizaroni.com/q/api/e*"
                 ]
             }
         },

@@ -22,7 +22,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 env:
-  SITE: https://quizaroni.yusufaf.dev
+  SITE: https://quizaroni.com
 jobs:
   # Not `build`: that's ci.yml's job, and the main ruleset requires it.
   lighthouse:
