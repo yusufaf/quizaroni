@@ -450,6 +450,7 @@ export const parseApkg = async (
                 .map((tag) => tag.trim())
                 .filter(Boolean);
 
+            let keptCard = false;
             noteCards(note, layout).forEach((entry) => {
                 const normalized = validateAndNormalizeCard({
                     term: entry.term,
@@ -466,10 +467,13 @@ export const parseApkg = async (
                         })),
                 });
                 if (!normalized) return;
-                if (entry.extra) {
+                // The first card that imports is the note's own, even when
+                // Anki's first card had an empty side.
+                if (entry.extra && keptCard) {
                     reverseCardCount += 1;
                     if (!reversedCards) return;
                 }
+                keptCard = true;
                 const list = deckCards.get(entry.deckId) ?? [];
                 list.push(normalized);
                 deckCards.set(entry.deckId, list);

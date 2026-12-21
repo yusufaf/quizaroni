@@ -1064,6 +1064,38 @@ describe('parseApkg note types', () => {
         }
     );
 
+    it("imports a note's first valid card even when Anki's first card is empty", async () => {
+        const twoWay: NotetypeRow = {
+            id: 108,
+            fields: ['A', 'B', 'C'],
+            templates: [
+                { qfmt: '{{A}}', afmt: `${ANSWER}{{B}}` },
+                { qfmt: '{{B}}', afmt: `${ANSWER}{{C}}` },
+            ],
+        };
+        const result = await parseApkg(
+            await buildCollection({
+                schema: 11,
+                decks: [{ id: 1, name: 'Default' }],
+                notes: [{ id: 1, mid: twoWay.id, flds: '\x1fx\x1fy' }],
+                cards: [
+                    { nid: 1, did: 1, ord: 0 },
+                    { nid: 1, did: 1, ord: 1 },
+                ],
+                notetypes: [twoWay],
+            }).then((dbBytes) => pkg({ 'collection.anki2': dbBytes }))
+        );
+
+        expect(
+            result.cards.map((card) => [
+                card.term,
+                card.definition,
+                result.cardRefs.get(card.cardUUID),
+            ])
+        ).toEqual([['x', 'y', { noteId: 1, ord: 1 }]]);
+        expect(result.reverseCardCount).toBe(0);
+    });
+
     it('maps Basic (type in the answer)', async () => {
         const { cards } = await parseApkg(
             await withNotetypes(
