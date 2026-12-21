@@ -16,6 +16,8 @@ A study set is a list of cards. Each card has a **Term** and a **Definition**.
 
 Quizaroni doesn't save as you type: changes are kept only when you select **Save Changes**. After saving, the set's page opens.
 
+If the set was changed in another window or on another device while you were editing, saving keeps the changes from both. If the same card, the title, the description or the order of the cards was changed in both places, Quizaroni shows both versions and asks which to keep: select **Keep my version** or **Keep the other version**. Your choice applies to everything listed. Select **Cancel** to go back to editing without saving.
+
 Have the cards somewhere else already? [Import them](/guide/import-and-export/) instead of typing.
 
 ## Work with cards
