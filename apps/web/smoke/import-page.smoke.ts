@@ -39,7 +39,9 @@ async function buildCollection(
 ): Promise<Uint8Array> {
     const SQL = await initSqlJs();
     const db = new SQL.Database();
-    db.run('CREATE TABLE notes (id INTEGER PRIMARY KEY, tags TEXT, flds TEXT)');
+    db.run(
+        'CREATE TABLE notes (id INTEGER PRIMARY KEY, mid INTEGER, tags TEXT, flds TEXT)'
+    );
     db.run(
         'CREATE TABLE cards (id INTEGER PRIMARY KEY, nid INTEGER, did INTEGER, ord INTEGER, odid INTEGER)'
     );
