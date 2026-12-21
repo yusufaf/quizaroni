@@ -2,7 +2,7 @@
 import './analytics/installRedaction';
 import { consumeSignupMarker } from './analytics/signupMarker';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { SessionProvider } from './shared/auth/session/SessionProvider';
 import { CustomThemeProvider } from './shared/theme/ThemeProvider';
 import { CssBaseline } from '@mui/material';
@@ -18,17 +18,26 @@ import CrashFallback from './shared/components/ErrorBoundary/CrashFallback';
 // Before the deferred tracker and the router read the URL.
 consumeSignupMarker();
 
-const domElement = document.getElementById('root') as Element;
-const root = createRoot(domElement);
-root.render(
-    <SessionProvider>
-        <BrowserRouter>
+// A data router, so a page can hold back navigation (useBlocker, #613). One
+// catch-all route keeps the routes themselves in AppRoutes.
+const router = createBrowserRouter([
+    {
+        path: '*',
+        element: (
             <CustomThemeProvider>
                 <CssBaseline enableColorScheme />
                 <ErrorBoundary fallback={<CrashFallback />}>
                     <App />
                 </ErrorBoundary>
             </CustomThemeProvider>
-        </BrowserRouter>
+        ),
+    },
+]);
+
+const domElement = document.getElementById('root') as Element;
+const root = createRoot(domElement);
+root.render(
+    <SessionProvider>
+        <RouterProvider router={router} />
     </SessionProvider>
 );

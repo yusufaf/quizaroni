@@ -7,7 +7,7 @@ import type { Card, StudySessionState } from 'shared/types';
 // fresh content in place, or no session so the view starts a new one.
 // Runs once per mount; the ref also absorbs StrictMode's second effect run.
 // Layout effect: study routes render in a transition (React Router 7's
-// BrowserRouter), so a passive effect would paint the stale snapshot first.
+// RouterProvider), so a passive effect would paint the stale snapshot first.
 export const useResumeCheck = (
     session: StudySessionState | null,
     setCards: Card[],
