@@ -20,13 +20,46 @@ const zstd = (bytes: Uint8Array): Uint8Array =>
     );
 
 type DeckRow = { id: number; name: string };
-type NoteRow = { id: number; flds: string; tags?: string };
+type NoteRow = { id: number; flds: string; tags?: string; mid?: number };
+type NotetypeRow = {
+    id: number;
+    cloze?: boolean;
+    stockKind?: number;
+    fields: string[];
+    templates: { qfmt: string; afmt: string }[];
+};
+
+/** Encodes a protobuf message of varint and string fields. */
+const proto = (entries: [field: number, value: number | string][]) => {
+    const bytes: number[] = [];
+    const varint = (value: number) => {
+        let rest = value;
+        while (rest >= 0x80) {
+            bytes.push((rest % 0x80) | 0x80);
+            rest = Math.floor(rest / 0x80);
+        }
+        bytes.push(rest);
+    };
+    entries.forEach(([field, value]) => {
+        if (typeof value === 'number') {
+            varint(field * 8);
+            varint(value);
+        } else {
+            const encoded = new TextEncoder().encode(value);
+            varint(field * 8 + 2);
+            varint(encoded.length);
+            bytes.push(...encoded);
+        }
+    });
+    return new Uint8Array(bytes);
+};
 type CardRow = { nid: number; did: number; odid?: number; ord?: number };
 
 /**
  * Builds a small Anki collection database. Schema 11 keeps deck names in the
- * `col.decks` JSON with `::` between levels; schema 18 keeps them in a
- * `decks` table with `\x1f` between levels and `name` declared
+ * `col.decks` JSON with `::` between levels and note types in `col.models`;
+ * schema 18 keeps them in `decks`, `notetypes`, `fields` and `templates`
+ * tables with `\x1f` between deck levels and names declared
  * `COLLATE unicase`, which sql.js can open but can't sort or filter on.
  */
 const buildCollection = async ({
@@ -34,11 +67,18 @@ const buildCollection = async ({
     decks,
     notes,
     cards,
+    notetypes = [],
+    models,
+    extraSql,
 }: {
     schema: 11 | 18;
     decks: DeckRow[];
     notes: NoteRow[];
     cards: CardRow[];
+    notetypes?: NotetypeRow[];
+    /** Raw `col.models` text, replacing the JSON built from `notetypes`. */
+    models?: string;
+    extraSql?: string;
 }): Promise<Uint8Array> => {
     const initSqlJs = (await import('sql.js')).default;
     const SQL = await initSqlJs();
@@ -49,10 +89,13 @@ const buildCollection = async ({
     db.run(
         'CREATE TABLE cards (id INTEGER PRIMARY KEY, nid INTEGER NOT NULL, did INTEGER NOT NULL, ord INTEGER NOT NULL, mod INTEGER, usn INTEGER, type INTEGER, queue INTEGER, due INTEGER, ivl INTEGER, factor INTEGER, reps INTEGER, lapses INTEGER, left INTEGER, odue INTEGER, odid INTEGER NOT NULL DEFAULT 0, flags INTEGER, data TEXT)'
     );
-    db.run('CREATE TABLE col (id INTEGER PRIMARY KEY, decks TEXT NOT NULL)');
+    db.run(
+        "CREATE TABLE col (id INTEGER PRIMARY KEY, decks TEXT NOT NULL, models TEXT NOT NULL DEFAULT '')"
+    );
     notes.forEach((note) => {
-        db.run('INSERT INTO notes (id, flds, tags) VALUES (?, ?, ?)', [
+        db.run('INSERT INTO notes (id, mid, flds, tags) VALUES (?, ?, ?, ?)', [
             note.id,
+            note.mid ?? null,
             note.flds,
             note.tags ?? '',
         ]);
@@ -69,8 +112,28 @@ const buildCollection = async ({
         const json = Object.fromEntries(
             decks.map((deck) => [String(deck.id), deck])
         );
-        db.run('INSERT INTO col (id, decks) VALUES (1, ?)', [
+        const modelsJson = Object.fromEntries(
+            notetypes.map((nt) => [
+                String(nt.id),
+                {
+                    id: nt.id,
+                    name: `NT${nt.id}`,
+                    type: nt.cloze ? 1 : 0,
+                    flds: nt.fields.map((name, ord) => ({ name, ord })),
+                    tmpls: nt.templates.map((template, ord) => ({
+                        name: `Card ${ord + 1}`,
+                        ord,
+                        ...template,
+                    })),
+                    ...(nt.stockKind
+                        ? { originalStockKind: nt.stockKind }
+                        : {}),
+                },
+            ])
+        );
+        db.run('INSERT INTO col (id, decks, models) VALUES (1, ?, ?)', [
             JSON.stringify(json),
+            models ?? JSON.stringify(modelsJson),
         ]);
     } else {
         db.run("INSERT INTO col (id, decks) VALUES (1, '')");
@@ -84,14 +147,67 @@ const buildCollection = async ({
                 [deck.id, deck.name]
             );
         });
+        // Anki's schema-15 DDL, with nocase for unicase until the rewrite.
+        db.run(
+            'CREATE TABLE fields (ntid integer NOT NULL, ord integer NOT NULL, name text NOT NULL COLLATE nocase, config blob NOT NULL, PRIMARY KEY (ntid, ord)) without rowid'
+        );
+        db.run(
+            'CREATE UNIQUE INDEX idx_fields_name_ntid ON fields (name, ntid)'
+        );
+        db.run(
+            'CREATE TABLE templates (ntid integer NOT NULL, ord integer NOT NULL, name text NOT NULL COLLATE nocase, mtime_secs integer NOT NULL, usn integer NOT NULL, config blob NOT NULL, PRIMARY KEY (ntid, ord)) without rowid'
+        );
+        db.run(
+            'CREATE UNIQUE INDEX idx_templates_name_ntid ON templates (name, ntid)'
+        );
+        db.run('CREATE INDEX idx_templates_usn ON templates (usn)');
+        db.run(
+            'CREATE TABLE notetypes (id integer NOT NULL PRIMARY KEY, name text NOT NULL COLLATE nocase, mtime_secs integer NOT NULL, usn integer NOT NULL, config blob NOT NULL)'
+        );
+        db.run('CREATE UNIQUE INDEX idx_notetypes_name ON notetypes (name)');
+        db.run('CREATE INDEX idx_notetypes_usn ON notetypes (usn)');
+        notetypes.forEach((nt) => {
+            db.run(
+                'INSERT INTO notetypes (id, name, mtime_secs, usn, config) VALUES (?, ?, 0, 0, ?)',
+                [
+                    nt.id,
+                    `NT${nt.id}`,
+                    proto([
+                        [1, nt.cloze ? 1 : 0],
+                        [9, nt.stockKind ?? 0],
+                    ]),
+                ]
+            );
+            nt.fields.forEach((name, ord) => {
+                db.run(
+                    "INSERT INTO fields (ntid, ord, name, config) VALUES (?, ?, ?, x'')",
+                    [nt.id, ord, name]
+                );
+            });
+            nt.templates.forEach(({ qfmt, afmt }, ord) => {
+                db.run(
+                    'INSERT INTO templates (ntid, ord, name, mtime_secs, usn, config) VALUES (?, ?, ?, 0, 0, ?)',
+                    [
+                        nt.id,
+                        ord,
+                        `Card ${ord + 1}`,
+                        proto([
+                            [1, qfmt],
+                            [2, afmt],
+                        ]),
+                    ]
+                );
+            });
+        });
         // sql.js can't create a COLLATE unicase column, so rewrite the
-        // declaration the way Anki writes it.
+        // declarations the way Anki writes them.
         db.run('PRAGMA writable_schema = ON');
         db.run(
-            "UPDATE sqlite_master SET sql = replace(sql, 'COLLATE nocase', 'COLLATE unicase') WHERE name = 'decks'"
+            "UPDATE sqlite_master SET sql = replace(sql, 'COLLATE nocase', 'COLLATE unicase') WHERE name IN ('decks', 'notetypes', 'fields', 'templates')"
         );
         db.run('PRAGMA writable_schema = OFF');
     }
+    if (extraSql) db.run(extraSql);
     const bytes = db.export();
     db.close();
     return bytes;
@@ -418,11 +534,12 @@ describe('parseApkg decks', () => {
             ],
         });
 
-        const { cards, decks } = await parseApkg(
+        const { cards, decks, reverseCardCount } = await parseApkg(
             pkg({ 'collection.anki2': dbBytes })
         );
 
         expect(terms(cards)).toEqual(['front', 'other']);
+        expect(reverseCardCount).toBe(0);
         expect(decks.map((deck) => [deck.name, terms(deck.cards)])).toEqual([
             ['A', ['front']],
             ['B', ['other']],
@@ -619,5 +736,484 @@ describe('parseApkg .colpkg', () => {
         const { error } = await parseApkg(zipped);
 
         expect(error).toBeNull();
+    });
+});
+
+const ANSWER = '{{FrontSide}}\n\n<hr id=answer>\n\n';
+const BASIC: NotetypeRow = {
+    id: 100,
+    stockKind: 1,
+    fields: ['Front', 'Back'],
+    templates: [{ qfmt: '{{Front}}', afmt: `${ANSWER}{{Back}}` }],
+};
+const BASIC_REVERSED: NotetypeRow = {
+    id: 101,
+    stockKind: 2,
+    fields: ['Front', 'Back'],
+    templates: [
+        { qfmt: '{{Front}}', afmt: `${ANSWER}{{Back}}` },
+        { qfmt: '{{Back}}', afmt: `${ANSWER}{{Front}}` },
+    ],
+};
+const OPTIONAL_REVERSED: NotetypeRow = {
+    id: 102,
+    stockKind: 3,
+    fields: ['Front', 'Back', 'Add Reverse'],
+    templates: [
+        { qfmt: '{{Front}}', afmt: `${ANSWER}{{Back}}` },
+        {
+            qfmt: '{{#Add Reverse}}{{Back}}{{/Add Reverse}}',
+            afmt: `${ANSWER}{{Front}}`,
+        },
+    ],
+};
+const TYPING: NotetypeRow = {
+    id: 103,
+    stockKind: 4,
+    fields: ['Front', 'Back'],
+    templates: [
+        {
+            qfmt: '{{Front}}\n\n{{type:Back}}',
+            afmt: '{{Front}}\n\n<hr id=answer>\n\n{{type:Back}}',
+        },
+    ],
+};
+const CLOZE: NotetypeRow = {
+    id: 104,
+    cloze: true,
+    stockKind: 5,
+    fields: ['Text', 'Back Extra'],
+    templates: [
+        { qfmt: '{{cloze:Text}}', afmt: '{{cloze:Text}}<br>\n{{Back Extra}}' },
+    ],
+};
+const IMAGE_OCCLUSION: NotetypeRow = {
+    id: 105,
+    cloze: true,
+    stockKind: 6,
+    fields: ['Occlusion', 'Image', 'Header', 'Back Extra', 'Comments'],
+    templates: [
+        {
+            qfmt: '{{#Header}}<div>{{Header}}</div>{{/Header}}<div style="display: none">{{cloze:Occlusion}}</div>',
+            afmt: '{{#Header}}<div>{{Header}}</div>{{/Header}}<div style="display: none">{{cloze:Occlusion}}</div>{{Back Extra}}',
+        },
+    ],
+};
+const VOCAB: NotetypeRow = {
+    id: 106,
+    fields: ['Meaning', 'Expression', 'Reading', 'Extra'],
+    templates: [
+        {
+            qfmt: '{{Expression}}',
+            afmt: '{{FrontSide}}<hr id=answer>{{Reading}}<br>{{Meaning}}',
+        },
+    ],
+};
+const AUDIO_VOCAB: NotetypeRow = {
+    id: 107,
+    fields: ['Word', 'Meaning', 'Audio'],
+    templates: [
+        {
+            qfmt: '{{Word}}{{Audio}}',
+            afmt: '{{FrontSide}}<hr id=answer>{{Meaning}}',
+        },
+    ],
+};
+const ALL_NOTETYPES = [
+    BASIC,
+    BASIC_REVERSED,
+    OPTIONAL_REVERSED,
+    TYPING,
+    CLOZE,
+    IMAGE_OCCLUSION,
+    VOCAB,
+    AUDIO_VOCAB,
+];
+
+const IO_FIELDS =
+    '{{c1::image-occlusion:rect:left=.1:top=.1:width=.2:height=.2}}\x1fimg.png\x1f\x1f\x1f';
+
+/** A collection in deck "Default" (id 1) with every stock note type above. */
+const withNotetypes = (
+    schema: 11 | 18,
+    notes: NoteRow[],
+    cards: CardRow[],
+    extra: { decks?: DeckRow[]; extraSql?: string; models?: string } = {}
+) =>
+    buildCollection({
+        schema,
+        decks: extra.decks ?? [{ id: 1, name: 'Default' }],
+        notes,
+        cards,
+        notetypes: ALL_NOTETYPES,
+        extraSql: extra.extraSql,
+        models: extra.models,
+    }).then((dbBytes) => pkg({ 'collection.anki2': dbBytes }));
+
+const noteTexts = (card: { notes?: { text: string }[] }) =>
+    (card.notes ?? []).map((note) => note.text);
+
+describe('parseApkg note types', () => {
+    it.each([11, 18] as const)(
+        'makes one card per cloze number (schema %i)',
+        async (schema) => {
+            const result = await parseApkg(
+                await withNotetypes(
+                    schema,
+                    [
+                        {
+                            id: 1,
+                            mid: CLOZE.id,
+                            flds: '{{c1::Paris}} is the capital of {{c2::France}}\x1fExtra info',
+                        },
+                    ],
+                    [
+                        { nid: 1, did: 1, ord: 0 },
+                        { nid: 1, did: 1, ord: 1 },
+                    ]
+                )
+            );
+
+            expect(result.error).toBeNull();
+            expect(
+                result.cards.map((card) => [
+                    card.term,
+                    card.definition,
+                    noteTexts(card),
+                    result.cardRefs.get(card.cardUUID),
+                ])
+            ).toEqual([
+                [
+                    '[...] is the capital of France',
+                    'Paris',
+                    ['Back Extra: Extra info'],
+                    { noteId: 1, ord: 0 },
+                ],
+                [
+                    'Paris is the capital of [...]',
+                    'France',
+                    ['Back Extra: Extra info'],
+                    { noteId: 1, ord: 1 },
+                ],
+            ]);
+        }
+    );
+
+    it('strips a multi-line cloze answer and shows its hint', async () => {
+        const { cards } = await parseApkg(
+            await withNotetypes(
+                11,
+                [
+                    {
+                        id: 1,
+                        mid: CLOZE.id,
+                        flds: '{{c1::one<br>two::hint}} and {{c1::three}}\x1f',
+                    },
+                ],
+                [{ nid: 1, did: 1 }]
+            )
+        );
+
+        expect(cards.map((card) => [card.term, card.definition])).toEqual([
+            ['[hint] and [...]', 'one\ntwo, three'],
+        ]);
+    });
+
+    it("puts each cloze card in its card's deck", async () => {
+        const result = await parseApkg(
+            await withNotetypes(
+                11,
+                [
+                    {
+                        id: 1,
+                        mid: CLOZE.id,
+                        flds: '{{c1::a}} {{c2::b}} {{c3::c}}\x1f',
+                    },
+                ],
+                [
+                    { nid: 1, did: 10, ord: 0 },
+                    { nid: 1, did: 20, ord: 1 },
+                ],
+                {
+                    decks: [
+                        { id: 10, name: 'A' },
+                        { id: 20, name: 'B' },
+                    ],
+                }
+            )
+        );
+
+        expect(
+            result.decks.map((deck) => [
+                deck.name,
+                deck.cards.map((card) => result.cardRefs.get(card.cardUUID)),
+            ])
+        ).toEqual([
+            [
+                'A',
+                [
+                    { noteId: 1, ord: 0 },
+                    { noteId: 1, ord: 2 },
+                ],
+            ],
+            ['B', [{ noteId: 1, ord: 1 }]],
+        ]);
+    });
+
+    it.each([11, 18] as const)(
+        'makes one card for a Basic (and reversed card) note unless asked (schema %i)',
+        async (schema) => {
+            const bytes = await withNotetypes(
+                schema,
+                [{ id: 1, mid: BASIC_REVERSED.id, flds: 'front\x1fback' }],
+                [
+                    { nid: 1, did: 1, ord: 0 },
+                    { nid: 1, did: 1, ord: 1 },
+                ]
+            );
+
+            const plain = await parseApkg(bytes);
+            expect(
+                plain.cards.map((card) => [card.term, card.definition])
+            ).toEqual([['front', 'back']]);
+            expect(plain.reverseCardCount).toBe(1);
+
+            const reversed = await parseApkg(bytes, { reversedCards: true });
+            expect(
+                reversed.cards.map((card) => [
+                    card.term,
+                    card.definition,
+                    reversed.cardRefs.get(card.cardUUID),
+                ])
+            ).toEqual([
+                ['front', 'back', { noteId: 1, ord: 0 }],
+                ['back', 'front', { noteId: 1, ord: 1 }],
+            ]);
+            expect(reversed.reverseCardCount).toBe(1);
+        }
+    );
+
+    it('keeps the Add Reverse flag out of the notes', async () => {
+        const result = await parseApkg(
+            await withNotetypes(
+                11,
+                [
+                    {
+                        id: 1,
+                        mid: OPTIONAL_REVERSED.id,
+                        flds: 'one\x1funo\x1f',
+                    },
+                    {
+                        id: 2,
+                        mid: OPTIONAL_REVERSED.id,
+                        flds: 'two\x1fdos\x1fy',
+                    },
+                ],
+                [
+                    { nid: 1, did: 1, ord: 0 },
+                    { nid: 2, did: 1, ord: 0 },
+                    { nid: 2, did: 1, ord: 1 },
+                ]
+            )
+        );
+
+        expect(
+            result.cards.map((card) => [card.term, noteTexts(card)])
+        ).toEqual([
+            ['one', []],
+            ['two', []],
+        ]);
+        expect(result.reverseCardCount).toBe(1);
+    });
+
+    it.each([11, 18] as const)(
+        'maps a custom note type through its template (schema %i)',
+        async (schema) => {
+            const { cards } = await parseApkg(
+                await withNotetypes(
+                    schema,
+                    [
+                        {
+                            id: 1,
+                            mid: VOCAB.id,
+                            flds: 'cat\x1f猫\x1fねこ\x1fcommon',
+                        },
+                        {
+                            id: 2,
+                            mid: VOCAB.id,
+                            flds: 'dog\x1f犬\x1f\x1fpet',
+                        },
+                    ],
+                    [
+                        { nid: 1, did: 1 },
+                        { nid: 2, did: 1 },
+                    ]
+                )
+            );
+
+            expect(
+                cards.map((card) => [
+                    card.term,
+                    card.definition,
+                    noteTexts(card),
+                ])
+            ).toEqual([
+                ['猫', 'ねこ', ['Meaning: cat', 'Extra: common']],
+                ['犬', 'dog', ['Extra: pet']],
+            ]);
+        }
+    );
+
+    it('maps Basic (type in the answer)', async () => {
+        const { cards } = await parseApkg(
+            await withNotetypes(
+                11,
+                [{ id: 1, mid: TYPING.id, flds: 'hola\x1fhello' }],
+                [{ nid: 1, did: 1 }]
+            )
+        );
+
+        expect(cards.map((card) => [card.term, card.definition])).toEqual([
+            ['hola', 'hello'],
+        ]);
+    });
+
+    it.each([11, 18] as const)(
+        'skips and counts Image Occlusion notes (schema %i)',
+        async (schema) => {
+            const mixed = await parseApkg(
+                await withNotetypes(
+                    schema,
+                    [
+                        { id: 1, mid: IMAGE_OCCLUSION.id, flds: IO_FIELDS },
+                        { id: 2, mid: IMAGE_OCCLUSION.id, flds: IO_FIELDS },
+                        { id: 3, mid: BASIC.id, flds: 'front\x1fback' },
+                    ],
+                    [
+                        { nid: 1, did: 1 },
+                        { nid: 2, did: 1 },
+                        { nid: 3, did: 1 },
+                    ]
+                )
+            );
+            expect(terms(mixed.cards)).toEqual(['front']);
+            expect(mixed.imageOcclusionSkipped).toBe(2);
+
+            const onlyOcclusion = await parseApkg(
+                await withNotetypes(
+                    schema,
+                    [
+                        { id: 1, mid: IMAGE_OCCLUSION.id, flds: IO_FIELDS },
+                        { id: 2, mid: IMAGE_OCCLUSION.id, flds: IO_FIELDS },
+                    ],
+                    [
+                        { nid: 1, did: 1 },
+                        { nid: 2, did: 1 },
+                    ]
+                )
+            );
+            expect(onlyOcclusion.errorKey).toBe('noCards');
+            expect(onlyOcclusion.imageOcclusionSkipped).toBe(2);
+        }
+    );
+
+    it('still skips Image Occlusion when templates cannot be read', async () => {
+        const result = await parseApkg(
+            await withNotetypes(
+                18,
+                [
+                    { id: 1, mid: IMAGE_OCCLUSION.id, flds: IO_FIELDS },
+                    { id: 2, mid: BASIC_REVERSED.id, flds: 'front\x1fback' },
+                ],
+                [
+                    { nid: 1, did: 1 },
+                    { nid: 2, did: 1, ord: 0 },
+                    { nid: 2, did: 1, ord: 1 },
+                ],
+                { extraSql: 'DROP TABLE templates' }
+            )
+        );
+
+        expect(result.imageOcclusionSkipped).toBe(1);
+        expect(
+            result.cards.map((card) => [card.term, card.definition])
+        ).toEqual([['front', 'back']]);
+        expect(result.reverseCardCount).toBe(0);
+    });
+
+    it('reads an unknown note type by position, extra fields into notes', async () => {
+        const bytes = await withNotetypes(
+            11,
+            [
+                { id: 1, flds: 'a\x1fb\x1fc\x1f\x1fd' },
+                { id: 2, mid: 999, flds: 'e\x1ff' },
+            ],
+            [
+                { nid: 1, did: 1, ord: 0 },
+                { nid: 1, did: 1, ord: 1 },
+                { nid: 2, did: 1 },
+            ]
+        );
+
+        for (const options of [{}, { reversedCards: true }]) {
+            const result = await parseApkg(bytes, options);
+            expect(
+                result.cards.map((card) => [
+                    card.term,
+                    card.definition,
+                    noteTexts(card),
+                ])
+            ).toEqual([
+                ['a', 'b', ['c', 'd']],
+                ['e', 'f', []],
+            ]);
+            expect(result.reverseCardCount).toBe(0);
+        }
+    });
+
+    it('reads by position when col.models is not valid JSON', async () => {
+        const result = await parseApkg(
+            await withNotetypes(
+                11,
+                [{ id: 1, mid: BASIC.id, flds: 'front\x1fback' }],
+                [{ nid: 1, did: 1 }],
+                { models: '{not json' }
+            )
+        );
+
+        expect(result.error).toBeNull();
+        expect(terms(result.cards)).toEqual(['front']);
+    });
+
+    it('counts media in note-only and media-only fields', async () => {
+        const result = await parseApkg(
+            await withNotetypes(
+                11,
+                [
+                    {
+                        id: 1,
+                        mid: CLOZE.id,
+                        flds: '{{c1::x}}\x1f<img src="x.png">more',
+                    },
+                    {
+                        id: 2,
+                        mid: AUDIO_VOCAB.id,
+                        flds: 'gato\x1fcat\x1f[sound:x.mp3]',
+                    },
+                ],
+                [
+                    { nid: 1, did: 1 },
+                    { nid: 2, did: 1 },
+                ]
+            )
+        );
+
+        expect(
+            result.cards.map((card) => [card.term, noteTexts(card)])
+        ).toEqual([
+            ['[...]', ['Back Extra: more']],
+            ['gato', []],
+        ]);
+        expect(result.mediaSkippedCount).toBe(2);
     });
 });

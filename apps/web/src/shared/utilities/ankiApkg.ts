@@ -1,4 +1,13 @@
 import { Card } from 'shared/types';
+import { clozeNumbers, joinClozeAnswers, renderCloze } from './ankiCloze';
+import {
+    type AnkiNotetype,
+    cardFields,
+    clozeFields,
+    conditionalOnlyFields,
+    readNotetypes,
+    relaxUnicase,
+} from './ankiNotetypes';
 import { validateAndNormalizeCard } from './importUtils';
 
 /**
@@ -6,6 +15,11 @@ import { validateAndNormalizeCard } from './importUtils';
  * containing a SQLite `collection.anki2`/`.anki21`/`.anki21b` database
  * (notes, cards, decks) plus media files. Parsing happens entirely in the browser — no upload — since decks
  * may contain personal study data.
+ *
+ * Each note is mapped through its note type: the term and definition are
+ * the fields its card template shows on the front and back, any other field
+ * becomes a card note, a cloze note becomes one card per cloze number, and
+ * Image Occlusion notes are skipped.
  *
  * `sql.js` and `fzstd` are dynamically imported so their WASM/JS payload
  * only loads when a user actually picks the .apkg import format.
@@ -24,6 +38,9 @@ export type ApkgErrorKey =
 
 export type AnkiDeck = { id: number; name: string; cards: Card[] };
 
+/** The Anki note and card template (`ord`) an imported card came from. */
+export type AnkiCardRef = { noteId: number; ord: number };
+
 export type ApkgParseResult = {
     /** Every deck's cards, in deck order. */
     cards: Card[];
@@ -32,6 +49,15 @@ export type ApkgParseResult = {
     error: string | null;
     errorKey: ApkgErrorKey | null;
     mediaSkippedCount: number;
+    /**
+     * Each card's Anki note and template, keyed by `cardUUID`, for matching
+     * Anki review history later (#579).
+     */
+    cardRefs: Map<string, AnkiCardRef>;
+    /** Cards the `reversedCards` option adds (or added). */
+    reverseCardCount: number;
+    /** Image Occlusion notes left out. */
+    imageOcclusionSkipped: number;
 };
 
 /** Shown between the levels of a nested deck name: "Spanish › Verbs". */
@@ -174,17 +200,122 @@ const failure = (error: string, errorKey: ApkgErrorKey): ApkgParseResult => ({
     error,
     errorKey,
     mediaSkippedCount: 0,
+    cardRefs: new Map(),
+    reverseCardCount: 0,
+    imageOcclusionSkipped: 0,
 });
+
+type NoteRows = {
+    noteId: number;
+    mid: number | null;
+    flds: string;
+    tags: string | null;
+    cards: { ord: number; deckId: number }[];
+};
+
+type NoteCard = {
+    deckId: number;
+    ord: number;
+    term: string;
+    definition: string;
+    notes: number[];
+    /** A card beyond the note's first, made only with `reversedCards`. */
+    extra: boolean;
+};
+
+type NotetypeLayout = {
+    notetype: AnkiNotetype | undefined;
+    cloze: number[];
+    hidden: Set<number>;
+    cards: Map<number, { front: number[]; back: number[] }>;
+};
+
+const firstText = (fields: string[], ords: number[]) =>
+    ords.find((ord) => stripAnkiHtml(fields[ord] ?? '').text !== '');
+
+/**
+ * The cards a note makes, before validation: for a cloze note one per cloze
+ * number, else one per card row whose template is known (only the first
+ * when it isn't). Field ords in `notes` are the fields left for card notes.
+ */
+const noteCards = (note: NoteRows, layout: NotetypeLayout): NoteCard[] => {
+    const fields = note.flds.split('\x1f');
+    const { notetype } = layout;
+    const firstRow = note.cards[0] as { ord: number; deckId: number };
+    const rest = (used: number[]) =>
+        fields
+            .map((_field, ord) => ord)
+            .filter((ord) => !used.includes(ord) && !layout.hidden.has(ord));
+
+    if (notetype?.cloze) {
+        const numbers = [
+            ...new Set(
+                layout.cloze.flatMap((ord) => clozeNumbers(fields[ord] ?? ''))
+            ),
+        ].sort((a, b) => a - b);
+        return numbers.map((n) => {
+            const rendered = layout.cloze
+                .map((ord) => renderCloze(fields[ord] ?? '', n))
+                .filter((side) => side !== null);
+            return {
+                deckId: (
+                    note.cards.find((card) => card.ord === n - 1) ?? firstRow
+                ).deckId,
+                ord: n - 1,
+                term: rendered
+                    .map((side) => stripAnkiHtml(side.question).text)
+                    .join('\n'),
+                definition: joinClozeAnswers(
+                    rendered
+                        .flatMap((side) => side.answers)
+                        .map((answer) => stripAnkiHtml(answer).text)
+                        .filter(Boolean)
+                ),
+                notes: rest(layout.cloze),
+                extra: false,
+            };
+        });
+    }
+
+    const rows = notetype?.templates.size
+        ? note.cards.filter(
+              (card, i) => i === 0 || notetype.templates.has(card.ord)
+          )
+        : [firstRow];
+    return rows.map((row, i) => {
+        let sides = layout.cards.get(row.ord);
+        if (!sides) {
+            sides = notetype
+                ? cardFields(notetype, row.ord)
+                : { front: [0], back: [1] };
+            layout.cards.set(row.ord, sides);
+        }
+        const term = firstText(fields, sides.front);
+        const definition = firstText(fields, sides.back);
+        const used = [term, definition].filter((ord) => ord !== undefined);
+        return {
+            deckId: row.deckId,
+            ord: row.ord,
+            term: stripAnkiHtml(fields[term ?? -1] ?? '').text,
+            definition: stripAnkiHtml(fields[definition ?? -1] ?? '').text,
+            notes: rest(used),
+            extra: i > 0,
+        };
+    });
+};
 
 /**
  * Parses an Anki `.apkg` or `.colpkg` file (already read into memory as
  * bytes) into validated Quizaroni cards, grouped by deck. Media embedded in
  * fields is stripped rather than imported; `mediaSkippedCount` reports how
  * many cards were affected so callers can surface that to the user instead
- * of silently dropping it.
+ * of silently dropping it. A note's cards beyond its first (such as the
+ * back-to-front card of Basic (and reversed card)) are counted in
+ * `reverseCardCount` and only imported with `reversedCards`.
  */
 export const parseApkg = async (
-    bytes: Uint8Array
+    bytes: Uint8Array,
+    { reversedCards = false }: { reversedCards?: boolean } = {}
 ): Promise<ApkgParseResult> => {
     if (bytes.byteLength > MAX_APKG_BYTES) {
         return failure(
@@ -239,55 +370,115 @@ export const parseApkg = async (
         const SQL = await initSqlJs({ locateFile: () => wasmUrl });
         db = new SQL.Database(dbBytes);
 
+        try {
+            relaxUnicase(db);
+        } catch {
+            // Note types then map by field position.
+        }
         const deckNames = readDeckNames(db);
-        // A note with cards in several decks is imported once, in the deck of
-        // its lowest-ordinal card: the first row per note in this order.
+        const notetypes = readNotetypes(db);
         const rows =
             db.exec(
-                'SELECT n.id, n.flds, n.tags, c.did, c.odid FROM cards c JOIN notes n ON n.id = c.nid ORDER BY n.id, c.ord, c.id'
+                'SELECT n.id, n.mid, n.flds, n.tags, c.ord, c.did, c.odid FROM cards c JOIN notes n ON n.id = c.nid ORDER BY n.id, c.ord, c.id'
             )[0]?.values ?? [];
 
-        const deckCards = new Map<number, Card[]>();
-        const seenNotes = new Set<number>();
-        let mediaSkippedCount = 0;
-
+        const notes: NoteRows[] = [];
         rows.forEach((row) => {
-            const [noteId, rawFlds, rawTags, did, odid] = row as [
+            const [noteId, mid, flds, tags, ord, did, odid] = row as [
                 number,
-                string,
+                number | null,
                 string | null,
+                string | null,
+                number,
                 number,
                 number | null,
             ];
-            if (seenNotes.has(noteId)) return;
-            seenNotes.add(noteId);
-
-            const fields = (rawFlds ?? '').split('\x1f');
-            const front = stripAnkiHtml(fields[0] ?? '');
-            const back = stripAnkiHtml(fields[1] ?? '');
-            const categories = (rawTags ?? '')
-                .split(/\s+/)
-                .map((tag) => tag.trim())
-                .filter(Boolean);
-
-            const normalized = validateAndNormalizeCard({
-                term: front.text,
-                definition: back.text,
-                categories,
-            });
-            if (!normalized) return;
-
             // A card in a filtered deck keeps its home deck in odid. A deck
             // missing from the list falls back to deck 1, as Anki's Check
             // Database does.
             const homeDeck = Number(odid) || Number(did);
             const deckId = deckNames.has(homeDeck) ? homeDeck : 1;
-            const list = deckCards.get(deckId) ?? [];
-            list.push(normalized);
-            deckCards.set(deckId, list);
-            if (front.hadMedia || back.hadMedia) {
-                mediaSkippedCount += 1;
+            const last = notes.at(-1);
+            if (last?.noteId === noteId) {
+                last.cards.push({ ord: Number(ord), deckId });
+                return;
             }
+            notes.push({
+                noteId,
+                mid: mid === null ? null : Number(mid),
+                flds: flds ?? '',
+                tags,
+                cards: [{ ord: Number(ord), deckId }],
+            });
+        });
+
+        const deckCards = new Map<number, Card[]>();
+        const cardRefs = new Map<string, AnkiCardRef>();
+        const layouts = new Map<number | null, NotetypeLayout>();
+        let mediaSkippedCount = 0;
+        let reverseCardCount = 0;
+        let imageOcclusionSkipped = 0;
+
+        notes.forEach((note) => {
+            const notetype =
+                note.mid === null ? undefined : notetypes.get(note.mid);
+            if (notetype?.imageOcclusion) {
+                imageOcclusionSkipped += 1;
+                return;
+            }
+            const key = notetype ? note.mid : null;
+            let layout = layouts.get(key);
+            if (!layout) {
+                layout = {
+                    notetype,
+                    cloze: notetype?.cloze ? clozeFields(notetype) : [],
+                    hidden: notetype
+                        ? conditionalOnlyFields(notetype)
+                        : new Set(),
+                    cards: new Map(),
+                };
+                layouts.set(key, layout);
+            }
+            const fields = note.flds.split('\x1f');
+            const names = notetype?.fieldNames ?? [];
+            const hadMedia = fields.some(
+                (field, ord) =>
+                    !layout.hidden.has(ord) && stripAnkiHtml(field).hadMedia
+            );
+            const categories = (note.tags ?? '')
+                .split(/\s+/)
+                .map((tag) => tag.trim())
+                .filter(Boolean);
+
+            noteCards(note, layout).forEach((entry) => {
+                const normalized = validateAndNormalizeCard({
+                    term: entry.term,
+                    definition: entry.definition,
+                    categories,
+                    notes: entry.notes
+                        .map((ord) => ({
+                            name: names[ord],
+                            text: stripAnkiHtml(fields[ord] ?? '').text,
+                        }))
+                        .filter(({ text }) => text !== '')
+                        .map(({ name, text }) => ({
+                            text: name ? `${name}: ${text}` : text,
+                        })),
+                });
+                if (!normalized) return;
+                if (entry.extra) {
+                    reverseCardCount += 1;
+                    if (!reversedCards) return;
+                }
+                const list = deckCards.get(entry.deckId) ?? [];
+                list.push(normalized);
+                deckCards.set(entry.deckId, list);
+                cardRefs.set(normalized.cardUUID, {
+                    noteId: note.noteId,
+                    ord: entry.ord,
+                });
+                if (hadMedia) mediaSkippedCount += 1;
+            });
         });
 
         const decks = [...deckCards.entries()]
@@ -311,9 +502,19 @@ export const parseApkg = async (
                     'noCards'
                 ),
                 mediaSkippedCount,
+                imageOcclusionSkipped,
             };
         }
-        return { cards, decks, error: null, errorKey: null, mediaSkippedCount };
+        return {
+            cards,
+            decks,
+            error: null,
+            errorKey: null,
+            mediaSkippedCount,
+            cardRefs,
+            reverseCardCount,
+            imageOcclusionSkipped,
+        };
     } catch {
         return failure(
             'This does not look like a valid Anki collection database.',
