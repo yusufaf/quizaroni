@@ -1,6 +1,12 @@
 import { lazy, ReactNode, Suspense } from 'react';
 import { Box } from '@mui/material';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import {
+    Routes,
+    Route,
+    Navigate,
+    useLocation,
+    useParams,
+} from 'react-router-dom';
 import Landing from 'views/Landing/Landing';
 import LoadingIndicator from 'shared/components/LoadingIndicator/LoadingIndicator';
 import LoginForm from 'views/Login/LoginForm';
@@ -35,6 +41,13 @@ const JoinClass = lazy(() => import('views/Join/JoinClass'));
 const ChangePasswordForm = lazy(
     () => import('views/ChangePassword/ChangePasswordForm')
 );
+
+// A new editor for each set: going from /edit/:id to /create would
+// otherwise keep the old set's form, and its unsaved changes, on screen.
+const SetEditor = () => {
+    const { id } = useParams();
+    return <CreateSet key={id ?? 'new'} />;
+};
 
 const CHANGE_PASSWORD_PATH = '/change-password';
 // Signing in on one of these keeps the destination that led there, so the
@@ -94,11 +107,11 @@ const AppRoutes = () => {
     }
 
     const protectedRoutes = [
-        { path: '/create', element: <CreateSet /> },
-        { path: '/create/:id', element: <CreateSet /> },
+        { path: '/create', element: <SetEditor /> },
+        { path: '/create/:id', element: <SetEditor /> },
         { path: '/profile', element: <Profile /> },
         { path: '/combine/:id', element: <CombineSets /> },
-        { path: '/edit/:id', element: <CreateSet /> },
+        { path: '/edit/:id', element: <SetEditor /> },
         { path: '/import', element: <Import /> },
         { path: '/study/:studysetId/:mode', element: <StudyMode /> },
         { path: '/admin', element: <Admin /> },

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { Card, CardFileMetadata } from 'shared/types';
 import {
     addFileToCard,
+    type EditorForm,
+    formChanged,
     generateEmptyCard,
     generateEmptyCards,
     sameIds,
@@ -28,6 +30,54 @@ describe('addFileToCard', () => {
         expect(twice[0]?.files.map((f) => f.key)).toEqual(['k1', 'k2']);
         expect(twice[1]).toBe(cards[1]);
         expect(cards).toEqual(before);
+    });
+});
+
+describe('formChanged', () => {
+    const saved: EditorForm = {
+        title: 'Set',
+        description: 'About it',
+        labels: ['a'],
+        cards: [card('a'), card('b')],
+    };
+
+    it('the same copy is unchanged', () => {
+        expect(formChanged({ ...saved }, saved)).toBe(false);
+    });
+
+    it('a typed term is a change', () => {
+        const cards = [{ ...saved.cards[0]!, term: 'new' }, saved.cards[1]!];
+        expect(formChanged({ ...saved, cards }, saved)).toBe(true);
+    });
+
+    it('typing a term back to what it was is not a change', () => {
+        const cards = [{ ...saved.cards[0]! }, saved.cards[1]!];
+        expect(formChanged({ ...saved, cards }, saved)).toBe(false);
+    });
+
+    it('moving a card is a change', () => {
+        const cards = [saved.cards[1]!, saved.cards[0]!];
+        expect(formChanged({ ...saved, cards }, saved)).toBe(true);
+    });
+
+    it('adding a label is a change', () => {
+        expect(formChanged({ ...saved, labels: ['a', 'b'] }, saved)).toBe(
+            true
+        );
+    });
+
+    it('a file whose keys come back in another order is not a change', () => {
+        const f = file('k1');
+        const withFile = { ...saved.cards[0]!, files: [f] };
+        const reordered = Object.fromEntries(
+            Object.entries(f).reverse()
+        ) as unknown as CardFileMetadata;
+        expect(
+            formChanged(
+                { ...saved, cards: [{ ...withFile, files: [reordered] }] },
+                { ...saved, cards: [withFile] }
+            )
+        ).toBe(false);
     });
 });
 

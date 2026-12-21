@@ -1,6 +1,13 @@
-import type { TODO, Card, CardFileMetadata, UUID } from 'shared/types';
+import type {
+    TODO,
+    Card,
+    CardFileMetadata,
+    Studyset,
+    UUID,
+} from 'shared/types';
 import { EMPTY_CARD } from '../constants';
 import { Dispatch, SetStateAction } from 'react';
+import { same } from './mergeStudyset';
 import { randomUUID } from './uuid';
 
 type CommonCardUtility = {
@@ -32,6 +39,25 @@ export const generateEmptyCards = (count: number): Card[] =>
  */
 export const sameIds = (a: readonly string[], b: readonly string[]): boolean =>
     a.length === b.length && a.every((id, i) => id === b[i]);
+
+export type EditorForm = Pick<
+    Studyset,
+    'title' | 'description' | 'labels' | 'cards'
+>;
+
+/**
+ * Whether the editor's form differs from the copy it was filled from. Cards
+ * nobody edited keep their object, so the reference check keeps a keystroke
+ * on a large set cheap.
+ */
+export const formChanged = (form: EditorForm, saved: EditorForm): boolean =>
+    form.title !== saved.title ||
+    form.description !== saved.description ||
+    !same(form.labels, saved.labels) ||
+    form.cards.length !== saved.cards.length ||
+    form.cards.some(
+        (card, i) => card !== saved.cards[i] && !same(card, saved.cards[i])
+    );
 
 type DeleteCardParams = ActionsStackBaseProps & CardUtilityWithIndex;
 /**

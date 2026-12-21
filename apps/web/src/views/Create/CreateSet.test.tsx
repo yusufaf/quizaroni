@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import { DEFAULT_USER_RESPONSE, EMPTY_CARD } from 'shared/constants';
@@ -513,5 +513,77 @@ describe('CreateSet save conflicts', () => {
         };
         expect(sent.updates.cards[0]!.files).toEqual([file]);
         expect(sent.base.cards[0]!.files).toEqual(attached ? [file] : []);
+    });
+});
+
+// #612: saving the set's "last viewed" time, or any refetch, hands the editor a
+// new copy of the set it already shows.
+describe('CreateSet refetch of the open set (#612)', () => {
+    const loaded = studysetResult.data as { studyset: Studyset };
+    const restore = () => {
+        router.params = { id: 'set-1' };
+        studysetResult.data = loaded;
+        studysetResult.isSuccess = true;
+    };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        restore();
+    });
+    afterEach(restore);
+
+    const rerenderCreateSet = (view: ReturnType<typeof renderCreateSet>) =>
+        view.rerender(
+            <ThemeProvider theme={muiTheme}>
+                <CreateSet />
+            </ThemeProvider>
+        );
+    const typeTerm = (value: string) =>
+        fireEvent.change(
+            screen.getAllByPlaceholderText('create.enterTerm')[0] as Element,
+            { target: { value } }
+        );
+
+    it('keeps typed text when a refetch of the same set lands after typing', () => {
+        const view = renderCreateSet();
+        typeTerm('mine');
+
+        studysetResult.data = {
+            studyset: { ...loaded.studyset, lastViewed: '2026-12-21T00:00:00Z' },
+        };
+        rerenderCreateSet(view);
+        expect(terms()[0]).toBe('mine');
+
+        save();
+        const [request] = lastCall(mutations.update.mutate);
+        expect(request.base).toBe(loaded.studyset);
+    });
+
+    it('loads a refetched copy while nothing was edited', () => {
+        const view = renderCreateSet();
+        const [first, ...rest] = loaded.studyset.cards;
+        studysetResult.data = {
+            studyset: {
+                ...loaded.studyset,
+                cards: [{ ...first!, term: 'newer' }, ...rest],
+            },
+        };
+        rerenderCreateSet(view);
+        expect(terms()[0]).toBe('newer');
+    });
+
+    it('loads a different set when the id changes', () => {
+        const view = renderCreateSet();
+        typeTerm('mine');
+
+        router.params = { id: 'set-2' };
+        studysetResult.data = {
+            studyset: {
+                ...loaded.studyset,
+                cards: [{ ...EMPTY_CARD, cardUUID: 'card-x', term: 'x' }],
+            },
+        };
+        rerenderCreateSet(view);
+        expect(terms()).toEqual(['x']);
     });
 });

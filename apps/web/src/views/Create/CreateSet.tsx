@@ -31,6 +31,8 @@ import { EMPTY_CARD } from 'shared/constants';
 import {
     addCard,
     addFileToCard,
+    type EditorForm,
+    formChanged,
     generateEmptyCards,
     sameIds,
 } from 'shared/utilities/createUtils';
@@ -125,12 +127,33 @@ const CreateSet = (props: Props) => {
     const [title, setTitle] = useState<string>('');
     const [description, setDescription] = useState<string>('');
     const [selectedLabels, setSelectedLabels] = useState<string[]>([]);
-    const [createdSetCards, setCreatedSetCards] = useState<Card[]>([
-        { ...EMPTY_CARD, cardUUID: randomUUID() },
-    ]);
+    // What the form was filled with: a blank set at /create, the loaded set
+    // otherwise. The form has unsaved changes when it differs from this.
+    const [savedForm, setSavedForm] = useState<EditorForm>(() => ({
+        title: '',
+        description: '',
+        labels: [],
+        cards: [{ ...EMPTY_CARD, cardUUID: randomUUID() }],
+    }));
+    const [createdSetCards, setCreatedSetCards] = useState<Card[]>(
+        savedForm.cards
+    );
     const [actionsStack, setActionsStack] = useState<any[]>([]);
 
     const mainButtonDisabled = useMemo(() => !title, [title]);
+    const hasUnsavedChanges = useMemo(
+        () =>
+            formChanged(
+                {
+                    title,
+                    description,
+                    labels: selectedLabels,
+                    cards: createdSetCards,
+                },
+                savedForm
+            ),
+        [title, description, selectedLabels, createdSetCards, savedForm]
+    );
 
     /* User Input Error Checking */
     const [showErrorText, setShowErrorText] = useState({
@@ -199,16 +222,22 @@ const CreateSet = (props: Props) => {
         };
     }, [handleUndoAction]);
 
-    /* Loading values for editing a studyset */
+    // The set the form was last filled from. A background save or refetch of
+    // the same set hands over a new object; filling again then would replace
+    // what was typed (#612), so it only happens while nothing was edited.
+    const filledFor = useRef<string>();
     useEffect(() => {
-        if (isStudySetSuccess && selectedStudyset) {
-            const { cards, description, labels, title } = selectedStudyset;
-            baseRef.current = selectedStudyset;
-            setCreatedSetCards(cards);
-            setDescription(description);
-            setSelectedLabels(labels || []);
-            setTitle(title);
-        }
+        if (!isStudySetSuccess || !studysetResponse?.studyset) return;
+        if (filledFor.current === studysetUUID && hasUnsavedChanges) return;
+        filledFor.current = studysetUUID;
+        const { cards, description, title } = selectedStudyset;
+        const labels = selectedStudyset.labels || [];
+        baseRef.current = selectedStudyset;
+        setSavedForm({ cards, description, labels, title });
+        setCreatedSetCards(cards);
+        setDescription(description);
+        setSelectedLabels(labels);
+        setTitle(title);
     }, [selectedStudyset]);
 
     // Without this, the editor's own upload would look like a change made
@@ -220,6 +249,11 @@ const CreateSet = (props: Props) => {
                 ...base,
                 cards: addFileToCard(base.cards, cardUUID, file),
             };
+            // Nor is it an unsaved change.
+            setSavedForm((form) => ({
+                ...form,
+                cards: addFileToCard(form.cards, cardUUID, file),
+            }));
         },
         []
     );

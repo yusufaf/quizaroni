@@ -30,7 +30,7 @@ const canonical = (value: unknown) =>
             : v
     );
 
-const same = (a: unknown, b: unknown) =>
+export const same = (a: unknown, b: unknown) =>
     a === b || canonical(a) === canonical(b);
 
 // The side whose value stands, or null when both changed it differently.
