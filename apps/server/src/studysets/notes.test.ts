@@ -72,6 +72,17 @@ describe('notes', () => {
         expect(deleteNote(db, a, del)).toEqual({ status: 'ok' });
     });
 
+    test('each note change bumps the revision', () => {
+        const { db, a } = setup();
+        const at = { studysetUUID: SET_ID, cardUUID: 'c1', noteUUID: 'n1' };
+        createNote(db, a, SET_ID, 'c1', T1, 'n1');
+        expect(rowOf(db, SET_ID)?.revision).toBe(1);
+        editNote(db, a, { ...at, text: 'hello' });
+        expect(rowOf(db, SET_ID)?.revision).toBe(2);
+        deleteNote(db, a, at);
+        expect(rowOf(db, SET_ID)?.revision).toBe(3);
+    });
+
     test('a missing card or note is not found', () => {
         const { db, a } = setup();
         expect(createNote(db, a, SET_ID, 'nope')).toEqual({

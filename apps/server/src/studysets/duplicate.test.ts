@@ -58,6 +58,7 @@ const SOURCE: Row = {
     featuredAt: null,
     hiddenAt: null,
     saveCount: 0,
+    revision: 7,
     copiedFrom: null,
 };
 
@@ -80,6 +81,7 @@ describe('buildDuplicate', () => {
             lastViewed: T1,
             createdAt: T1,
             updatedAt: T1,
+            revision: 0,
         });
         const ids = copy.cards.flatMap((card) => [
             card.cardUUID,

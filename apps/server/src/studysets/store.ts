@@ -18,6 +18,7 @@ import {
     planCardFileCopies,
     studysetUUIDOfKey,
     EMPTY_WRITE,
+    type StudysetFields,
     type StudysetWrite,
 } from './updates';
 
@@ -36,6 +37,7 @@ export type StudysetView = {
     lastViewed: string;
     createdAt: string;
     updatedAt: string;
+    revision?: number;
     subject?: SubjectId;
     publishedAt?: string;
     copiedFrom?: { studysetUUID: string };
@@ -90,6 +92,7 @@ export function toView(row: Row): StudysetView {
         ...view,
         cards: withFileURLs(row.cards),
         metadata: { ...DEFAULT_STUDYSET_METADATA, ...view.metadata },
+        revision: row.revision,
     };
 }
 
@@ -125,6 +128,22 @@ function isViewStateOnly(write: StudysetWrite): boolean {
     );
 }
 
+const CONTENT_FIELDS = [
+    'title',
+    'description',
+    'cards',
+    'categories',
+    'labels',
+] as const;
+
+function changesContent(row: Row, fields: StudysetFields): boolean {
+    return CONTENT_FIELDS.some(
+        (name) =>
+            fields[name] !== undefined &&
+            JSON.stringify(fields[name]) !== JSON.stringify(row[name])
+    );
+}
+
 // Only a write that grows a set past the cap is refused, so a set already
 // over it (say, from an import) can still be viewed, edited and shrunk.
 function applyWrite(row: Row, write: StudysetWrite, now: Date): Row {
@@ -133,6 +152,7 @@ function applyWrite(row: Row, write: StudysetWrite, now: Date): Row {
         ...write.fields,
         metadata: { ...row.metadata, ...write.metadata },
         updatedAt: now,
+        revision: row.revision + (changesContent(row, write.fields) ? 1 : 0),
     };
     const nextBytes = viewBytes(next);
     if (
@@ -270,6 +290,7 @@ export function writeOwned(
             metadata: next.metadata,
             lastViewed: next.lastViewed,
             updatedAt: next.updatedAt,
+            revision: next.revision,
         })
         .where(
             and(
@@ -347,6 +368,7 @@ export function createStudyset(
                 featuredAt: null,
                 hiddenAt: null,
                 saveCount: 0,
+                revision: 0,
                 copiedFrom: null,
             };
             const resolved = resolveCardFiles(
@@ -357,7 +379,10 @@ export function createStudyset(
                 write.fields.cards
             );
             if (resolved.status === 'forbidden') return { status: 'forbidden' };
-            const row = applyWrite(base, withCards(write, resolved), now);
+            const row = {
+                ...applyWrite(base, withCards(write, resolved), now),
+                revision: 0,
+            };
             tx.insert(studyset).values(row).run();
             return {
                 status: 'ok',

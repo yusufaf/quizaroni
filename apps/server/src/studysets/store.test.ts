@@ -64,6 +64,7 @@ describe('createStudyset', () => {
             lastViewed: T0.toISOString(),
             createdAt: T0.toISOString(),
             updatedAt: T0.toISOString(),
+            revision: 0,
         });
     });
 
@@ -525,6 +526,53 @@ describe('a set already over the size cap', () => {
     });
 });
 
+describe('revision', () => {
+    const CARD = { cardUUID: 'c1', term: 'cell', files: [] };
+
+    function setup() {
+        const db = freshDb();
+        const a = addUser(db, 'a');
+        const set = created(
+            createStudyset(
+                db,
+                a,
+                { studysetUUID: SET_ID, write: write({ cards: [CARD] }) },
+                T0
+            )
+        );
+        const save = (...args: Parameters<typeof write>) =>
+            updateStudyset(db, a, SET_ID, write(...args), T1);
+        return { db, a, set, save };
+    }
+
+    test('a set created with cards starts at 0', () => {
+        const { db, set } = setup();
+        expect(set.revision).toBe(0);
+        expect(rowOf(db, SET_ID)?.revision).toBe(0);
+    });
+
+    test.each([
+        ['title', { title: 'New' }],
+        ['description', { description: 'New' }],
+        ['cards', { cards: [{ ...CARD, important: true }] }],
+        ['categories', { categories: ['A'] }],
+        ['labels', { labels: ['bio'] }],
+    ])('a changed %s adds 1', (_name, fields) => {
+        const { save } = setup();
+        expect(save(fields)).toMatchObject({ studyset: { revision: 1 } });
+        expect(save(fields)).toMatchObject({ studyset: { revision: 1 } });
+    });
+
+    test('view state, display settings and identical cards leave it', () => {
+        const { db, save } = setup();
+        save({ favorited: true });
+        save({ lastViewed: T2 });
+        save({}, { terminology: 'Q/A' });
+        save({ cards: [CARD] });
+        expect(rowOf(db, SET_ID)?.revision).toBe(0);
+    });
+});
+
 describe('deleteStudyset', () => {
     test('deletes own, ignores unknown and refuses others', () => {
         const db = freshDb();
@@ -626,7 +674,10 @@ describe('card file URLs', () => {
             })
         );
         const row = rowOf(db, SET_ID)!;
-        const served = Buffer.byteLength(JSON.stringify(toView(row)));
+        // The revision is ours, so it doesn't count towards the cap.
+        const served = Buffer.byteLength(
+            JSON.stringify({ ...toView(row), revision: undefined })
+        );
         expect(viewBytes(row) - served).toBe(
             long.length - `/api/files/${key}`.length
         );
@@ -648,6 +699,7 @@ describe('metadata defaults', () => {
                 ...toView(row),
                 cards: row.cards,
                 metadata: { textColorVisible: true, publiclyViewable: false },
+                revision: undefined,
             })
         );
         expect(toView(row).metadata).toEqual({

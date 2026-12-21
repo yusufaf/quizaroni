@@ -62,6 +62,7 @@ describe('attachCardFile', () => {
         expect(row.cards[0]?.files).toEqual([FILE]);
         expect(row.cards[1]?.files).toEqual([{ key: `${SET_ID}/old` }, FILE]);
         expect(row.updatedAt).toEqual(T1);
+        expect(row.revision).toBe(2);
     });
 
     test('an unknown card writes nothing', () => {

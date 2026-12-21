@@ -117,6 +117,9 @@ describe('renameLabel', () => {
         expect(rowOf(db, A1)?.labels).toEqual(['biology']);
         expect(rowOf(db, A2)?.labels).toEqual(['chem', 'biology']);
         expect(rowOf(db, A3)).toMatchObject({ labels: ['chem'], updatedAt: T0 });
+        expect([A1, A2, A3].map((id) => rowOf(db, id)?.revision)).toEqual([
+            1, 1, 0,
+        ]);
     });
 
     test("never touches another user's sets with the same name", () => {

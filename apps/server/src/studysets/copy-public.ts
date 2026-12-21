@@ -71,6 +71,7 @@ export function buildPublicCopy(
         featuredAt: null,
         hiddenAt: null,
         saveCount: 0,
+        revision: 0,
         copiedFrom: source.studysetUUID,
     };
 }

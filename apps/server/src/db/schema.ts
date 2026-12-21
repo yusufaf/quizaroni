@@ -159,6 +159,9 @@ export const studyset = sqliteTable(
         featuredAt: integer('featured_at', { mode: 'timestamp_ms' }),
         hiddenAt: integer('hidden_at', { mode: 'timestamp_ms' }),
         saveCount: integer('save_count').notNull().default(0),
+        // Counts content changes. A save names the revision it was built from,
+        // so one built from an old copy can be refused.
+        revision: integer('revision').notNull().default(0),
         // No FK: the source may be deleted.
         copiedFrom: text('copied_from'),
     },

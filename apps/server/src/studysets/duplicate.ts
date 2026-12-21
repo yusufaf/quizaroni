@@ -55,6 +55,7 @@ export function buildDuplicate(
         // A takedown follows the content, so a copy can't republish it.
         hiddenAt: s.hiddenAt,
         saveCount: 0,
+        revision: 0,
         copiedFrom: null,
     };
 }
