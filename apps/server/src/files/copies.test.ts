@@ -8,6 +8,7 @@ import {
     type RouteHarness,
     signUp,
 } from '../testing/route-harness';
+import { assignInNewClass, userIdOf } from '../testing/classes';
 import {
     createSet,
     getSet,
@@ -122,6 +123,24 @@ describe('deletes', () => {
         await okJson(deleteSet(h, cookie, set));
         expect(existsSync(join(h.files.filesDir, set))).toBe(false);
         expect((await apiGet(h, file.signedURL, { cookie })).status).toBe(404);
+    });
+
+    test('a refused delete keeps the files', async () => {
+        const h = await harness();
+        const { cookie, email } = await signUp(h);
+        const { set, file } = await uploaded(h, cookie);
+        assignInNewClass(h.db, {
+            classId: 'k1',
+            ownerId: userIdOf(h, email),
+            studysetUUID: set,
+        });
+        expect((await deleteSet(h, cookie, set)).status).toBe(409);
+        const batch = await studysetPost(h, '/batch-delete-studysets', {
+            cookie,
+            body: { studysetUUIDs: [set] },
+        });
+        expect(batch.status).toBe(409);
+        expect((await apiGet(h, file.signedURL, { cookie })).status).toBe(200);
     });
 
     test("batch delete removes the caller's files only", async () => {

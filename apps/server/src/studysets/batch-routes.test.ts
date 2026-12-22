@@ -4,6 +4,7 @@ import {
     type RouteHarness,
     signUp,
 } from '../testing/route-harness';
+import { assignInNewClass, userIdOf } from '../testing/classes';
 import {
     createSet,
     getSet,
@@ -135,6 +136,36 @@ describe('batch-duplicate-studysets', () => {
 });
 
 describe('batch-delete-studysets', () => {
+    test('is 409 and deletes nothing when a set is assigned', async () => {
+        const h = await harness();
+        const { cookie, email } = await signUp(h);
+        const free = await createSet(h, cookie);
+        const taken = await createSet(h, cookie);
+        assignInNewClass(h.db, {
+            classId: 'k1',
+            name: 'Biology',
+            ownerId: userIdOf(h, email),
+            studysetUUID: taken.studysetUUID,
+        });
+        const res = await post(h, '/batch-delete-studysets', {
+            cookie,
+            body: { studysetUUIDs: [free.studysetUUID, taken.studysetUUID] },
+        });
+        expect(res.status).toBe(409);
+        expect(await res.json()).toEqual({
+            message: 'Study set is assigned in a class',
+            code: 'STUDYSET_ASSIGNED',
+            studysets: [
+                {
+                    studysetUUID: taken.studysetUUID,
+                    title: expect.any(String),
+                    classes: [{ id: 'k1', name: 'Biology' }],
+                },
+            ],
+        });
+        expect(await listSets(h, cookie)).toHaveLength(2);
+    });
+
     test('deletes own sets and reports them', async () => {
         const h = await harness();
         const { cookie } = await signUp(h);

@@ -23,6 +23,7 @@ import {
     listStudysets,
     unlistedView,
     updateStudyset,
+    type AssignedResult,
     type ConflictResult,
     type StudysetView,
 } from './store';
@@ -59,6 +60,16 @@ export function studysetRoutes(deps: {
             {
                 message: 'Study set changed since it was loaded',
                 studyset: present(result.studyset),
+            },
+            409
+        );
+
+    const assigned = (c: Context, { studysets }: AssignedResult) =>
+        c.json(
+            {
+                message: 'Study set is assigned in a class',
+                code: 'STUDYSET_ASSIGNED',
+                studysets,
             },
             409
         );
@@ -184,6 +195,7 @@ export function studysetRoutes(deps: {
         if (result === 'not_owner') {
             return message(c, 'Study set not found', 404);
         }
+        if (typeof result === 'object') return assigned(c, result);
         if (result === 'deleted') files.deleteStudysetFiles([body.studysetUUID]);
         return c.json({ message: 'Successfully deleted study set' });
     });
@@ -309,11 +321,12 @@ export function studysetRoutes(deps: {
             MAX_BATCH_STUDYSETS
         );
         if (!ids.ok) return message(c, ids.message, ids.status);
-        const deleted = deleteStudysets(db, c.get('userId'), ids.value);
-        files.deleteStudysetFiles(deleted);
+        const result = deleteStudysets(db, c.get('userId'), ids.value);
+        if (result.status === 'assigned') return assigned(c, result);
+        files.deleteStudysetFiles(result.ids);
         return c.json({
             message: 'Successfully deleted study sets',
-            deletedStudysetUUIDs: deleted,
+            deletedStudysetUUIDs: result.ids,
         });
     });
 

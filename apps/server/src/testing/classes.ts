@@ -1,6 +1,13 @@
 import { eq } from 'drizzle-orm';
 import { ipEnv, nextTestIp } from '../auth/testing';
-import { classroom, classroomMember, user } from '../db/schema';
+import type { Db } from '../db';
+import {
+    classroom,
+    classroomAssignment,
+    classroomMember,
+    classroomStudyset,
+    user,
+} from '../db/schema';
 import {
     apiRequest,
     PUBLIC_URL,
@@ -9,6 +16,64 @@ import {
 } from './route-harness';
 
 // Test helpers only, shared by the class set route tests.
+
+// Makes a class that has the set assigned; returns the assignment's id.
+export function assignInNewClass(
+    db: Db,
+    o: {
+        classId: string;
+        name?: string;
+        ownerId: string;
+        coTeacherId?: string;
+        studysetUUID: string;
+        createdBy?: string;
+        createdAt?: Date;
+        shared?: boolean;
+    }
+): string {
+    const at = o.createdAt ?? new Date();
+    const id = `${o.classId}-assignment`;
+    db.insert(classroom)
+        .values({
+            id: o.classId,
+            name: o.name ?? o.classId,
+            joinCode: o.classId,
+            createdAt: at,
+        })
+        .run();
+    const members = [
+        { userId: o.ownerId, role: 'owner' as const },
+        ...(o.coTeacherId
+            ? [{ userId: o.coTeacherId, role: 'co_teacher' as const }]
+            : []),
+    ];
+    db.insert(classroomMember)
+        .values(
+            members.map((m) => ({ ...m, classroomId: o.classId, joinedAt: at }))
+        )
+        .run();
+    if (o.shared !== false) {
+        db.insert(classroomStudyset)
+            .values({
+                classroomId: o.classId,
+                studysetUUID: o.studysetUUID,
+                addedBy: o.coTeacherId ?? o.ownerId,
+                addedAt: at,
+            })
+            .run();
+    }
+    db.insert(classroomAssignment)
+        .values({
+            id,
+            classroomId: o.classId,
+            studysetUUID: o.studysetUUID,
+            title: 'Quiz',
+            createdBy: o.createdBy ?? o.ownerId,
+            createdAt: at,
+        })
+        .run();
+    return id;
+}
 
 export function userIdOf(h: RouteHarness, email: string): string {
     return h.db

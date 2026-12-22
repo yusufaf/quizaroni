@@ -5,6 +5,7 @@ import {
     type UnpublishedOnSave,
 } from '@quizaroni/shared-types';
 import { and, asc, eq, inArray } from 'drizzle-orm';
+import { type AssignedSet, findAssignedSets } from '../classes/assigned-sets';
 import type { Db } from '../db';
 import { withFileURLs } from '../files/keys';
 import { studyset, userProfile } from '../db/schema';
@@ -434,11 +435,13 @@ export function updateStudyset(
 
 // An unknown id counts as deleted, so a SyncEngine retry after a lost
 // response doesn't wedge its queue.
+export type AssignedResult = { status: 'assigned'; studysets: AssignedSet[] };
+
 export function deleteStudyset(
     db: Db,
     ownerId: string,
     studysetUUID: string
-): 'deleted' | 'absent' | 'not_owner' {
+): 'deleted' | 'absent' | 'not_owner' | AssignedResult {
     return db.transaction(
         (tx) => {
             const found = tx
@@ -448,6 +451,8 @@ export function deleteStudyset(
                 .get();
             if (!found) return 'absent';
             if (found.ownerId !== ownerId) return 'not_owner';
+            const studysets = findAssignedSets(tx, ownerId, [studysetUUID]);
+            if (studysets.length > 0) return { status: 'assigned', studysets };
             tx.delete(studyset)
                 .where(
                     and(
@@ -462,16 +467,19 @@ export function deleteStudyset(
     );
 }
 
-// Ids the caller doesn't own are skipped, not refused.
+// Ids the caller doesn't own are skipped, not refused. One assigned set
+// refuses the whole delete, so a partial one can't pass for a full one.
 export function deleteStudysets(
     db: Db,
     ownerId: string,
     studysetUUIDs: string[]
-): string[] {
-    if (studysetUUIDs.length === 0) return [];
+): { status: 'deleted'; ids: string[] } | AssignedResult {
+    if (studysetUUIDs.length === 0) return { status: 'deleted', ids: [] };
     return db.transaction(
-        (tx) =>
-            tx
+        (tx) => {
+            const studysets = findAssignedSets(tx, ownerId, studysetUUIDs);
+            if (studysets.length > 0) return { status: 'assigned', studysets };
+            const deleted = tx
                 .delete(studyset)
                 .where(
                     and(
@@ -480,8 +488,9 @@ export function deleteStudysets(
                     )
                 )
                 .returning({ id: studyset.studysetUUID })
-                .all()
-                .map((r) => r.id),
+                .all();
+            return { status: 'deleted', ids: deleted.map((r) => r.id) };
+        },
         { behavior: 'immediate' }
     );
 }

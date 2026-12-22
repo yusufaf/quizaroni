@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../db';
-import { studyset, user } from '../db/schema';
+import { classroomAssignment, studyset, user } from '../db/schema';
 import {
     addUser,
     fileCard,
@@ -14,7 +14,11 @@ import {
     T2,
     write,
 } from '../testing/studysets';
+import { deleteAssignment } from '../classes/assignments';
+import { removeSetFromClass } from '../classes/class-sets';
+import { assignInNewClass } from '../testing/classes';
 import {
+    type AssignedResult,
     createStudyset,
     deleteStudyset,
     deleteStudysets,
@@ -585,6 +589,84 @@ describe('deleteStudyset', () => {
         expect(rowOf(db, SET_ID)).toBeUndefined();
         expect(deleteStudyset(db, a, SET_ID)).toBe('absent');
     });
+
+    const assigned = (createdBy: 'a' | 'b') => {
+        const db = freshDb();
+        const a = addUser(db, 'a');
+        const b = addUser(db, 'b');
+        created(createStudyset(db, a, { studysetUUID: SET_ID }));
+        db.update(studyset).set({ title: 'Cells' }).run();
+        const assignmentId = assignInNewClass(db, {
+            classId: 'k1',
+            name: 'Biology',
+            ownerId: b,
+            coTeacherId: a,
+            studysetUUID: SET_ID,
+            createdBy,
+        });
+        return { db, a, b, assignmentId };
+    };
+    const refused: AssignedResult = {
+        status: 'assigned',
+        studysets: [
+            {
+                studysetUUID: SET_ID,
+                title: 'Cells',
+                classes: [{ id: 'k1', name: 'Biology' }],
+            },
+        ],
+    };
+
+    test.each(['a', 'b'] as const)(
+        'refuses a set assigned in a class by %s',
+        (createdBy) => {
+            const { db, a } = assigned(createdBy);
+            expect(deleteStudyset(db, a, SET_ID)).toEqual(refused);
+            expect(rowOf(db, SET_ID)).toBeDefined();
+        }
+    );
+
+    test('refuses after the set is removed from the class', () => {
+        const { db, a } = assigned('b');
+        removeSetFromClass(db, 'k1', SET_ID);
+        expect(deleteStudyset(db, a, SET_ID)).toEqual(refused);
+        expect(rowOf(db, SET_ID)).toBeDefined();
+    });
+
+    test('deletes a shared set once nothing assigns it', () => {
+        const { db, a, b, assignmentId } = assigned('b');
+        expect(deleteAssignment(db, 'k1', b, assignmentId)).toBe('deleted');
+        expect(deleteStudyset(db, a, SET_ID)).toBe('deleted');
+    });
+
+    test('names each class once, in order', () => {
+        const { db, a, b } = assigned('b');
+        assignInNewClass(db, {
+            classId: 'k0',
+            name: 'Anatomy',
+            ownerId: b,
+            studysetUUID: SET_ID,
+        });
+        db.insert(classroomAssignment)
+            .values({
+                id: 'second',
+                classroomId: 'k1',
+                studysetUUID: SET_ID,
+                title: 'Again',
+                createdAt: T0,
+            })
+            .run();
+        expect(deleteStudyset(db, a, SET_ID)).toMatchObject({
+            studysets: [
+                {
+                    classes: [
+                        { id: 'k0', name: 'Anatomy' },
+                        { id: 'k1', name: 'Biology' },
+                    ],
+                },
+            ],
+        });
+    });
 });
 
 describe('deleteStudysets', () => {
@@ -595,12 +677,43 @@ describe('deleteStudysets', () => {
         const a1 = created(createStudyset(db, a)).studysetUUID;
         const a2 = created(createStudyset(db, a)).studysetUUID;
         const b1 = created(createStudyset(db, b)).studysetUUID;
-        expect(
-            deleteStudysets(db, a, [a1, b1, OTHER_ID, a2]).sort()
-        ).toEqual([a1, a2].sort());
+        const result = deleteStudysets(db, a, [a1, b1, OTHER_ID, a2]);
+        expect(result.status === 'deleted' && result.ids.sort()).toEqual(
+            [a1, a2].sort()
+        );
         expect(rowOf(db, b1)).toBeDefined();
         expect(listStudysets(db, a)).toEqual([]);
-        expect(deleteStudysets(db, a, [])).toEqual([]);
+        expect(deleteStudysets(db, a, [])).toEqual({
+            status: 'deleted',
+            ids: [],
+        });
+    });
+
+    test('deletes nothing when one of the sets is assigned', () => {
+        const db = freshDb();
+        const a = addUser(db, 'a');
+        const a1 = created(createStudyset(db, a)).studysetUUID;
+        const a2 = created(createStudyset(db, a)).studysetUUID;
+        assignInNewClass(db, { classId: 'k1', ownerId: a, studysetUUID: a2 });
+        expect(deleteStudysets(db, a, [a1, a2])).toMatchObject({
+            status: 'assigned',
+            studysets: [{ studysetUUID: a2 }],
+        });
+        expect(listStudysets(db, a)).toHaveLength(2);
+    });
+
+    test("skips another user's assigned set without naming it", () => {
+        const db = freshDb();
+        const a = addUser(db, 'a');
+        const b = addUser(db, 'b');
+        const a1 = created(createStudyset(db, a)).studysetUUID;
+        const b1 = created(createStudyset(db, b)).studysetUUID;
+        assignInNewClass(db, { classId: 'k1', ownerId: b, studysetUUID: b1 });
+        expect(deleteStudysets(db, a, [a1, b1])).toEqual({
+            status: 'deleted',
+            ids: [a1],
+        });
+        expect(rowOf(db, b1)).toBeDefined();
     });
 });
 

@@ -7,6 +7,7 @@ import {
     signIn,
     signUp,
 } from '../testing/route-harness';
+import { assignInNewClass, userIdOf } from '../testing/classes';
 import {
     createSet,
     getSet,
@@ -560,6 +561,35 @@ describe('get-studyset', () => {
 });
 
 describe('delete-studyset', () => {
+    test('is 409 for an assigned set, which stays', async () => {
+        const h = await harness();
+        const { cookie, email } = await signUp(h);
+        const set = await createSet(h, cookie);
+        assignInNewClass(h.db, {
+            classId: 'k1',
+            name: 'Biology',
+            ownerId: userIdOf(h, email),
+            studysetUUID: set.studysetUUID,
+        });
+        const res = await post(h, '/delete-studyset', {
+            cookie,
+            body: { studysetUUID: set.studysetUUID },
+        });
+        expect(res.status).toBe(409);
+        expect(await res.json()).toEqual({
+            message: 'Study set is assigned in a class',
+            code: 'STUDYSET_ASSIGNED',
+            studysets: [
+                {
+                    studysetUUID: set.studysetUUID,
+                    title: expect.any(String),
+                    classes: [{ id: 'k1', name: 'Biology' }],
+                },
+            ],
+        });
+        expect(await listSets(h, cookie)).toEqual([set]);
+    });
+
     test('is idempotent for the owner', async () => {
         const h = await harness();
         const { cookie } = await signUp(h);
