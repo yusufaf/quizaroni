@@ -92,7 +92,7 @@ To delete the set anyway:
 
 Co-teachers can delete only the assignments they created. Ask the class owner to delete the others, or all of them if you're no longer in the class.
 
-If a teacher deletes their account, their sets that are assigned in someone else's class go to that class's owner, so students keep their results. The sets are unpublished, and the teacher's notes, labels and **Important** marks are removed.
+If a teacher deletes their account, their sets that are assigned in someone else's class go to that class's owner, so students keep their results. The sets are unpublished, and the teacher's notes, labels and **Important** marks are removed. Classes that only had the set shared, without assigning it, no longer have it.
 
 ## Manage people
 

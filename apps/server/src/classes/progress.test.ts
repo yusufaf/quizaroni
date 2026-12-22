@@ -463,6 +463,24 @@ describe('recordAnswers', () => {
         expect(sessionRows()[0]?.receivedAt).toEqual(NOW);
     });
 
+    test('an answer synced after the class lost the set keeps the term studied', () => {
+        const s = session('alice');
+        const a = attempt(s, { cardUUID: C1, prompt: 'Studied term' });
+        db.delete(classroomStudyset).run();
+        db.update(studyset)
+            .set({ cards: [{ cardUUID: C1, term: 'Private edit' }] })
+            .where(eq(studyset.studysetUUID, SET_A))
+            .run();
+        const result = recordAnswers(
+            db,
+            'alice',
+            { sessions: [s], attempts: [a] },
+            NOW
+        );
+        expect(result.attempts.accepted).toEqual([a.id]);
+        expect(attemptRows()[0]?.prompt).toBe('Studied term');
+    });
+
     test('the same batch twice stores each row once', () => {
         const s = session('alice');
         const batch = {
@@ -1176,6 +1194,11 @@ describe('assignmentProgress', () => {
         expect(missedOf()).toMatchObject([
             { cardUUID: C1, prompt: 'Studied term', deleted: false },
         ]);
+        db.update(studyset)
+            .set({ cards: [] })
+            .where(eq(studyset.studysetUUID, SET_A))
+            .run();
+        expect(missedOf()).toMatchObject([{ cardUUID: C1, deleted: false }]);
     });
 
     test('a student who left the class is not counted', () => {

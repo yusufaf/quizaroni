@@ -12,6 +12,7 @@ import type { Db } from '../db';
 import {
     classroomAssignment,
     classroomMember,
+    classroomStudyset,
     studyAttempt,
     studyset,
     studySession,
@@ -472,11 +473,25 @@ export function recordAnswers(
                         assignmentId: studySession.assignmentId,
                         studysetUUID: studySession.studysetUUID,
                         classId: classroomAssignment.classroomId,
+                        sharedSet: classroomStudyset.studysetUUID,
                     })
                     .from(studySession)
                     .leftJoin(
                         classroomAssignment,
                         eq(classroomAssignment.id, studySession.assignmentId)
+                    )
+                    .leftJoin(
+                        classroomStudyset,
+                        and(
+                            eq(
+                                classroomStudyset.classroomId,
+                                classroomAssignment.classroomId
+                            ),
+                            eq(
+                                classroomStudyset.studysetUUID,
+                                classroomAssignment.studysetUUID
+                            )
+                        )
                     )
                     .where(eq(studySession.id, a.sessionId))
                     .get();
@@ -502,7 +517,12 @@ export function recordAnswers(
                     reject(into, a.id, 'too_many');
                     continue;
                 }
-                const term = termsOf(owner.studysetUUID).get(a.cardUUID);
+                // Once the class loses the set, its later edits aren't the
+                // class's to see: keep the term the student studied.
+                const term =
+                    owner.sharedSet === null
+                        ? undefined
+                        : termsOf(owner.studysetUUID).get(a.cardUUID);
                 const prompt = truncateText(
                     term || normalizeText(a.prompt),
                     ATTEMPT_PROMPT_MAX
@@ -679,7 +699,7 @@ export function assignmentProgress(
         return {
             ...stats,
             prompt: latest?.prompt ?? '',
-            deleted: term === undefined,
+            deleted: assignment.visibleToStudents && term === undefined,
         };
     });
 
