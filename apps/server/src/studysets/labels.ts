@@ -142,12 +142,13 @@ export function deleteLabels(
 
 // Partial, like the Lambda: ids the caller doesn't own are reported and the
 // rest still update. Every assign writes, so updatedAt always moves, and each
-// label is stored once.
+// label is stored once. 'add' keeps the labels a set already has.
 export function setStudysetLabels(
     db: Db,
     ownerId: string,
     updates: [string, string[]][],
-    now = new Date()
+    now = new Date(),
+    mode: 'replace' | 'add' = 'replace'
 ): { updated: string[]; notFound: string[] } {
     return db.transaction((tx) => {
         const updated: string[] = [];
@@ -158,7 +159,8 @@ export function setStudysetLabels(
                 notFound.push(id);
                 continue;
             }
-            setLabels(tx, row, dedupe(labels), now);
+            const next = mode === 'add' ? [...row.labels, ...labels] : labels;
+            setLabels(tx, row, dedupe(next), now);
             updated.push(id);
         }
         return { updated, notFound };

@@ -1124,12 +1124,13 @@ export const useBatchUpdateStudysetLabels = () => {
     return useMutation({
         mutationFn: async ({
             studysetUpdates,
+            mode,
         }: import('shared/types').BatchUpdateStudysetLabelsRequest) => {
             const data = await fetchJson(
                 `${BASE_API_URL}/studysets/batch-update-studyset-labels`,
                 {
                     ...(await getCommonPostRequestProps()),
-                    body: JSON.stringify({ studysetUpdates }),
+                    body: JSON.stringify({ studysetUpdates, mode }),
                 }
             );
             return validate({

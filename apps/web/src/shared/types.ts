@@ -461,6 +461,7 @@ export type UpdateStudysetLabelsRequest = {
 
 export type BatchUpdateStudysetLabelsRequest = {
     studysetUpdates: [UUID, string[]][]; // [studysetUUID, labels[]]
+    mode?: 'add'; // Keep each set's labels; without it they are replaced
 };
 
 export type { FileMetadata } from '@quizaroni/shared-types';

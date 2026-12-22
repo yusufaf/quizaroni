@@ -111,10 +111,16 @@ export function addLabelRoutes(routes: Hono<SessionEnv>, db: Db): void {
         route(c, (body, userId) => {
             const parsed = parseLabelAssignments(body.studysetUpdates);
             if (!parsed.ok) return message(c, parsed.message, parsed.status);
+            const { mode } = body;
+            if (mode !== undefined && mode !== 'add') {
+                return message(c, 'Invalid mode', 400);
+            }
             const { updated, notFound } = setStudysetLabels(
                 db,
                 userId,
-                parsed.value
+                parsed.value,
+                new Date(),
+                mode
             );
             const result = {
                 updatedStudysetUUIDs: updated,

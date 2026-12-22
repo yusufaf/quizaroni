@@ -244,6 +244,7 @@ export const useLabelsDialog = () => {
                 uuid,
                 assignLabels,
             ]),
+            mode: 'add',
         });
     }, [assignLabels, selectedStudysetUUIDs, batchUpdateLabels, t]);
 

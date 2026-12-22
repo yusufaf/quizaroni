@@ -16,6 +16,7 @@ import {
     useBatchDeleteStudysets,
     useCopyPublicStudyset,
     useBatchDuplicateStudysets,
+    useBatchUpdateStudysetLabels,
     useCreateNote,
     useCreateStudyset,
     useDeleteNote,
@@ -97,6 +98,41 @@ describe('isCompleteStudyset', () => {
         ['null', null, false],
     ])('%s -> %s', (_label, item, expected) => {
         expect(isCompleteStudyset(item)).toBe(expected);
+    });
+});
+
+describe('useBatchUpdateStudysetLabels', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('tells the server to add the labels', async () => {
+        const fetchMock = vi.fn(
+            async (_url: RequestInfo | URL, _init?: RequestInit) =>
+                new Response(JSON.stringify({ message: 'ok' }), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                })
+        );
+        vi.stubGlobal('fetch', fetchMock);
+        const qc = new QueryClient();
+        const { result } = renderHook(() => useBatchUpdateStudysetLabels(), {
+            wrapper: ({ children }) => (
+                <QueryClientProvider client={qc}>
+                    {children}
+                </QueryClientProvider>
+            ),
+        });
+
+        await result.current.mutateAsync({
+            studysetUpdates: [[ID, ['Bio']]],
+            mode: 'add',
+        });
+
+        const [url, init] = fetchMock.mock.calls[0]!;
+        expect(String(url)).toContain('/batch-update-studyset-labels');
+        expect(JSON.parse(String(init?.body))).toEqual({
+            studysetUpdates: [[ID, ['Bio']]],
+            mode: 'add',
+        });
     });
 });
 

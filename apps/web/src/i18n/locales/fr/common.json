@@ -1036,6 +1036,6 @@
         "labelCount_other": "{{count}} étiquettes",
         "setCount_one": "{{count}} liste",
         "setCount_other": "{{count}} listes",
-        "replaceWarning": "Cela attribuera {{labels}} à {{sets}} et remplacera les étiquettes existantes."
+        "addNotice": "Cela ajoutera {{labels}} à {{sets}}. Les étiquettes existantes sont conservées."
     }
 }

@@ -1069,7 +1069,7 @@
         "labelCount_other": "{{count}} etiquetas",
         "setCount_one": "{{count}} set de estudio",
         "setCount_other": "{{count}} sets de estudio",
-        "replaceWarning": "Esto asignará {{labels}} a {{sets}} y reemplazará las etiquetas existentes."
+        "addNotice": "Esto añadirá {{labels}} a {{sets}}. Se conservan las etiquetas existentes."
     },
     "classes": {
         "title": "Clases",

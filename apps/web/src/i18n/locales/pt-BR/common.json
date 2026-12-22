@@ -1036,6 +1036,6 @@
         "labelCount_other": "{{count}} etiquetas",
         "setCount_one": "{{count}} conjunto",
         "setCount_other": "{{count}} conjuntos",
-        "replaceWarning": "Isso vai atribuir {{labels}} a {{sets}}, substituindo as etiquetas existentes."
+        "addNotice": "Isso vai adicionar {{labels}} a {{sets}}. As etiquetas existentes são mantidas."
     }
 }

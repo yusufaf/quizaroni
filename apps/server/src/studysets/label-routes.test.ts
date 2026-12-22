@@ -85,6 +85,22 @@ describe('label routes', () => {
         expect(batch.updatedStudysetUUIDs).toEqual([s1, s2]);
 
         await okJson(
+            post(h, '/batch-update-studyset-labels', {
+                cookie,
+                body: { studysetUpdates: [[s2, ['Chem']]], mode: 'add' },
+            })
+        );
+        expect(await labelsOf(h, cookie, s2)).toEqual(['Bio', 'Chem']);
+        // Without a mode it still replaces, for clients cached before it.
+        await okJson(
+            post(h, '/batch-update-studyset-labels', {
+                cookie,
+                body: { studysetUpdates: [[s2, ['Bio']]] },
+            })
+        );
+        expect(await labelsOf(h, cookie, s2)).toEqual(['Bio']);
+
+        await okJson(
             post(h, '/edit-labels', {
                 cookie,
                 body: { index: 0, oldLabel: 'Bio', newLabel: 'Biology' },
@@ -194,6 +210,11 @@ describe('label routes', () => {
             ['/create-labels', { label: 'x', updateStudysetLabel: true }, 400],
             ['/delete-labels', { labelsToDelete: 'x' }, 400],
             ['/batch-update-studyset-labels', { studysetUpdates: 'x' }, 400],
+            [
+                '/batch-update-studyset-labels',
+                { studysetUpdates: [], mode: 'merge' },
+                400,
+            ],
             ['/edit-labels', { index: 0, oldLabel: 'bio', newLabel: 'chem' }, 409],
             ['/edit-labels', { index: 0, oldLabel: 'nope', newLabel: 'x' }, 404],
         ];

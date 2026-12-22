@@ -1069,7 +1069,7 @@
         "labelCount_other": "{{count}} labels",
         "setCount_one": "{{count}} study set",
         "setCount_other": "{{count}} study sets",
-        "replaceWarning": "This will set {{labels}} to {{sets}}, replacing any existing labels."
+        "addNotice": "This will add {{labels}} to {{sets}}. Existing labels are kept."
     },
     "classes": {
         "title": "Classes",

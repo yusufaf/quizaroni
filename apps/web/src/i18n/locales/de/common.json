@@ -1036,6 +1036,6 @@
         "labelCount_other": "{{count}} Labels",
         "setCount_one": "{{count}} Lernset",
         "setCount_other": "{{count}} Lernsets",
-        "replaceWarning": "Dadurch werden {{sets}} mit {{labels}} versehen. Vorhandene Labels werden ersetzt."
+        "addNotice": "Zuweisung: {{labels}} für {{sets}}. Vorhandene Labels bleiben erhalten."
     }
 }

@@ -191,6 +191,26 @@ describe('setStudysetLabels', () => {
     });
 });
 
+describe('setStudysetLabels add mode', () => {
+    test('keeps existing labels and adds only new ones', () => {
+        const { db, a } = setup();
+        setStudysetLabels(db, a, [[A1, ['bio', 'chem']]], T1);
+        const result = setStudysetLabels(
+            db,
+            a,
+            [
+                [A1, ['chem', 'exam']],
+                [B1, ['exam']],
+            ],
+            T1,
+            'add'
+        );
+        expect(result).toEqual({ updated: [A1], notFound: [B1] });
+        expect(rowOf(db, A1)?.labels).toEqual(['bio', 'chem', 'exam']);
+        expect(rowOf(db, B1)?.labels).toEqual([]);
+    });
+});
+
 describe('setStudysetLabels duplicates', () => {
     test('stores each label once, in first-seen order', () => {
         const { db, a } = setup();

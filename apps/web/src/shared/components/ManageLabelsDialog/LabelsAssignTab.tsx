@@ -198,8 +198,8 @@ export const LabelsAssignTab = ({
             </FormControl>
 
             {selectedStudysetUUIDs.length > 0 && assignLabels.length > 0 && (
-                <Alert severity="warning">
-                    {t('labelsAssign.replaceWarning', {
+                <Alert severity="info">
+                    {t('labelsAssign.addNotice', {
                         labels: t('labelsAssign.labelCount', {
                             count: assignLabels.length,
                         }),

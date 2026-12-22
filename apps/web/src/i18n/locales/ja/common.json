@@ -994,6 +994,6 @@
         "createdOn": "作成日: {{date}}",
         "labelCount_other": "{{count}}個のラベル",
         "setCount_other": "{{count}}個の学習セット",
-        "replaceWarning": "{{sets}}に{{labels}}を設定し、既存のラベルを置き換えます。"
+        "addNotice": "{{sets}}に{{labels}}を追加します。既存のラベルはそのまま残ります。"
     }
 }
