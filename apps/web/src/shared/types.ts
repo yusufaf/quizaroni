@@ -526,6 +526,10 @@ export type ConfirmDialogProps = {
     title: string;
     type: string;
     props?: any;
+    /** Makes the confirm button red. */
+    destructive?: boolean;
+    /** For actions the dialog has no `type` for. */
+    onConfirm?: () => void;
 };
 
 export type LabelsDialogProps = {

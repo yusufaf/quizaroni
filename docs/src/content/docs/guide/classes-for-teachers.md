@@ -87,7 +87,7 @@ To delete the set anyway:
 
 1. Open the class named in the message and go to the **Assignments** tab.
 2. Select **View progress** on each assignment of the set, then **Export CSV** if you want to keep the results.
-3. Go back and select the bin icon next to each of those assignments. This deletes the assignment and its results right away.
+3. Go back, select the bin icon next to each of those assignments, and confirm with **Delete assignment**. This also deletes the students' results and can't be undone.
 4. Delete the set.
 
 Co-teachers can delete only the assignments they created. Ask the class owner to delete the others, or all of them if you're no longer in the class.

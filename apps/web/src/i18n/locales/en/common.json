@@ -1162,6 +1162,11 @@
             "start": "Start",
             "delete": "Delete {{title}}",
             "deleteFailed": "Couldn't delete the assignment. Try again.",
+            "deleteConfirm": {
+                "title": "Delete {{title}}?",
+                "body": "Students' results for this assignment are deleted too. This can't be undone.",
+                "action": "Delete assignment"
+            },
             "completed": "Completed",
             "viewProgress": "View progress",
             "progress": {

@@ -155,6 +155,8 @@ const ConfirmDialog = (props: Props) => {
                 if (studysetUUID) void resetProgress(studysetUUID);
                 break;
             }
+            default:
+                dialogProps.onConfirm?.();
         }
         onClose();
     };
@@ -188,7 +190,11 @@ const ConfirmDialog = (props: Props) => {
                 <Button onClick={onClose}>
                     {dialogProps?.cancelButtonText || t('buttons.cancel')}
                 </Button>
-                <Button variant="contained" onClick={handleConfirm}>
+                <Button
+                    variant="contained"
+                    color={dialogProps?.destructive ? 'error' : 'primary'}
+                    onClick={handleConfirm}
+                >
                     {dialogProps?.confirmButtonText || t('buttons.confirm')}
                 </Button>
             </StyledDialogActions>

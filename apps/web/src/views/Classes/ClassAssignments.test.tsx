@@ -6,6 +6,10 @@ import {
     DEFAULT_ASSIGNMENT_SETTINGS,
 } from '@quizaroni/shared-types';
 import { MemoryRouter } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import GlobalConfirmDialog from 'shared/components/GlobalConfirmDialog/GlobalConfirmDialog';
+import { INITIAL_CONFIRM_DIALOG_PROPS } from 'shared/constants';
+import { useGlobalStore } from 'state/stores/global';
 import ClassAssignments from './ClassAssignments';
 
 const SET = '00000000-0000-4000-8000-00000000000a';
@@ -23,7 +27,30 @@ vi.mock('react-i18next', () => ({
     }),
 }));
 
-vi.mock('react-toastify', () => ({ toast: { error: vi.fn() } }));
+vi.mock('react-toastify', () => ({
+    toast: {
+        error: vi.fn(),
+        success: vi.fn(),
+        POSITION: { BOTTOM_LEFT: 'bottom-left' },
+    },
+}));
+
+// GlobalConfirmDialog sets up its study set mutations when it mounts.
+vi.mock('state/api/studysetsAPI', () => {
+    const mutation = () => ({
+        mutate: vi.fn(),
+        isPending: false,
+        isSuccess: false,
+        isError: false,
+    });
+    return {
+        assignedStudysetsIn: vi.fn(),
+        useDeleteStudyset: mutation,
+        useDuplicateStudyset: mutation,
+        useBatchDeleteStudysets: mutation,
+        useBatchDuplicateStudysets: mutation,
+    };
+});
 
 vi.mock('state/api/classesAPI', () => ({
     useClassAssignments: () => ({
@@ -64,16 +91,30 @@ const renderAs = (viewerRole: ClassRole) =>
     render(
         <MemoryRouter>
             <ClassAssignments classId="c1" viewerRole={viewerRole} />
+            <GlobalConfirmDialog />
         </MemoryRouter>
     );
 
 const deleteButtons = () =>
     screen.queryAllByRole('button', { name: /classes\.assignments\.delete/ });
 
+const confirmDelete = () =>
+    fireEvent.click(
+        screen.getByRole('button', {
+            name: 'classes.assignments.deleteConfirm.action',
+        })
+    );
+
+const dialogOpen = () => useGlobalStore.getState().confirmDialogProps.open;
+
 beforeEach(() => {
     mocks.assignments = [];
     mocks.remove.mockReset();
     mocks.removing = undefined;
+    vi.mocked(toast.error).mockReset();
+    useGlobalStore.setState({
+        confirmDialogProps: { ...INITIAL_CONFIRM_DIALOG_PROPS },
+    });
 });
 
 describe('ClassAssignments', () => {
@@ -144,12 +185,57 @@ describe('ClassAssignments', () => {
             screen.queryByRole('link', { name: 'classes.assignments.start' })
         ).toBeNull();
         expect(deleteButtons()).toHaveLength(2);
-        fireEvent.click(deleteButtons()[1]!);
-        expect(mocks.remove.mock.calls[0]![0]).toBe('a2');
         fireEvent.click(
             screen.getByRole('button', { name: 'classes.assignments.new' })
         );
         expect(screen.getByText('create-dialog')).toBeTruthy();
+        fireEvent.click(deleteButtons()[1]!);
+        confirmDelete();
+        expect(mocks.remove.mock.calls[0]![0]).toBe('a2');
+    });
+
+    it("asks before deleting, and says students' results go too", () => {
+        mocks.assignments = [
+            assignment(),
+            assignment({ id: 'a2', title: 'Quiz 2' }),
+        ];
+        renderAs('owner');
+        fireEvent.click(deleteButtons()[1]!);
+        expect(mocks.remove).not.toHaveBeenCalled();
+        expect(
+            screen.getByText(
+                'classes.assignments.deleteConfirm.title:{"title":"Quiz 2"}'
+            )
+        ).toBeTruthy();
+        expect(
+            screen.getByText('classes.assignments.deleteConfirm.body')
+        ).toBeTruthy();
+
+        confirmDelete();
+        expect(mocks.remove).toHaveBeenCalledTimes(1);
+        expect(mocks.remove.mock.calls[0]![0]).toBe('a2');
+        expect(dialogOpen()).toBe(false);
+    });
+
+    it('canceling keeps the assignment', () => {
+        mocks.assignments = [assignment()];
+        renderAs('owner');
+        fireEvent.click(deleteButtons()[0]!);
+        expect(dialogOpen()).toBe(true);
+        fireEvent.click(screen.getByRole('button', { name: 'buttons.cancel' }));
+        expect(mocks.remove).not.toHaveBeenCalled();
+        expect(dialogOpen()).toBe(false);
+    });
+
+    it('reports a failed delete', () => {
+        mocks.assignments = [assignment()];
+        renderAs('owner');
+        fireEvent.click(deleteButtons()[0]!);
+        confirmDelete();
+        mocks.remove.mock.calls[0]![1].onError();
+        expect(toast.error).toHaveBeenCalledWith(
+            'classes.assignments.deleteFailed'
+        );
     });
 
     it('a co-teacher deletes only their own assignments', () => {

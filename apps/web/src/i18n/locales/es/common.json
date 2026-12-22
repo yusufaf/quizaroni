@@ -1162,6 +1162,11 @@
             "start": "Empezar",
             "delete": "Eliminar {{title}}",
             "deleteFailed": "No se pudo eliminar la tarea. Inténtalo de nuevo.",
+            "deleteConfirm": {
+                "title": "¿Eliminar {{title}}?",
+                "body": "También se eliminan los resultados de los estudiantes en esta tarea. Esta acción no se puede deshacer.",
+                "action": "Eliminar tarea"
+            },
             "completed": "Completada",
             "viewProgress": "Ver progreso",
             "progress": {
