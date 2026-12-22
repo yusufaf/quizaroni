@@ -526,7 +526,7 @@ export type ConfirmDialogProps = {
     title: string;
     type: string;
     props?: any;
-    /** Makes the confirm button red. */
+    /** Gives the confirm button the theme's `error` color. */
     destructive?: boolean;
     /** For actions the dialog has no `type` for. */
     onConfirm?: () => void;
