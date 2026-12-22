@@ -412,7 +412,8 @@ export type DownloadUserDataRequest = {
     includeStudysets: boolean;
 };
 
-export type CreateNoteResponse = {
+export type CreateNoteResponse = BaseResponse & {
+    studyset: Studyset;
     noteUUID: string;
 };
 

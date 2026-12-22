@@ -363,9 +363,12 @@ export const CreateNoteRequestSchema = StudysetUUIDPayloadSchema.extend({
     cardUUID: UUIDSchema,
 });
 
-export const CreateNoteResponseSchema = z.object({
+export const CreateNoteResponseSchema = StudysetResponseSchema.extend({
     noteUUID: z.string(),
 });
+
+/** What editing or deleting a note answers with. */
+export const SaveNoteResponseSchema = StudysetResponseSchema;
 
 export const DeleteNoteRequestSchema = StudysetUUIDPayloadSchema.extend({
     cardUUID: UUIDSchema,
