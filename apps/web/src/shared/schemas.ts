@@ -72,6 +72,11 @@ export const StudysetMetadataSchema = z.object({
     labelTerminology: z.string(),
     notesDrawerInitial: z.string(),
     notesDrawerPosition: z.enum(['left', 'right']),
+    notesSortBy: z
+        .enum(['alphabetical', 'date', 'cardOrder'])
+        .optional()
+        .catch(undefined),
+    notesSortDirection: z.enum(['asc', 'desc']).optional().catch(undefined),
     publiclyViewable: z.boolean(),
     terminology: z.string(),
     textColorVisible: z.boolean(),
