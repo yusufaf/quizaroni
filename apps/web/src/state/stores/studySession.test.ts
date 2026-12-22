@@ -594,6 +594,38 @@ describe('card progress after a pull (#289)', () => {
         expect((await getDatabase().cardProgress.get('c1'))?.reps).toBe(1);
     });
 
+    it('asks before leaving until a waiting grade is saved', async () => {
+        const unloadAsks = () => {
+            const event = new Event('beforeunload', { cancelable: true });
+            window.dispatchEvent(event);
+            return event.defaultPrevented;
+        };
+        const release = holdPull();
+        start();
+        expect(unloadAsks()).toBe(false);
+
+        useStudySessionStore.getState().updateCardProgress('c1', 4);
+        expect(unloadAsks()).toBe(true);
+
+        release();
+        await whenProgressSaved();
+        expect(unloadAsks()).toBe(false);
+    });
+
+    it('stops asking before leaving when a grade could not be saved', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(cardProgressRepository, 'upsert').mockRejectedValueOnce(
+            new Error('disk full')
+        );
+        start();
+        useStudySessionStore.getState().updateCardProgress('c1', 4);
+        await whenProgressSaved();
+
+        const event = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(false);
+    });
+
     it('reads the card only once the pull is done, and builds on it', async () => {
         const release = holdPull();
         const getByCard = vi.spyOn(cardProgressRepository, 'getByCard');

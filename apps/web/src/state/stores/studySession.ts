@@ -22,6 +22,7 @@ import { getClaimedOwner, isClaimCurrent } from 'state/local/owner';
 import { flushPendingAnswers } from 'state/local/sync/answerSync';
 import { ensureCardProgressPulled } from 'state/local/sync/cardProgressSync';
 import { useGamificationStore } from './gamification';
+import { guardUnload } from 'shared/utilities/guardUnload';
 import { randomUUID } from 'shared/utilities/uuid';
 import { shuffle } from 'shared/utilities/shuffle';
 import { trackEvent } from '../../analytics/events';
@@ -441,13 +442,17 @@ export const useStudySessionStore = create<StudySessionStore>()(
                     const updated = reviewCard(prev, gradeFromQuality(quality));
                     await cardProgressRepository.upsert(updated, studysetUUID);
                 };
+                // The grade is only in memory while it waits, so closing the
+                // page then would lose it.
+                const stopGuarding = guardUnload();
                 // One at a time, so two grades of a card that waited for the
                 // same pull both count.
                 progressWrites = progressWrites
                     .then(save)
                     .catch((error: unknown) => {
                         console.error('Could not save card progress', error);
-                    });
+                    })
+                    .finally(stopGuarding);
             },
 
             recordSessionResult: (result) => {
