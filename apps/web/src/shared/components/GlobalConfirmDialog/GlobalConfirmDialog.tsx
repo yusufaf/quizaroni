@@ -30,6 +30,9 @@ import { useNavigate } from 'react-router-dom';
 import StandardDialogTitle from 'components/StandardDialogTitle/StandardDialogTitle';
 import { useTranslation } from 'react-i18next';
 
+const classNames = ({ classes }: { classes: { name: string }[] }) =>
+    classes.map(({ name }) => name).join(', ');
+
 type Props = {};
 const ConfirmDialog = (props: Props) => {
     const { t } = useTranslation();
@@ -50,7 +53,7 @@ const ConfirmDialog = (props: Props) => {
             if (!set) return 'Error deleting study set';
             return t('classes.deleteBlocked.single', {
                 title: set.title,
-                classes: set.classes.map(({ name }) => name).join(', '),
+                classes: classNames(set),
             });
         },
     });
@@ -67,7 +70,9 @@ const ConfirmDialog = (props: Props) => {
             const sets = assignedStudysetsIn(error);
             if (!sets) return 'Error deleting study sets';
             return t('classes.deleteBlocked.multiple', {
-                titles: sets.map(({ title }) => title).join(', '),
+                titles: sets
+                    .map((set) => `${set.title} (${classNames(set)})`)
+                    .join(', '),
             });
         },
     });

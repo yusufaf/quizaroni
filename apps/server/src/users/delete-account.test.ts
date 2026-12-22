@@ -685,6 +685,24 @@ describe('deleteAccountData and sets assigned in other classes', () => {
         expect(setA()?.ownerId).toBe('owner');
     });
 
+    test('leaves the classes that share it without assigning it', () => {
+        assignIn('k1', 'owner');
+        assignIn('k2', 'owner2', { createdAt: NOW });
+        const other = createClass(db, 'owner2', 'Sharing only', T0);
+        db.insert(classroomStudyset)
+            .values({ classroomId: other.id, studysetUUID: SET_A, addedAt: T0 })
+            .run();
+        remove();
+        expect(
+            db
+                .select({ id: classroomStudyset.classroomId })
+                .from(classroomStudyset)
+                .all()
+                .map((r) => r.id)
+                .sort()
+        ).toEqual(['k1', 'k2']);
+    });
+
     test('hands over a set its class no longer shares', () => {
         assignIn('k1', 'owner', { shared: false });
         remove();

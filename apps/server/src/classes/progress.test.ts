@@ -1165,6 +1165,19 @@ describe('assignmentProgress', () => {
         ]);
     });
 
+    test("the set's later edits stay out once it is removed from the class", () => {
+        const a = seedSession('alice', { startedAt: 0 });
+        seedAttempt(a, 'alice', C1, false, 10 * SEC, 'Studied term');
+        db.delete(classroomStudyset).run();
+        db.update(studyset)
+            .set({ cards: [{ cardUUID: C1, term: 'Private edit' }] })
+            .where(eq(studyset.studysetUUID, SET_A))
+            .run();
+        expect(missedOf()).toMatchObject([
+            { cardUUID: C1, prompt: 'Studied term', deleted: false },
+        ]);
+    });
+
     test('a student who left the class is not counted', () => {
         addUser('left');
         addMember('cls', 'left', 'student');

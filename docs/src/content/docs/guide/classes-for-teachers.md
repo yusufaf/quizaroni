@@ -73,7 +73,7 @@ On the **Sets** tab, select **Add sets**, pick sets from your library and select
 
 Study runs on each student's device, so these settings guide practice. They aren't a secure test.
 
-An assignment marked **Students can't see this** still has its results, but students can't open it. That happens when its set was removed from the class, the teacher who shared the set left, or a moderator hid the set.
+An assignment marked **Students can't see this** still has its results, but students can't open it. That happens when its set was removed from the class, the teacher who shared the set left, a moderator hid the set, or the class is archived.
 
 ### Follow progress
 
@@ -90,7 +90,7 @@ To delete the set anyway:
 3. Go back and select the bin icon next to each of those assignments. This deletes the assignment and its results right away.
 4. Delete the set.
 
-Co-teachers can delete only the assignments they created. Ask the class owner to delete the others.
+Co-teachers can delete only the assignments they created. Ask the class owner to delete the others, or all of them if you're no longer in the class.
 
 If a teacher deletes their account, their sets that are assigned in someone else's class go to that class's owner, so students keep their results. The sets are unpublished, and the teacher's notes, labels and **Important** marks are removed.
 

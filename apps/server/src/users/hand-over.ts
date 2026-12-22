@@ -1,4 +1,4 @@
-import { and, asc, count, eq, exists, ne, sql } from 'drizzle-orm';
+import { and, asc, count, eq, exists, ne, notExists, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import {
     classroomAssignment,
@@ -59,8 +59,9 @@ export function countSetsToHandOver(
 // and their students' results (#619), so a class owner gets them instead. Call
 // it once the user's own classes are gone. The new owner gets what a class
 // member could already see, unpublished; notes and the like stay private.
+// Classes that only share the set lose it, as with any deleted account.
 export function handOverAssignedSets(
-    tx: Pick<Db, 'select' | 'update'>,
+    tx: Pick<Db, 'select' | 'update' | 'delete'>,
     userId: string,
     now: Date
 ): HandedOverSet[] {
@@ -134,6 +135,30 @@ export function handOverAssignedSets(
                 lastViewed: now,
             })
             .where(eq(studyset.studysetUUID, row.studysetUUID))
+            .run();
+        tx.delete(classroomStudyset)
+            .where(
+                and(
+                    eq(classroomStudyset.studysetUUID, row.studysetUUID),
+                    notExists(
+                        tx
+                            .select({ one: sql`1` })
+                            .from(classroomAssignment)
+                            .where(
+                                and(
+                                    eq(
+                                        classroomAssignment.classroomId,
+                                        classroomStudyset.classroomId
+                                    ),
+                                    eq(
+                                        classroomAssignment.studysetUUID,
+                                        classroomStudyset.studysetUUID
+                                    )
+                                )
+                            )
+                    )
+                )
+            )
             .run();
         return {
             studysetUUID: row.studysetUUID,

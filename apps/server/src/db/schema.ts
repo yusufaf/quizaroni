@@ -382,8 +382,9 @@ export const classroomStudyset = sqliteTable(
     ]
 );
 
-// A set a class's teachers assigned. Listed only while the set is still
-// shared with the class; unsharing hides it and re-sharing brings it back.
+// A set a class's teachers assigned. Students see it only while the set is
+// still shared with the class; the class's teachers always do. While it exists
+// the set can't be deleted (#619).
 export const classroomAssignment = sqliteTable(
     'classroom_assignment',
     {

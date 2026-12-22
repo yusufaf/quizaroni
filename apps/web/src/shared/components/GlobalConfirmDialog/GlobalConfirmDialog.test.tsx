@@ -254,7 +254,7 @@ describe('GlobalConfirmDialog refused deletes', () => {
         renderDialog();
         expect(toast.error).toHaveBeenCalledTimes(1);
         expect(toast.error).toHaveBeenCalledWith(
-            'classes.deleteBlocked.multiple {"titles":"Cells, Bones"}',
+            'classes.deleteBlocked.multiple {"titles":"Cells (Anatomy, Biology), Bones (Anatomy, Biology)"}',
             expect.anything()
         );
     });
