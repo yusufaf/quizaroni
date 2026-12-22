@@ -130,16 +130,10 @@ const AccountTab = ({ userData }: Props) => {
                     </Typography>
                 </ActionHeader>
                 <ActionSubmitButton
-                    variant="text"
+                    variant="outlined"
+                    color="error"
                     onClick={toggleDeleteDialog}
                     fullWidth
-                    sx={{
-                        color: '#d32f2f',
-                        backgroundColor: 'rgba(211, 47, 47, 0.08)',
-                        '&:hover': {
-                            backgroundColor: 'rgba(211, 47, 47, 0.16)',
-                        },
-                    }}
                 >
                     {t('account.deleteAccount')}
                 </ActionSubmitButton>

@@ -175,8 +175,8 @@ const Hero = () => {
                                 alignItems: 'center',
                                 gap: '0.5rem',
                                 color: isDark
-                                    ? 'rgba(255, 255, 255, 0.42)'
-                                    : 'rgba(0, 0, 0, 0.42)',
+                                    ? 'rgba(255, 255, 255, 0.65)'
+                                    : 'rgba(0, 0, 0, 0.6)',
                                 fontSize: '0.75rem',
                                 fontWeight: 600,
                                 letterSpacing: '0.1em',
@@ -255,7 +255,7 @@ const Hero = () => {
                                                 : '#f5f5f7',
                                             padding: '0.5rem 0.875rem',
                                             borderRadius: '0.5rem',
-                                            color: theme.palette.primary.light,
+                                            color: theme.palette.primary.main,
                                             fontFamily: 'monospace',
                                             fontSize: '0.875rem',
                                         }}

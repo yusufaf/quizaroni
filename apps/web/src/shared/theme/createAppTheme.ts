@@ -13,6 +13,29 @@ import type { PaletteOther, ThemeDefinition, ThemeMode } from './tokens';
 
 const GOLD = '#FFDF00';
 const TEXT_HOVER_ALPHA = 0.1;
+// MUI's action opacities, which it uses to tint hovered and selected items.
+const HOVER_TINT: Record<ThemeMode, number> = { light: 0.04, dark: 0.08 };
+const SELECTED_TINT: Record<ThemeMode, number> = { light: 0.08, dark: 0.16 };
+const FOCUS_TINT = 0.12;
+
+const STATUS_KEYS = ['error', 'warning', 'info', 'success'] as const;
+type StatusKey = (typeof STATUS_KEYS)[number];
+
+// MUI's own status colours, for themes that don't set them.
+const DEFAULT_STATUS: Record<ThemeMode, Record<StatusKey, string>> = {
+    light: {
+        error: '#d32f2f',
+        warning: '#ed6c02',
+        info: '#0288d1',
+        success: '#2e7d32',
+    },
+    dark: {
+        error: '#f44336',
+        warning: '#ffa726',
+        info: '#29b6f6',
+        success: '#66bb6a',
+    },
+};
 
 // MUI Typography base configuration with scale multiplier
 const getBaseTypography = (scale: number = 1) => ({
@@ -76,6 +99,58 @@ const MODE_SHADOWS: Record<
     },
 };
 
+// Keeps `fg` readable on bg and paper once `tint` is laid over them.
+const ensureOnTint = (
+    fg: string,
+    tint: string,
+    tintAlpha: number,
+    bases: readonly string[],
+    min: number
+): string =>
+    ensureContrast(
+        fg,
+        bases.map((base) => over(alpha(tint, tintAlpha), base)),
+        min
+    );
+
+// The same for a colour on a tint of itself. Correcting the colour changes the
+// tint too, so repeat until it holds.
+const ensureOnOwnTint = (
+    color: string,
+    tintAlpha: number,
+    bases: readonly string[],
+    min: number
+): string => {
+    let current = color;
+    for (let i = 0; i < 10; i++) {
+        const next = ensureOnTint(current, current, tintAlpha, bases, min);
+        if (next === current) break;
+        current = next;
+    }
+    return current;
+};
+
+// A status colour is text and outlines (`main` on bg or paper, with MUI's hover
+// tint) and a fill (`contrastText` on `main`, or on `dark` when hovered).
+const resolveStatus = (value: string, def: ThemeDefinition) => {
+    const { bg, paper, mode } = def.tokens;
+    const min = def.highContrast ? 7 : 4.5;
+    const main = ensureOnOwnTint(
+        ensureContrast(value, [bg, paper], min),
+        HOVER_TINT[mode],
+        [bg, paper],
+        min
+    );
+    const contrastText = pickOnColor(main, ['#ffffff', paper, bg], min);
+    return {
+        main,
+        contrastText,
+        dark: [darken(main, 0.15), lighten(main, 0.15)].reduce((a, b) =>
+            ratio(contrastText, b) > ratio(contrastText, a) ? b : a
+        ),
+    };
+};
+
 interface ResolvedAccent {
     main: string;
     light: string;
@@ -106,11 +181,18 @@ const resolveAccent = (
         over(alpha(main, TEXT_HOVER_ALPHA), bg),
         over(alpha(main, TEXT_HOVER_ALPHA), paper),
     ];
-    const text = ensureContrast(
+    const onSurfaces = ensureContrast(
         accent.text ?? main,
         [bg, paper, alpha(main, 0.08), ...hoverTints],
         min,
         paper
+    );
+    // The active nav link and selected toggles sit on a tint of `text` itself.
+    const text = ensureOnOwnTint(
+        onSurfaces,
+        SELECTED_TINT[mode],
+        [bg, paper],
+        min
     );
     const ink = accent.ink ?? pickOnColor(main, [paper, bg], min);
     const light = accent.light ?? lighten(main, 0.2);
@@ -160,25 +242,40 @@ const buildThemeOptions = (
     const focusWidth = def.highContrast ? 3 : 2;
     const s = MODE_SHADOWS[t.mode];
 
-    const statusPalette = t.status
-        ? Object.fromEntries(
-              Object.entries(t.status)
-                  .filter((entry): entry is [string, string] =>
-                      Boolean(entry[1])
-                  )
-                  .map(([key, value]) => [
-                      key,
-                      {
-                          main: ensureContrast(
-                              value,
-                              [t.bg, t.paper],
-                              4.5,
-                              t.paper
-                          ),
-                      },
-                  ])
-          )
-        : {};
+    const min = def.highContrast ? 7 : 4.5;
+    const status = (key: StatusKey) =>
+        resolveStatus(t.status?.[key] ?? DEFAULT_STATUS[t.mode][key], def);
+    const statusPalette = {
+        error: status('error'),
+        warning: status('warning'),
+        info: status('info'),
+        success: status('success'),
+    };
+
+    // Body text on a selected row or toggle, whose tint can be strong enough
+    // to sink a low-contrast palette such as Solarized Dark.
+    const surfaces = [t.bg, t.paper];
+    const selectedMenuText = ensureOnTint(
+        t.text,
+        a.text,
+        // MUI adds its focus tint on top of the selected one.
+        SELECTED_TINT[t.mode] + FOCUS_TINT,
+        surfaces,
+        min
+    );
+    const selectedToggleText = ensureOnTint(
+        t.text,
+        t.text,
+        SELECTED_TINT[t.mode],
+        surfaces,
+        min
+    );
+    const placeholder = ensureContrast(
+        t.subtext,
+        [t.bg, t.paper, t.codeBg ?? t.surface],
+        min,
+        t.paper
+    );
 
     const other: PaletteOther = {
         gold: { main: GOLD },
@@ -223,7 +320,23 @@ const buildThemeOptions = (
         typography: getBaseTypography(fontScale),
         components: {
             MuiCssBaseline: {
-                styleOverrides: { body: { backgroundColor: t.bg } },
+                styleOverrides: {
+                    body: { backgroundColor: t.bg },
+                    // Plain textareas; MUI inputs set their own below.
+                    'textarea::placeholder': {
+                        color: placeholder,
+                        opacity: 1,
+                    },
+                },
+            },
+            // MUI fades placeholders to 42% (50% in dark) of the text colour.
+            // An input whose label covers the placeholder still hides it.
+            MuiInputBase: {
+                styleOverrides: {
+                    input: {
+                        '&::placeholder': { color: placeholder, opacity: 1 },
+                    },
+                },
             },
             MuiPaper: {
                 styleOverrides: {
@@ -252,15 +365,23 @@ const buildThemeOptions = (
                         borderRadius: '0.5rem',
                         textTransform: 'none' as const,
                     },
-                    text: {
+                    text: { fontWeight: 600 },
+                    contained: {
+                        '&:hover': { transform: 'translateY(-1px)' },
+                        '&:active': { transform: 'translateY(0)' },
+                        fontWeight: 600,
+                    },
+                    outlined: { fontWeight: 600 },
+                    // Accent colours go on the primary slots only, so
+                    // color="error" and color="inherit" keep their own.
+                    textPrimary: {
                         color: a.buttonText,
                         '&:hover': {
                             ...(isDark ? { color: a.buttonHoverText } : {}),
                             backgroundColor: alpha(a.main, TEXT_HOVER_ALPHA),
                         },
-                        fontWeight: 600,
                     },
-                    contained: {
+                    containedPrimary: {
                         color: a.ink,
                         backgroundColor: a.main,
                         boxShadow: `0 0.125rem 0.5rem ${alpha(a.main, s.containedAlpha)}`,
@@ -268,16 +389,12 @@ const buildThemeOptions = (
                             color: a.ink,
                             backgroundColor: a.hover,
                             boxShadow: `0 0.375rem 1rem ${alpha(a.main, 0.35)}`,
-                            transform: 'translateY(-1px)',
                         },
                         '&:active': {
-                            transform: 'translateY(0)',
                             boxShadow: `0 0.125rem 0.25rem ${alpha(a.main, 0.2)}`,
                         },
-                        fontWeight: 600,
                     },
-                    outlined: {
-                        fontWeight: 600,
+                    outlinedPrimary: {
                         borderColor: isDark ? alpha(a.main, 0.5) : a.buttonText,
                         color: a.buttonText,
                         '&:hover': {
@@ -298,11 +415,55 @@ const buildThemeOptions = (
                             backgroundColor: alpha(a.main, 0.08),
                             color: a.buttonText,
                         },
+                        '&.MuiIconButton-colorInherit, &.MuiIconButton-colorInherit:hover':
+                            { color: 'inherit' },
+                        ...Object.fromEntries(
+                            STATUS_KEYS.map((key) => {
+                                const cls = `&.MuiIconButton-color${key.charAt(0).toUpperCase()}${key.slice(1)}`;
+                                const { main } = statusPalette[key];
+                                return [
+                                    `${cls}, ${cls}:hover`,
+                                    { color: main },
+                                ];
+                            })
+                        ),
                     },
                 },
             },
             MuiChip: {
-                styleOverrides: { outlined: { borderColor: t.outline } },
+                styleOverrides: {
+                    outlined: { borderColor: t.outline },
+                    // The label's colour, so it shows on any chip fill. MUI's
+                    // default is 26% of the text colour.
+                    deleteIcon: {
+                        color: 'inherit',
+                        opacity: 0.75,
+                        '&:hover': { color: 'inherit', opacity: 1 },
+                    },
+                },
+            },
+            // MUI's default is the page colour on a fixed grey.
+            MuiAvatar: {
+                styleOverrides: {
+                    colorDefault: { color: t.bg, backgroundColor: t.subtext },
+                },
+            },
+            MuiMenuItem: {
+                styleOverrides: {
+                    root: {
+                        '&.Mui-selected': { color: selectedMenuText },
+                        '&.Mui-focusVisible': { color: selectedMenuText },
+                    },
+                },
+            },
+            MuiToggleButton: {
+                styleOverrides: {
+                    root: {
+                        '&.MuiToggleButton-standard.Mui-selected': {
+                            color: selectedToggleText,
+                        },
+                    },
+                },
             },
             MuiTab: {
                 styleOverrides: {

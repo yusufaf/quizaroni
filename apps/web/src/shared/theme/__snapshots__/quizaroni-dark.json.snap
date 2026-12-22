@@ -22,25 +22,42 @@
     }
   },
   "components": {
+    "MuiAvatar": {
+      "styleOverrides": {
+        "colorDefault": {
+          "backgroundColor": "rgba(255, 255, 255, 0.6)",
+          "color": "#121212"
+        }
+      }
+    },
     "MuiButton": {
       "styleOverrides": {
         "contained": {
           "&:active": {
-            "boxShadow": "0 0.125rem 0.25rem rgba(255, 160, 0, 0.2)",
             "transform": "translateY(0)"
+          },
+          "&:hover": {
+            "transform": "translateY(-1px)"
+          },
+          "fontWeight": 600
+        },
+        "containedPrimary": {
+          "&:active": {
+            "boxShadow": "0 0.125rem 0.25rem rgba(255, 160, 0, 0.2)"
           },
           "&:hover": {
             "backgroundColor": "#ff8f00",
             "boxShadow": "0 0.375rem 1rem rgba(255, 160, 0, 0.35)",
-            "color": "#000000",
-            "transform": "translateY(-1px)"
+            "color": "#000000"
           },
           "backgroundColor": "#ffa000",
           "boxShadow": "0 0.125rem 0.5rem rgba(255, 160, 0, 0.25)",
-          "color": "#000000",
-          "fontWeight": 600
+          "color": "#000000"
         },
         "outlined": {
+          "fontWeight": 600
+        },
+        "outlinedPrimary": {
           "&:hover": {
             "backgroundColor": "#ffa000",
             "borderColor": "#ffa000",
@@ -48,8 +65,7 @@
             "color": "#000000"
           },
           "borderColor": "rgba(255, 160, 0, 0.5)",
-          "color": "#ffa000",
-          "fontWeight": 600
+          "color": "#ffa000"
         },
         "root": {
           "borderRadius": "0.5rem",
@@ -57,12 +73,14 @@
           "transition": "all 0.2s ease"
         },
         "text": {
+          "fontWeight": 600
+        },
+        "textPrimary": {
           "&:hover": {
             "backgroundColor": "rgba(255, 160, 0, 0.1)",
             "color": "#ffd149"
           },
-          "color": "#ffa000",
-          "fontWeight": 600
+          "color": "#ffa000"
         }
       }
     },
@@ -92,6 +110,14 @@
     },
     "MuiChip": {
       "styleOverrides": {
+        "deleteIcon": {
+          "&:hover": {
+            "color": "inherit",
+            "opacity": 1
+          },
+          "color": "inherit",
+          "opacity": 0.75
+        },
         "outlined": {
           "borderColor": "rgba(255, 255, 255, 0.23)"
         }
@@ -101,6 +127,10 @@
       "styleOverrides": {
         "body": {
           "backgroundColor": "#121212"
+        },
+        "textarea::placeholder": {
+          "color": "rgba(255, 255, 255, 0.6)",
+          "opacity": 1
         }
       }
     },
@@ -118,14 +148,51 @@
     "MuiIconButton": {
       "styleOverrides": {
         "root": {
+          "&.MuiIconButton-colorError, &.MuiIconButton-colorError:hover": {
+            "color": "rgb(245, 85, 74)"
+          },
+          "&.MuiIconButton-colorInfo, &.MuiIconButton-colorInfo:hover": {
+            "color": "#29b6f6"
+          },
+          "&.MuiIconButton-colorInherit, &.MuiIconButton-colorInherit:hover": {
+            "color": "inherit"
+          },
           "&.MuiIconButton-colorPrimary": {
             "color": "#ffa000"
+          },
+          "&.MuiIconButton-colorSuccess, &.MuiIconButton-colorSuccess:hover": {
+            "color": "#66bb6a"
+          },
+          "&.MuiIconButton-colorWarning, &.MuiIconButton-colorWarning:hover": {
+            "color": "#ffa726"
           },
           "&:hover": {
             "backgroundColor": "rgba(255, 160, 0, 0.08)",
             "color": "#ffa000"
           },
           "color": "rgba(255, 255, 255, 0.7)"
+        }
+      }
+    },
+    "MuiInputBase": {
+      "styleOverrides": {
+        "input": {
+          "&::placeholder": {
+            "color": "rgba(255, 255, 255, 0.6)",
+            "opacity": 1
+          }
+        }
+      }
+    },
+    "MuiMenuItem": {
+      "styleOverrides": {
+        "root": {
+          "&.Mui-focusVisible": {
+            "color": "rgba(255, 255, 255, 0.87)"
+          },
+          "&.Mui-selected": {
+            "color": "rgba(255, 255, 255, 0.87)"
+          }
         }
       }
     },
@@ -162,6 +229,15 @@
         "root": {
           "&.Mui-selected": {
             "color": "#ffa000"
+          }
+        }
+      }
+    },
+    "MuiToggleButton": {
+      "styleOverrides": {
+        "root": {
+          "&.MuiToggleButton-standard.Mui-selected": {
+            "color": "rgba(255, 255, 255, 0.87)"
           }
         }
       }
@@ -207,10 +283,10 @@
     "contrastThreshold": 3,
     "divider": "rgba(255, 255, 255, 0.12)",
     "error": {
-      "contrastText": "#fff",
-      "dark": "#d32f2f",
-      "light": "#e57373",
-      "main": "#f44336"
+      "contrastText": "#1e1e1e",
+      "dark": "rgb(246, 110, 101)",
+      "light": "rgb(247, 119, 110)",
+      "main": "rgb(245, 85, 74)"
     },
     "getContrastText": "[Function]",
     "grey": {
@@ -230,9 +306,9 @@
       "A700": "#616161"
     },
     "info": {
-      "contrastText": "rgba(0, 0, 0, 0.87)",
-      "dark": "#0288d1",
-      "light": "#4fc3f7",
+      "contrastText": "#1e1e1e",
+      "dark": "rgb(73, 192, 247)",
+      "light": "rgb(83, 196, 247)",
       "main": "#29b6f6"
     },
     "mode": "dark",
@@ -255,9 +331,9 @@
       "main": "#90a4ae"
     },
     "success": {
-      "contrastText": "rgba(0, 0, 0, 0.87)",
-      "dark": "#388e3c",
-      "light": "#81c784",
+      "contrastText": "#1e1e1e",
+      "dark": "rgb(124, 197, 128)",
+      "light": "rgb(132, 200, 135)",
       "main": "#66bb6a"
     },
     "text": {
@@ -268,9 +344,9 @@
     },
     "tonalOffset": 0.2,
     "warning": {
-      "contrastText": "rgba(0, 0, 0, 0.87)",
-      "dark": "#f57c00",
-      "light": "#ffb74d",
+      "contrastText": "#1e1e1e",
+      "dark": "rgb(255, 180, 70)",
+      "light": "rgb(255, 184, 81)",
       "main": "#ffa726"
     }
   },

@@ -48,9 +48,7 @@ export const MessageBubble = styled(Box, {
     alignSelf: isUser ? 'flex-end' : 'flex-start',
     backgroundColor: isUser
         ? theme.palette.other.accentFill.main
-        : theme.palette.mode === 'dark'
-          ? theme.palette.grey[800]
-          : theme.palette.grey[100],
+        : theme.palette.other.surface,
     color: isUser
         ? theme.palette.other.accentFill.contrastText
         : theme.palette.text.primary,
@@ -93,7 +91,6 @@ export const EmptyStateBox = styled(Box)({
     textAlign: 'center',
     height: '100%',
     flex: 1,
-    opacity: 0.7,
 });
 
 export const MessagesContainer = styled(Box)(({ theme }) => ({

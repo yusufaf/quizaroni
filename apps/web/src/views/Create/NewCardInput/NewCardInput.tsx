@@ -351,14 +351,6 @@ const NewCardInput = ({
                                 <IconButton
                                     onClick={handleTermFileClick}
                                     size="small"
-                                    sx={{
-                                        opacity: 0.6,
-                                        transition: 'all 0.2s ease',
-                                        '&:hover': {
-                                            opacity: 1,
-                                            backgroundColor: 'action.hover',
-                                        },
-                                    }}
                                 >
                                     <AddPhotoAlternate fontSize="small" />
                                 </IconButton>
@@ -431,14 +423,6 @@ const NewCardInput = ({
                                 <IconButton
                                     onClick={handleDefinitionFileClick}
                                     size="small"
-                                    sx={{
-                                        opacity: 0.6,
-                                        transition: 'all 0.2s ease',
-                                        '&:hover': {
-                                            opacity: 1,
-                                            backgroundColor: 'action.hover',
-                                        },
-                                    }}
                                 >
                                     <AddPhotoAlternate fontSize="small" />
                                 </IconButton>

@@ -10,6 +10,7 @@ import {
     LinearProgress,
     Chip,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { EmojiEvents, CheckCircle, Timer, Whatshot } from '@mui/icons-material';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fireConfetti } from 'shared/utilities/confetti';
@@ -203,7 +204,8 @@ const StudyResults = ({
                                     gap: '0.5rem',
                                     p: '1rem',
                                     borderRadius: '0.75rem',
-                                    backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                                    backgroundColor: (theme) =>
+                                        alpha(theme.palette.success.main, 0.1),
                                 }}
                             >
                                 <CheckCircle
@@ -220,7 +222,6 @@ const StudyResults = ({
                                 </Typography>
                                 <Typography
                                     variant="body2"
-                                    color="text.secondary"
                                 >
                                     {t('results.correct')}
                                 </Typography>
@@ -257,7 +258,6 @@ const StudyResults = ({
                                 />
                                 <Typography
                                     variant="body2"
-                                    color="text.secondary"
                                 >
                                     {t('results.accuracy')}
                                 </Typography>
@@ -273,16 +273,17 @@ const StudyResults = ({
                                 gap: '0.5rem',
                                 p: '1rem',
                                 borderRadius: '0.75rem',
-                                backgroundColor: 'rgba(78, 205, 196, 0.1)',
+                                backgroundColor: (theme) =>
+                                    alpha(theme.palette.info.main, 0.1),
                             }}
                         >
                             <Timer
-                                sx={{ fontSize: '2rem', color: '#4ECDC4' }}
+                                sx={{ fontSize: '2rem', color: 'info.main' }}
                             />
                             <Typography variant="h6" sx={{ fontWeight: 600 }}>
                                 {formatTime(timeSpent)}
                             </Typography>
-                            <Typography variant="body2" color="text.secondary">
+                            <Typography variant="body2">
                                 {t('results.time')}
                             </Typography>
                         </Box>
@@ -297,11 +298,12 @@ const StudyResults = ({
                                     gap: '0.5rem',
                                     p: '1rem',
                                     borderRadius: '0.75rem',
-                                    backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                                    backgroundColor: (theme) =>
+                                        alpha(theme.palette.error.main, 0.1),
                                 }}
                             >
                                 <Whatshot
-                                    sx={{ fontSize: '2rem', color: '#FF6B6B' }}
+                                    sx={{ fontSize: '2rem', color: 'error.main' }}
                                 />
                                 <Typography
                                     variant="h6"
@@ -311,7 +313,6 @@ const StudyResults = ({
                                 </Typography>
                                 <Typography
                                     variant="body2"
-                                    color="text.secondary"
                                 >
                                     {t('results.bestStreak')}
                                 </Typography>

@@ -292,10 +292,6 @@ const NotesDrawer = (props: Props) => {
             <IconButton
               onClick={handleSortMenuOpen}
               size="small"
-              sx={{
-                color: "white",
-                "&:hover": { color: "primary.main" },
-              }}
             >
               <SortIcon fontSize="small" />
             </IconButton>
@@ -459,7 +455,6 @@ const NotesDrawer = (props: Props) => {
                     variant="caption"
                     sx={{
                       fontStyle: "italic",
-                      opacity: 0.7,
                     }}
                   >
                     {definition || t("notesDrawer.noDefinition")}

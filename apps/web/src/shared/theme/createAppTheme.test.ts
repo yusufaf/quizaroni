@@ -36,11 +36,11 @@ const focusRoot = (t: Theme) =>
 const INSET_FOCUS =
     '&.MuiTab-root.Mui-focusVisible, &.MuiMenuItem-root.Mui-focusVisible, &.MuiListItemButton-root.Mui-focusVisible, &.MuiSwitch-switchBase.Mui-focusVisible';
 
-const buttonOverride = (t: Theme, key: 'text' | 'contained'): StyleRecord =>
+const buttonOverride = (t: Theme, key: 'textPrimary' | 'containedPrimary'): StyleRecord =>
     (t.components?.MuiButton?.styleOverrides?.[key] ?? {}) as StyleRecord;
 
 const expectReadableTextHover = (t: Theme, bases: string[]) => {
-    const text = buttonOverride(t, 'text');
+    const text = buttonOverride(t, 'textPrimary');
     const hover = text['&:hover'] ?? {};
     const label = String(hover.color ?? text.color);
     for (const base of bases) {
@@ -81,7 +81,7 @@ describe('createAppTheme', () => {
         const t = createAppTheme(QUIZARONI_LIGHT);
         expect(t.palette.primary.main).toBe(t.palette.other.primaryText);
         expect(t.palette.other.accentFill.main).toBe('#ffa000');
-        expect(buttonOverride(t, 'contained').backgroundColor).toBe('#ffa000');
+        expect(buttonOverride(t, 'containedPrimary').backgroundColor).toBe('#ffa000');
     });
 
     it('every theme gets a 2px focus outline in the accent text colour', () => {
@@ -116,12 +116,13 @@ describe('createAppTheme', () => {
         ).toBe('#1976d2');
     });
 
-    it('leaves MUI status colours alone without tokens.status', () => {
+    it('starts from the MUI status colours without tokens.status', () => {
         const def = plain({
-            tokens: { ...QUIZARONI_LIGHT.tokens, status: undefined },
+            tokens: { ...QUIZARONI_DARK.tokens, status: undefined },
         });
-        expect(createAppTheme(def).palette.warning.main).toBe(
-            createTheme().palette.warning.main
+        // Already readable on dark, so the contrast fix leaves it as it is.
+        expect(createAppTheme(def).palette.success.main).toBe(
+            createTheme({ palette: { mode: 'dark' } }).palette.success.main
         );
     });
 
@@ -152,7 +153,7 @@ describe('createAppTheme', () => {
                 t.palette.primary.main
             )
         ).toBeGreaterThanOrEqual(4.5);
-        const text = t.components?.MuiButton?.styleOverrides?.text as
+        const text = t.components?.MuiButton?.styleOverrides?.textPrimary as
             | Record<string, unknown>
             | undefined;
         expect(text?.color).toBe(t.palette.other.primaryText);
@@ -161,7 +162,7 @@ describe('createAppTheme', () => {
     it('derives a hover that keeps the ink contrast', () => {
         const contained = buttonOverride(
             createAppTheme(plain(LATTE_LIKE)),
-            'contained'
+            'containedPrimary'
         );
         const ink = String(contained.color);
         const onHover = ratio(

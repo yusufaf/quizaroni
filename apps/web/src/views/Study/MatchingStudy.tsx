@@ -8,6 +8,7 @@ import {
     Zoom,
     Grow,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { CheckCircle } from '@mui/icons-material';
 import { fireConfetti } from 'shared/utilities/confetti';
 import { isSessionFor, useStudySessionStore } from 'state/stores/studySession';
@@ -537,7 +538,11 @@ const MatchingStudy = ({
                                     transition: 'all 0.3s ease',
                                     borderRadius: '0.75rem',
                                     backgroundColor: card.matched
-                                        ? 'rgba(76, 175, 80, 0.1)'
+                                        ? (theme) =>
+                                              alpha(
+                                                  theme.palette.success.main,
+                                                  0.1
+                                              )
                                         : selectedCards.some(
                                                 (c) => c.id === card.id
                                             )
@@ -642,7 +647,11 @@ const MatchingStudy = ({
                                     transition: 'all 0.3s ease',
                                     borderRadius: '0.75rem',
                                     backgroundColor: card.matched
-                                        ? 'rgba(76, 175, 80, 0.1)'
+                                        ? (theme) =>
+                                              alpha(
+                                                  theme.palette.success.main,
+                                                  0.1
+                                              )
                                         : selectedCards.some(
                                                 (c) => c.id === card.id
                                             )

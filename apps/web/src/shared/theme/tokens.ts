@@ -37,7 +37,7 @@ export interface ThemeTokens {
     outline: string;
     cardBorder: string;
     secondary: PaletteColorTokens;
-    /** when absent, MUI's default status colours are used unchanged */
+    /** when absent, MUI's defaults; the factory fixes contrast either way */
     status?: StatusTokens;
     /** defaults to surface */
     gradientEnd?: string;

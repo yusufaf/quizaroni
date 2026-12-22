@@ -24,12 +24,12 @@
 &::selection{background-color:rgba(154,85,0,68)}
 
 /* ImportCardsModal.StyledTextarea.error */
-&{background-color:rgba(245,245,245,255);color:rgba(30,30,30,255);border:2px dashed rgba(211,47,47,255);border-radius:0.5rem;outline:none}
-&:focus{border-color:rgba(211,47,47,255);box-shadow:0 0 0 2px rgba(211,47,47,51)}
+&{background-color:rgba(245,245,245,255);color:rgba(30,30,30,255);border:2px dashed rgba(200,44,44,255);border-radius:0.5rem;outline:none}
+&:focus{border-color:rgba(200,44,44,255);box-shadow:0 0 0 2px rgba(200,44,44,51)}
 &::selection{background-color:rgba(154,85,0,68)}
 
 /* JsonSettingsTab.ErrorList */
-&{background-color:rgba(211,47,47,31);border:1px solid rgba(211,47,47,255);border-radius:0.25rem}
+&{background-color:rgba(200,44,44,31);border:1px solid rgba(200,44,44,255);border-radius:0.25rem}
 
 /* JsonSettingsTab.StyledTextarea */
 &{background-color:rgba(245,245,245,255);color:rgba(30,30,30,255);border:1px solid rgba(0,0,0,31);border-radius:0.5rem;outline:none}
@@ -37,8 +37,8 @@
 &::selection{background-color:rgba(154,85,0,68)}
 
 /* JsonSettingsTab.StyledTextarea.error */
-&{background-color:rgba(245,245,245,255);color:rgba(30,30,30,255);border:1px solid rgba(211,47,47,255);border-radius:0.5rem;outline:none}
-&:focus{border-color:rgba(211,47,47,255);box-shadow:0 0 0 2px rgba(211,47,47,51)}
+&{background-color:rgba(245,245,245,255);color:rgba(30,30,30,255);border:1px solid rgba(200,44,44,255);border-radius:0.5rem;outline:none}
+&:focus{border-color:rgba(200,44,44,255);box-shadow:0 0 0 2px rgba(200,44,44,51)}
 &::selection{background-color:rgba(154,85,0,68)}
 
 /* NavStyles.CreateStudySetButton */

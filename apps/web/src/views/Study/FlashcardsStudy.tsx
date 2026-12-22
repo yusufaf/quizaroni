@@ -1015,8 +1015,11 @@ const FlashcardsStudy = ({
                                         <Box
                                             sx={{
                                                 p: '1.5rem',
+                                                // Off the accent fill, which
+                                                // hid the accent buttons.
                                                 backgroundColor:
-                                                    'rgba(0, 0, 0, 0.2)',
+                                                    'background.paper',
+                                                color: 'text.primary',
                                                 width: '100%',
                                                 borderBottomLeftRadius: '1rem',
                                                 borderBottomRightRadius: '1rem',
@@ -1043,7 +1046,7 @@ const FlashcardsStudy = ({
                                                         color={
                                                             grade === 'again'
                                                                 ? 'error'
-                                                                : 'inherit'
+                                                                : 'primary'
                                                         }
                                                         onClick={(e) => {
                                                             e.stopPropagation();
@@ -1065,9 +1068,6 @@ const FlashcardsStudy = ({
                                                         </span>
                                                         <Typography
                                                             variant="caption"
-                                                            sx={{
-                                                                opacity: 0.8,
-                                                            }}
                                                         >
                                                             {intervalLabel(
                                                                 grade

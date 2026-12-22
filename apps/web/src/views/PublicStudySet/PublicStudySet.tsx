@@ -205,7 +205,6 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                         {t('publicView.ctaTitle')}
                     </Typography>
                     <Typography
-                        color="text.secondary"
                         sx={{ mt: 1, mb: 2, maxWidth: 480, mx: 'auto' }}
                     >
                         {t('publicView.ctaSubtitle')}

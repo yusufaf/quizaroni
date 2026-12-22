@@ -31,7 +31,7 @@ const SignUpBanner = () => {
             >
                 {t('signUpBanner.heading')}
             </Typography>
-            <Typography color="text.secondary" sx={{ mt: 1, mb: 2 }}>
+            <Typography sx={{ mt: 1, mb: 2 }}>
                 {t('signUpBanner.body')}
             </Typography>
             <Button

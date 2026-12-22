@@ -114,17 +114,21 @@ const AchievementsTab = () => {
                             const unlocked = isUnlocked(preset.id);
                             return (
                                 <Grid item xs={6} sm={4} md={3} key={preset.id}>
-                                    <Card
-                                        variant="outlined"
-                                        sx={{
-                                            opacity: unlocked ? 1 : 0.45,
-                                            filter: unlocked
-                                                ? 'none'
-                                                : 'grayscale(0.8)',
-                                        }}
-                                    >
+                                    <Card variant="outlined">
                                         <CardContent sx={{ textAlign: 'center' }}>
-                                            <Typography variant="h4">
+                                            {/* Only the icon is dimmed: the
+                                                text says how to unlock it. */}
+                                            <Typography
+                                                variant="h4"
+                                                sx={
+                                                    unlocked
+                                                        ? undefined
+                                                        : {
+                                                              opacity: 0.45,
+                                                              filter: 'grayscale(0.8)',
+                                                          }
+                                                }
+                                            >
                                                 {preset.icon}
                                             </Typography>
                                             <Typography

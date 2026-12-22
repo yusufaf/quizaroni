@@ -11,6 +11,7 @@ import {
     LinearProgress,
     Alert,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { CheckCircle, Cancel } from '@mui/icons-material';
 import { motion, AnimatePresence } from 'framer-motion';
 import { isSessionFor, useStudySessionStore } from 'state/stores/studySession';
@@ -568,9 +569,22 @@ const MultipleChoiceStudy = ({
                                                 transition: 'all 0.2s ease',
                                                 backgroundColor:
                                                     showCorrectHighlight
-                                                        ? 'rgba(76, 175, 80, 0.1)'
+                                                        ? (theme) =>
+                                                              alpha(
+                                                                  theme.palette
+                                                                      .success
+                                                                      .main,
+                                                                  0.1
+                                                              )
                                                         : showWrongHighlight
-                                                          ? 'rgba(244, 67, 54, 0.1)'
+                                                          ? (theme) =>
+                                                                alpha(
+                                                                    theme
+                                                                        .palette
+                                                                        .error
+                                                                        .main,
+                                                                    0.1
+                                                                )
                                                           : 'background.paper',
                                                 borderColor:
                                                     showCorrectHighlight

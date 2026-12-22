@@ -292,7 +292,7 @@ const ProfilePictureDialog = ({ open, onClose, userData }: Props) => {
                 />
             </DialogContent>
             <StyledDialogActions>
-                <Button onClick={onClose} color="secondary">
+                <Button onClick={onClose}>
                     {t('common:buttons.cancel')}
                 </Button>
                 <Button

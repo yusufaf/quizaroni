@@ -129,8 +129,10 @@ const StudyHeader = ({
                                 px: '1rem',
                                 py: '0.5rem',
                                 borderRadius: '1.5rem',
-                                backgroundColor: 'rgba(255, 107, 107, 0.1)',
-                                border: '0.0625rem solid rgba(255, 107, 107, 0.3)',
+                                backgroundColor: (theme) =>
+                                    alpha(theme.palette.error.main, 0.1),
+                                border: (theme) =>
+                                    `0.0625rem solid ${alpha(theme.palette.error.main, 0.3)}`,
                             }}
                         >
                             <Typography sx={{ fontSize: '1.25rem' }}>

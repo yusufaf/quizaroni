@@ -1,5 +1,6 @@
 import { Whatshot } from '@mui/icons-material';
 import { Chip, Tooltip } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
 import { useEffectiveStreak } from 'shared/hooks/useEffectiveStreak';
 
@@ -16,15 +17,24 @@ const StreakBadge = ({ onClick }: Props) => {
     return (
         <Tooltip title={t('achievements.streakTooltip', { count: days })}>
             <Chip
-                icon={<Whatshot sx={{ color: '#FF6B6B !important' }} />}
+                icon={
+                    <Whatshot
+                        sx={{
+                            color: (theme) =>
+                                `${theme.palette.error.main} !important`,
+                        }}
+                    />
+                }
                 label={days}
                 onClick={onClick}
                 clickable={!!onClick}
                 size="small"
                 sx={{
                     fontWeight: 700,
-                    backgroundColor: 'rgba(255, 107, 107, 0.12)',
-                    border: '0.0625rem solid rgba(255, 107, 107, 0.3)',
+                    backgroundColor: (theme) =>
+                        alpha(theme.palette.error.main, 0.12),
+                    border: (theme) =>
+                        `0.0625rem solid ${alpha(theme.palette.error.main, 0.3)}`,
                 }}
             />
         </Tooltip>

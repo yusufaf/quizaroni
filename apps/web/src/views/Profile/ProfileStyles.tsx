@@ -62,6 +62,8 @@ export const ActionHeader = styled('div')({
 
 export const ActionSubmitButton = styled(Button)({
     width: '50%',
+    // Half the narrow column is less than some labels need.
+    minWidth: 'max-content',
     whiteSpace: 'nowrap',
 });
 

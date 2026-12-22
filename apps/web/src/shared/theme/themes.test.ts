@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import type { Theme } from '@mui/material/styles';
+import { alpha, type Theme } from '@mui/material/styles';
 import { ratio } from './contrast';
 import { assertContrast } from './contrastTestUtils';
 import { createAppTheme } from './createAppTheme';
@@ -38,8 +38,25 @@ type StyleRecord = Record<string, unknown> & {
     '&:hover'?: Record<string, unknown>;
 };
 
-const buttonOverride = (t: Theme, key: 'text' | 'contained'): StyleRecord =>
+const buttonOverride = (
+    t: Theme,
+    key: 'textPrimary' | 'containedPrimary'
+): StyleRecord =>
     (t.components?.MuiButton?.styleOverrides?.[key] ?? {}) as StyleRecord;
+
+const STATUSES = ['error', 'warning', 'info', 'success'] as const;
+
+// The colour an override gives a selected item, or the one MUI would use.
+const selectedColor = (
+    t: Theme,
+    component: 'MuiMenuItem' | 'MuiToggleButton',
+    selector: string
+): string => {
+    const root = t.components?.[component]?.styleOverrides?.root as
+        | Record<string, Record<string, unknown>>
+        | undefined;
+    return String(root?.[selector]?.color ?? t.palette.text.primary);
+};
 
 const focusOutlineColor = (t: Theme): string => {
     const root = t.components?.MuiButtonBase?.styleOverrides?.root as
@@ -59,14 +76,25 @@ const measure = (def: ThemeDefinition, accentId: string): Check[] => {
     const bg = p.background.default;
     const paper = p.background.paper;
     const T = def.highContrast ? 7 : 4.5;
-    const contained = buttonOverride(theme, 'contained');
-    const text = buttonOverride(theme, 'text');
+    const contained = buttonOverride(theme, 'containedPrimary');
+    const text = buttonOverride(theme, 'textPrimary');
     const textHover = text['&:hover'] ?? {};
     const buttonText = String(text.color);
     const buttonHoverText = String(textHover.color ?? text.color);
     const textHoverBg = String(textHover.backgroundColor);
     const ink = String(contained.color);
     const focus = focusOutlineColor(theme);
+    const selected = p.action.selectedOpacity;
+    const hover = p.action.hoverOpacity;
+    const placeholder = (
+        theme.components?.MuiInputBase?.styleOverrides?.input as
+            | Record<string, Record<string, unknown>>
+            | undefined
+    )?.['&::placeholder'];
+    const placeholderColor = alpha(
+        String(placeholder?.color ?? p.text.primary),
+        Number(placeholder?.opacity ?? 0.42)
+    );
 
     const on = (pair: string, fg: string, b: string, min = T, base = paper) => ({
         pair,
@@ -114,9 +142,64 @@ const measure = (def: ThemeDefinition, accentId: string): Check[] => {
         on('primary.dark on paper', p.primary.dark, paper),
         on('contrastText on primary.dark', p.primary.contrastText, p.primary.dark),
         on('secondary on paper', p.secondary.main, paper, 3),
-        ...(['error', 'warning', 'info', 'success'] as const).map((k) =>
-            on(`${k} on paper`, p[k].main, paper, 4.5)
-        ),
+        // Status colours are text and outlined buttons, with MUI's hover tint,
+        // and contained buttons and chips, whose hover fill is `dark`.
+        ...STATUSES.flatMap((k) => [
+            on(`${k} on bg`, p[k].main, bg),
+            on(`${k} on paper`, p[k].main, paper),
+            on(`${k} on hover bg`, p[k].main, alpha(p[k].main, hover), T, bg),
+            on(`${k} on hover paper`, p[k].main, alpha(p[k].main, hover)),
+            on(`${k} label on fill`, p[k].contrastText, p[k].main),
+            on(`${k} label on hover`, p[k].contrastText, p[k].dark),
+        ]),
+        ...[bg, paper].flatMap((base) => {
+            const where = base === bg ? 'bg' : 'paper';
+            const menuText = selectedColor(
+                theme,
+                'MuiMenuItem',
+                '&.Mui-selected'
+            );
+            const toggleText = selectedColor(
+                theme,
+                'MuiToggleButton',
+                '&.MuiToggleButton-standard.Mui-selected'
+            );
+            return [
+                // The active nav link and selected primary toggle buttons.
+                on(
+                    `primary on its tint, ${where}`,
+                    p.primary.main,
+                    alpha(p.primary.main, selected),
+                    T,
+                    base
+                ),
+                // Keyboard focus adds to the selected tint.
+                on(
+                    `selected menu item, ${where}`,
+                    menuText,
+                    alpha(p.primary.main, selected + p.action.focusOpacity),
+                    T,
+                    base
+                ),
+                on(
+                    `focused menu item, ${where}`,
+                    selectedColor(theme, 'MuiMenuItem', '&.Mui-focusVisible'),
+                    p.action.focus,
+                    T,
+                    base
+                ),
+                on(
+                    `selected toggle, ${where}`,
+                    toggleText,
+                    alpha(p.text.primary, selected),
+                    T,
+                    base
+                ),
+            ];
+        }),
+        on('placeholder on bg', placeholderColor, bg),
+        on('placeholder on paper', placeholderColor, paper),
+        on('placeholder on codeBg', placeholderColor, p.other.codeBg),
         on('codeFg on codeBg', p.other.codeFg, p.other.codeBg),
         // The keyboard focus ring sits on bg or paper (WCAG 1.4.11).
         on('focus outline on bg', focus, bg, 3),
@@ -157,6 +240,18 @@ describe.each(CASES)('%s', (key, def, accentId) => {
         expect(warn).not.toHaveBeenCalled();
     });
 });
+
+// The accent belongs to primary buttons only: set on the variant, it would
+// also paint color="error" and color="inherit" buttons.
+it.each(['text', 'contained', 'outlined'] as const)(
+    'the %s button override sets no colour for every button',
+    (variant) => {
+        const styles = JSON.stringify(
+            createLightTheme().components?.MuiButton?.styleOverrides?.[variant]
+        );
+        expect(styles).not.toMatch(/color/i);
+    }
+);
 
 it('known exceptions still fail', () => {
     for (const [key, pairs] of Object.entries(KNOWN_EXCEPTIONS)) {
