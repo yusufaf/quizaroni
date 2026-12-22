@@ -1201,6 +1201,20 @@ describe('assignmentProgress', () => {
         expect(missedOf()).toMatchObject([{ cardUUID: C1, deleted: false }]);
     });
 
+    test('archiving the class or hiding the set leaves the cards as they are', () => {
+        const a = seedSession('alice', { startedAt: 0 });
+        seedAttempt(a, 'alice', C1, false, 10 * SEC, 'Studied term');
+        seedAttempt(a, 'alice', 'gone-card', false, 20 * SEC, 'Gone');
+        db.update(classroom).set({ archivedAt: NOW }).run();
+        db.update(studyset).set({ hiddenAt: NOW }).run();
+        expect(
+            missedOf().map(({ prompt, deleted }) => [prompt, deleted]).sort()
+        ).toEqual([
+            ['Gone', true],
+            ['Term 1', false],
+        ]);
+    });
+
     test('a student who left the class is not counted', () => {
         addUser('left');
         addMember('cls', 'left', 'student');

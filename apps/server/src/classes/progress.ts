@@ -667,12 +667,22 @@ export function assignmentProgress(
                       .where(eq(studyset.studysetUUID, assignment.studysetUUID))
                       .get()?.cards
               );
+    // Edits made after the class lost the set aren't the class's to see.
+    const shared =
+        db
+            .select({ id: classroomStudyset.studysetUUID })
+            .from(classroomStudyset)
+            .where(
+                and(
+                    eq(classroomStudyset.classroomId, classId),
+                    eq(classroomStudyset.studysetUUID, assignment.studysetUUID)
+                )
+            )
+            .get() !== undefined;
     const missedCards = ranked.map((stats): MissedCardView => {
         const term = terms.get(stats.cardUUID);
-        // Edits made after the class lost the set aren't the class's to see,
-        // so it gets the snapshot from then on.
         // Not truthiness: an image-only card in the set has an empty term.
-        if (assignment.visibleToStudents && term !== undefined) {
+        if (shared && term !== undefined) {
             return {
                 ...stats,
                 prompt: truncateText(term, ATTEMPT_PROMPT_MAX),
@@ -699,7 +709,7 @@ export function assignmentProgress(
         return {
             ...stats,
             prompt: latest?.prompt ?? '',
-            deleted: assignment.visibleToStudents && term === undefined,
+            deleted: shared && term === undefined,
         };
     });
 
