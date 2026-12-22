@@ -421,8 +421,8 @@ type SetSaves = {
     unsettled: number;
     /** The set as the last finished save left it. */
     latest?: Studyset;
-    /** The cached set before the first optimistic note edit, to undo it. */
-    before?: Studyset;
+    /** Take the optimistic note edits out of the cached set, oldest first. */
+    undo: ((studyset: Studyset) => Studyset)[];
 };
 
 // Keyed by client so each test's QueryClient starts with no queued saves.
@@ -436,7 +436,7 @@ const setSavesFor = (client: QueryClient, studysetUUID: string): SetSaves => {
     }
     let saves = sets.get(studysetUUID);
     if (!saves) {
-        saves = { last: Promise.resolve(), unsettled: 0 };
+        saves = { last: Promise.resolve(), unsettled: 0, undo: [] };
         sets.set(studysetUUID, saves);
     }
     return saves;
@@ -640,12 +640,21 @@ const settleSave = (
     if (isCompleteStudyset(saved) && saved.studysetUUID === studysetUUID) {
         complete = true;
         putSavedStudyset(queryClient, saved);
-    } else if (error && saves.before) {
-        // Nothing was saved. Not putSavedStudyset: this isn't a server copy.
-        const { before } = saves;
+    } else if (error && saves.undo.length > 0) {
+        // Nothing was saved. Only the edited text goes back, since a reload
+        // may have changed the rest of the cached set in the meantime.
         queryClient.setQueryData<GetStudysetResponse>(
             ['studysets', studysetUUID],
-            (old) => old && { ...old, studyset: before }
+            (old) =>
+                old?.studyset
+                    ? {
+                          ...old,
+                          studyset: saves.undo.reduceRight(
+                              (studyset, undo) => undo(studyset),
+                              old.studyset
+                          ),
+                      }
+                    : old
         );
     }
     if (error ? !refetchOnError : complete) return;
@@ -817,7 +826,7 @@ export const useUnpublishStudyset = () => {
     });
 };
 
-// With applyChange, the change shows at once. The drawer compares an edit with
+// With optimistic, the change shows at once. The drawer compares an edit with
 // the cached text to decide whether to send it, so the cache has to hold the
 // last text submitted.
 const useNoteMutation = <
@@ -825,7 +834,10 @@ const useNoteMutation = <
     T extends SaveResult,
 >(
     send: (request: TRequest) => Promise<T>,
-    applyChange?: (studyset: Studyset, request: TRequest) => Studyset
+    optimistic?: (
+        studyset: Studyset,
+        request: TRequest
+    ) => { changed: Studyset; undo: (studyset: Studyset) => Studyset }
 ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -835,18 +847,19 @@ const useNoteMutation = <
             const { studysetUUID } = request;
             const saves = setSavesFor(queryClient, studysetUUID);
             saves.unsettled += 1;
-            if (!applyChange) return;
+            if (!optimistic) return;
             const queryKey = ['studysets', studysetUUID];
             const cached =
                 queryClient.getQueryData<GetStudysetResponse>(queryKey);
             const studyset = cached?.studyset;
             if (!cached || !isCompleteStudyset(studyset)) return;
-            saves.before ??= studyset;
+            const { changed, undo } = optimistic(studyset, request);
+            saves.undo.push(undo);
             // An in-flight refetch would land the old text over the write below.
             void queryClient.cancelQueries({ queryKey, exact: true });
             queryClient.setQueryData<GetStudysetResponse>(queryKey, {
                 ...cached,
-                studyset: applyChange(studyset, request),
+                studyset: changed,
             });
         },
         onSettled: (data, error, { studysetUUID }) =>
@@ -887,9 +900,10 @@ export const useDeleteNote = () =>
         }
     );
 
-const withNoteText = (
+const mapNoteText = (
     studyset: Studyset,
-    { cardUUID, noteUUID, text }: EditNoteRequest
+    { cardUUID, noteUUID }: EditNoteRequest,
+    change: (text: string) => string
 ): Studyset => ({
     ...studyset,
     cards: studyset.cards.map((card) =>
@@ -897,12 +911,31 @@ const withNoteText = (
             ? {
                   ...card,
                   notes: card.notes.map((note) =>
-                      note.noteUUID === noteUUID ? { ...note, text } : note
+                      note.noteUUID === noteUUID
+                          ? { ...note, text: change(note.text) }
+                          : note
                   ),
               }
             : card
     ),
 });
+
+const editNoteText = (studyset: Studyset, request: EditNoteRequest) => {
+    const { text } = request;
+    let before = text;
+    const changed = mapNoteText(studyset, request, (old) => {
+        before = old;
+        return text;
+    });
+    return {
+        changed,
+        // Leaves the text alone if a reload has already replaced it.
+        undo: (current: Studyset) =>
+            mapNoteText(current, request, (now) =>
+                now === text ? before : now
+            ),
+    };
+};
 
 export const useEditNote = () =>
     useNoteMutation(
@@ -926,7 +959,7 @@ export const useEditNote = () =>
                 context: 'EditNote',
             });
         },
-        withNoteText
+        editNoteText
     );
 
 export const useCreateLabel = () => {
