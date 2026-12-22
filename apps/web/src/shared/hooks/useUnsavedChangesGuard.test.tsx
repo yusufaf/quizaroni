@@ -17,7 +17,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 const Editor = ({ dirty }: { dirty: boolean }) => {
-    const { blocker, allowLeaving } = useUnsavedChangesGuard(dirty);
+    const { blocker, allowLeaving, leave } = useUnsavedChangesGuard(dirty);
     const navigate = useNavigate();
     return (
         <>
@@ -37,7 +37,7 @@ const Editor = ({ dirty }: { dirty: boolean }) => {
             {blocker.state === 'blocked' && (
                 <UnsavedChangesDialog
                     onStay={() => blocker.reset()}
-                    onLeave={() => blocker.proceed()}
+                    onLeave={leave}
                 />
             )}
         </>
@@ -153,5 +153,35 @@ describe('useUnsavedChangesGuard', () => {
     it("doesn't ask before unloading when nothing changed", () => {
         renderEditor(false);
         expect(unloadAsks()).toBe(false);
+    });
+
+    // The page being left can stay on screen while the next one loads; a
+    // second navigation then must not be held by a dialog that never shows.
+    it("doesn't hold the next navigation after Discard changes", async () => {
+        const router = createMemoryRouter(
+            [
+                {
+                    path: '*',
+                    element: (
+                        <>
+                            <Editor dirty />
+                            <Link to="/other">other</Link>
+                        </>
+                    ),
+                },
+            ],
+            { initialEntries: ['/edit/set-1'] }
+        );
+        render(<RouterProvider router={router} />);
+        fireEvent.click(screen.getByRole('link', { name: 'home' }));
+        await screen.findByRole('dialog');
+        click('unsavedChanges.leave');
+        await act(async () => undefined);
+        expect(router.state.location.pathname).toBe('/');
+
+        fireEvent.click(screen.getByRole('link', { name: 'other' }));
+        await act(async () => undefined);
+        expect(dialog()).toBeNull();
+        expect(router.state.location.pathname).toBe('/other');
     });
 });

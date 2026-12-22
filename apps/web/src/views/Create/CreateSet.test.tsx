@@ -43,12 +43,17 @@ type Blocker = { state: string; reset?: () => void; proceed?: () => void };
 const guard = vi.hoisted(() => ({
     dirty: undefined as boolean | undefined,
     allowLeaving: vi.fn(),
+    leave: vi.fn(),
     blocker: { state: 'unblocked' } as Blocker,
 }));
 vi.mock('shared/hooks/useUnsavedChangesGuard', () => ({
     useUnsavedChangesGuard: (dirty: boolean) => {
         guard.dirty = dirty;
-        return { blocker: guard.blocker, allowLeaving: guard.allowLeaving };
+        return {
+            blocker: guard.blocker,
+            allowLeaving: guard.allowLeaving,
+            leave: guard.leave,
+        };
     },
 }));
 
@@ -640,8 +645,7 @@ describe('CreateSet unsaved changes (#613)', () => {
 
     it('shows the dialog while leaving is held', () => {
         const reset = vi.fn();
-        const proceed = vi.fn();
-        guard.blocker = { state: 'blocked', reset, proceed };
+        guard.blocker = { state: 'blocked', reset, proceed: vi.fn() };
         renderCreateSet();
 
         expect(
@@ -654,7 +658,7 @@ describe('CreateSet unsaved changes (#613)', () => {
         fireEvent.click(
             screen.getByRole('button', { name: 'unsavedChanges.leave' })
         );
-        expect(proceed).toHaveBeenCalledTimes(1);
+        expect(guard.leave).toHaveBeenCalledTimes(1);
     });
 
     it('a loaded set has no unsaved changes', () => {

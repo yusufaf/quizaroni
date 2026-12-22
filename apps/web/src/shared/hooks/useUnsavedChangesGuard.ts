@@ -21,5 +21,12 @@ export const useUnsavedChangesGuard = (dirty: boolean) => {
     const allowLeaving = useCallback(() => {
         allowed.current = true;
     }, []);
-    return { blocker, allowLeaving };
+    // For the dialog's leave button. The page stays mounted while the next
+    // one loads, and its blocker would otherwise hold, and drop, a second
+    // navigation made in that time.
+    const leave = useCallback(() => {
+        allowed.current = true;
+        blocker.proceed?.();
+    }, [blocker]);
+    return { blocker, allowLeaving, leave };
 };

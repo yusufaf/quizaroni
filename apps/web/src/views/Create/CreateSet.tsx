@@ -162,7 +162,8 @@ const CreateSet = (props: Props) => {
             ),
         [title, description, selectedLabels, createdSetCards, savedForm]
     );
-    const { blocker, allowLeaving } = useUnsavedChangesGuard(hasUnsavedChanges);
+    const { blocker, allowLeaving, leave } =
+        useUnsavedChangesGuard(hasUnsavedChanges);
 
     /* User Input Error Checking */
     const [showErrorText, setShowErrorText] = useState({
@@ -604,10 +605,7 @@ const CreateSet = (props: Props) => {
                 />
             )}
             {blocker.state === 'blocked' && (
-                <UnsavedChangesDialog
-                    onStay={blocker.reset}
-                    onLeave={blocker.proceed}
-                />
+                <UnsavedChangesDialog onStay={blocker.reset} onLeave={leave} />
             )}
             {namedColorsDialogProps.open && <NamedColorsDialog />}
             <ScrollToTopFab />
