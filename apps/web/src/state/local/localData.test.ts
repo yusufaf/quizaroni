@@ -51,7 +51,10 @@ import { cardProgressRepository } from './repositories';
 import { gamificationRepository } from './repositories/GamificationRepository';
 import { pushGamificationToServer } from './sync/gamificationSync';
 import { syncPendingAnswers } from './sync/answerSync';
-import { pushPendingCardProgress } from './sync/cardProgressSync';
+import {
+    ensureCardProgressPulled,
+    pushPendingCardProgress,
+} from './sync/cardProgressSync';
 
 vi.mock('./owner', async (importOriginal) => ({
     ...(await importOriginal<object>()),
@@ -497,6 +500,27 @@ describe('local data ownership', () => {
 
         await getDatabase().cardProgress.put({ ...row, _syncStatus: 'synced' });
         expect(await hasUnsyncedLocalChanges({ timeoutMs: 2000 })).toBe(false);
+    });
+
+    it('a grade still waiting for a pull counts as unsynced', async () => {
+        await claimLocalData('user-A');
+        let release!: () => void;
+        vi.mocked(ensureCardProgressPulled).mockReturnValueOnce(
+            new Promise<void>((resolve) => {
+                release = resolve;
+            })
+        );
+        useStudySessionStore.getState().startSession({
+            studysetUUID: 'set-A',
+            mode: 'flashcards',
+            cards: [],
+        });
+        useStudySessionStore.getState().updateCardProgress('card-A', 4);
+
+        const unsynced = hasUnsyncedLocalChanges({ timeoutMs: 2000 });
+        setTimeout(release, 50);
+
+        expect(await unsynced).toBe(true);
     });
 
     it('a queued set reset counts as unsynced until sign-out clears it', async () => {

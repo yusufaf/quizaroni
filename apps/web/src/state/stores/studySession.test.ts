@@ -11,7 +11,12 @@ import {
 import type { Card, StudyAnswer, StudySessionState } from 'shared/types';
 import { DEFAULT_STUDY_SETTINGS } from 'shared/constants';
 import { getDatabase } from 'state/local/db';
-import { setClaimedOwner } from 'state/local/owner';
+import { clearLocalData } from 'state/local/localData';
+import {
+    LOCAL_DATA_OWNER_KEY,
+    setClaimedOwner,
+    writeStoredOwner,
+} from 'state/local/owner';
 import { flushPendingAnswers } from 'state/local/sync/answerSync';
 import { ensureCardProgressPulled } from 'state/local/sync/cardProgressSync';
 import { newProgress, reviewCard } from 'shared/utilities/srs';
@@ -536,17 +541,61 @@ describe('card progress after a pull (#289)', () => {
         vi.restoreAllMocks();
         vi.mocked(ensureCardProgressPulled).mockReset();
         vi.mocked(ensureCardProgressPulled).mockResolvedValue(undefined);
+        setClaimedOwner(null);
+        localStorage.removeItem(LOCAL_DATA_OWNER_KEY);
         const db = getDatabase();
         await Promise.all(db.tables.map((t) => t.clear()));
     });
 
-    it('reads the card only once the pull is done, and builds on it', async () => {
+    const holdPull = () => {
         let release!: () => void;
         vi.mocked(ensureCardProgressPulled).mockReturnValue(
             new Promise<void>((resolve) => {
                 release = resolve;
             })
         );
+        return release;
+    };
+
+    it('drops a grade whose account signed out while it waited', async () => {
+        writeStoredOwner('u');
+        setClaimedOwner('u');
+        const release = holdPull();
+        start();
+        useStudySessionStore.getState().updateCardProgress('c1', 4);
+
+        await clearLocalData();
+        release();
+        await whenProgressSaved();
+
+        expect(await getDatabase().cardProgress.count()).toBe(0);
+    });
+
+    it('counts both grades of a card that waited for the same pull', async () => {
+        writeStoredOwner('u');
+        setClaimedOwner('u');
+        const release = holdPull();
+        start();
+        useStudySessionStore.getState().updateCardProgress('c1', 4);
+        useStudySessionStore.getState().updateCardProgress('c1', 4);
+
+        release();
+        await whenProgressSaved();
+
+        expect((await getDatabase().cardProgress.get('c1'))?.reps).toBe(2);
+    });
+
+    it('saves a grade when localStorage holds no owner', async () => {
+        setClaimedOwner('u');
+        start();
+        useStudySessionStore.getState().updateCardProgress('c1', 4);
+        await whenProgressSaved();
+
+        expect((await getDatabase().cardProgress.get('c1'))?.reps).toBe(1);
+    });
+
+    it('reads the card only once the pull is done, and builds on it', async () => {
+        const release = holdPull();
         const getByCard = vi.spyOn(cardProgressRepository, 'getByCard');
         start();
 

@@ -3,7 +3,10 @@ import {
     useGamificationStore,
 } from 'state/stores/gamification';
 import { useAssignmentSettingsCache } from 'state/stores/assignmentSettingsCache';
-import { useStudySessionStore } from 'state/stores/studySession';
+import {
+    useStudySessionStore,
+    whenProgressSaved,
+} from 'state/stores/studySession';
 import { getDatabase, hasFailedSync, hasPendingSync } from './db';
 import { FILES_CACHE_NAME } from './pwa/cacheNames';
 import { syncPendingAnswers } from './sync/answerSync';
@@ -110,7 +113,12 @@ export async function hasUnsyncedLocalChanges({
             await useGamificationStore.getState().retryPendingSync();
         })(),
         syncPendingAnswers(),
-        pushPendingCardProgress(),
+        (async () => {
+            // A grade waiting for a pull isn't in Dexie yet, so neither the
+            // push nor the check below would see it.
+            await whenProgressSaved();
+            await pushPendingCardProgress();
+        })(),
     ]);
 
     let timer: ReturnType<typeof setTimeout> | undefined;

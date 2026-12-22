@@ -18,6 +18,7 @@ import {
 } from 'shared/utilities/srs';
 import { cardProgressRepository } from 'state/local/repositories';
 import { completeAnswerSession, enqueueAnswer } from 'state/local/answerQueue';
+import { getClaimedOwner, isClaimCurrent } from 'state/local/owner';
 import { flushPendingAnswers } from 'state/local/sync/answerSync';
 import { ensureCardProgressPulled } from 'state/local/sync/cardProgressSync';
 import { useGamificationStore } from './gamification';
@@ -417,19 +418,36 @@ export const useStudySessionStore = create<StudySessionStore>()(
                 const studysetUUID = get().activeSession?.studysetUUID;
                 if (!studysetUUID) return;
 
-                const write = (async () => {
-                    // Builds on the server's state for the card once it's
-                    // pulled, instead of starting the card over (#289).
-                    await ensureCardProgressPulled();
+                const owner = isClaimCurrent() ? getClaimedOwner() : null;
+                // Builds on the server's state for the card once it's pulled,
+                // instead of starting the card over (#289).
+                const pulled = ensureCardProgressPulled();
+                const save = async () => {
+                    await pulled;
                     const existing =
                         await cardProgressRepository.getByCard(cardUUID);
+                    // Signing out while this waited wiped the card's row.
+                    // Saving would start the card over, and that would replace
+                    // its history on the server at the next sign-in. Checked
+                    // after the read, so a row that's missing here was never
+                    // there.
+                    if (
+                        owner !== null &&
+                        !(isClaimCurrent() && getClaimedOwner() === owner)
+                    ) {
+                        return;
+                    }
                     const prev = existing ?? newProgress(cardUUID);
                     const updated = reviewCard(prev, gradeFromQuality(quality));
                     await cardProgressRepository.upsert(updated, studysetUUID);
-                })().catch((error: unknown) => {
-                    console.error('Could not save card progress', error);
-                });
-                progressWrites = progressWrites.then(() => write);
+                };
+                // One at a time, so two grades of a card that waited for the
+                // same pull both count.
+                progressWrites = progressWrites
+                    .then(save)
+                    .catch((error: unknown) => {
+                        console.error('Could not save card progress', error);
+                    });
             },
 
             recordSessionResult: (result) => {
