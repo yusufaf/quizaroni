@@ -75,7 +75,7 @@ vi.mock('./sync/cardProgressSync', () => ({
     pullCardProgress: vi.fn(() => Promise.resolve()),
     flushCardProgress: vi.fn(() => Promise.resolve()),
     ensureCardProgressPulled: vi.fn(() => Promise.resolve()),
-    isCardProgressPulled: vi.fn(() => true),
+    isCardProgressFresh: vi.fn(() => true),
 }));
 
 const queueAnswer = async (userId: string) => {

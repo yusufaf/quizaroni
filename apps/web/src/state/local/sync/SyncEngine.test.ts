@@ -13,13 +13,17 @@ import { setClaimedOwner } from '../owner';
 import { studysetRepository, userRepository } from '../repositories';
 import { cardProgressRepository } from '../repositories/CardProgressRepository';
 import { newProgress, reviewCard } from 'shared/utilities/srs';
-import { pullCardProgress } from './cardProgressSync';
+import {
+    CARD_PROGRESS_PULL_GAP_MS,
+    pullCardProgress,
+} from './cardProgressSync';
 import { SyncEngine, isRetryableSyncError } from './SyncEngine';
 
 afterEach(async () => {
     await clearLocalData();
     localStorage.clear();
     setClaimedOwner(null);
+    vi.useRealTimers();
 });
 
 const apiClientWith = (
@@ -250,6 +254,7 @@ describe('SyncEngine', () => {
         });
 
         it('retries a failed pull on the next pass, then only pushes', async () => {
+            vi.useFakeTimers({ toFake: ['Date'] });
             await claimLocalData(account());
             await expect(
                 pullCardProgress({
@@ -276,6 +281,7 @@ describe('SyncEngine', () => {
             });
 
             await grade('c1');
+            vi.setSystemTime(Date.now() + CARD_PROGRESS_PULL_GAP_MS + 1);
             await engine.forceSync();
             expect(calls).toEqual(['push', 'changes']);
 
@@ -283,6 +289,19 @@ describe('SyncEngine', () => {
             await engine.forceSync();
             expect(calls).toEqual(['push', 'changes', 'push']);
         });
+    });
+
+    it('sends a set once when two passes start together', async () => {
+        await claimLocalData('user-1');
+        const api = fakeApi();
+        const engine = new SyncEngine({ apiClient: api });
+        await studysetRepository.create(set('a'));
+        await engine.forceSync();
+        await studysetRepository.update('a', { title: 'one' });
+
+        await Promise.all([engine.forceSync(), engine.forceSync()]);
+
+        expect(api.updateStudyset).toHaveBeenCalledOnce();
     });
 
     describe('stale sets (#610)', () => {

@@ -30,7 +30,7 @@ import {
     cardProgressCursorKey,
     ensureCardProgressPulled,
     flushCardProgress,
-    isCardProgressPulled,
+    isCardProgressFresh,
     pullCardProgress,
     pushPendingCardProgress,
 } from './cardProgressSync';
@@ -755,12 +755,12 @@ describe('ensureCardProgressPulled', () => {
             changes: () => Promise.reject(new TypeError('Failed to fetch')),
         });
         await expect(pullCardProgress(failing.api)).rejects.toThrow();
-        expect(isCardProgressPulled()).toBe(false);
+        expect(isCardProgressFresh()).toBe(false);
 
         const fake = fakeApi();
         await ensureCardProgressPulled({ api: fake.api });
         expect(fake.sinces).toEqual([0]);
-        expect(isCardProgressPulled()).toBe(true);
+        expect(isCardProgressFresh()).toBe(true);
 
         await ensureCardProgressPulled({ api: fake.api });
         expect(fake.sinces).toEqual([0]);
@@ -772,14 +772,14 @@ describe('ensureCardProgressPulled', () => {
         await expect(
             ensureCardProgressPulled({ api: fake.api, timeoutMs: 20 })
         ).resolves.toBeUndefined();
-        expect(isCardProgressPulled()).toBe(false);
+        expect(isCardProgressFresh()).toBe(false);
         // The next grade saves at once instead of waiting on the hung pull.
         const started = Date.now();
         await ensureCardProgressPulled({ api: fake.api, timeoutMs: 5000 });
         expect(Date.now() - started).toBeLessThan(1000);
         // Lets the pull end, so the next test's runs aren't queued behind it.
         gate.resolve(page());
-        await vi.waitFor(() => expect(isCardProgressPulled()).toBe(true));
+        await vi.waitFor(() => expect(isCardProgressFresh()).toBe(true));
     });
 
     it('saves without waiting for a while after a wait fails', async () => {
@@ -799,17 +799,65 @@ describe('ensureCardProgressPulled', () => {
             const fake = fakeApi();
             await ensureCardProgressPulled({ api: fake.api });
             expect(fake.sinces).toEqual([0]);
-            expect(isCardProgressPulled()).toBe(true);
+            expect(isCardProgressFresh()).toBe(true);
         } finally {
             vi.useRealTimers();
         }
     });
 
+    it('two grades waiting at once share one pull', async () => {
+        const fake = fakeApi();
+        await Promise.all([
+            ensureCardProgressPulled({ api: fake.api }),
+            ensureCardProgressPulled({ api: fake.api }),
+        ]);
+        expect(fake.sinces).toEqual([0]);
+    });
+
+    it('waits again once a pull it gave up on finished', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(T);
+        try {
+            const gate = deferred<CardProgressChanges>();
+            const fake = fakeApi({ changes: () => gate.promise });
+            const pulling = pullCardProgress(fake.api);
+            await vi.waitFor(() => expect(fake.sinces).toHaveLength(1));
+
+            vi.setSystemTime(at(10_000));
+            await ensureCardProgressPulled({ api: fake.api, timeoutMs: 20 });
+            gate.resolve(page());
+            await pulling;
+
+            // The pull has expired, but the give-up would still apply.
+            vi.setSystemTime(at(65_000));
+            await ensureCardProgressPulled({ api: fake.api });
+            expect(fake.sinces).toHaveLength(2);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("tells this tab's counts about rows another tab pulled", async () => {
+        const fake = fakeApi({
+            changes: () => Promise.resolve(page({ next: 5, latest: 5 })),
+        });
+        await pullCardProgress(fake.api);
+        await pullCardProgress(fake.api);
+        const version = getCardProgressVersion();
+
+        await db().syncMeta.put({
+            key: cardProgressCursorKey(user),
+            value: 4,
+        });
+        await pullCardProgress(fake.api);
+        expect(getCardProgressVersion()).toBe(version + 1);
+    });
+
     it('is not pulled for another account', async () => {
         await pullCardProgress(fakeApi().api);
-        expect(isCardProgressPulled()).toBe(true);
+        expect(isCardProgressFresh()).toBe(true);
         await clearLocalData();
         claim('u2');
-        expect(isCardProgressPulled()).toBe(false);
+        expect(isCardProgressFresh()).toBe(false);
     });
 });

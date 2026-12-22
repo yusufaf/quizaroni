@@ -27,7 +27,13 @@ export type CardProgressApi = {
     changes: (since: number) => Promise<CardProgressChanges>;
 };
 
-// How long a grade waits for this claim's first pull before saving anyway.
+// How long a finished pull counts as fresh. Other devices may have added
+// reviews since, so after this the next pass or grade pulls again (#614).
+export const CARD_PROGRESS_PULL_INTERVAL_MS = 60_000;
+// The least time between automatic pulls, so switching tabs quickly doesn't
+// flood the server. A grade ignores it: it needs the latest schedule.
+export const CARD_PROGRESS_PULL_GAP_MS = 10_000;
+// How long a grade waits for a fresh pull before saving anyway.
 export const CARD_PROGRESS_PULL_WAIT_MS = 10_000;
 // After a wait that failed or timed out, grades save without waiting for this
 // long, so a down server doesn't hold up every grade. SyncEngine keeps retrying.
@@ -244,13 +250,31 @@ async function applyPage(
     if (changed) notifyCardProgressChanged();
 }
 
+// Goes up each time the page is returned to or comes back online, so a pull
+// that started before then doesn't count as fresh.
+let returns = 0;
+let pulled: { owner: string; at: number; returns: number } | null = null;
+let lastAttempt: { owner: string; at: number } | null = null;
+// The cursor after this tab's last pull. Another tab's pull moves the stored
+// one without telling this tab's counts.
+let seen: { owner: string; cursor: number } | null = null;
+let noWait: { owner: string; until: number } | null = null;
+let inFlightPull: Promise<void> | null = null;
+
+// Absolute, so a clock set back can't keep a pull fresh for hours.
+const within = (at: number, ms: number) => Math.abs(Date.now() - at) < ms;
+
 async function pullLoop(api: CardProgressApi, owner: string): Promise<void> {
     // A reset or grade not yet uploaded must not be undone by the pull, so
     // a failed push skips it.
     await pushLoop(api.push, owner);
+    const started = { owner, at: Date.now(), returns };
     const db = getDatabase();
     const key = cardProgressCursorKey(owner);
     let since = (await db.syncMeta.get(key))?.value ?? 0;
+    if (seen?.owner === owner && seen.cursor !== since) {
+        notifyCardProgressChanged();
+    }
     for (let n = 0; n < MAX_PULL_PAGES; n++) {
         assertClaim(owner);
         const page = await api.changes(since);
@@ -279,11 +303,12 @@ async function pullLoop(api: CardProgressApi, owner: string): Promise<void> {
         since = page.next;
         if (!page.more) break;
     }
-    if (claimOk(owner)) pulledFor = owner;
+    if (claimOk(owner)) {
+        pulled = started;
+        seen = { owner, cursor: since };
+        noWait = null;
+    }
 }
-
-let pulledFor: string | null = null;
-let inFlightPull: Promise<void> | null = null;
 
 // Uploads pending rows and resets. Rejects when an upload fails; the rows
 // stay pending.
@@ -297,6 +322,8 @@ export function pushPendingCardProgress(
 export function pullCardProgress(
     api: CardProgressApi = defaultApi()
 ): Promise<void> {
+    const claimed = getClaimedOwner();
+    if (claimed) lastAttempt = { owner: claimed, at: Date.now() };
     const run = locked((owner) => pullLoop(api, owner));
     inFlightPull = run;
     const clear = () => {
@@ -311,19 +338,39 @@ export function flushCardProgress(): Promise<void> {
     return pushPendingCardProgress().catch(() => {});
 }
 
-// Whether a pull finished for the current claim in this page load.
-export function isCardProgressPulled(): boolean {
+// Whether the last pull for the current claim is recent enough to grade on.
+export function isCardProgressFresh(): boolean {
     return (
-        pulledFor !== null &&
-        pulledFor === getClaimedOwner() &&
-        isClaimCurrent()
+        isClaimCurrent() &&
+        pulled !== null &&
+        pulled.owner === getClaimedOwner() &&
+        pulled.returns === returns &&
+        within(pulled.at, CARD_PROGRESS_PULL_INTERVAL_MS)
     );
 }
 
-let noWait: { owner: string; until: number } | null = null;
+// Whether SyncEngine should pull now. A hidden page waits until it's shown.
+export function isCardProgressPullDue(): boolean {
+    return (
+        isClaimCurrent() &&
+        !document.hidden &&
+        inFlightPull === null &&
+        !isCardProgressFresh() &&
+        !(
+            lastAttempt?.owner === getClaimedOwner() &&
+            within(lastAttempt.at, CARD_PROGRESS_PULL_GAP_MS)
+        )
+    );
+}
 
-// Waits for this claim's first pull, starting it again if it failed, so a
-// grade builds on the server's FSRS state instead of starting the card over.
+// For when the user may have studied on another device in the meantime.
+export function markCardProgressStale(): void {
+    returns++;
+    noWait = null;
+}
+
+// Waits for a fresh pull, starting one if needed, so a grade builds on the
+// latest FSRS state on the server instead of replacing a newer review.
 // Gives up after timeoutMs, then skips waiting for CARD_PROGRESS_PULL_RETRY_MS.
 // Never rejects.
 export async function ensureCardProgressPulled(
@@ -334,12 +381,19 @@ export async function ensureCardProgressPulled(
         !owner ||
         !isClaimCurrent() ||
         !navigator.onLine ||
-        isCardProgressPulled() ||
+        isCardProgressFresh() ||
         (noWait?.owner === owner && Date.now() < noWait.until)
     ) {
         return;
     }
-    const pull = inFlightPull ?? pullCardProgress(opts.api);
+    const pull = (async () => {
+        // One already on its way may have started before the page was
+        // returned to, so it's only enough if the result is fresh.
+        if (inFlightPull) await inFlightPull.catch(() => {});
+        if (!isCardProgressFresh()) {
+            await (inFlightPull ?? pullCardProgress(opts.api));
+        }
+    })();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<'timeout'>((resolve) => {
         timer = setTimeout(
