@@ -1032,6 +1032,104 @@ describe('useUpdateStudyset with a stale copy', () => {
     });
 });
 
+describe('card data across a load and a save', () => {
+    const card = {
+        ...EMPTY_CARD,
+        cardUUID: 'cccccccc-cccc-4ccc-8ccc-000000000001',
+        term: 'cell',
+        definition: 'unit of life',
+        files: [
+            {
+                association: 'term',
+                key: 'k1',
+                name: 'dated.png',
+                signedURL: '/api/files/k1',
+                size: 1,
+                uploadedAt: NOW,
+            },
+            {
+                association: 'term',
+                key: 'k2',
+                name: 'bad date.png',
+                signedURL: '/api/files/k2',
+                size: 1,
+                uploadedAt: 'yesterday',
+            },
+        ],
+        notes: [
+            {
+                noteUUID: 'dddddddd-dddd-4ddd-8ddd-000000000001',
+                text: 'dated',
+                createdAt: NOW,
+            },
+            {
+                noteUUID: 'dddddddd-dddd-4ddd-8ddd-000000000002',
+                text: 'undated',
+            },
+            {
+                noteUUID: 'dddddddd-dddd-4ddd-8ddd-000000000003',
+                text: 'bad date',
+                createdAt: 'yesterday',
+            },
+        ],
+    };
+    const stored = { ...validSet, revision: 1, cards: [card] };
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('keeps note and file dates when a loaded set is saved', async () => {
+        const saves: { updates: Partial<Studyset> }[] = [];
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async (url: string, init: RequestInit) => {
+                if (url.endsWith('/update-studyset')) {
+                    saves.push(JSON.parse(String(init.body)));
+                }
+                return new Response(
+                    JSON.stringify({ message: '', studyset: stored })
+                );
+            })
+        );
+        const qc = new QueryClient();
+        const { result } = renderHook(
+            () => ({
+                load: useGetStudyset({ studysetUUID: ID }),
+                save: useUpdateStudyset(),
+            }),
+            {
+                wrapper: ({ children }: { children: React.ReactNode }) => (
+                    <QueryClientProvider client={qc}>
+                        {children}
+                    </QueryClientProvider>
+                ),
+            }
+        );
+        await waitFor(() => expect(result.current.load.data).toBeDefined());
+        const loaded = result.current.load.data!.studyset;
+
+        await result.current.save.mutateAsync({
+            studysetUUID: ID,
+            updates: {
+                cards: loaded.cards.map((c) => ({ ...c, important: true })),
+            },
+            base: loaded,
+        });
+
+        expect(saves).toHaveLength(1);
+        const [sent] = saves[0]!.updates.cards!;
+        expect(sent!.important).toBe(true);
+        expect(sent!.notes.map((n) => [n.text, n.createdAt])).toEqual([
+            ['dated', NOW],
+            ['undated', undefined],
+            ['bad date', undefined],
+        ]);
+        expect(sent!.files.map((f) => [f.key, f.uploadedAt])).toEqual([
+            ['k1', NOW],
+            ['k2', undefined],
+        ]);
+    });
+});
+
 describe('useCopyPublicStudyset', () => {
     const respond = (status: number, body: unknown) =>
         Promise.resolve(

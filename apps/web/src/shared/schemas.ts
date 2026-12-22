@@ -34,7 +34,10 @@ export const SignedURLSchema = FileURLSchema;
 // #endregion
 
 // #region Studyset Schemas
+// Zod drops keys a schema doesn't list. For cards, notes and files that loses
+// data: the next save sends the cards back without the key.
 export const NoteSchema = z.object({
+    createdAt: TimestampSchema.optional().catch(undefined),
     noteUUID: UUIDSchema,
     text: z.string(),
 });
@@ -45,6 +48,7 @@ export const CardFileMetadataSchema = z.object({
     name: z.string(),
     signedURL: SignedURLSchema,
     size: z.number(),
+    uploadedAt: TimestampSchema.optional().catch(undefined),
 });
 
 export const CardSchema = z.object({
