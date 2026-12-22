@@ -324,7 +324,14 @@
             "viewToggle": "Home view",
             "tableView": "Table View",
             "gridView": "Grid View",
-            "htmlView": "HTML Table View"
+            "htmlView": "HTML Table View",
+            "folderView": "Folder View"
+        },
+        "folders": {
+            "title": "Folders",
+            "all": "All folders",
+            "unlabeled": "Unlabeled",
+            "empty": "No study sets in this folder"
         },
         "saveTablePreferences": "Save Table Preferences",
         "saveColumnsAndDensity": "Save visible columns and density",

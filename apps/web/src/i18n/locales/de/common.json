@@ -320,7 +320,14 @@
             "viewToggle": "Startseitenansicht",
             "tableView": "Tabellenansicht",
             "gridView": "Rasteransicht",
-            "htmlView": "HTML-Tabellenansicht"
+            "htmlView": "HTML-Tabellenansicht",
+            "folderView": "Ordneransicht"
+        },
+        "folders": {
+            "title": "Ordner",
+            "all": "Alle Ordner",
+            "unlabeled": "Ohne Label",
+            "empty": "Keine Lernsets in diesem Ordner"
         },
         "saveTablePreferences": "Tabelleneinstellungen speichern",
         "saveColumnsAndDensity": "Sichtbare Spalten und Dichte speichern",

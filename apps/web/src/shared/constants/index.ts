@@ -99,6 +99,7 @@ export const HOME_LAYOUTS = {
     TABLE: 'table',
     GRID: 'grid',
     HTML: 'html',
+    FOLDERS: 'folders',
 };
 
 export const VIEWSET_LAYOUTS = {

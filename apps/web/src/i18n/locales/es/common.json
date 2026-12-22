@@ -324,7 +324,14 @@
             "viewToggle": "Vista de inicio",
             "tableView": "Vista de tabla",
             "gridView": "Vista de cuadrícula",
-            "htmlView": "Vista de tabla HTML"
+            "htmlView": "Vista de tabla HTML",
+            "folderView": "Vista de carpetas"
+        },
+        "folders": {
+            "title": "Carpetas",
+            "all": "Todas las carpetas",
+            "unlabeled": "Sin etiqueta",
+            "empty": "No hay sets de estudio en esta carpeta"
         },
         "saveTablePreferences": "Guardar Preferencias de Tabla",
         "saveColumnsAndDensity": "Guardar columnas visibles y densidad",

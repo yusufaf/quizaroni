@@ -9,6 +9,9 @@ export const UMAMI_BEFORE_SEND = 'quizaroniUmamiBeforeSend';
 // /reset-password?token=. No other page reads these names.
 const SECRET_PARAMS = ['invite', 'token'];
 
+// Private text a user wrote: /?label= names the folder open on Home.
+const PRIVATE_PARAMS = ['label'];
+
 function decodeSegment(segment: string): string {
     try {
         return decodeURIComponent(segment);
@@ -29,7 +32,8 @@ function redactPath(pathname: string): string | null {
 }
 
 /**
- * Strips join codes, class invite tokens and invite/reset tokens from a URL.
+ * Strips join codes, class invite tokens, invite/reset tokens and label names
+ * from a URL.
  * A URL with nothing to strip comes back as the same string, so other page
  * views are reported exactly as before.
  */
@@ -47,7 +51,7 @@ export function redactUrl(value: string): string {
         url.pathname = path;
         changed = true;
     }
-    for (const param of SECRET_PARAMS) {
+    for (const param of [...SECRET_PARAMS, ...PRIVATE_PARAMS]) {
         if (url.searchParams.has(param)) {
             url.searchParams.delete(param);
             changed = true;

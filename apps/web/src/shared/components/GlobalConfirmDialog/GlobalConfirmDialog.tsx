@@ -25,7 +25,7 @@ import {
 } from 'state/stores/studySession';
 import { toast } from 'react-toastify';
 import { StyledDialogActions } from 'styles/AppStyles';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import StandardDialogTitle from 'components/StandardDialogTitle/StandardDialogTitle';
 import { useTranslation } from 'react-i18next';
@@ -37,6 +37,7 @@ type Props = {};
 const ConfirmDialog = (props: Props) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const { pathname } = useLocation();
     const { confirmDialogProps: dialogProps, setConfirmDialogProps } =
         useGlobalStore();
 
@@ -133,7 +134,8 @@ const ConfirmDialog = (props: Props) => {
         switch (dialogProps.type) {
             case STUDYSET_CONFIRM_DIALOGS.DELETE:
                 deleteStudySet({ ...dialogProps.props });
-                navigate('/');
+                // On Home already: going there again would close the open folder.
+                if (pathname !== '/') navigate('/');
                 break;
             case STUDYSET_CONFIRM_DIALOGS.DELETE_MULTIPLE: {
                 const { studysetUUIDs = [] } = { ...dialogProps.props };

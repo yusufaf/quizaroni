@@ -30,6 +30,9 @@ const RESULTS_DIR = new URL('../test-results/a11y/', import.meta.url);
 
 const TERMS = ['Proton', 'Neutron', 'Electron', 'Isotope'];
 const SET_TITLE = 'Axe atoms';
+const LABEL = 'Chemistry';
+// As long as a label can be, with nowhere to break.
+const LONG_LABEL = 'x'.repeat(100);
 
 // Waits for loading to finish and for finite animations to end, so contrast
 // isn't read mid-fade. framer-motion animates on requestAnimationFrame rather
@@ -120,6 +123,7 @@ async function seedSet(page: Page): Promise<string> {
         updates: {
             title: SET_TITLE,
             description: 'Particles for the accessibility scan',
+            labels: [LABEL, LONG_LABEL],
             cards: TERMS.map((term) => ({
                 cardUUID: randomUUID(),
                 term,
@@ -318,6 +322,51 @@ test.describe('signed in', () => {
         await page.reload();
         await expect(page.getByText(SET_TITLE).first()).toBeVisible();
         await scan(page, testInfo, 'home-dark', { rules: ['color-contrast'] });
+    });
+
+    const openFolders = async (page: Page) => {
+        await page.reload();
+        await page.getByRole('button', { name: 'Folder View' }).click();
+        await expect(page.getByRole('link', { name: LABEL })).toBeVisible();
+    };
+    const openFolder = async (page: Page, label: string) => {
+        await page.goto(`/?label=${label}`);
+        await expect(page.getByText(SET_TITLE).first()).toBeVisible();
+    };
+
+    test('home-folders', async ({ page }, testInfo) => {
+        await openFolders(page);
+        await scan(page, testInfo, 'home-folders');
+        await openFolder(page, LABEL);
+        await scan(page, testInfo, 'home-folder-open');
+    });
+
+    test('home-folders-dark', async ({ page }, testInfo) => {
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await openFolders(page);
+        await scan(page, testInfo, 'home-folders-dark', {
+            rules: ['color-contrast'],
+        });
+        await openFolder(page, LABEL);
+        await scan(page, testInfo, 'home-folder-open-dark', {
+            rules: ['color-contrast'],
+        });
+    });
+
+    test('home-folders-320', async ({ page }, testInfo) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        const overflow = () =>
+            page.evaluate(
+                () =>
+                    document.documentElement.scrollWidth -
+                    document.documentElement.clientWidth
+            );
+        await openFolders(page);
+        await scan(page, testInfo, 'home-folders-320');
+        expect(await overflow()).toBeLessThanOrEqual(0);
+        await openFolder(page, LONG_LABEL);
+        await scan(page, testInfo, 'home-folder-open-320');
+        expect(await overflow()).toBeLessThanOrEqual(0);
     });
 
     test('set', async ({ page }, testInfo) => {

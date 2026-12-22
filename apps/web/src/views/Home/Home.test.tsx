@@ -47,6 +47,7 @@ vi.mock('react-router-dom', () => {
     );
     return {
         useNavigate: () => vi.fn(),
+        useSearchParams: () => [new URLSearchParams(), vi.fn()],
         Link: FakeLink,
         NavLink: FakeLink,
     };
@@ -299,7 +300,7 @@ describe('Home', () => {
     });
 
     describe('empty library (#574)', () => {
-        it.each(VIEWS)(
+        it.each([...VIEWS, 'folders'])(
             'offers to create or import a set (%s view)',
             async (view) => {
                 studysets = [];

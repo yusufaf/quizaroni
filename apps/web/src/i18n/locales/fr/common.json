@@ -320,7 +320,14 @@
             "viewToggle": "Vue d'accueil",
             "tableView": "Vue en tableau",
             "gridView": "Vue en grille",
-            "htmlView": "Vue en tableau HTML"
+            "htmlView": "Vue en tableau HTML",
+            "folderView": "Vue par dossiers"
+        },
+        "folders": {
+            "title": "Dossiers",
+            "all": "Tous les dossiers",
+            "unlabeled": "Sans étiquette",
+            "empty": "Aucune liste d'étude dans ce dossier"
         },
         "saveTablePreferences": "Enregistrer les préférences du tableau",
         "saveColumnsAndDensity": "Enregistrer les colonnes visibles et la densité",

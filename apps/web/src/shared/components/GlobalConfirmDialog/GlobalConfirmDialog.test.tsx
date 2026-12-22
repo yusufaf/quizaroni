@@ -35,6 +35,7 @@ vi.mock('react-i18next', () => ({
 // (see ImportCardsModal.test.tsx).
 vi.mock('react-router-dom', () => ({
     useNavigate: () => vi.fn(),
+    useLocation: () => ({ pathname: '/' }),
     Link: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
 

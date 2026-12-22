@@ -320,7 +320,14 @@
             "viewToggle": "Visualização inicial",
             "tableView": "Visualização em Tabela",
             "gridView": "Visualização em Grade",
-            "htmlView": "Visualização em Tabela HTML"
+            "htmlView": "Visualização em Tabela HTML",
+            "folderView": "Visualização em Pastas"
+        },
+        "folders": {
+            "title": "Pastas",
+            "all": "Todas as pastas",
+            "unlabeled": "Sem etiqueta",
+            "empty": "Nenhum conjunto de estudo nesta pasta"
         },
         "saveTablePreferences": "Salvar Preferências da Tabela",
         "saveColumnsAndDensity": "Salvar colunas visíveis e densidade",

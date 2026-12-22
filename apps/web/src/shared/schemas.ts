@@ -191,7 +191,7 @@ export const UserMetadataSchema = z.object({
     density: z.enum(['compact', 'standard', 'comfortable']).optional(),
     fontSizeScale: z.number().min(0.75).max(1.5).optional(),
     hapticsEnabled: z.boolean().optional(),
-    homeView: z.enum(['table', 'grid', 'html']),
+    homeView: z.enum(['table', 'grid', 'html', 'folders']),
     lightTheme: z.enum(LIGHT_THEME_IDS).optional(),
     namedColors: z.array(NamedColorSchema),
     notifications: NotificationPreferencesSchema.optional(),

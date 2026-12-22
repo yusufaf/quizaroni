@@ -28,6 +28,16 @@ describe('redactUrl: secret query params', () => {
     });
 });
 
+describe('redactUrl: private query params', () => {
+    test.each([
+        ['https://h/?label=Ms%20Khan%20period%203', 'https://h/'],
+        ['/?label=Bio&x=1', '/?x=1'],
+        ['/?unlabeled=1', '/?unlabeled=1'],
+    ])('%s -> %s', (input, expected) => {
+        expect(redactUrl(input)).toBe(expected);
+    });
+});
+
 describe('redactUrl: inputs without an origin never gain one', () => {
     test.each([
         ['join/ABC', '/join'],
@@ -78,6 +88,15 @@ describe('umamiBeforeSend', () => {
             });
         }
     );
+
+    test('strips an open folder from url and referrer', () => {
+        expect(
+            umamiBeforeSend('event', {
+                url: 'https://h/?label=Bio',
+                referrer: '/?label=Chem',
+            })
+        ).toEqual({ url: 'https://h/', referrer: '/' });
+    });
 
     test('leaves a missing referrer missing', () => {
         const result = umamiBeforeSend('event', {

@@ -50,6 +50,20 @@ Save a new set once before adding images. Select **Save Changes**, then **Edit S
 - **Labels** tag whole sets, so you can group them on your home page. Type a label in **Labels** and press Enter.
 - **Categories** tag single cards inside a set. On the set's page, the tabs above the cards filter by category, and study modes then use only those cards.
 
+### Browse sets by label
+
+1. On your home page, select **Folder View**, the last of the view buttons above your sets. Each label has a folder, and sets without a label are in **Unlabeled**.
+2. Select a folder to see its sets. A set with several labels is in each of those folders.
+3. Select **All folders** to go back.
+
+### Label several sets at once
+
+1. On your home page, select **Table View** and tick the sets.
+2. Select **Assign Labels**.
+3. Under **Select Labels**, pick the labels, then select **Assign Labels**. The sets keep the labels they already have.
+
+To take a label off one set, select **Edit Study Set** on its page and remove it from **Labels**.
+
 ## Mark cards as important
 
 On the set's page, select the star on a card (**Mark as important**). The **Important** tab then shows only those cards, and study modes opened from that tab use only them.

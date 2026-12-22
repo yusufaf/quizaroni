@@ -24,7 +24,7 @@ import { HomeView, SortDirection, Studyset } from 'shared/types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useLibrary } from 'shared/hooks/useLibrary';
 import { useUpdateStudyset } from 'state/api/studysetsAPI';
@@ -36,6 +36,7 @@ import {
 } from 'shared/constants';
 import DueAssignments from './DueAssignments';
 import HomeEmptyState from './HomeEmptyState';
+import HomeFolderView from './HomeFolderView';
 import HomeGridView from './HomeGridView';
 import HomeHTMLView from './HomeHTMLView';
 import HomeNoResults from './HomeNoResults';
@@ -46,6 +47,12 @@ import {
     HomeSetsContainer,
     HomeSetsHeading,
 } from './HomeStyles';
+import {
+    folderFromParams,
+    folderHref,
+    LABEL_PARAM,
+    UNLABELED_PARAM,
+} from './groupByLabel';
 import { StyledDataGrid } from './StyledDataGrid';
 import HomeToolbar from './HomeToolbar';
 import SetActionsMenu from './SetActionsMenu';
@@ -158,9 +165,24 @@ const Home = (props: Props) => {
         SORT_DIRECTIONS.DSC
     );
 
+    const [searchParams, setSearchParams] = useSearchParams();
+    const openFolder = folderFromParams(searchParams);
+    const openHref = openFolder && folderHref(openFolder.label);
+
     const [selectedView, setSelectedView] = useState<HomeView>(
-        (localStorage.getItem('homeView') as HomeView) ?? 'table'
+        openFolder
+            ? 'folders'
+            : ((localStorage.getItem('homeView') as HomeView) ?? 'table')
     );
+
+    // Set while rendering, so the new folder never shows with the old search.
+    // A folder in the URL picks the view for this visit; it isn't saved.
+    const [previousHref, setPreviousHref] = useState(openHref);
+    if (previousHref !== openHref) {
+        setPreviousHref(openHref);
+        setSearchText('');
+        if (openHref) setSelectedView('folders');
+    }
 
     const [contextMenuStudyset, setContextMenuStudyset] =
         useState<Studyset | null>(null);
@@ -388,6 +410,14 @@ const Home = (props: Props) => {
         );
         setSelectedView(newView as HomeView);
         localStorage.setItem('homeView', newView);
+        if (openFolder) {
+            setSearchParams((current) => {
+                const params = new URLSearchParams(current);
+                params.delete(LABEL_PARAM);
+                params.delete(UNLABELED_PARAM);
+                return params;
+            });
+        }
     };
 
     const onRowDoubleClick: GridEventListener<'rowDoubleClick'> = (
@@ -461,6 +491,8 @@ const Home = (props: Props) => {
         setDensity(newDensity);
     };
 
+    const isFolderView = selectedView === HOME_LAYOUTS.FOLDERS;
+
     return (
         <HomePage>
             <HomePaper elevation={6}>
@@ -480,8 +512,20 @@ const Home = (props: Props) => {
                         sortDirection={sortDirection}
                         selectedStudysetRows={selectedStudysetRows}
                         selectedStudysetUUIDs={rowSelectionModel as string[]}
+                        showSort={
+                            !isFolderView ||
+                            openFolder !== null ||
+                            searchText !== ''
+                        }
                     />
-                    <HomeSetsContainer>
+                    <HomeSetsContainer
+                        // Folders can outgrow the fixed height.
+                        style={
+                            isFolderView
+                                ? { height: 'auto', minHeight: '40rem' }
+                                : undefined
+                        }
+                    >
                         {libraryStatus === 'failed' ? (
                             <Alert
                                 severity="error"
@@ -597,6 +641,18 @@ const Home = (props: Props) => {
                                 {selectedView === HOME_LAYOUTS.HTML && (
                                     <HomeHTMLView
                                         studysets={searchedStudysets}
+                                        isLoading={isLibraryLoading}
+                                    />
+                                )}
+                                {isFolderView && (
+                                    <HomeFolderView
+                                        studysets={sortedStudysets}
+                                        searchedStudysets={searchedStudysets}
+                                        profileLabels={
+                                            userData.user?.labels ?? []
+                                        }
+                                        openFolder={openFolder}
+                                        searchText={searchText}
                                         isLoading={isLibraryLoading}
                                     />
                                 )}

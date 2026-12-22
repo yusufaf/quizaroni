@@ -23,6 +23,7 @@ import {
     GridView as GridViewIcon,
     Search as SearchIcon,
     TableView as TableViewIcon,
+    FolderOutlined as FolderIcon,
     Html as HTMLIcon,
     ArrowDownward,
     ArrowUpward,
@@ -60,6 +61,7 @@ type Props = {
     setSortDirection: Dispatch<SetStateAction<SortDirection>>;
     selectedStudysetRows: Studyset[];
     selectedStudysetUUIDs: string[];
+    showSort: boolean;
 };
 
 const HomeToolbar = ({
@@ -73,6 +75,7 @@ const HomeToolbar = ({
     setSortDirection,
     selectedStudysetRows,
     selectedStudysetUUIDs,
+    showSort,
 }: Props) => {
     const { t } = useTranslation();
     const theme = useTheme();
@@ -188,7 +191,7 @@ const HomeToolbar = ({
         />
     );
 
-    const sortControls = (
+    const sortControls = showSort && (
         <SimpleFlexContainer>
             <IconButton
                 color="primary"
@@ -387,6 +390,13 @@ const HomeToolbar = ({
                         title={t('home.toolbar.htmlView')}
                     >
                         <HTMLIcon />
+                    </ToggleButton>
+                    <ToggleButton
+                        value={HOME_LAYOUTS.FOLDERS}
+                        key="folders"
+                        title={t('home.toolbar.folderView')}
+                    >
+                        <FolderIcon />
                     </ToggleButton>
                 </ToggleButtonGroup>
             </SimpleFlexContainer>

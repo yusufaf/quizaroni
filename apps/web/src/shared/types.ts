@@ -84,7 +84,7 @@ export type User = {
 };
 
 export type AppTheme = 'light' | 'dark';
-export type HomeView = 'table' | 'grid' | 'html';
+export type HomeView = 'table' | 'grid' | 'html' | 'folders';
 export type { ViewSetLayout } from '@quizaroni/shared-types';
 export type NamedColor = { color: string; name: string };
 

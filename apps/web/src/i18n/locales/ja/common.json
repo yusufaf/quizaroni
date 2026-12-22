@@ -320,7 +320,14 @@
             "viewToggle": "ホーム表示",
             "tableView": "テーブル表示",
             "gridView": "グリッド表示",
-            "htmlView": "HTMLテーブル表示"
+            "htmlView": "HTMLテーブル表示",
+            "folderView": "フォルダー表示"
+        },
+        "folders": {
+            "title": "フォルダー",
+            "all": "すべてのフォルダー",
+            "unlabeled": "ラベルなし",
+            "empty": "このフォルダーに学習セットはありません"
         },
         "saveTablePreferences": "テーブル表示設定を保存",
         "saveColumnsAndDensity": "表示列と行の間隔を保存",

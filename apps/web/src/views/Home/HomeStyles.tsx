@@ -4,6 +4,7 @@ import {
     SimpleFlexContainer,
 } from 'styles/AppStyles';
 import styled from '@emotion/styled';
+import { Link } from 'react-router-dom';
 import { Box, Card, Chip, Paper, Typography } from '@mui/material';
 
 export const HomePage = styled(BasePage)(({ theme }) => ({
@@ -65,14 +66,53 @@ export const HomeSetGrid = styled('div')({
     // Fluid columns that reflow from 1 up to 3+ across as space allows;
     // min() keeps a single card from overflowing on very narrow screens.
     gridTemplateColumns: 'repeat(auto-fill, minmax(min(18rem, 100%), 1fr))',
-    gridAutoRows: '18rem',
+    // Long labels wrap, so a card may need more than the usual height.
+    gridAutoRows: 'minmax(18rem, auto)',
     gap: '1.5rem',
     justifyContent: 'center',
 });
 
+/* Folder View */
+export const FolderGrid = styled('ul')({
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(min(14rem, 100%), 1fr))',
+    gap: '1rem',
+    listStyle: 'none',
+    margin: '0 0 1.5rem',
+    padding: 0,
+    // Focused only from code, when the tile to return to is gone.
+    '&:focus': { outline: 'none' },
+});
+
+export const FolderTile = styled(Link)(({ theme }) => ({
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.75rem',
+    padding: '1rem',
+    borderRadius: '0.75rem',
+    border: `1px solid ${theme.palette.divider}`,
+    color: theme.palette.text.primary,
+    textDecoration: 'none',
+    '&:hover': {
+        background: theme.palette.action.hover,
+        borderColor: theme.palette.primary.main,
+    },
+    '&:focus-visible': {
+        outline: `2px solid ${theme.palette.primary.main}`,
+        outlineOffset: '2px',
+    },
+}));
+
+export const FolderName = styled(Typography)({
+    fontWeight: 600,
+    overflow: 'hidden',
+    whiteSpace: 'nowrap',
+    textOverflow: 'ellipsis',
+});
+
 /* Grid View - Card Styling */
 export const HomeSetCard = styled(Card)(({ theme }) => ({
-    height: '18rem',
+    height: '100%',
     width: '100%',
     maxWidth: '24rem',
     padding: '1.25rem',

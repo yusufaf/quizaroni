@@ -91,6 +91,38 @@
             "issue": "#500"
         }
     },
+    "home-folder-open": {
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        },
+        "page-has-heading-one": {
+            "max": 1,
+            "issue": "#500"
+        }
+    },
+    "home-folder-open-320": {
+        "page-has-heading-one": {
+            "max": 1,
+            "issue": "#500"
+        }
+    },
+    "home-folders": {
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        },
+        "page-has-heading-one": {
+            "max": 1,
+            "issue": "#500"
+        }
+    },
+    "home-folders-320": {
+        "page-has-heading-one": {
+            "max": 1,
+            "issue": "#500"
+        }
+    },
     "home-no-results": {
         "label-content-name-mismatch": {
             "max": 3,
