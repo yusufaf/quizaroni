@@ -239,6 +239,7 @@
         "createFailed": "No se pudo crear el set de estudio. Inténtalo de nuevo."
     },
     "imageGallery": {
+        "open": "Abrir imagen: {{name}}",
         "uploaded": "Subido el {{date}}",
         "loadFailed": "No se pudo cargar la imagen"
     },

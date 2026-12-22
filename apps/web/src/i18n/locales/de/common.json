@@ -237,6 +237,7 @@
         "createFailed": "Lernset konnte nicht erstellt werden. Bitte versuche es erneut."
     },
     "imageGallery": {
+        "open": "Bild öffnen: {{name}}",
         "uploaded": "Hochgeladen am {{date}}",
         "loadFailed": "Bild konnte nicht geladen werden"
     },

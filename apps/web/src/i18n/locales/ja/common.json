@@ -237,6 +237,7 @@
         "createFailed": "学習セットを作成できませんでした。もう一度お試しください。"
     },
     "imageGallery": {
+        "open": "画像を開く: {{name}}",
         "uploaded": "{{date}}にアップロード",
         "loadFailed": "画像を読み込めませんでした"
     },

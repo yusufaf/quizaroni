@@ -26,6 +26,9 @@ export class ImageLoader {
                             return;
                         }
 
+                        // JPEG has no transparency: unpainted pixels turn black.
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
                         ctx.drawImage(img, 0, 0);
 
                         // Convert to data URL (JPEG for smaller file size)

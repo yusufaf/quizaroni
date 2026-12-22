@@ -1,6 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { useShortcutRegistry } from './ShortcutRegistry';
-import { isTypingTarget, hasModifier } from './guards';
+import {
+    hasModifier,
+    isInsideModal,
+    isTypingTarget,
+    pressesFocusedControl,
+} from './guards';
 
 const SEQUENCE_TIMEOUT_MS = 800;
 
@@ -19,9 +24,13 @@ export function useGlobalKeyListener(): void {
         };
 
         const onKey = (e: KeyboardEvent) => {
-            if (hasModifier(e)) return;
+            if (hasModifier(e) || pressesFocusedControl(e)) return;
             const typing = isTypingTarget(e);
-            const active = reg.getActive();
+            // The page behind an open dialog or menu mustn't react to keys.
+            const inModal = isInsideModal(e);
+            const active = reg
+                .getActive()
+                .filter((s) => !inModal || s.scope === 'global');
 
             // Resolve combo, consuming any pending prefix.
             let combo = e.key;

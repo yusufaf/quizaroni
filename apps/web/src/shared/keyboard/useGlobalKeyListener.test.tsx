@@ -13,7 +13,19 @@ function Harness({ shortcuts }: { shortcuts: Shortcut[] }) {
         shortcuts.forEach((s) => reg.register(s));
         return () => shortcuts.forEach((s) => reg.unregister(s.id));
     }, []);
-    return <input data-testid="field" />;
+    return (
+        <>
+            <input data-testid="field" />
+            <button data-testid="button" />
+            <button data-testid="disabled" disabled />
+            <a data-testid="link" href="/x">
+                x
+            </a>
+            <div className="MuiModal-root">
+                <div data-testid="modal" tabIndex={-1} />
+            </div>
+        </>
+    );
 }
 
 const setup = (shortcuts: Shortcut[]) =>
@@ -114,5 +126,47 @@ describe('useGlobalKeyListener', () => {
         fireEvent.keyDown(document.body, { key: 'g' });
         fireEvent.keyDown(document.body, { key: 'h' });
         expect(fn).toHaveBeenCalledOnce();
+    });
+
+    const binding = (
+        keys: string[],
+        handler: () => void,
+        scope: Shortcut['scope'] = 'study:flashcards'
+    ): Shortcut => ({
+        id: keys.join(),
+        keys,
+        scope,
+        descriptionKey: 'shortcuts.actions.help',
+        handler,
+    });
+
+    it.each([
+        ['button', 'Enter', 0],
+        ['button', ' ', 0],
+        ['link', 'Enter', 0],
+        ['link', ' ', 1],
+        ['disabled', ' ', 1],
+        ['button', 'ArrowRight', 1],
+    ])('on a focused %s, "%s" fires %i shortcut(s)', (target, key, times) => {
+        const fn = vi.fn();
+        const { getByTestId } = setup([
+            binding([' ', 'Enter', 'ArrowRight'], fn),
+        ]);
+        const notPrevented = fireEvent.keyDown(getByTestId(target), { key });
+        expect(fn).toHaveBeenCalledTimes(times);
+        expect(notPrevented).toBe(times === 0);
+    });
+
+    it('fires only global shortcuts inside an open dialog or menu', () => {
+        const page = vi.fn();
+        const global = vi.fn();
+        const { getByTestId } = setup([
+            binding(['c'], page, 'nav'),
+            binding(['?'], global, 'global'),
+        ]);
+        fireEvent.keyDown(getByTestId('modal'), { key: 'c' });
+        fireEvent.keyDown(getByTestId('modal'), { key: '?' });
+        expect(page).not.toHaveBeenCalled();
+        expect(global).toHaveBeenCalledOnce();
     });
 });

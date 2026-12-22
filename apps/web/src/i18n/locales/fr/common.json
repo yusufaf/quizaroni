@@ -237,6 +237,7 @@
         "createFailed": "Impossible de créer la liste d'étude. Veuillez réessayer."
     },
     "imageGallery": {
+        "open": "Ouvrir l'image : {{name}}",
         "uploaded": "Importée le {{date}}",
         "loadFailed": "Impossible de charger l'image"
     },

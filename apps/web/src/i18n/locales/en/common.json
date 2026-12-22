@@ -239,6 +239,7 @@
         "createFailed": "Couldn't create a study set. Please try again."
     },
     "imageGallery": {
+        "open": "Open image: {{name}}",
         "uploaded": "Uploaded {{date}}",
         "loadFailed": "Failed to load image"
     },

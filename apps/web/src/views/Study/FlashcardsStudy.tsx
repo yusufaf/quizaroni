@@ -83,6 +83,10 @@ type Props = {
     assignmentId?: string;
 };
 
+// The face turned away is only hidden visually. React 18 has no `inert` prop
+// and passes the attribute through as a string.
+const inertWhen = (hidden: boolean) => (hidden ? { inert: '' } : {});
+
 const FlashcardsStudy = ({
     studysetId,
     studyset,
@@ -895,6 +899,7 @@ const FlashcardsStudy = ({
                                     card is as tall as the taller face. */}
                                 {/* Front of card (the prompt) */}
                                 <Card
+                                    {...inertWhen(flipped)}
                                     elevation={8}
                                     sx={{
                                         position: 'relative',
@@ -936,6 +941,7 @@ const FlashcardsStudy = ({
                                                             sides.promptSide
                                                     ) || []
                                                 }
+                                                hideNames
                                                 maxHeight="20vh"
                                                 onLightboxChange={
                                                     handleLightboxChange
@@ -958,6 +964,7 @@ const FlashcardsStudy = ({
 
                                 {/* Back of card (the answer) */}
                                 <Card
+                                    {...inertWhen(!flipped)}
                                     elevation={8}
                                     sx={{
                                         position: 'relative',

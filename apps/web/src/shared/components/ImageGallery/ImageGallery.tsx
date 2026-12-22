@@ -4,7 +4,7 @@ import { CardFileMetadata } from 'shared/types';
 import { formatBytes } from 'utilities/general';
 import { useTranslation } from 'react-i18next';
 import { dateLocale } from 'i18n/languages';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 // `@mui/material/styles` rather than `@mui/system`: only the former's Theme
 // carries `shadows`, which the hover style below reads.
 import { styled } from '@mui/material/styles';
@@ -17,8 +17,10 @@ const GalleryGrid = styled('div')<{ columns: number }>(({ columns }) => ({
     marginBottom: '0.75rem',
 }));
 
-const GalleryImage = styled('div')<{ maxHeight: string }>(
+const GalleryImage = styled('button')<{ maxHeight: string }>(
     ({ theme, maxHeight }) => ({
+        padding: 0,
+        font: 'inherit',
         position: 'relative',
         width: '10rem',
         height: '7rem',
@@ -35,6 +37,10 @@ const GalleryImage = styled('div')<{ maxHeight: string }>(
         '&:hover': {
             transform: 'scale(1.02)',
             boxShadow: theme.shadows[4],
+        },
+        '&:focus-visible': {
+            outline: '0.1875rem solid currentColor',
+            outlineOffset: '0.125rem',
         },
     })
 );
@@ -61,17 +67,23 @@ const BrokenImageContainer = styled('div')(({ theme }) => ({
 const LightboxContent = styled('div')({
     position: 'relative',
     width: '100%',
-    height: '100%',
+    boxSizing: 'border-box',
+    // The top row is the close button's.
+    padding: '4.5rem 1rem 1rem',
     display: 'flex',
+    flexDirection: 'column',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: '1rem',
     backgroundColor: 'rgba(0, 0, 0, 0.9)',
 });
 
 const LightboxImage = styled('img')({
-    maxWidth: '90%',
-    maxHeight: '90%',
+    maxWidth: '100%',
+    // Leaves room for the close button and the caption in a 95vh dialog.
+    maxHeight: 'calc(95vh - 10rem)',
     objectFit: 'contain',
+    // Diagrams are often dark lines on a transparent background.
+    backgroundColor: 'white',
 });
 
 const CloseButton = styled(IconButton)({
@@ -86,14 +98,7 @@ const CloseButton = styled(IconButton)({
 });
 
 const CaptionBar = styled('div')({
-    position: 'absolute',
-    bottom: '1rem',
-    left: '50%',
-    transform: 'translateX(-50%)',
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    padding: '0.5rem 1rem',
-    borderRadius: '0.25rem',
-    maxWidth: '90%',
+    maxWidth: '100%',
     display: 'flex',
     alignItems: 'center',
     gap: '1.5rem',
@@ -112,6 +117,8 @@ interface ImageGalleryProps {
     maxHeight?: string;
     onImageClick?: (file: CardFileMetadata) => void;
     onLightboxChange?: (isOpen: boolean) => void;
+    /** Shows a generic name, where the file name could give the answer away. */
+    hideNames?: boolean;
 }
 
 const formatUploadDate = (isoDate: string, locale?: string): string => {
@@ -128,6 +135,7 @@ const ImageGallery = ({
     maxHeight = '18.75rem',
     onImageClick,
     onLightboxChange,
+    hideNames = false,
 }: ImageGalleryProps) => {
     const { t, i18n } = useTranslation();
     const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -135,6 +143,15 @@ const ImageGallery = ({
         null
     );
     const [imageErrors, setImageErrors] = useState<Set<string>>(new Set());
+
+    const captionId = useId();
+
+    const nameOf = (file: CardFileMetadata) => {
+        if (!hideNames) return file.name;
+        return file.association === 'term'
+            ? t('publicView.termImage')
+            : t('publicView.definitionImage');
+    };
 
     const handleImageClick = (file: CardFileMetadata) => {
         setSelectedImage(file);
@@ -162,7 +179,7 @@ const ImageGallery = ({
 
     return (
         // Not a control: it only keeps clicks on the gallery from reaching
-        // the card behind it. Keyboard access is #404.
+        // the card behind it.
         <div
             role="presentation"
             onClick={(e) => e.stopPropagation()}
@@ -173,6 +190,10 @@ const ImageGallery = ({
                 {files.map((file) => (
                     <GalleryImage
                         key={file.key}
+                        type="button"
+                        aria-label={t('imageGallery.open', {
+                            name: nameOf(file),
+                        })}
                         maxHeight={maxHeight}
                         onClick={() => handleImageClick(file)}
                     >
@@ -186,13 +207,13 @@ const ImageGallery = ({
                                     variant="caption"
                                     sx={{ fontSize: '0.625rem' }}
                                 >
-                                    {file.name}
+                                    {nameOf(file)}
                                 </Typography>
                             </BrokenImageContainer>
                         ) : (
                             <StyledImage
                                 src={file.signedURL}
-                                alt={file.name}
+                                alt={nameOf(file)}
                                 loading="lazy"
                                 onError={() => handleImageError(file.key)}
                             />
@@ -204,6 +225,7 @@ const ImageGallery = ({
             {/* Lightbox Modal */}
             <Dialog
                 open={lightboxOpen}
+                aria-labelledby={captionId}
                 onClose={() => handleCloseLightbox()}
                 maxWidth={false}
                 fullWidth
@@ -231,21 +253,23 @@ const ImageGallery = ({
                             onClick={handleCloseLightbox}
                             onMouseDown={(e) => e.stopPropagation()}
                             size="large"
+                            aria-label={t('buttons.close')}
                         >
                             <CloseIcon />
                         </CloseButton>
                         <LightboxImage
                             src={selectedImage.signedURL}
-                            alt={selectedImage.name}
+                            alt={nameOf(selectedImage)}
                             onClick={(e) => e.stopPropagation()}
                         />
                         <CaptionBar onClick={(e) => e.stopPropagation()}>
                             <Typography
+                                id={captionId}
                                 variant="body2"
                                 sx={{ color: 'white' }}
                                 noWrap
                             >
-                                {selectedImage.name}
+                                {nameOf(selectedImage)}
                             </Typography>
                             <CaptionMetadata>
                                 {selectedImage.size > 0 && (
