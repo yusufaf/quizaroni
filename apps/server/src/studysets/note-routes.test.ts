@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
+import { studyset } from '../db/schema';
 import {
     createRouteHarness,
     type RouteHarness,
@@ -13,8 +15,8 @@ import {
 
 let current: RouteHarness | undefined;
 
-async function harness(): Promise<RouteHarness> {
-    current = await createRouteHarness();
+async function harness(o: { publish?: boolean } = {}): Promise<RouteHarness> {
+    current = await createRouteHarness(o);
     return current;
 }
 
@@ -37,6 +39,11 @@ async function setWithCard(h: RouteHarness, cookie: string) {
     return set.studysetUUID;
 }
 
+type SavedNote = {
+    noteUUID: string;
+    studyset: Awaited<ReturnType<typeof getSet>>;
+};
+
 const notesOf = async (h: RouteHarness, cookie: string, id: string) =>
     (await getSet(h, cookie, id)).cards[0]?.notes as {
         noteUUID: string;
@@ -56,7 +63,7 @@ describe('note routes', () => {
         const h = await harness();
         const { cookie } = await signUp(h);
         const id = await setWithCard(h, cookie);
-        const { noteUUID } = await okJson<{ noteUUID: string }>(
+        const { noteUUID, studyset: created } = await okJson<SavedNote>(
             post(h, '/create-note', {
                 cookie,
                 body: { cardUUID: 'c1', studysetUUID: id },
@@ -65,20 +72,58 @@ describe('note routes', () => {
         expect(await notesOf(h, cookie, id)).toMatchObject([
             { noteUUID, text: '' },
         ]);
-        await okJson(
+        expect(created).toEqual(await getSet(h, cookie, id));
+        const { studyset: edited } = await okJson<SavedNote>(
             post(h, '/edit-note', {
                 cookie,
                 body: { cardUUID: 'c1', noteUUID, studysetUUID: id, text: 'hi' },
             })
         );
         expect((await notesOf(h, cookie, id))[0]?.text).toBe('hi');
-        await okJson(
+        expect(edited).toEqual(await getSet(h, cookie, id));
+        const { studyset: deleted } = await okJson<SavedNote>(
             post(h, '/delete-note', {
                 cookie,
                 body: { cardUUID: 'c1', noteUUID, studysetUUID: id },
             })
         );
         expect(await notesOf(h, cookie, id)).toEqual([]);
+        expect(deleted).toEqual(await getSet(h, cookie, id));
+    });
+
+    test("the returned set doesn't read as listed while publishing is off", async () => {
+        const h = await harness({ publish: false });
+        const { cookie } = await signUp(h);
+        const id = await setWithCard(h, cookie);
+        // Enough cards to stay published through the note writes.
+        const cards = ['c1', 'c2', 'c3', 'c4'].map((cardUUID) => ({
+            cardUUID,
+            term: cardUUID,
+            definition: cardUUID,
+        }));
+        h.db.update(studyset)
+            .set({ cards, isPublic: true, publishedAt: new Date() })
+            .where(eq(studyset.studysetUUID, id))
+            .run();
+        const at = { cardUUID: 'c1', studysetUUID: id };
+        const { noteUUID, studyset: created } = await okJson<SavedNote>(
+            post(h, '/create-note', { cookie, body: at })
+        );
+        const { studyset: edited } = await okJson<SavedNote>(
+            post(h, '/edit-note', { cookie, body: { ...at, noteUUID, text: 'hi' } })
+        );
+        const { studyset: deleted } = await okJson<SavedNote>(
+            post(h, '/delete-note', { cookie, body: { ...at, noteUUID } })
+        );
+        for (const set of [created, edited, deleted]) {
+            expect(set.metadata.publiclyViewable).toBe(false);
+        }
+        const row = h.db
+            .select()
+            .from(studyset)
+            .where(eq(studyset.studysetUUID, id))
+            .get();
+        expect(row?.isPublic).toBe(true);
     });
 
     test("another user's calls are 404 and change nothing", async () => {

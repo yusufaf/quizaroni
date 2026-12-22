@@ -73,7 +73,7 @@ export function studysetRoutes(deps: {
         })
     );
 
-    addNoteRoutes(routes, db);
+    addNoteRoutes(routes, db, present);
     addLabelRoutes(routes, db);
 
     routes.post('/get-all-studysets', (c) =>

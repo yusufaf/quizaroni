@@ -1,9 +1,17 @@
 import type { Db } from '../db';
 import type { JsonObject } from '../users/metadata';
-import { type Conn, ownedRow, type Row, writeOwned } from './store';
+import {
+    type Conn,
+    ownedRow,
+    type Row,
+    type StudysetView,
+    writeOwned,
+} from './store';
 
 type NotFound = { status: 'not_found'; what: 'studyset' | 'card' | 'note' };
-type NoteResult<T = object> = ({ status: 'ok' } & T) | NotFound;
+type NoteResult<T = object> =
+    | ({ status: 'ok'; studyset: StudysetView } & T)
+    | NotFound;
 
 const notesOf = (card: JsonObject): JsonObject[] =>
     Array.isArray(card.notes) ? (card.notes as JsonObject[]) : [];
@@ -16,7 +24,7 @@ function changeCards(
     studysetUUID: string,
     now: Date,
     change: (row: Row, tx: Conn) => JsonObject[] | NotFound
-): { status: 'ok' } | NotFound {
+): NoteResult {
     return db.transaction(
         (tx) => {
             const row = ownedRow(tx, ownerId, studysetUUID);
@@ -31,7 +39,7 @@ function changeCards(
             );
             // The card files are the ones the set already holds.
             if (result.status !== 'ok') throw new Error('note write refused');
-            return { status: 'ok' } as const;
+            return { status: 'ok', studyset: result.studyset } as const;
         },
         { behavior: 'immediate' }
     );
@@ -60,7 +68,7 @@ export function createNote(
                 : card
         );
     });
-    return result.status === 'ok' ? { status: 'ok', noteUUID } : result;
+    return result.status === 'ok' ? { ...result, noteUUID } : result;
 }
 
 export function editNote(

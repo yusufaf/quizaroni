@@ -5,6 +5,7 @@ import type { SessionEnv } from '../http/session';
 import type { JsonObject } from '../users/metadata';
 import { createNote, deleteNote, editNote } from './notes';
 import { message } from './respond';
+import type { StudysetView } from './store';
 import { isStudysetUUID } from './updates';
 
 const isId = (value: unknown): value is string =>
@@ -47,7 +48,13 @@ async function handle(
     return message(c, NOT_FOUND[result.what], 404);
 }
 
-export function addNoteRoutes(routes: Hono<SessionEnv>, db: Db): void {
+// Each change answers with the saved set, so the client's next save can build
+// on it.
+export function addNoteRoutes(
+    routes: Hono<SessionEnv>,
+    db: Db,
+    present: (view: StudysetView) => StudysetView
+): void {
     routes.post('/create-note', (c) =>
         handle(c, false, (ids) => {
             const result = createNote(
@@ -59,6 +66,7 @@ export function addNoteRoutes(routes: Hono<SessionEnv>, db: Db): void {
             if (result.status === 'not_found') return result;
             return c.json({
                 message: 'Successfully created note',
+                studyset: present(result.studyset),
                 noteUUID: result.noteUUID,
             });
         })
@@ -76,7 +84,10 @@ export function addNoteRoutes(routes: Hono<SessionEnv>, db: Db): void {
                 text: body.text,
             });
             if (result.status === 'not_found') return result;
-            return c.json({ message: 'Successfully edited note' });
+            return c.json({
+                message: 'Successfully edited note',
+                studyset: present(result.studyset),
+            });
         })
     );
 
@@ -88,7 +99,10 @@ export function addNoteRoutes(routes: Hono<SessionEnv>, db: Db): void {
                 noteUUID: ids.noteUUID!,
             });
             if (result.status === 'not_found') return result;
-            return c.json({ message: 'Successfully deleted note' });
+            return c.json({
+                message: 'Successfully deleted note',
+                studyset: present(result.studyset),
+            });
         })
     );
 }

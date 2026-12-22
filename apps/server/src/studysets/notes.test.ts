@@ -43,7 +43,7 @@ const notesOn = (db: Db, cardUUID: string) =>
 describe('notes', () => {
     test('create, edit and delete a note on one card', () => {
         const { db, a } = setup();
-        expect(createNote(db, a, SET_ID, 'c1', T1, 'n1')).toEqual({
+        expect(createNote(db, a, SET_ID, 'c1', T1, 'n1')).toMatchObject({
             status: 'ok',
             noteUUID: 'n1',
         });
@@ -61,15 +61,15 @@ describe('notes', () => {
                 noteUUID: 'n1',
                 text: 'hello',
             })
-        ).toEqual({ status: 'ok' });
+        ).toMatchObject({ status: 'ok' });
         expect(notesOn(db, 'c1')[0]?.text).toBe('hello');
         expect(notesOn(db, 'c2')[0]?.text).toBe('');
 
         const del = { studysetUUID: SET_ID, cardUUID: 'c1', noteUUID: 'n1' };
-        expect(deleteNote(db, a, del, T2)).toEqual({ status: 'ok' });
+        expect(deleteNote(db, a, del, T2)).toMatchObject({ status: 'ok' });
         expect(notesOn(db, 'c1')).toEqual([]);
         expect(notesOn(db, 'c2')).toHaveLength(1);
-        expect(deleteNote(db, a, del)).toEqual({ status: 'ok' });
+        expect(deleteNote(db, a, del)).toMatchObject({ status: 'ok' });
     });
 
     test('each note change bumps the revision', () => {
@@ -81,6 +81,26 @@ describe('notes', () => {
         expect(rowOf(db, SET_ID)?.revision).toBe(2);
         deleteNote(db, a, at);
         expect(rowOf(db, SET_ID)?.revision).toBe(3);
+    });
+
+    test('each note change returns the saved set', () => {
+        const { db, a } = setup();
+        const at = { studysetUUID: SET_ID, cardUUID: 'c1', noteUUID: 'n1' };
+        const saved = (revision: number, notes: object[]) => ({
+            status: 'ok',
+            studyset: {
+                studysetUUID: SET_ID,
+                revision,
+                cards: [{ cardUUID: 'c1', notes }, { cardUUID: 'c2' }],
+            },
+        });
+        expect(createNote(db, a, SET_ID, 'c1', T1, 'n1')).toMatchObject(
+            saved(1, [{ noteUUID: 'n1', text: '' }])
+        );
+        expect(editNote(db, a, { ...at, text: 'hello' })).toMatchObject(
+            saved(2, [{ noteUUID: 'n1', text: 'hello' }])
+        );
+        expect(deleteNote(db, a, at)).toMatchObject(saved(3, []));
     });
 
     test('a missing card or note is not found', () => {
