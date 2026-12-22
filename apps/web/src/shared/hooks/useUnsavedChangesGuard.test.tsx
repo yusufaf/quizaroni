@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { lazy, Suspense } from 'react';
 import {
     createMemoryRouter,
     Link,
@@ -17,7 +18,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 const Editor = ({ dirty }: { dirty: boolean }) => {
-    const { blocker, allowLeaving, leave } = useUnsavedChangesGuard(dirty);
+    const { blocker, allowLeaving } = useUnsavedChangesGuard(dirty);
     const navigate = useNavigate();
     return (
         <>
@@ -37,7 +38,7 @@ const Editor = ({ dirty }: { dirty: boolean }) => {
             {blocker.state === 'blocked' && (
                 <UnsavedChangesDialog
                     onStay={() => blocker.reset()}
-                    onLeave={leave}
+                    onLeave={() => blocker.proceed()}
                 />
             )}
         </>
@@ -155,18 +156,32 @@ describe('useUnsavedChangesGuard', () => {
         expect(unloadAsks()).toBe(false);
     });
 
-    // The page being left can stay on screen while the next one loads; a
-    // second navigation then must not be held by a dialog that never shows.
-    it("doesn't hold the next navigation after Discard changes", async () => {
+    // The page being left stays on screen while the next one loads. A
+    // navigation made then doesn't leave this page, so it isn't held (where
+    // it would be dropped with no dialog), and coming back guards it again.
+    it("doesn't hold a navigation made while the next page loads", async () => {
+        let loadHome!: () => void;
+        const Home = lazy(
+            () =>
+                new Promise<{ default: () => string }>((resolve) => {
+                    loadHome = () => resolve({ default: () => 'home page' });
+                })
+        );
         const router = createMemoryRouter(
             [
                 {
                     path: '*',
                     element: (
-                        <>
-                            <Editor dirty />
-                            <Link to="/other">other</Link>
-                        </>
+                        <Suspense fallback="loading">
+                            <Routes>
+                                <Route path="/" element={<Home />} />
+                                <Route path="/other" element="other page" />
+                                <Route
+                                    path="/edit/:id"
+                                    element={<Editor dirty />}
+                                />
+                            </Routes>
+                        </Suspense>
                     ),
                 },
             ],
@@ -178,10 +193,13 @@ describe('useUnsavedChangesGuard', () => {
         click('unsavedChanges.leave');
         await act(async () => undefined);
         expect(router.state.location.pathname).toBe('/');
+        // Home hasn't loaded: the editor is still what's on screen.
+        expect(screen.getByText(/editor page/)).toBeTruthy();
 
-        fireEvent.click(screen.getByRole('link', { name: 'other' }));
-        await act(async () => undefined);
+        await act(() => router.navigate('/other'));
         expect(dialog()).toBeNull();
         expect(router.state.location.pathname).toBe('/other');
+        expect(await screen.findByText('other page')).toBeTruthy();
+        loadHome();
     });
 });
