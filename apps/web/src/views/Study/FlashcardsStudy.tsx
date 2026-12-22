@@ -52,6 +52,7 @@ import { cardTextSx } from 'styles/cardText';
 import ImageGallery from 'components/ImageGallery/ImageGallery';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { useCardProgressVersion } from 'shared/hooks/useCardProgressVersion';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import { cardProgressRepository } from 'state/local/repositories';
 import {
@@ -127,6 +128,7 @@ const FlashcardsStudy = ({
         : null;
     const lastSettings = useLastSessionSettings(sessionMode, activeSession);
     const changeSettings = useChangeSettings(sessionMode, cards);
+    const progressVersion = useCardProgressVersion();
 
     const [flipped, setFlipped] = useState(false);
     const [showRating, setShowRating] = useState(false);
@@ -332,12 +334,14 @@ const FlashcardsStudy = ({
         hasRated,
     ]);
 
-    // Load SM-2 progress for the current card so grade buttons can preview intervals.
+    // Load SM-2 progress for the current card so grade buttons can preview
+    // intervals. Runs again when reviews arrive from another device, but not
+    // once the card is graded, so the labels don't change as they fade out.
     useEffect(() => {
         const cardUUID =
             activeSession?.cards?.[activeSession?.currentCardIndex ?? 0]
                 ?.cardUUID;
-        if (!cardUUID) return;
+        if (!cardUUID || hasRated) return;
         let cancelled = false;
         void (async () => {
             const existing = await cardProgressRepository.getByCard(cardUUID);
@@ -348,7 +352,12 @@ const FlashcardsStudy = ({
         return () => {
             cancelled = true;
         };
-    }, [activeSession?.cards, activeSession?.currentCardIndex]);
+    }, [
+        activeSession?.cards,
+        activeSession?.currentCardIndex,
+        progressVersion,
+        hasRated,
+    ]);
 
     // Keyboard shortcuts must be registered unconditionally (before any early
     // return) so the hook order stays stable across loading/loaded renders. The

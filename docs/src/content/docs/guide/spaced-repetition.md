@@ -40,3 +40,5 @@ To forget all progress on a set, open its page, select **Control Menu**, then **
 ## Progress on several devices
 
 Your progress is saved on the device you study on, and synced to your account when you're online. If you studied the same card on two devices, the most recent answer wins.
+
+If Quizaroni is already open on one device, it picks up what you studied on another when you come back to it, and about once a minute while you keep it open. You don't need to reload the page.

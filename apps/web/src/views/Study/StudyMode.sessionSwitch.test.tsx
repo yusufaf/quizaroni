@@ -18,7 +18,9 @@ import {
 import { useStudySessionStore } from 'state/stores/studySession';
 import { useStudySettingsStore } from 'state/stores/studySettings';
 import { DEFAULT_STUDY_SETTINGS } from 'shared/constants';
+import { notifyCardProgressChanged } from 'state/local/cardProgressChanges';
 import { cardProgressRepository } from 'state/local/repositories';
+import { newProgress, projectInterval, reviewCard } from 'shared/utilities/srs';
 import type { CardProgress } from 'shared/types';
 import type { LocalCardProgress } from 'state/local/db';
 import StudyMode from './StudyMode';
@@ -295,6 +297,53 @@ describe('StudyMode session switching', () => {
             });
         }
     );
+});
+
+describe('reviews arriving from another device (#614)', () => {
+    afterEach(() => {
+        vi.mocked(cardProgressRepository.getByCard).mockImplementation(
+            async () => undefined
+        );
+    });
+
+    it('updates the interval labels and keeps the open session', async () => {
+        cleanup();
+        useStudySessionStore.setState({ activeSession: null });
+        dueByStudyset = { [SET_B]: ['b1', 'b2'] };
+        unstudiedBySet = {};
+        routeSearch = new URLSearchParams();
+        routeParams = { studysetId: SET_B, mode: 'review' };
+        render(ui());
+        fireEvent.click(await screen.findByText('Bravo one'));
+        const good = screen.getByRole('button', { name: /ratings.good/ });
+        const session = useStudySessionStore.getState().activeSession;
+
+        let progress = newProgress('b1');
+        for (const day of [1, 5, 20]) {
+            progress = reviewCard(
+                progress,
+                'good',
+                new Date(Date.UTC(2026, 0, day))
+            );
+        }
+        const label = `${projectInterval(progress, 'good')}d`;
+        expect(good.textContent).not.toContain(label);
+        vi.mocked(cardProgressRepository.getByCard).mockImplementation(
+            async () => ({
+                ...progress,
+                studysetUUID: SET_B,
+                _syncStatus: 'synced',
+                _lastModified: 0,
+            })
+        );
+        // The due list no longer holds the card.
+        dueByStudyset = { [SET_B]: ['b2'] };
+        act(() => notifyCardProgressChanged());
+
+        await waitFor(() => expect(good.textContent).toContain(label));
+        expect(useStudySessionStore.getState().activeSession).toBe(session);
+        expect(screen.getByText('Bravo one')).toBeTruthy();
+    });
 });
 
 describe('StudyMode pending timers (#243)', () => {
