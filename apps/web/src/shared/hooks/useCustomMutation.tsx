@@ -10,7 +10,7 @@ type UseCustomMutationProps<
 > = {
     mutation: () => UseMutationResult<TData, TError, TVariables, TContext>;
     successMessage: string;
-    errorMessage: string;
+    errorMessage: string | ((error: TError | null) => string);
     onSuccess?: () => void;
     onError?: () => void;
 };
@@ -29,7 +29,7 @@ export default function useCustomMutation<
         onError,
     } = props;
 
-    const { mutate, isPending, isSuccess, isError } = mutation();
+    const { mutate, isPending, isSuccess, isError, error } = mutation();
 
     const prevSuccessRef = useRef(false);
     const prevErrorRef = useRef(false);
@@ -47,9 +47,12 @@ export default function useCustomMutation<
 
         if (isError && !prevErrorRef.current) {
             onError?.();
-            toast.error(errorMessage, {
-                position: toast.POSITION.BOTTOM_LEFT,
-            });
+            toast.error(
+                typeof errorMessage === 'function'
+                    ? errorMessage(error)
+                    : errorMessage,
+                { position: toast.POSITION.BOTTOM_LEFT }
+            );
             prevErrorRef.current = true;
         } else if (!isError) {
             prevErrorRef.current = false;

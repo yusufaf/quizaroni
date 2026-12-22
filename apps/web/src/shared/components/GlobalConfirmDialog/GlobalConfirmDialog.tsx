@@ -11,6 +11,7 @@ import {
     INITIAL_CONFIRM_DIALOG_PROPS,
 } from 'shared/constants';
 import {
+    assignedStudysetsIn,
     useDeleteStudyset,
     useDuplicateStudyset,
     useBatchDeleteStudysets,
@@ -44,7 +45,14 @@ const ConfirmDialog = (props: Props) => {
     } = useCustomMutation({
         mutation: useDeleteStudyset,
         successMessage: 'Successfully deleted study set',
-        errorMessage: 'Error deleting study set',
+        errorMessage: (error) => {
+            const set = assignedStudysetsIn(error)?.[0];
+            if (!set) return 'Error deleting study set';
+            return t('classes.deleteBlocked.single', {
+                title: set.title,
+                classes: set.classes.map(({ name }) => name).join(', '),
+            });
+        },
     });
 
     const {
@@ -55,7 +63,13 @@ const ConfirmDialog = (props: Props) => {
     } = useCustomMutation({
         mutation: useBatchDeleteStudysets,
         successMessage: 'Successfully deleted study sets',
-        errorMessage: 'Error deleting study sets',
+        errorMessage: (error) => {
+            const sets = assignedStudysetsIn(error);
+            if (!sets) return 'Error deleting study sets';
+            return t('classes.deleteBlocked.multiple', {
+                titles: sets.map(({ title }) => title).join(', '),
+            });
+        },
     });
 
     const {

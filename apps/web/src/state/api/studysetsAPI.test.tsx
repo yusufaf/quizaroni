@@ -8,6 +8,7 @@ import {
     QueryClientProvider,
 } from '@tanstack/react-query';
 import {
+    assignedStudysetsIn,
     isCompleteStudyset,
     PublishStudysetError,
     StudysetConflictError,
@@ -26,7 +27,7 @@ import {
     usePublishStudyset,
     useUpdateStudyset,
 } from './studysetsAPI';
-import { isHttpStatus } from './apiClient';
+import { HttpError, isHttpStatus } from './apiClient';
 import type { SetSource } from '../../analytics/events';
 import { EMPTY_CARD } from 'shared/constants';
 import type { Card, Studyset } from 'shared/types';
@@ -96,6 +97,35 @@ describe('isCompleteStudyset', () => {
         ['null', null, false],
     ])('%s -> %s', (_label, item, expected) => {
         expect(isCompleteStudyset(item)).toBe(expected);
+    });
+});
+
+describe('assignedStudysetsIn', () => {
+    const studysets = [
+        { studysetUUID: ID, title: 'Cells', classes: [{ id: 'k1', name: 'Bio' }] },
+    ];
+    const body = (extra: object = {}) =>
+        JSON.stringify({
+            message: 'assigned',
+            code: 'STUDYSET_ASSIGNED',
+            studysets,
+            ...extra,
+        });
+
+    it('reads the sets a refused delete names', () => {
+        expect(assignedStudysetsIn(new HttpError(409, '', body()))).toEqual(
+            studysets
+        );
+    });
+
+    it.each([
+        ['another status', new HttpError(400, '', body())],
+        ['another 409', new HttpError(409, '', body({ code: 'OTHER' }))],
+        ['no sets', new HttpError(409, '', body({ studysets: [] }))],
+        ['a body that is not JSON', new HttpError(409, '', '<html>')],
+        ['another error', new Error('offline')],
+    ])('ignores %s', (_label, error) => {
+        expect(assignedStudysetsIn(error)).toBeUndefined();
     });
 });
 
@@ -1932,6 +1962,26 @@ describe('offline set copies', () => {
         await result.current.mutateAsync({ studysetUUID: ID });
         await settleOfflineSetWrites();
         expect(await offlineSetRepository.get(ID)).toBeUndefined();
+    });
+
+    it('a refused delete keeps the device copy', async () => {
+        await seedCopy();
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => Promise.resolve(json({ message: 'assigned' }, 409)))
+        );
+        const { result } = renderHook(
+            () => [useDeleteStudyset(), useBatchDeleteStudysets()] as const,
+            { wrapper: wrapperFor(client()) }
+        );
+
+        const [one, many] = result.current;
+        await expect(one.mutateAsync({ studysetUUID: ID })).rejects.toThrow();
+        await expect(
+            many.mutateAsync({ studysetUUIDs: [ID] })
+        ).rejects.toThrow();
+        await settleOfflineSetWrites();
+        expect(await offlineSetRepository.get(ID)).toEqual(validSet);
     });
 
     it('batch-deleting sets drops their device copies', async () => {

@@ -31,6 +31,7 @@ import {
     BatchDuplicateStudysetsResponseSchema,
     CreateNoteResponseSchema,
     PublishStudysetResponseSchema,
+    AssignedStudysetsErrorSchema,
 } from 'shared/schemas';
 import type { z } from 'zod';
 import type { PublishError, SubjectId } from '@quizaroni/shared-types';
@@ -278,6 +279,20 @@ export const useCreateStudyset = (source: SetSource) => {
             queryClient.invalidateQueries({ queryKey: ['studysets'] });
         },
     });
+};
+
+/** The sets a refused delete names, when a class still assigns them (#619). */
+export const assignedStudysetsIn = (error: unknown) => {
+    if (!(error instanceof HttpError) || error.status !== 409) return undefined;
+    try {
+        const body = safeValidate(
+            AssignedStudysetsErrorSchema,
+            JSON.parse(error.body)
+        );
+        return body.success ? body.data.studysets : undefined;
+    } catch {
+        return undefined;
+    }
 };
 
 export const useDeleteStudyset = () => {

@@ -1075,6 +1075,10 @@
         "title": "Classes",
         "empty": "You have no classes yet.",
         "loadFailed": "Couldn't load your classes.",
+        "deleteBlocked": {
+            "single": "\"{{title}}\" wasn't deleted because it's assigned in {{classes}}. Delete its assignments there first, or ask the class owner to. Deleting an assignment also deletes its students' results.",
+            "multiple": "Nothing was deleted. These sets are assigned in a class: {{titles}}. Leave them out, or delete their assignments first. Deleting an assignment also deletes its students' results."
+        },
         "teaching": "Classes you teach",
         "enrolled": "Classes you're in",
         "memberCount_one": "{{count}} member",

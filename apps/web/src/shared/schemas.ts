@@ -358,6 +358,20 @@ export const UpdateStudysetResponseSchema = StudysetResponseSchema.extend({
 
 export const PublishStudysetResponseSchema = StudysetResponseSchema;
 
+/** The 409 body when a set can't be deleted because a class assigns it. */
+export const AssignedStudysetsErrorSchema = z.object({
+    code: z.literal('STUDYSET_ASSIGNED'),
+    studysets: z
+        .array(
+            z.object({
+                studysetUUID: z.string(),
+                title: z.string(),
+                classes: z.array(z.object({ id: z.string(), name: z.string() })),
+            })
+        )
+        .min(1),
+});
+
 // Notes
 export const CreateNoteRequestSchema = StudysetUUIDPayloadSchema.extend({
     cardUUID: UUIDSchema,
