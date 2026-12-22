@@ -73,9 +73,26 @@ On the **Sets** tab, select **Add sets**, pick sets from your library and select
 
 Study runs on each student's device, so these settings guide practice. They aren't a secure test.
 
+An assignment marked **Students can't see this** still has its results, but students can't open it. That happens when its set was removed from the class, the teacher who shared the set left, or a moderator hid the set.
+
 ### Follow progress
 
 Select **View progress** on an assignment. **Student progress** lists each student's status, best accuracy, time and whether they were late. **Most-missed cards** shows which cards tripped up the most students. Select **Export CSV** to download the results.
+
+### Delete an assigned set
+
+A set can't be deleted while a class has it assigned, because the students' results would go with it. This is also true after you remove the set from the class. If you select several sets and one of them is assigned, none are deleted.
+
+To delete the set anyway:
+
+1. Open the class named in the message and go to the **Assignments** tab.
+2. Select **View progress** on each assignment of the set, then **Export CSV** if you want to keep the results.
+3. Go back and select the bin icon next to each of those assignments. This deletes the assignment and its results right away.
+4. Delete the set.
+
+Co-teachers can delete only the assignments they created. Ask the class owner to delete the others.
+
+If a teacher deletes their account, their sets that are assigned in someone else's class go to that class's owner, so students keep their results. The sets are unpublished, and the teacher's notes, labels and **Important** marks are removed.
 
 ## Manage people
 
