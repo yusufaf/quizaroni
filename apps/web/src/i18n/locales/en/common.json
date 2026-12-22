@@ -1158,6 +1158,7 @@
             "dueOn": "Due {{date}}",
             "noDueDate": "No due date",
             "overdue": "Overdue",
+            "notVisible": "Students can't see this",
             "start": "Start",
             "delete": "Delete {{title}}",
             "deleteFailed": "Couldn't delete the assignment. Try again.",

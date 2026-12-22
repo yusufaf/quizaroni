@@ -56,6 +56,7 @@ const assignment = (over: Record<string, unknown> = {}) => ({
     completedByViewer: false,
     settings: DEFAULT_ASSIGNMENT_SETTINGS,
     attemptsByViewer: 0,
+    visibleToStudents: true,
     ...over,
 });
 
@@ -76,6 +77,21 @@ beforeEach(() => {
 });
 
 describe('ClassAssignments', () => {
+    it("marks an assignment students can't see, which stays deletable", () => {
+        mocks.assignments = [assignment({ visibleToStudents: false })];
+        renderAs('owner');
+        expect(
+            screen.getByText('classes.assignments.notVisible')
+        ).toBeTruthy();
+        expect(deleteButtons()).toHaveLength(1);
+    });
+
+    it('leaves the mark off an ordinary assignment', () => {
+        mocks.assignments = [assignment()];
+        renderAs('owner');
+        expect(screen.queryByText('classes.assignments.notVisible')).toBeNull();
+    });
+
     it('a student starts an assignment in a mode from a menu, tagged with its ID', () => {
         mocks.assignments = [assignment()];
         renderAs('student');

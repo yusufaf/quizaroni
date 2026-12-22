@@ -762,6 +762,8 @@ export const ClassAssignmentSchema = z.object({
         modes: [...DEFAULT_ASSIGNMENT_SETTINGS.modes],
     })),
     attemptsByViewer: z.number().int().min(0).default(0),
+    // Defaults so a server from before #619 still parses.
+    visibleToStudents: z.boolean().default(true),
 });
 
 export const StudyAssignmentResponseSchema = z.object({

@@ -1158,6 +1158,7 @@
             "dueOn": "Entrega: {{date}}",
             "noDueDate": "Sin fecha de entrega",
             "overdue": "Atrasada",
+            "notVisible": "Los estudiantes no pueden ver esto",
             "start": "Empezar",
             "delete": "Eliminar {{title}}",
             "deleteFailed": "No se pudo eliminar la tarea. Inténtalo de nuevo.",

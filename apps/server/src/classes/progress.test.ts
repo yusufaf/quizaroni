@@ -1216,6 +1216,14 @@ describe('assignmentProgress', () => {
         });
     });
 
+    test('works after the set is removed from the class', () => {
+        db.delete(classroomStudyset).run();
+        const result = assignmentProgress(db, 'cls', 'teacher', assignmentId, NOW);
+        if (typeof result === 'string') throw new Error(result);
+        expect(result.assignment.visibleToStudents).toBe(false);
+        expect(result.students.length).toBeGreaterThan(0);
+    });
+
     test('only managers of the class see it', () => {
         expect(assignmentProgress(db, 'cls', 'alice', assignmentId, NOW)).toBe(
             'forbidden'

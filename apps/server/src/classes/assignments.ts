@@ -55,6 +55,9 @@ export type ClassAssignmentView = {
     settings: AssignmentStudySettings;
     // The viewer's sessions on it: their attempts so far.
     attemptsByViewer: number;
+    // False when the set isn't shared with the class any more or is hidden,
+    // or the class is archived. Only managers are shown those.
+    visibleToStudents: boolean;
 };
 
 type AssignmentRow = {
@@ -70,6 +73,7 @@ type AssignmentRow = {
     completedByViewer: boolean;
     settings: unknown;
     attemptsByViewer: number;
+    visibleToStudents: boolean;
 };
 
 function toView(row: AssignmentRow, viewerId: string): ClassAssignmentView {
@@ -89,6 +93,7 @@ function toView(row: AssignmentRow, viewerId: string): ClassAssignmentView {
             row.settings
         ),
         attemptsByViewer: row.attemptsByViewer,
+        visibleToStudents: row.visibleToStudents,
     };
 }
 
@@ -172,6 +177,7 @@ export function createAssignment(
                     setTitle: set.title,
                     completedByViewer: false,
                     attemptsByViewer: 0,
+                    visibleToStudents: true,
                 },
                 userId
             );
@@ -201,7 +207,15 @@ function finishedByUser(db: Reader, userId: string) {
         );
 }
 
-// Only assignments whose set is still shared with the class are listed.
+const stillShared = isNotNull(classroomStudyset.studysetUUID);
+const shownToStudents = and(
+    stillShared,
+    isNull(studyset.hiddenAt),
+    isNull(classroom.archivedAt)
+);
+
+// Includes assignments whose set isn't shared with the class any more: each
+// caller decides whether its viewer may see them.
 function selectAssignments(
     db: Reader,
     viewerId: string,
@@ -226,10 +240,13 @@ function selectAssignments(
                 sql<number>`(select count(*) from ${studySession} where ${studySession.assignmentId} = ${classroomAssignment.id} and ${studySession.userId} = ${viewerId})`.mapWith(
                     Number
                 ),
+            visibleToStudents: sql<boolean>`${shownToStudents}`.mapWith(
+                Boolean
+            ),
         })
         .from(classroomAssignment)
         .innerJoin(classroom, eq(classroom.id, classroomAssignment.classroomId))
-        .innerJoin(
+        .leftJoin(
             classroomStudyset,
             and(
                 eq(
@@ -256,22 +273,26 @@ function selectAssignments(
         .all();
 }
 
-// A hidden set or an archived class shows only to the set's owner, the same
-// rule as listClassSets. The caller checks membership.
+// Managers get every assignment of the class: one that students can't see
+// still keeps its set from being deleted (#619). Students get those they can
+// open, or whose set is their own. The caller checks membership.
 export function listClassAssignments(
     db: Reader,
     classId: string,
     viewerId: string
 ): ClassAssignmentView[] {
+    const role = memberRole(db, classId, viewerId);
     return selectAssignments(
         db,
         viewerId,
         and(
             eq(classroomAssignment.classroomId, classId),
-            or(
-                eq(studyset.ownerId, viewerId),
-                and(isNull(studyset.hiddenAt), isNull(classroom.archivedAt))
-            )
+            role !== null && canManage(role)
+                ? undefined
+                : or(
+                      and(stillShared, eq(studyset.ownerId, viewerId)),
+                      shownToStudents
+                  )
         )
     ).map((row) => toView(row, viewerId));
 }
@@ -295,8 +316,8 @@ export function getAssignmentView(
     return row ? toView(row, viewerId) : null;
 }
 
-// One assignment for any member of its class, with the visibility rule of
-// listClassAssignments, plus the viewer's session ids so the device can
+// One assignment for any member of its class, with the visibility rule
+// listClassAssignments has for students, plus the viewer's session ids so the device can
 // count attempts without counting one twice. Capped: past the cap the viewer
 // is at or over any allowed maxAttempts either way.
 export function getAssignmentForMember(
@@ -317,8 +338,8 @@ export function getAssignmentForMember(
                     .where(eq(classroomMember.userId, viewerId))
             ),
             or(
-                eq(studyset.ownerId, viewerId),
-                and(isNull(studyset.hiddenAt), isNull(classroom.archivedAt))
+                and(stillShared, eq(studyset.ownerId, viewerId)),
+                shownToStudents
             )
         )
     )[0];
@@ -365,8 +386,7 @@ export function listDueAssignments(
                         )
                     )
             ),
-            isNull(studyset.hiddenAt),
-            isNull(classroom.archivedAt),
+            shownToStudents,
             or(
                 isNull(classroomAssignment.dueAt),
                 gte(classroomAssignment.dueAt, oldest)

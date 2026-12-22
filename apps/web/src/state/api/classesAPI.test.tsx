@@ -245,6 +245,7 @@ const ASSIGNMENT = {
     completedByViewer: false,
     settings: DEFAULT_ASSIGNMENT_SETTINGS,
     attemptsByViewer: 0,
+    visibleToStudents: true,
 };
 
 // Every assignments query (the class tab and the Due list) shares this prefix.

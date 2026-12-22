@@ -183,6 +183,14 @@ const AssignmentItem = ({
                                     : t('classes.assignments.noDueDate')
                             }
                         />
+                        {!assignment.visibleToStudents && (
+                            <Chip
+                                size="small"
+                                color="warning"
+                                variant="outlined"
+                                label={t('classes.assignments.notVisible')}
+                            />
+                        )}
                         {completed && (
                             <Chip
                                 size="small"

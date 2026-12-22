@@ -12,6 +12,7 @@ import {
     studySession,
     user,
 } from '../db/schema';
+import { deleteStudyset } from '../studysets/store';
 import { deleteAccountData } from '../users/delete-account';
 import {
     ASSIGNMENTS_PER_CLASS_MAX,
@@ -22,6 +23,7 @@ import {
     listDueAssignments,
 } from './assignments';
 import { removeSetFromClass } from './class-sets';
+import { leaveClass } from './members';
 import {
     type AssignmentStudySettings,
     type ClassRole,
@@ -256,6 +258,7 @@ describe('listClassAssignments', () => {
         assign('cls', 'teacher', A, 'Quiz');
         removeSetFromClass(db, 'cls', A);
         expect(listClassAssignments(db, 'cls', 'student')).toEqual([]);
+        expect(listDueAssignments(db, 'student', NOW)).toEqual([]);
         expect(rows()).toHaveLength(1);
         share('cls', A);
         expect(titles(listClassAssignments(db, 'cls', 'student'))).toEqual([
@@ -286,6 +289,75 @@ describe('listClassAssignments', () => {
         expect(titles(listClassAssignments(db, 'cls', 'teacher'))).toEqual([
             'Quiz',
         ]);
+    });
+});
+
+// Such an assignment still keeps its set from being deleted (#619), so its
+// teachers have to be able to find it.
+describe('assignments students cannot see', () => {
+    const seenBy = (viewer: string) =>
+        listClassAssignments(db, 'cls', viewer).map((a) => [
+            a.title,
+            a.visibleToStudents,
+        ]);
+    const CO_SET = '00000000-0000-4000-8000-0000000000cc';
+
+    test('an ordinary assignment is visible', () => {
+        expect(assign('cls', 'teacher', A, 'Quiz').visibleToStudents).toBe(true);
+        expect(seenBy('teacher')).toEqual([['Quiz', true]]);
+        expect(seenBy('student')).toEqual([['Quiz', true]]);
+    });
+
+    test('managers still see one whose set was removed from the class', () => {
+        const a = assign('cls', 'teacher', A, 'Quiz');
+        removeSetFromClass(db, 'cls', A);
+        expect(seenBy('teacher')).toEqual([['Quiz', false]]);
+        expect(seenBy('co')).toEqual([['Quiz', false]]);
+        expect(seenBy('student')).toEqual([]);
+        expect(getAssignmentForMember(db, a.id, 'student')).toBeNull();
+        expect(getAssignmentForMember(db, a.id, 'teacher')).toBeNull();
+    });
+
+    test('managers still see one whose teacher left the class', () => {
+        addSet(CO_SET, 'co');
+        share('cls', CO_SET);
+        assign('cls', 'co', CO_SET, 'Quiz');
+        expect(leaveClass(db, 'cls', 'co')).toBe('left');
+        expect(seenBy('teacher')).toEqual([['Quiz', false]]);
+        expect(seenBy('student')).toEqual([]);
+    });
+
+    test("the class owner sees one on a co-teacher's hidden set", () => {
+        addSet(CO_SET, 'co');
+        share('cls', CO_SET);
+        assign('cls', 'co', CO_SET, 'Quiz');
+        db.update(studyset)
+            .set({ hiddenAt: T1 })
+            .where(eq(studyset.studysetUUID, CO_SET))
+            .run();
+        expect(seenBy('teacher')).toEqual([['Quiz', false]]);
+        expect(seenBy('student')).toEqual([]);
+    });
+
+    test('managers of an archived class see its assignments', () => {
+        assign('cls', 'teacher', A, 'Quiz');
+        db.update(classroom)
+            .set({ archivedAt: T1 })
+            .where(eq(classroom.id, 'cls'))
+            .run();
+        expect(seenBy('teacher')).toEqual([['Quiz', false]]);
+        expect(seenBy('co')).toEqual([['Quiz', false]]);
+        expect(seenBy('student')).toEqual([]);
+    });
+
+    test('deleting it frees the set', () => {
+        const a = assign('cls', 'teacher', A, 'Quiz');
+        removeSetFromClass(db, 'cls', A);
+        expect(deleteStudyset(db, 'teacher', A)).toMatchObject({
+            status: 'assigned',
+        });
+        expect(deleteAssignment(db, 'cls', 'teacher', a.id)).toBe('deleted');
+        expect(deleteStudyset(db, 'teacher', A)).toBe('deleted');
     });
 });
 
