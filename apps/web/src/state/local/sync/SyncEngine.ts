@@ -91,6 +91,9 @@ export class SyncEngine {
     };
     private pollTimer: ReturnType<typeof setInterval> | null = null;
     private isOnline: boolean = navigator.onLine;
+    // Separate from the status, which going offline and back online changes
+    // while a pass is still running.
+    private passRunning = false;
 
     constructor(options: Partial<SyncOptions> = {}) {
         this.options = { ...DEFAULT_OPTIONS, ...options };
@@ -163,6 +166,7 @@ export class SyncEngine {
             return;
         }
 
+        this.passRunning = true;
         this.setState({ status: 'syncing' });
 
         // Each phase records its failures and carries on, so one bad item
@@ -183,6 +187,8 @@ export class SyncEngine {
                 errors.push(error);
             }
         }
+
+        this.passRunning = false;
 
         if (errors.length === 0) {
             this.setState({
@@ -222,7 +228,7 @@ export class SyncEngine {
     // ========== Private Methods ==========
 
     private isSyncing(): boolean {
-        return this.state.status === 'syncing';
+        return this.passRunning;
     }
 
     // Reviews may have been made on another device while the user was away.
@@ -280,7 +286,7 @@ export class SyncEngine {
     private setupNetworkListeners(): void {
         window.addEventListener('online', () => {
             this.isOnline = true;
-            this.setState({ status: 'idle' });
+            this.setState({ status: this.isSyncing() ? 'syncing' : 'idle' });
             markCardProgressStale();
             this.sync(); // Trigger immediate sync
         });

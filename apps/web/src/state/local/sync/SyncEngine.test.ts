@@ -304,6 +304,41 @@ describe('SyncEngine', () => {
         expect(api.updateStudyset).toHaveBeenCalledOnce();
     });
 
+    it('sends a set once when the connection drops and returns during a pass', async () => {
+        await claimLocalData('user-1');
+        const api = fakeApi();
+        const engine = new SyncEngine({ apiClient: api });
+        await studysetRepository.create(set('a'));
+        await engine.forceSync();
+        await studysetRepository.update('a', { title: 'one' });
+        let respond!: (value: object) => void;
+        api.updateStudyset.mockReturnValue(
+            new Promise((resolve) => {
+                respond = resolve;
+            })
+        );
+
+        const pass = engine.forceSync();
+        await vi.waitFor(() =>
+            expect(api.updateStudyset).toHaveBeenCalledOnce()
+        );
+        window.dispatchEvent(new Event('offline'));
+        window.dispatchEvent(new Event('online'));
+        expect(engine.getState().status).toBe('syncing');
+        const second = engine.forceSync();
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        respond({});
+        await Promise.all([pass, second]);
+
+        expect(api.updateStudyset).toHaveBeenCalledOnce();
+        expect(engine.getState().status).toBe('idle');
+
+        // The next pass isn't blocked.
+        await studysetRepository.update('a', { title: 'two' });
+        await engine.forceSync();
+        expect(api.updateStudyset).toHaveBeenCalledTimes(2);
+    });
+
     describe('stale sets (#610)', () => {
         it('sends the revision the last save returned', async () => {
             await claimLocalData('user-1');

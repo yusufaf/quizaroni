@@ -478,6 +478,7 @@ describe('local data ownership', () => {
 
     it('a failed gamification push still lets card progress upload', async () => {
         await claimLocalData('user-A');
+        await cardProgressRepository.upsert(newProgress('card-A'), 'set-A');
         vi.mocked(pushPendingCardProgress).mockClear();
         vi.spyOn(
             useGamificationStore.getState(),
@@ -500,6 +501,21 @@ describe('local data ownership', () => {
 
         await getDatabase().cardProgress.put({ ...row, _syncStatus: 'synced' });
         expect(await hasUnsyncedLocalChanges({ timeoutMs: 2000 })).toBe(false);
+    });
+
+    it('a slow pull does not count as unsynced when nothing is pending', async () => {
+        await claimLocalData('user-A');
+        // Uploads queue behind a running pull.
+        vi.mocked(pushPendingCardProgress).mockReturnValue(
+            new Promise<void>(() => {})
+        );
+        try {
+            expect(await hasUnsyncedLocalChanges({ timeoutMs: 500 })).toBe(
+                false
+            );
+        } finally {
+            vi.mocked(pushPendingCardProgress).mockResolvedValue(undefined);
+        }
     });
 
     it('a grade still waiting for a pull counts as unsynced', async () => {
