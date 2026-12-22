@@ -227,6 +227,33 @@ describe('ClassAssignments', () => {
         expect(dialogOpen()).toBe(false);
     });
 
+    // Confirmed from another page, a failed delete would show no error.
+    it('closes the question when the page is left or shows another class', () => {
+        mocks.assignments = [assignment()];
+        const page = (classId?: string) => (
+            <MemoryRouter>
+                {classId && (
+                    <ClassAssignments classId={classId} viewerRole="owner" />
+                )}
+                <GlobalConfirmDialog />
+            </MemoryRouter>
+        );
+        const { rerender } = render(page('c1'));
+        fireEvent.click(deleteButtons()[0]!);
+        expect(dialogOpen()).toBe(true);
+        rerender(page('c2'));
+        expect(dialogOpen()).toBe(false);
+
+        // The closing dialog still hides the page from role queries.
+        fireEvent.click(
+            screen.getByLabelText('classes.assignments.delete:{"title":"Quiz 1"}')
+        );
+        expect(dialogOpen()).toBe(true);
+        rerender(page());
+        expect(dialogOpen()).toBe(false);
+        expect(mocks.remove).not.toHaveBeenCalled();
+    });
+
     it('reports a failed delete', () => {
         mocks.assignments = [assignment()];
         renderAs('owner');

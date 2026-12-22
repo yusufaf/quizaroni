@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Box, Button, List, Stack, Typography } from '@mui/material';
 import { Add as AddIcon } from '@mui/icons-material';
 import type { ClassRole } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { LoadingIndicator } from 'shared/components';
+import { INITIAL_CONFIRM_DIALOG_PROPS } from 'shared/constants';
 import {
     type ClassAssignment,
     useClassAssignments,
@@ -30,6 +31,13 @@ const ClassAssignments = ({ classId, viewerRole }: Props) => {
     );
     const [creating, setCreating] = useState(false);
     const isStudent = viewerRole === 'student';
+
+    // The dialog is global, so browser Back would leave it open over the next
+    // page, where a failed delete can't report its error.
+    useEffect(
+        () => () => setConfirmDialogProps({ ...INITIAL_CONFIRM_DIALOG_PROPS }),
+        [classId, setConfirmDialogProps]
+    );
 
     if (assignments.isPending) return <LoadingIndicator />;
     if (assignments.isError) {
