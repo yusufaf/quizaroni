@@ -1201,6 +1201,9 @@ describe('note saves and card saves of one set', () => {
         ],
     ];
 
+    const edit = (text: string) => ({ ...at, noteUUID: NOTE, text });
+    const textIn = (set: Studyset) => set.cards[0]?.notes[0]?.text;
+
     beforeEach(() => vi.clearAllMocks());
     afterEach(() => {
         vi.unstubAllGlobals();
@@ -1308,12 +1311,104 @@ describe('note saves and card saves of one set', () => {
         await answer();
         await answer(true);
 
-        await waitFor(() =>
-            expect(cached().cards[0]?.notes[0]?.text).toBe('new')
-        );
+        await waitFor(() => expect(cached().revision).toBe(2));
+        expect(textIn(cached())).toBe('new');
         expect(cached().title).toBe(loaded.title);
         await settle();
         // A refetch would reload the editor's form over its unsaved edits.
+        expect(paths()).toEqual(['edit-note', 'update-studyset']);
+    });
+
+    it('shows an edited note before it is saved', async () => {
+        const { answer } = holdServer();
+        const { result, cached } = render();
+
+        result.current.edit.mutate(edit('new'));
+        await waitFor(() => expect(textIn(cached())).toBe('new'));
+        expect(cached().revision).toBe(1);
+
+        await answer();
+        await waitFor(() => expect(cached().revision).toBe(2));
+        expect(textIn(cached())).toBe('new');
+    });
+
+    // The tests below check the cache before the reload is answered, since
+    // the reload can fail too.
+    it('keeps a saved note when the star after it fails', async () => {
+        const { answer, paths } = holdServer();
+        const { result, cached } = render();
+
+        result.current.edit.mutate(edit('new'));
+        result.current.update.mutate(star);
+        await answer();
+        await answer(true);
+
+        await waitFor(() => expect(paths().at(-1)).toBe('get-studyset'));
+        expect(cached().revision).toBe(2);
+        expect(cached().cards).toMatchObject([
+            { important: false, notes: [{ text: 'new' }] },
+        ]);
+        await answer();
+    });
+
+    it('puts the old text back when every edit fails', async () => {
+        const { answer, paths } = holdServer();
+        const { result, cached } = render();
+
+        result.current.edit.mutate(edit('B'));
+        result.current.edit.mutate(edit('C'));
+        await waitFor(() => expect(textIn(cached())).toBe('C'));
+        await answer(true);
+        await answer(true);
+
+        await waitFor(() => expect(paths().at(-1)).toBe('get-studyset'));
+        expect(textIn(cached())).toBe('old');
+        await answer();
+    });
+
+    it('saves the edited text with a star made on an edit that fails', async () => {
+        const { server, answer, paths } = holdServer();
+        const { result, cached } = render();
+
+        result.current.edit.mutate(edit('new'));
+        await waitFor(() => expect(textIn(cached())).toBe('new'));
+        const base = cached();
+        result.current.update.mutate({
+            studysetUUID: ID,
+            updates: { cards: [{ ...base.cards[0]!, important: true }] },
+            base,
+        });
+        await answer(true);
+        await answer();
+
+        await waitFor(() => expect(cached().revision).toBe(2));
+        await settle();
+        expect(paths()).toEqual(['edit-note', 'update-studyset']);
+        expect(cached().cards).toEqual(server.stored.cards);
+        expect(cached().cards).toMatchObject([
+            { important: true, notes: [{ text: 'new' }] },
+        ]);
+    });
+
+    it('puts the old text back without a reload when an editor save fails too', async () => {
+        const { answer, paths } = holdServer();
+        const { result, cached } = render({
+            optimistic: false,
+            errorToast: false,
+        });
+
+        result.current.edit.mutate(edit('new'));
+        result.current.update.mutate({
+            studysetUUID: ID,
+            updates: { title: 'Mine' },
+            base: loaded,
+        });
+        await waitFor(() => expect(textIn(cached())).toBe('new'));
+        await answer(true);
+        await answer(true);
+
+        await waitFor(() => expect(textIn(cached())).toBe('old'));
+        await settle();
         expect(paths()).toEqual(['edit-note', 'update-studyset']);
     });
 });

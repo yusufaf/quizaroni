@@ -113,3 +113,57 @@ describe('NotesDrawer date sort', () => {
         await waitFor(() => expect(shown()).toEqual(expected));
     });
 });
+
+describe('NotesDrawer note edits', () => {
+    // The drawer sends an edit only if it differs from the text on screen.
+    it('saves a note changed back while its first edit is still saving', async () => {
+        let stored = studyset;
+        const sent: string[] = [];
+        const pending: (() => void)[] = [];
+        const reply = () =>
+            new Response(JSON.stringify({ message: 'ok', studyset: stored }));
+        vi.stubGlobal(
+            'fetch',
+            vi.fn((url: string, init: RequestInit) => {
+                if (!url.endsWith('/edit-note')) return Promise.resolve(reply());
+                const { noteUUID, text } = JSON.parse(String(init.body));
+                sent.push(text);
+                return new Promise<Response>((resolve) =>
+                    pending.push(() => {
+                        stored = {
+                            ...stored,
+                            revision: stored.revision + 1,
+                            cards: stored.cards.map((card) => ({
+                                ...card,
+                                notes: card.notes.map((n) =>
+                                    n.noteUUID === noteUUID ? { ...n, text } : n
+                                ),
+                            })),
+                        };
+                        resolve(reply());
+                    })
+                );
+            })
+        );
+        const editFirstNote = (text: string) => {
+            fireEvent.click(screen.getAllByLabelText('Edit note')[0]!);
+            const field = document.activeElement!;
+            fireEvent.change(field, { target: { value: text } });
+            fireEvent.blur(field);
+        };
+
+        renderWith(<LoadedDrawer />);
+        fireEvent.click(await screen.findByText('cell'));
+        editFirstNote('B');
+        await screen.findByText('B');
+        editFirstNote('middle');
+
+        await waitFor(() => expect(pending).toHaveLength(1));
+        pending[0]!();
+        await waitFor(() => expect(pending).toHaveLength(2));
+        pending[1]!();
+
+        expect(sent).toEqual(['B', 'middle']);
+        await screen.findByText('middle');
+    });
+});
