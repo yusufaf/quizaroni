@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
             lastAdmin: false,
             studysets: 0,
             publishedStudysets: 0,
+            handedOverStudysets: 0,
         },
         isFetching: false,
         isError: false,

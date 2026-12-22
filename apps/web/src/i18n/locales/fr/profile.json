@@ -55,6 +55,8 @@
         "studysetsDeleted_other": "{{count}} ensembles d’étude seront supprimés.",
         "publishedDeleted_one": "{{count}} d’entre eux est publié et disparaîtra pour tout le monde.",
         "publishedDeleted_other": "{{count}} d’entre eux sont publiés et disparaîtront pour tout le monde.",
+        "studysetsHandedOver_one": "{{count}} ensemble d’étude attribué dans la classe d’un autre enseignant est transmis au propriétaire de la classe, afin que les élèves conservent leurs résultats. Il ne sera plus publié, et vos notes, étiquettes et marques d’importance seront supprimées.",
+        "studysetsHandedOver_other": "{{count}} ensembles d’étude attribués dans les classes d’autres enseignants sont transmis aux propriétaires de ces classes, afin que les élèves conservent leurs résultats. Ils ne seront plus publiés, et vos notes, étiquettes et marques d’importance seront supprimées.",
         "copiesStay": "Les copies que d’autres personnes ont enregistrées de vos ensembles publiés leur restent.",
         "downloadHint": "Vous voulez d’abord une copie de vos données ? Utilisez Télécharger les données ci-dessous avant de supprimer.",
         "acknowledge": "Je comprends que cette action est irréversible",

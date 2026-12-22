@@ -94,6 +94,26 @@ test('deleteStudysetFiles removes only the named sets', () => {
     expect(existsSync(store.pathOf(`${OTHER_ID}/${FILE_ID}`)!)).toBe(true);
 });
 
+test('pruneStudysetFiles keeps only the given files', () => {
+    const gone = KEY.slice(0, -1) + '0';
+    const other = `${OTHER_ID}/${FILE_ID}`;
+    for (const key of [KEY, gone, other]) put(key);
+    store.pruneStudysetFiles(SET_ID, new Set([KEY]));
+    expect(existsSync(store.pathOf(KEY)!)).toBe(true);
+    expect(existsSync(store.pathOf(gone)!)).toBe(false);
+    expect(existsSync(store.pathOf(other)!)).toBe(true);
+});
+
+test('pruneStudysetFiles accepts a missing folder and ignores a bad id', () => {
+    const error = spyOn(console, 'error').mockImplementation(() => {});
+    put(KEY);
+    store.pruneStudysetFiles(OTHER_ID, new Set());
+    store.pruneStudysetFiles('..', new Set());
+    expect(error).not.toHaveBeenCalled();
+    expect(existsSync(store.pathOf(KEY)!)).toBe(true);
+    error.mockRestore();
+});
+
 test('deleteAvatars removes only the named user avatar dir', () => {
     put(`avatars/u1/${FILE_ID}`);
     put(`avatars/u2/${FILE_ID}`);

@@ -174,6 +174,13 @@ const DeleteAccountDialog = ({ open, handleClose, reauthFailed }: Props) => {
                         })}
                     </DialogContentText>
                 )}
+                {info.handedOverStudysets > 0 && (
+                    <DialogContentText>
+                        {t('deleteAccountDialog.studysetsHandedOver', {
+                            count: info.handedOverStudysets,
+                        })}
+                    </DialogContentText>
+                )}
                 <DialogContentText>
                     {t('deleteAccountDialog.copiesStay')}
                 </DialogContentText>

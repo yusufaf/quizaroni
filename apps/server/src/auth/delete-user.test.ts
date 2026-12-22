@@ -13,6 +13,7 @@ import {
     signIn,
     signUp,
 } from '../testing/route-harness';
+import { assignInNewClass } from '../testing/classes';
 import { createSet, getSet, okJson, studysetPost } from '../testing/studysets';
 import { RATE_LIMITS, RECENT_SIGN_IN_SECONDS } from './auth';
 import { ipEnv, nextTestIp } from './testing';
@@ -102,6 +103,56 @@ describe('POST /api/auth/delete-user', () => {
             body: { email, password },
         });
         expect(again.status).not.toBe(200);
+    });
+
+    test('a set assigned in another class keeps only its card images', async () => {
+        const h = await harness();
+        const { cookie, email, password } = await signUp(h);
+        const owner = await signUp(h);
+        const set = (await createSet(h, cookie)).studysetUUID;
+        await okJson(
+            studysetPost(h, '/update-studyset', {
+                cookie,
+                body: {
+                    studysetUUID: set,
+                    updates: {
+                        cards: [
+                            { cardUUID: 'c1', term: 't', definition: 'd', files: [] },
+                        ],
+                    },
+                },
+            })
+        );
+        const upload = (association?: 'term' | 'definition') =>
+            okJson<{ key: string; signedURL: string }>(
+                uploadCardFile(h, cookie, {
+                    studysetUUID: set,
+                    bytes: PNG_BYTES,
+                    cardUUID: association && 'c1',
+                    association,
+                })
+            );
+        const term = await upload('term');
+        const definition = await upload('definition');
+        const loose = await upload();
+        assignInNewClass(h.db, {
+            classId: 'k1',
+            ownerId: userId(h, owner.email)!,
+            coTeacherId: userId(h, email)!,
+            studysetUUID: set,
+        });
+
+        expect((await deleteUser(h, cookie, { password })).status).toBe(200);
+
+        for (const { signedURL } of [term, definition]) {
+            const res = await apiGet(h, signedURL, { cookie: owner.cookie });
+            expect(res.status).toBe(200);
+        }
+        const gone = await apiGet(h, loose.signedURL, { cookie: owner.cookie });
+        expect(gone.status).toBe(404);
+        expect(await getSet(h, owner.cookie, set)).toMatchObject({
+            userUUID: userId(h, owner.email),
+        });
     });
 
     test('a wrong password deletes nothing', async () => {

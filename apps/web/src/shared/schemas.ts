@@ -997,6 +997,8 @@ export const AccountDeletionInfoSchema = z.object({
     lastAdmin: z.boolean(),
     studysets: z.number(),
     publishedStudysets: z.number(),
+    // Defaults so a server from before #619 still parses.
+    handedOverStudysets: z.number().default(0),
 });
 // #endregion
 

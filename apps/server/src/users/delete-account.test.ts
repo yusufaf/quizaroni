@@ -1,21 +1,28 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 import { createClassInvite } from '../classes/class-invites';
 import { createClass, joinClass } from '../classes/classes';
 import { closeDatabase, type Db, openMemoryDatabase } from '../db';
 import {
     account,
     classroom,
+    classroomAssignment,
     classroomInvite,
     classroomMember,
+    classroomStudyset,
     mailOutbox,
     registrationInvite,
     resetEmailLog,
     session,
+    studyAttempt,
     studyset,
+    studySession,
     user,
     userProfile,
     verification,
 } from '../db/schema';
+import { createReport, listReportedSets } from '../reports/reports';
+import { assignInNewClass } from '../testing/classes';
 import {
     accountDeletionSummary,
     deleteAccountData,
@@ -362,6 +369,7 @@ describe('accountDeletionSummary', () => {
             lastAdmin: true,
             studysets: 0,
             publishedStudysets: 0,
+            handedOverStudysets: 0,
         });
     });
 });
@@ -464,5 +472,242 @@ describe('deleteAccountData and classes', () => {
                 .from(classroomInvite)
                 .all()
         ).toEqual([{ createdBy: null }]);
+    });
+});
+
+// Students' results hang off the assignment, which hangs off the set, so a
+// set assigned in someone else's class goes to that class's owner (#619).
+describe('deleteAccountData and sets assigned in other classes', () => {
+    const NOW = new Date('2026-12-01T10:00:00.000Z');
+    const FILE = (n: number) => `${SET_A}/1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5${n}`;
+
+    beforeEach(() => {
+        for (const id of ['co', 'owner', 'owner2', 'student']) addUser(id);
+        addSet(SET_A, 'co', { listed: true });
+    });
+
+    const assignIn = (
+        classId: string,
+        ownerId: string,
+        o: { createdAt?: Date; shared?: boolean } = {}
+    ) =>
+        assignInNewClass(db, {
+            classId,
+            ownerId,
+            coTeacherId: ownerId === 'co' ? undefined : 'co',
+            studysetUUID: SET_A,
+            createdBy: 'co',
+            createdAt: T0,
+            ...o,
+        });
+    const setA = () =>
+        db
+            .select()
+            .from(studyset)
+            .where(eq(studyset.studysetUUID, SET_A))
+            .get();
+    const remove = () => {
+        const result = deleteAccountData(db, 'co', NOW);
+        if (result.status !== 'deleted') throw new Error(result.status);
+        return result;
+    };
+
+    test('keeps the assignment and its results under the class owner', () => {
+        const assignmentId = assignIn('k1', 'owner');
+        db.insert(studySession)
+            .values({
+                id: 's1',
+                userId: 'student',
+                assignmentId,
+                studysetUUID: SET_A,
+                mode: 'flashcards',
+                totalCards: 1,
+                startedAt: T0,
+                receivedAt: T0,
+            })
+            .run();
+        db.insert(studyAttempt)
+            .values({
+                id: 't1',
+                sessionId: 's1',
+                userId: 'student',
+                cardUUID: 'c1',
+                prompt: 'p',
+                correct: true,
+                answeredAt: T0,
+                receivedAt: T0,
+            })
+            .run();
+        addSet(SET_B, 'co');
+
+        const result = remove();
+
+        expect(result.studysetIds).toEqual([SET_B]);
+        expect(result.handedOver.map((s) => s.studysetUUID)).toEqual([SET_A]);
+        expect(setA()).toMatchObject({ ownerId: 'owner', username: 'owner' });
+        expect(db.select().from(classroomAssignment).all()).toMatchObject([
+            { id: assignmentId, createdBy: null },
+        ]);
+        expect(db.select().from(classroomStudyset).all()).toHaveLength(1);
+        expect(db.select().from(studySession).all()).toHaveLength(1);
+        expect(db.select().from(studyAttempt).all()).toHaveLength(1);
+        expect(db.select().from(user).all().map((u) => u.id)).not.toContain(
+            'co'
+        );
+    });
+
+    test("unpublishes the set and leaves out the teacher's private parts", () => {
+        const file = (n: number, association: string) => ({
+            key: FILE(n),
+            association,
+            size: 3,
+            name: 'my secret.png',
+        });
+        db.update(studyset)
+            .set({
+                title: 'Cells',
+                description: 'About cells',
+                categories: ['bio'],
+                labels: ['mine'],
+                favorited: true,
+                subject: 'biology',
+                featuredAt: T0,
+                saveCount: 4,
+                copiedFrom: SET_C,
+                revision: 7,
+                metadata: { private: 'x' },
+                cards: [
+                    {
+                        cardUUID: 'c1',
+                        term: 't',
+                        definition: 'd',
+                        categories: ['bio'],
+                        important: true,
+                        notes: [{ noteUUID: 'n1', text: 'secret' }],
+                        files: [
+                            file(1, 'term'),
+                            file(2, 'definition'),
+                            file(3, 'note'),
+                        ],
+                    },
+                ],
+            })
+            .run();
+        assignIn('k1', 'owner');
+
+        const { handedOver } = remove();
+
+        const set = setA()!;
+        expect(set).toMatchObject({
+            title: 'Cells',
+            description: 'About cells',
+            categories: ['bio'],
+            labels: [],
+            favorited: false,
+            isPublic: false,
+            publishedAt: null,
+            featuredAt: null,
+            subject: null,
+            saveCount: 0,
+            copiedFrom: null,
+            revision: 8,
+            createdAt: T0,
+            updatedAt: NOW,
+            lastViewed: NOW,
+        });
+        expect(set.cards).toMatchObject([
+            {
+                cardUUID: 'c1',
+                term: 't',
+                definition: 'd',
+                categories: ['bio'],
+                important: false,
+                notes: [],
+            },
+        ]);
+        expect(JSON.stringify(set)).not.toContain('secret');
+        expect(set.metadata).not.toHaveProperty('private');
+        expect(handedOver).toEqual([
+            { studysetUUID: SET_A, keepKeys: new Set([FILE(1), FILE(2)]) },
+        ]);
+    });
+
+    test('keeps a hidden set hidden and its open reports in the queue', () => {
+        assignIn('k1', 'owner');
+        createReport(db, {
+            studysetUUID: SET_A,
+            reporterId: 'student',
+            reason: 'spam',
+            details: null,
+        });
+        db.update(studyset).set({ hiddenAt: T0 }).run();
+        remove();
+        expect(setA()?.hiddenAt).toEqual(T0);
+        expect(listReportedSets(db)).toMatchObject([
+            { studysetUUID: SET_A, listed: false, reportCount: 1 },
+        ]);
+    });
+
+    test('an open report on a set that was listed stays, as not listed', () => {
+        assignIn('k1', 'owner');
+        createReport(db, {
+            studysetUUID: SET_A,
+            reporterId: 'student',
+            reason: 'spam',
+            details: null,
+        });
+        remove();
+        expect(listReportedSets(db)).toMatchObject([
+            { studysetUUID: SET_A, listed: false, reportCount: 1 },
+        ]);
+    });
+
+    test('deletes a set assigned only in a class the user owns', () => {
+        assignIn('k1', 'co');
+        const result = remove();
+        expect(result.studysetIds).toEqual([SET_A]);
+        expect(result.handedOver).toEqual([]);
+        expect(setA()).toBeUndefined();
+    });
+
+    test('the class with the oldest assignment gets it', () => {
+        assignIn('k1', 'owner', { createdAt: NOW });
+        assignIn('k2', 'owner2', { createdAt: T0 });
+        remove();
+        expect(setA()?.ownerId).toBe('owner2');
+        expect(db.select().from(classroomAssignment).all()).toHaveLength(2);
+    });
+
+    test('a class that still shares the set comes before an older one', () => {
+        assignIn('k1', 'owner', { createdAt: NOW });
+        assignIn('k2', 'owner2', { createdAt: T0, shared: false });
+        remove();
+        expect(setA()?.ownerId).toBe('owner');
+    });
+
+    test('hands over a set its class no longer shares', () => {
+        assignIn('k1', 'owner', { shared: false });
+        remove();
+        expect(setA()?.ownerId).toBe('owner');
+    });
+
+    test('the summary counts them apart from the sets that are deleted', () => {
+        addSet(SET_B, 'co');
+        addSet(SET_C, 'co', { listed: true });
+        assignIn('k1', 'owner');
+        assignIn('k2', 'owner2');
+        assignInNewClass(db, {
+            classId: 'k3',
+            ownerId: 'co',
+            studysetUUID: SET_B,
+        });
+        expect(accountDeletionSummary(db, 'co')).toMatchObject({
+            studysets: 2,
+            publishedStudysets: 1,
+            handedOverStudysets: 1,
+        });
+        const result = remove();
+        expect(result.studysetIds).toHaveLength(2);
+        expect(result.handedOver).toHaveLength(1);
     });
 });

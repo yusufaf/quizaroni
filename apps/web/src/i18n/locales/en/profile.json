@@ -55,6 +55,8 @@
         "studysetsDeleted_other": "{{count}} study sets will be deleted.",
         "publishedDeleted_one": "{{count}} of them is published and will disappear for everyone.",
         "publishedDeleted_other": "{{count}} of them are published and will disappear for everyone.",
+        "studysetsHandedOver_one": "{{count}} study set assigned in another teacher's class goes to the class owner, so students keep their results. It will be unpublished, and your notes, labels and important marks are removed.",
+        "studysetsHandedOver_other": "{{count}} study sets assigned in other teachers' classes go to the class owners, so students keep their results. They will be unpublished, and your notes, labels and important marks are removed.",
         "copiesStay": "Copies other people saved from your published sets stay with them.",
         "downloadHint": "Want a copy of your data first? Use Download Data below before deleting.",
         "acknowledge": "I understand this cannot be undone",

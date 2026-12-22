@@ -55,6 +55,8 @@
         "studysetsDeleted_other": "{{count}} Lernsets werden gelöscht.",
         "publishedDeleted_one": "{{count}} davon ist veröffentlicht und verschwindet für alle.",
         "publishedDeleted_other": "{{count}} davon sind veröffentlicht und verschwinden für alle.",
+        "studysetsHandedOver_one": "{{count}} Lernset, das in der Klasse einer anderen Lehrkraft zugewiesen ist, geht an den Besitzer der Klasse, damit die Ergebnisse der Lernenden erhalten bleiben. Seine Veröffentlichung wird aufgehoben, und deine Notizen, Labels und Wichtig-Markierungen werden entfernt.",
+        "studysetsHandedOver_other": "{{count}} Lernsets, die in Klassen anderer Lehrkräfte zugewiesen sind, gehen an die Besitzer der Klassen, damit die Ergebnisse der Lernenden erhalten bleiben. Ihre Veröffentlichung wird aufgehoben, und deine Notizen, Labels und Wichtig-Markierungen werden entfernt.",
         "copiesStay": "Kopien, die andere von deinen veröffentlichten Sets gespeichert haben, bleiben bei ihnen.",
         "downloadHint": "Möchtest du vorher eine Kopie deiner Daten? Nutze unten „Daten herunterladen“, bevor du löschst.",
         "acknowledge": "Ich verstehe, dass dies nicht rückgängig gemacht werden kann",

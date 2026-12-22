@@ -453,6 +453,12 @@ export function createAuth(cfg: AuthConfig) {
                     }
                     if (result.status === 'deleted') {
                         cfg.files.deleteStudysetFiles(result.studysetIds);
+                        for (const set of result.handedOver) {
+                            cfg.files.pruneStudysetFiles(
+                                set.studysetUUID,
+                                set.keepKeys
+                            );
+                        }
                         cfg.files.deleteAvatars(u.id);
                     }
                 },

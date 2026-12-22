@@ -64,6 +64,7 @@ const PASSWORD_INFO: AccountDeletionInfo = {
     lastAdmin: false,
     studysets: 3,
     publishedStudysets: 1,
+    handedOverStudysets: 0,
 };
 
 const RECENT_INFO: AccountDeletionInfo = {
@@ -172,6 +173,19 @@ describe('DeleteAccountDialog for a user with a password', () => {
         mocks.info.data = { ...PASSWORD_INFO, publishedStudysets: 0 };
         renderDialog();
         expect(screen.queryByText(/publishedDeleted/)).toBeNull();
+    });
+
+    it('says which sets go to a class owner, only when there are any', () => {
+        const line = () =>
+            screen.queryByText(
+                'deleteAccountDialog.studysetsHandedOver:{"count":2}'
+            );
+        const { unmount } = renderDialog();
+        expect(screen.queryByText(/studysetsHandedOver/)).toBeNull();
+        unmount();
+        mocks.info.data = { ...PASSWORD_INFO, handedOverStudysets: 2 };
+        renderDialog();
+        expect(line()).toBeTruthy();
     });
 
     it('keeps confirm disabled until the password is typed and the box ticked', () => {

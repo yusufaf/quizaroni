@@ -452,6 +452,7 @@ describe('account-deletion', () => {
         lastAdmin: boolean;
         studysets: number;
         publishedStudysets: number;
+        handedOverStudysets: number;
     };
 
     const info = (h: Harness, cookie?: string) =>
@@ -506,6 +507,7 @@ describe('account-deletion', () => {
             lastAdmin: false,
             studysets: 2,
             publishedStudysets: 1,
+            handedOverStudysets: 0,
         });
     });
 

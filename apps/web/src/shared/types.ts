@@ -391,6 +391,7 @@ export type AccountDeletionInfo = {
     lastAdmin: boolean;
     studysets: number;
     publishedStudysets: number;
+    handedOverStudysets: number;
 };
 
 export type UpdateNotificationPreferencesRequest = {

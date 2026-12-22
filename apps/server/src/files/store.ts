@@ -115,6 +115,26 @@ export class FileStore {
         }
     }
 
+    pruneStudysetFiles(
+        studysetUUID: string,
+        keepKeys: ReadonlySet<string>
+    ): void {
+        if (!isStudysetUUID(studysetUUID)) return;
+        const dir = join(this.filesDir, studysetUUID);
+        try {
+            if (!existsSync(dir)) return;
+            for (const name of readdirSync(dir)) {
+                if (keepKeys.has(`${studysetUUID}/${name}`)) continue;
+                rmSync(join(dir, name), { recursive: true, force: true });
+            }
+        } catch (err) {
+            console.error(
+                `Removing private files of a set failed: ${studysetUUID}`,
+                err
+            );
+        }
+    }
+
     deleteAvatars(userId: string): void {
         if (!isAvatarUserSegment(userId)) return;
         try {

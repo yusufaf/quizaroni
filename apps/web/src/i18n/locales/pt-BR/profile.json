@@ -55,6 +55,8 @@
         "studysetsDeleted_other": "{{count}} conjuntos de estudo serão excluídos.",
         "publishedDeleted_one": "{{count}} deles está publicado e vai desaparecer para todos.",
         "publishedDeleted_other": "{{count}} deles estão publicados e vão desaparecer para todos.",
+        "studysetsHandedOver_one": "{{count}} conjunto de estudo atribuído na turma de outro professor passa para o proprietário da turma, para que os alunos mantenham seus resultados. Ele deixará de estar publicado, e suas notas, etiquetas e marcações de importante serão removidas.",
+        "studysetsHandedOver_other": "{{count}} conjuntos de estudo atribuídos em turmas de outros professores passam para os proprietários dessas turmas, para que os alunos mantenham seus resultados. Eles deixarão de estar publicados, e suas notas, etiquetas e marcações de importante serão removidas.",
         "copiesStay": "As cópias que outras pessoas salvaram dos seus conjuntos publicados continuam com elas.",
         "downloadHint": "Quer uma cópia dos seus dados antes? Use Baixar Dados abaixo antes de excluir.",
         "acknowledge": "Entendo que isso não pode ser desfeito",
