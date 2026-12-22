@@ -641,8 +641,7 @@ const settleSave = (
         complete = true;
         putSavedStudyset(queryClient, saved);
     } else if (error && saves.undo.length > 0) {
-        // Nothing was saved. Only the edited text goes back, since a reload
-        // may have changed the rest of the cached set in the meantime.
+        // As far as this client knows, nothing was saved.
         queryClient.setQueryData<GetStudysetResponse>(
             ['studysets', studysetUUID],
             (old) =>
@@ -929,11 +928,14 @@ const editNoteText = (studyset: Studyset, request: EditNoteRequest) => {
     });
     return {
         changed,
-        // Leaves the text alone if a reload has already replaced it.
+        // A set reloaded since the edit is the server's own copy. Old text
+        // under its revision would pass as current and overwrite the note.
         undo: (current: Studyset) =>
-            mapNoteText(current, request, (now) =>
-                now === text ? before : now
-            ),
+            current.revision === studyset.revision
+                ? mapNoteText(current, request, (now) =>
+                      now === text ? before : now
+                  )
+                : current,
     };
 };
 

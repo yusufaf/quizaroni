@@ -1366,20 +1366,20 @@ describe('note saves and card saves of one set', () => {
         await answer();
     });
 
-    it('undoes only the note text when an edit fails', async () => {
+    it('keeps a reloaded set as it is when an edit fails', async () => {
         const { answer, paths } = holdServer();
         const { qc, result, cached } = render();
 
         result.current.edit.mutate(edit('new'));
         await waitFor(() => expect(textIn(cached())).toBe('new'));
-        // A reload during the save brings in changes from another device.
+        // The server saved the edit and a reload brought it in, but the
+        // edit's own answer is lost.
         const newer = { ...cached(), revision: 5, title: 'Renamed' };
         qc.setQueryData(['studysets', ID], { studyset: newer });
         await answer(true);
 
         await waitFor(() => expect(paths().at(-1)).toBe('get-studyset'));
-        expect(textIn(cached())).toBe('old');
-        expect(cached()).toMatchObject({ revision: 5, title: 'Renamed' });
+        expect(cached()).toEqual(newer);
         await answer();
     });
 
