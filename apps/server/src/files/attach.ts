@@ -1,0 +1,89 @@
+import { statSync } from 'node:fs';
+import type { ImageCredit } from '@quizaroni/shared-types';
+import type { Db } from '../db';
+import { attachCardFile, ownedRow } from '../studysets/store';
+import { fileURL, MAX_CARD_FILE_BYTES } from './keys';
+import { SNIFF_BYTES, sniffContentType } from './sniff';
+import type { FileStore } from './store';
+
+export type StoredCardFile = {
+    name: string;
+    key: string;
+    size: number;
+    signedURL: string;
+    uploadedAt: string;
+};
+
+export type StoreResult =
+    | {
+          status: 'ok';
+          file: StoredCardFile;
+          /**
+           * False when the card isn't in the stored set (yet), so the editor
+           * knows its next save is what adds the file.
+           */
+          attached: boolean;
+      }
+    | { status: 'too_large' | 'unsupported' | 'not_found' };
+
+/** Moves a staged file into place and adds it to its card. */
+export async function storeCardFile(
+    { db, files }: { db: Db; files: FileStore },
+    o: {
+        userId: string;
+        key: string;
+        stagedPath: string;
+        name: string;
+        cardUUID: unknown;
+        association: unknown;
+        credit?: ImageCredit;
+        /** Checked last, right before anything is stored. */
+        signal?: AbortSignal;
+    }
+): Promise<StoreResult> {
+    const { userId, key, stagedPath, cardUUID, association } = o;
+    // The bytes on disk decide the size and the type.
+    const size = statSync(stagedPath).size;
+    if (size > MAX_CARD_FILE_BYTES) return { status: 'too_large' };
+    const head = new Uint8Array(
+        await Bun.file(stagedPath).slice(0, SNIFF_BYTES).arrayBuffer()
+    );
+    if (!sniffContentType(head)) return { status: 'unsupported' };
+    o.signal?.throwIfAborted();
+    files.place(stagedPath, key);
+
+    const setId = key.split('/')[0]!;
+    const uploadedAt = new Date().toISOString();
+    const file = {
+        name: o.name,
+        key,
+        size,
+        signedURL: fileURL(key),
+        uploadedAt,
+    };
+    let attached = false;
+    try {
+        if (
+            typeof cardUUID === 'string' &&
+            (association === 'term' || association === 'definition')
+        ) {
+            const result = attachCardFile(db, userId, setId, cardUUID, {
+                ...file,
+                association,
+                ...(o.credit && { credit: o.credit }),
+            });
+            if (result === 'not_found') {
+                files.remove(key);
+                return { status: 'not_found' };
+            }
+            attached = result === 'attached';
+        } else if (!ownedRow(db, userId, setId)) {
+            files.remove(key);
+            return { status: 'not_found' };
+        }
+    } catch (err) {
+        files.remove(key);
+        throw err;
+    }
+    return { status: 'ok', file, attached };
+}

@@ -1,0 +1,292 @@
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { readdirSync } from 'node:fs';
+import { FixedWindowLimiter } from '../http/rate-limit';
+import { HTML_BYTES, PNG_BYTES } from '../testing/files';
+import {
+    PUBLIC_URL,
+    apiGet,
+    apiRequest,
+    createRouteHarness,
+    type RouteHarness,
+    signUp,
+} from '../testing/route-harness';
+import { createSet, getSet, okJson, studysetPost } from '../testing/studysets';
+import type { ImageDeps } from './routes';
+import {
+    busyReply,
+    commonsPage,
+    fakeCommons,
+    imageReply,
+    PAGE_ID,
+    pagesReply,
+} from './testing';
+
+const IMPORT_ID = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
+
+let h: RouteHarness | undefined;
+const spies: { mockRestore(): void }[] = [];
+afterEach(() => {
+    for (const spy of spies.splice(0)) spy.mockRestore();
+    h?.close();
+    h = undefined;
+});
+
+const lookup = () => pagesReply([commonsPage()]);
+
+async function setup(images: Partial<ImageDeps>) {
+    h = await createRouteHarness({ images: { enabled: true, ...images } });
+    const { cookie } = await signUp(h);
+    const { studysetUUID } = await createSet(h, cookie);
+    await okJson(
+        studysetPost(h, '/update-studyset', {
+            cookie,
+            body: {
+                studysetUUID,
+                updates: { cards: [{ cardUUID: 'c1', term: 't', files: [] }] },
+            },
+        })
+    );
+    return { h, cookie, studysetUUID };
+}
+
+const body = (studysetUUID: string, over: Record<string, unknown> = {}) => ({
+    pageId: PAGE_ID,
+    importId: IMPORT_ID,
+    studysetUUID,
+    cardUUID: 'c1',
+    association: 'term',
+    ...over,
+});
+
+const importImage = (
+    s: { h: RouteHarness; cookie: string; studysetUUID: string },
+    over: Record<string, unknown> = {}
+) =>
+    apiRequest(s.h, '/api/images/import', {
+        cookie: s.cookie,
+        body: body(s.studysetUUID, over),
+    });
+
+async function filesOf(s: {
+    h: RouteHarness;
+    cookie: string;
+    studysetUUID: string;
+}) {
+    const set = await getSet(s.h, s.cookie, s.studysetUUID);
+    return (set?.cards[0]?.files ?? []) as Record<string, unknown>[];
+}
+
+describe('access', () => {
+    test('answers 404 while the feature is off, but says so in status', async () => {
+        const upstream = fakeCommons(lookup);
+        const s = await setup({ enabled: false, fetch: upstream.fetch });
+        const status = await apiGet(s.h, '/api/images/status');
+        expect(await status.json()).toEqual({ enabled: false });
+        const search = await apiGet(s.h, '/api/images/search?q=cell', {
+            cookie: s.cookie,
+        });
+        expect(search.status).toBe(404);
+        expect((await importImage(s)).status).toBe(404);
+        expect(upstream.calls).toHaveLength(0);
+    });
+
+    test('needs a session', async () => {
+        const upstream = fakeCommons(lookup);
+        const s = await setup({ fetch: upstream.fetch });
+        expect((await apiGet(s.h, '/api/images/search?q=cell')).status).toBe(
+            401
+        );
+        expect((await importImage({ ...s, cookie: '' })).status).toBe(401);
+        expect(upstream.calls).toHaveLength(0);
+    });
+
+    test('limits searches and imports per user', async () => {
+        const upstream = fakeCommons(lookup);
+        const limiter = () =>
+            new FixedWindowLimiter({ windowMs: 60_000, max: 1 });
+        const s = await setup({
+            fetch: upstream.fetch,
+            searchLimiter: limiter(),
+            importLimiter: limiter(),
+        });
+        const search = () =>
+            apiGet(s.h, '/api/images/search?q=cell', { cookie: s.cookie });
+        expect((await search()).status).toBe(200);
+        const limited = await search();
+        expect(limited.status).toBe(429);
+        expect(limited.headers.get('Retry-After')).not.toBeNull();
+        await importImage(s, { pageId: 0 });
+        expect((await importImage(s)).status).toBe(429);
+    });
+});
+
+describe('GET /api/images/search', () => {
+    test('returns images and refuses empty or malformed searches', async () => {
+        const upstream = fakeCommons(() => pagesReply([commonsPage()], 20));
+        const s = await setup({ fetch: upstream.fetch });
+        const get = (query: string) =>
+            apiGet(s.h, `/api/images/search?${query}`, { cookie: s.cookie });
+        for (const bad of [
+            '',
+            'q=',
+            'q=%3F',
+            `q=${'x'.repeat(201)}`,
+            'q=a&cursor=-1',
+            'q=a&cursor=1e3',
+        ]) {
+            expect((await get(bad)).status).toBe(400);
+        }
+        expect(upstream.calls).toHaveLength(0);
+        const res = await get('q=cell&cursor=40');
+        expect(await res.json()).toMatchObject({
+            images: [{ pageId: PAGE_ID, credit: { license: 'CC BY-SA 4.0' } }],
+            nextCursor: '20',
+        });
+        expect(upstream.calls[0]!.url.searchParams.get('gsroffset')).toBe('40');
+    });
+
+    test('says when to try again, and never logs the search', async () => {
+        const lines: string[] = [];
+        for (const method of ['log', 'warn', 'error'] as const) {
+            spies.push(
+                spyOn(console, method).mockImplementation((...args) => {
+                    lines.push(args.join(' '));
+                })
+            );
+        }
+        const s = await setup({
+            fetch: fakeCommons(busyReply, busyReply, busyReply, () =>
+                Promise.reject(new Error('secretword'))
+            ).fetch,
+        });
+        const search = () =>
+            apiGet(s.h, '/api/images/search?q=secretword', {
+                cookie: s.cookie,
+            });
+        const busy = await search();
+        expect(busy.status).toBe(503);
+        expect(busy.headers.get('Retry-After')).toBe('5');
+        expect((await search()).status).toBe(502);
+        expect(lines.join()).toContain('Wikimedia Commons request failed');
+        expect(lines.join()).not.toContain('secretword');
+    });
+});
+
+describe('POST /api/images/import', () => {
+    test('stores the image on its card with the credit Commons gives', async () => {
+        const upstream = fakeCommons(lookup, () => imageReply());
+        const s = await setup({ fetch: upstream.fetch });
+        const res = await importImage(s);
+        expect(res.status).toBe(200);
+        const file = (await res.json()) as Record<string, unknown>;
+        expect(file).toMatchObject({
+            key: `${s.studysetUUID}/${IMPORT_ID}`,
+            name: 'Calvin cycle',
+            size: PNG_BYTES.length,
+            association: 'term',
+            attached: true,
+            credit: { author: 'Ada', license: 'CC BY-SA 4.0' },
+        });
+        const { attached: _attached, ...stored } = file;
+        expect(await filesOf(s)).toEqual([stored]);
+        const served = await apiGet(s.h, String(file.signedURL), {
+            cookie: s.cookie,
+        });
+        expect(new Uint8Array(await served.arrayBuffer())).toEqual(PNG_BYTES);
+        expect(readdirSync(s.h.files.stagingDir)).toEqual([]);
+    });
+
+    test('a retry returns the stored image instead of adding another', async () => {
+        const upstream = fakeCommons(lookup, () => imageReply());
+        const s = await setup({ fetch: upstream.fetch });
+        const [first, second] = await Promise.all([
+            importImage(s),
+            importImage(s),
+        ]);
+        expect(await second.json()).toEqual(await first.json());
+        expect(await filesOf(s)).toHaveLength(1);
+        expect(upstream.calls).toHaveLength(2);
+    });
+
+    test('a card not saved yet gets the file to add on its next save', async () => {
+        const s = await setup({
+            fetch: fakeCommons(lookup, () => imageReply()).fetch,
+        });
+        const res = await importImage(s, { cardUUID: 'new' });
+        expect(await res.json()).toMatchObject({
+            attached: false,
+            credit: { author: 'Ada' },
+        });
+        expect(await filesOf(s)).toEqual([]);
+    });
+
+    test("refuses someone else's set before asking Commons", async () => {
+        const upstream = fakeCommons(lookup);
+        const s = await setup({ fetch: upstream.fetch });
+        const other = await signUp(s.h);
+        const res = await importImage({ ...s, cookie: other.cookie });
+        expect(res.status).toBe(404);
+        expect(upstream.calls).toHaveLength(0);
+    });
+
+    test('refuses malformed requests', async () => {
+        const upstream = fakeCommons(lookup);
+        const s = await setup({ fetch: upstream.fetch });
+        for (const over of [
+            { pageId: 0 },
+            { pageId: 1.5 },
+            { pageId: '1' },
+            { importId: '../../etc' },
+            { studysetUUID: 'x' },
+            { association: 'notes' },
+            { imageUrl: 'https://evil.example/' },
+        ]) {
+            expect((await importImage(s, over)).status).toBe(400);
+        }
+        expect(upstream.calls).toHaveLength(0);
+    });
+
+    test('stores nothing for a refused licence or bytes that are no image', async () => {
+        const refused = () =>
+            pagesReply([commonsPage({ License: 'cc-by-nc-4.0' })]);
+        for (const replies of [
+            [refused],
+            [lookup, () => imageReply(HTML_BYTES)],
+            [lookup, () => imageReply(new TextEncoder().encode('ID3 audio'))],
+        ]) {
+            const s = await setup({ fetch: fakeCommons(...replies).fetch });
+            expect((await importImage(s)).status).toBe(404);
+            expect(await filesOf(s)).toEqual([]);
+            expect(
+                await s.h.files.head(`${s.studysetUUID}/${IMPORT_ID}`)
+            ).toBeUndefined();
+            s.h.close();
+            h = undefined;
+        }
+    });
+
+    test('stores nothing when the client is gone', async () => {
+        const client = new AbortController();
+        const upstream = fakeCommons(lookup, () => {
+            client.abort();
+            return imageReply();
+        });
+        const s = await setup({ fetch: upstream.fetch });
+        await s.h.app.request(
+            new Request(`${PUBLIC_URL}/api/images/import`, {
+                method: 'POST',
+                signal: client.signal,
+                headers: {
+                    Origin: PUBLIC_URL,
+                    'Content-Type': 'application/json',
+                    Cookie: s.cookie,
+                },
+                body: JSON.stringify(body(s.studysetUUID)),
+            })
+        );
+        // It got as far as the download.
+        expect(upstream.calls).toHaveLength(2);
+        expect(await filesOf(s)).toEqual([]);
+        expect(readdirSync(s.h.files.stagingDir)).toEqual([]);
+    });
+});

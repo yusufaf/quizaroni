@@ -42,6 +42,7 @@ describe('loadConfig', () => {
             trustProxy: false,
             insecureCookies: false,
             aiChat: true,
+            imageSearch: false,
             publish: true,
             classes: false,
             stream: false,
@@ -71,6 +72,7 @@ describe('loadConfig', () => {
             trustProxy: false,
             insecureCookies: false,
             aiChat: true,
+            imageSearch: false,
             publish: true,
             classes: false,
             stream: false,
@@ -111,6 +113,7 @@ describe('loadConfig', () => {
             trustProxy: false,
             insecureCookies: false,
             aiChat: true,
+            imageSearch: false,
             publish: true,
             classes: false,
             stream: false,
@@ -498,6 +501,18 @@ describe('resolvePublicUrl', () => {
             'https://b.example'
         );
         expect(resolvePublicUrl(base)).toBe('http://localhost:8080');
+    });
+});
+
+describe('image search toggle', () => {
+    test('is off by default and can be turned on from env or flags', () => {
+        expect(loadConfig([], {}, CWD).imageSearch).toBe(false);
+        expect(
+            loadConfig([], { QZ_IMAGE_SEARCH: 'true' }, CWD).imageSearch
+        ).toBe(true);
+        expect(
+            loadConfig(['--image-search', 'true'], {}, CWD).imageSearch
+        ).toBe(true);
     });
 });
 

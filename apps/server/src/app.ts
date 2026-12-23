@@ -16,6 +16,7 @@ import { fileRoutes } from './files/routes';
 import { FileStore } from './files/store';
 import { UploadRegistry } from './files/uploads';
 import { apiRequestGuard } from './http/api-guard';
+import { type ImageDeps, imageRoutes } from './images/routes';
 import type { Mailer } from './mail/mailer';
 import { progressRoutes } from './progress/routes';
 import { publicRoutes } from './public/routes';
@@ -54,6 +55,8 @@ export type AppDeps = {
     social?: readonly SocialProviderId[];
     /** Omitted means AI chat is off. */
     ai?: AiDeps;
+    /** Omitted means image search is off. */
+    images?: ImageDeps;
     /** Omitted means feedback is off. */
     feedback?: FeedbackDeps;
     reports?: ReportDeps;
@@ -117,6 +120,7 @@ export function createApp({
     mailer,
     social,
     ai = { enabled: false },
+    images = { enabled: false },
     feedback = {},
     reports = {},
     publish = false,
@@ -192,6 +196,11 @@ export function createApp({
     );
 
     app.route('/api/ai', aiRoutes({ auth, ...ai }));
+
+    app.route(
+        '/api/images',
+        imageRoutes({ db, auth, files, version, ...images })
+    );
 
     app.route(
         '/api/feedback',

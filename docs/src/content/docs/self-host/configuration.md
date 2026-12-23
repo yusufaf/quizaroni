@@ -58,6 +58,12 @@ Flag: `--open-browser <bool>`. Open the app in a browser once the server starts.
 
 Flag: `--ai-chat <bool>`. Default `true`. Let signed-in users chat with an AI provider through this server, using their own API key.
 
+### `QZ_IMAGE_SEARCH`
+
+Flag: `--image-search <bool>`. Default `false`. Let signed-in users search Wikimedia Commons for free images and add them to cards. Still in development.
+
+Searches go through this server, so Wikimedia sees the server's address and the search terms. Results aren't filtered for age.
+
 ### `QZ_PUBLISH`
 
 Flag: `--publish <bool>`. Default `true`. Let people publish their sets to **Explore**, where anyone can find, open and save them, and share them by public link.

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AiDeps, UpstreamFetch } from '../ai/routes';
 import type { FeedbackDeps } from '../feedback/routes';
+import type { ImageDeps } from '../images/routes';
 import type { ReportDeps } from '../reports/routes';
 import { createApp } from '../app';
 import type { JoinLimits } from '../classes/routes';
@@ -44,6 +45,7 @@ export const refuseFetch: UpstreamFetch = () =>
 export async function createRouteHarness(
     o: {
         ai?: AiDeps;
+    images?: ImageDeps;
         feedback?: FeedbackDeps;
         reports?: ReportDeps;
         mailTransport?: MailTransport;
@@ -102,6 +104,7 @@ export async function createRouteHarness(
         trustProxy: false,
         mailer,
         ai: o.ai ?? { enabled: true, fetch: refuseFetch },
+        images: o.images ?? { enabled: true, fetch: refuseFetch },
         feedback: o.feedback,
         reports: o.reports,
         publish: o.publish ?? true,

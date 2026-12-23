@@ -314,6 +314,7 @@ const app = createApp({
     mailer,
     social: socialProviderIds(social),
     ai: { enabled: config.aiChat },
+    images: { enabled: config.imageSearch },
     feedback: { to: feedbackTo },
     reports: { notifyTo: reportNotifyTo },
     publish: config.publish,
@@ -365,6 +366,11 @@ console.log(
         ? 'AI chat is on: users can chat with their own provider key (QZ_AI_CHAT).'
         : 'AI chat is off (QZ_AI_CHAT=false).'
 );
+if (config.imageSearch) {
+    console.log(
+        'Image search is on (QZ_IMAGE_SEARCH): searches go to Wikimedia Commons.'
+    );
+}
 console.log(
     config.publish
         ? 'Publishing to Explore is on (QZ_PUBLISH).'

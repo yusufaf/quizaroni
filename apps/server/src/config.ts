@@ -14,6 +14,7 @@ export type ServerConfig = {
     trustProxy: boolean;
     insecureCookies: boolean;
     aiChat: boolean;
+    imageSearch: boolean;
     publish: boolean;
     classes: boolean;
     stream: boolean;
@@ -60,6 +61,7 @@ Options (each can also be set with the QZ_* environment variable shown):
   --trust-proxy <bool>  Trust X-Forwarded-For from one reverse proxy in front of the server (QZ_TRUST_PROXY, default false)
   --insecure-cookies <bool>  Allow session cookies over plain HTTP, for a trusted LAN without HTTPS (QZ_INSECURE_COOKIES, default false)
   --ai-chat <bool>     Let signed-in users chat with an AI provider through this server, using their own API key (QZ_AI_CHAT, default true)
+  --image-search <bool>  Let signed-in users search Wikimedia Commons for free images and add them to cards, still in development (QZ_IMAGE_SEARCH, default false)
   --publish <bool>     Let users publish sets to Explore and share them by public link; off hides published sets until it's on again (QZ_PUBLISH, default true)
   --classes <bool>     Turn on classrooms, still in development: teacher roles and approvals (QZ_CLASSES, default false)
   --stream <bool>      Turn on the class stream, still in development: posts, comments and live updates; needs --classes (QZ_STREAM, default false)
@@ -102,6 +104,7 @@ const ENV_NAMES = {
     'trust-proxy': 'QZ_TRUST_PROXY',
     'insecure-cookies': 'QZ_INSECURE_COOKIES',
     'ai-chat': 'QZ_AI_CHAT',
+    'image-search': 'QZ_IMAGE_SEARCH',
     publish: 'QZ_PUBLISH',
     classes: 'QZ_CLASSES',
     stream: 'QZ_STREAM',
@@ -135,6 +138,7 @@ function parseFlags(argv: string[]): Partial<Record<OptionName, string>> {
                 'trust-proxy': { type: 'string' },
                 'insecure-cookies': { type: 'string' },
                 'ai-chat': { type: 'string' },
+                'image-search': { type: 'string' },
                 publish: { type: 'string' },
                 classes: { type: 'string' },
                 stream: { type: 'string' },
@@ -371,6 +375,7 @@ export function loadConfig(
     const trustProxy = setting('trust-proxy');
     const insecureCookies = setting('insecure-cookies');
     const aiChat = setting('ai-chat');
+    const imageSearch = setting('image-search');
     const publish = setting('publish');
     const classes = setting('classes');
     const stream = setting('stream');
@@ -388,6 +393,7 @@ export function loadConfig(
             ? parseBoolean(insecureCookies)
             : false,
         aiChat: aiChat ? parseBoolean(aiChat) : true,
+        imageSearch: imageSearch ? parseBoolean(imageSearch) : false,
         publish: publish ? parseBoolean(publish) : true,
         classes: classes ? parseBoolean(classes) : false,
         stream: stream ? parseBoolean(stream) : false,

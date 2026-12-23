@@ -1,0 +1,394 @@
+import { type ImageCredit, readImageCredit } from '@quizaroni/shared-types';
+import { type ExtMetadata, textOf, toCredit } from './license';
+
+// Not `typeof fetch`: Bun's also carries `fetch.preconnect`.
+export type CommonsFetch = (url: URL, init: RequestInit) => Promise<Response>;
+
+export type CommonsImage = {
+    pageId: number;
+    title: string;
+    /** A scaled copy on Wikimedia's image servers. */
+    imageUrl: string;
+    width: number;
+    height: number;
+    credit: ImageCredit;
+};
+
+export type SearchPage = { images: CommonsImage[]; nextCursor?: string };
+
+/** Wikimedia, or our own budget for it, has no room right now. */
+export class CommonsBusyError extends Error {
+    constructor(readonly retryAfterSeconds = 5) {
+        super('Wikimedia Commons is busy');
+        this.name = 'CommonsBusyError';
+    }
+}
+
+export class CommonsError extends Error {
+    constructor(reason: string) {
+        super(`Wikimedia Commons request failed: ${reason}`);
+        this.name = 'CommonsError';
+    }
+}
+
+const API = 'https://commons.wikimedia.org/w/api.php';
+const IMAGE_HOSTS = new Set(['upload.wikimedia.org', 'thumb.wikimedia.org']);
+const PREVIEW_WIDTH = 330;
+const IMPORT_WIDTH = 960;
+const PAGE_SIZE = 20;
+// Commons refuses to page any further.
+const MAX_OFFSET = 10_000;
+const MAX_IMAGE_BYTES = 10_000_000;
+
+// Wikimedia allows 200 a minute and asks for at most 3 at once.
+const MAX_PER_MINUTE = 180;
+const MAX_CONCURRENT = 3;
+const MAX_WAITING = 20;
+const RETRY_DELAYS_MS = [300, 900];
+const MAX_RETRY_AFTER_SECONDS = 600;
+
+const CACHE_MS = 60 * 60 * 1000;
+const CACHE_MAX = 500;
+
+/**
+ * The words of a search. Commons gives `:`, `/`, quotes and a leading `-`
+ * special meaning, including slow regular expressions, so they are dropped.
+ */
+export function searchWords(query: string): string {
+    return query
+        .replace(/[^\p{L}\p{M}\p{N}\s'’.,&+%-]/gu, ' ')
+        .replace(/(^|\s)[-+&.,]+(?=\s|\p{L}|\p{N})/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function imageUrlOf(value: unknown): string | undefined {
+    if (typeof value !== 'string' || !URL.canParse(value)) return undefined;
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || !IMAGE_HOSTS.has(url.host)) {
+        return undefined;
+    }
+    url.search = '';
+    return url.href;
+}
+
+type Page = {
+    pageid?: unknown;
+    ns?: unknown;
+    title?: unknown;
+    index?: unknown;
+    imageinfo?: {
+        thumburl?: unknown;
+        thumbwidth?: unknown;
+        thumbheight?: unknown;
+        descriptionurl?: unknown;
+        extmetadata?: ExtMetadata;
+    }[];
+};
+
+type ApiBody = {
+    error?: { code?: unknown };
+    continue?: { gsroffset?: unknown };
+    query?: { pages?: Page[] };
+};
+
+/** Undefined when anything needed to show and credit the image is missing. */
+function readPage(page: Page): CommonsImage | undefined {
+    const info = page.imageinfo?.[0];
+    if (!info?.extmetadata || page.ns !== 6) return undefined;
+    if (typeof page.pageid !== 'number') return undefined;
+    const title = textOf({ title: { value: page.title } }, 'title')
+        .replace(/^File:/, '')
+        .replace(/\.[a-z0-9]{2,5}$/i, '');
+    const license = toCredit(info.extmetadata);
+    const credit =
+        license &&
+        readImageCredit({
+            provider: 'wikimedia',
+            title,
+            ...license,
+            sourceUrl: info.descriptionurl,
+        });
+    const imageUrl = imageUrlOf(info.thumburl);
+    if (!credit || !imageUrl) return undefined;
+    return {
+        pageId: page.pageid,
+        title: credit.title,
+        imageUrl,
+        width: Number(info.thumbwidth) || 0,
+        height: Number(info.thumbheight) || 0,
+        credit,
+    };
+}
+
+const retryAfter = (res: Response): number | undefined => {
+    const seconds = Number(res.headers.get('Retry-After') ?? Number.NaN);
+    return Number.isFinite(seconds) && seconds > 0
+        ? Math.min(Math.ceil(seconds), MAX_RETRY_AFTER_SECONDS)
+        : undefined;
+};
+
+const abortableSleep = (ms: number, signal: AbortSignal) =>
+    new Promise<void>((resolve, reject) => {
+        signal.throwIfAborted();
+        const onAbort = () => {
+            clearTimeout(timer);
+            reject(signal.reason);
+        };
+        const timer = setTimeout(() => {
+            signal.removeEventListener('abort', onAbort);
+            resolve();
+        }, ms);
+        signal.addEventListener('abort', onAbort, { once: true });
+    });
+
+/**
+ * The one way this server talks to Wikimedia Commons. All users share its
+ * limits, since Wikimedia counts requests by the server's address.
+ */
+export class Commons {
+    private readonly fetchImpl: CommonsFetch;
+    private readonly userAgent: string;
+    private readonly now: () => number;
+    private readonly sleep: typeof abortableSleep;
+
+    private readonly started: number[] = [];
+    private pausedUntil = 0;
+    private running = 0;
+    private readonly waiting: (() => void)[] = [];
+    private readonly searches = new Map<
+        string,
+        { page: Promise<SearchPage>; expiresAt: number }
+    >();
+
+    constructor(o: {
+        version: string;
+        fetch?: CommonsFetch;
+        now?: () => number;
+        sleep?: typeof abortableSleep;
+    }) {
+        this.fetchImpl = o.fetch ?? ((url, init) => fetch(url, init));
+        // Wikimedia asks for a contact. Nothing here names the instance.
+        this.userAgent = `Quizaroni/${o.version} (https://github.com/yusufaf/quizaroni)`;
+        this.now = o.now ?? Date.now;
+        this.sleep = o.sleep ?? abortableSleep;
+    }
+
+    /**
+     * Identical searches share one request, so `timeoutMs` is the search's
+     * own: one person leaving doesn't cancel it for the others.
+     */
+    search(
+        words: string,
+        cursor: string | undefined,
+        timeoutMs: number
+    ): Promise<SearchPage> {
+        const key = JSON.stringify([words.toLowerCase(), cursor ?? '0']);
+        const cached = this.searches.get(key);
+        if (cached && cached.expiresAt > this.now()) return cached.page;
+        this.searches.delete(key);
+        if (this.searches.size >= CACHE_MAX) {
+            const oldest = this.searches.keys().next().value;
+            if (oldest !== undefined) this.searches.delete(oldest);
+        }
+        const page = this.fetchSearch(
+            words,
+            cursor,
+            AbortSignal.timeout(timeoutMs)
+        );
+        const entry = { page, expiresAt: this.now() + CACHE_MS };
+        this.searches.set(key, entry);
+        page.catch(() => {
+            if (this.searches.get(key) === entry) this.searches.delete(key);
+        });
+        return page;
+    }
+
+    private async fetchSearch(
+        words: string,
+        cursor: string | undefined,
+        signal: AbortSignal
+    ): Promise<SearchPage> {
+        const body = await this.query(
+            {
+                generator: 'search',
+                gsrsearch: `${words} filetype:bitmap|drawing`,
+                gsrnamespace: '6',
+                gsrlimit: String(PAGE_SIZE),
+                gsroffset: cursor ?? '0',
+                iiurlwidth: String(PREVIEW_WIDTH),
+            },
+            signal
+        );
+        const next = body.continue?.gsroffset;
+        return {
+            images: (body.query?.pages ?? [])
+                .toSorted((a, b) => Number(a.index) - Number(b.index))
+                .map(readPage)
+                .filter((image) => image !== undefined),
+            ...(typeof next === 'number' &&
+                next < MAX_OFFSET && { nextCursor: String(next) }),
+        };
+    }
+
+    /** One image at the size it is stored in, never from the cache. */
+    async lookup(
+        pageId: number,
+        signal: AbortSignal
+    ): Promise<CommonsImage | undefined> {
+        const body = await this.query(
+            { pageids: String(pageId), iiurlwidth: String(IMPORT_WIDTH) },
+            signal
+        );
+        const image = readPage(body.query?.pages?.[0] ?? {});
+        return image?.pageId === pageId ? image : undefined;
+    }
+
+    download(image: CommonsImage, signal: AbortSignal): Promise<Uint8Array> {
+        return this.request(new URL(image.imageUrl), signal, async (res) => {
+            const chunks: Uint8Array[] = [];
+            let size = 0;
+            for await (const chunk of res.body ?? []) {
+                size += chunk.byteLength;
+                // Leaving the loop cancels the rest of the download.
+                if (size > MAX_IMAGE_BYTES) {
+                    throw new CommonsError('image too large');
+                }
+                chunks.push(chunk);
+            }
+            return new Uint8Array(Buffer.concat(chunks));
+        });
+    }
+
+    private query(
+        params: Record<string, string>,
+        signal: AbortSignal
+    ): Promise<ApiBody> {
+        const url = new URL(API);
+        url.search = new URLSearchParams({
+            action: 'query',
+            format: 'json',
+            formatversion: '2',
+            prop: 'imageinfo',
+            iiprop: 'url|size|extmetadata',
+            iiextmetadatafilter:
+                'License|LicenseShortName|LicenseUrl|Artist|Attribution|Restrictions',
+            ...params,
+        }).toString();
+        return this.request(url, signal, async (res) => {
+            const body = (await res.json().catch(() => {
+                signal.throwIfAborted();
+                throw new CommonsError('unreadable');
+            })) as ApiBody | null;
+            // Errors arrive with status 200.
+            const code = body?.error?.code;
+            if (code !== undefined) {
+                if (/too-busy|ratelimited|maxlag/.test(String(code))) {
+                    throw new CommonsBusyError();
+                }
+                throw new CommonsError('refused');
+            }
+            return body ?? {};
+        });
+    }
+
+    /** Up to three tries. Only "busy" is worth another one. */
+    private async request<T>(
+        url: URL,
+        signal: AbortSignal,
+        read: (res: Response) => Promise<T>
+    ): Promise<T> {
+        for (let attempt = 0; ; attempt++) {
+            try {
+                return await this.attempt(url, signal, read);
+            } catch (err) {
+                const delay = RETRY_DELAYS_MS[attempt];
+                if (
+                    !(err instanceof CommonsBusyError) ||
+                    delay === undefined ||
+                    this.pausedUntil > this.now()
+                ) {
+                    throw err;
+                }
+                await this.sleep(delay, signal);
+            }
+        }
+    }
+
+    private async attempt<T>(
+        url: URL,
+        signal: AbortSignal,
+        read: (res: Response) => Promise<T>
+    ): Promise<T> {
+        await this.enter(signal);
+        try {
+            this.spend();
+            const res = await this.fetchImpl(url, {
+                headers: { 'User-Agent': this.userAgent },
+                redirect: 'error',
+                signal,
+            }).catch(() => {
+                signal.throwIfAborted();
+                throw new CommonsError('network');
+            });
+            if (res.ok) return await read(res);
+            await res.body?.cancel().catch(() => {});
+            if (res.status !== 429 && res.status !== 503) {
+                throw new CommonsError(String(res.status));
+            }
+            const seconds = retryAfter(res);
+            // Told how long to wait, the whole server waits.
+            if (seconds) this.pausedUntil = this.now() + seconds * 1000;
+            throw new CommonsBusyError(seconds);
+        } finally {
+            this.leave();
+        }
+    }
+
+    /** Counts a request against the minute's budget, or refuses it. */
+    private spend(): void {
+        const now = this.now();
+        if (this.pausedUntil > now) {
+            throw new CommonsBusyError(
+                Math.ceil((this.pausedUntil - now) / 1000)
+            );
+        }
+        while (this.started.length > 0 && this.started[0]! <= now - 60_000) {
+            this.started.shift();
+        }
+        if (this.started.length >= MAX_PER_MINUTE) {
+            throw new CommonsBusyError(
+                Math.max(1, Math.ceil((this.started[0]! + 60_000 - now) / 1000))
+            );
+        }
+        this.started.push(now);
+    }
+
+    private async enter(signal: AbortSignal): Promise<void> {
+        signal.throwIfAborted();
+        if (this.running < MAX_CONCURRENT) {
+            this.running++;
+            return;
+        }
+        if (this.waiting.length >= MAX_WAITING) throw new CommonsBusyError();
+        await new Promise<void>((resolve, reject) => {
+            const start = () => {
+                signal.removeEventListener('abort', onAbort);
+                resolve();
+            };
+            const onAbort = () => {
+                this.waiting.splice(this.waiting.indexOf(start), 1);
+                reject(signal.reason);
+            };
+            this.waiting.push(start);
+            signal.addEventListener('abort', onAbort, { once: true });
+        });
+    }
+
+    private leave(): void {
+        // A waiting request takes this one's place, so the count stays.
+        const next = this.waiting.shift();
+        if (next) next();
+        else this.running--;
+    }
+}
