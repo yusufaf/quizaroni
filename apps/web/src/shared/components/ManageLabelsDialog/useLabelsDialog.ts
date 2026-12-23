@@ -234,7 +234,13 @@ export const useLabelsDialog = () => {
         if (!assignLabels.length || selectedStudysetUUIDs.length === 0) {
             return;
         }
-        if (assignLabels.length > 10) {
+        const overLimit = selectedStudysetUUIDs.some((uuid) => {
+            const existing =
+                studysets.find((set) => set.studysetUUID === uuid)?.labels ??
+                [];
+            return new Set([...existing, ...assignLabels]).size > 10;
+        });
+        if (overLimit) {
             toast.warning(t('create.labelsSoftLimitWarning'), {
                 toastId: 'assign-labels-soft-limit',
             });
@@ -246,7 +252,7 @@ export const useLabelsDialog = () => {
             ]),
             mode: 'add',
         });
-    }, [assignLabels, selectedStudysetUUIDs, batchUpdateLabels, t]);
+    }, [assignLabels, selectedStudysetUUIDs, studysets, batchUpdateLabels, t]);
 
     const onClose = useCallback(() => {
         setLabelsDialogProps({

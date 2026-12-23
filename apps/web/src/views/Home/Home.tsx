@@ -180,7 +180,8 @@ const Home = (props: Props) => {
     const [previousHref, setPreviousHref] = useState(openHref);
     if (previousHref !== openHref) {
         setPreviousHref(openHref);
-        setSearchText('');
+        // Closed by picking another view: the search carries over to it.
+        if (openHref || selectedView === 'folders') setSearchText('');
         if (openHref) setSelectedView('folders');
     }
 
@@ -519,9 +520,9 @@ const Home = (props: Props) => {
                         }
                     />
                     <HomeSetsContainer
-                        // Folders can outgrow the fixed height.
+                        // Cards and folders can outgrow the fixed height.
                         style={
-                            isFolderView
+                            isFolderView || selectedView === HOME_LAYOUTS.GRID
                                 ? { height: 'auto', minHeight: '40rem' }
                                 : undefined
                         }

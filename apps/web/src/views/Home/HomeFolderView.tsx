@@ -1,4 +1,8 @@
-import { FolderOffOutlined, FolderRounded } from '@mui/icons-material';
+import {
+    FolderOffOutlined,
+    FolderRounded,
+    LabelOffOutlined,
+} from '@mui/icons-material';
 import {
     Box,
     Breadcrumbs,
@@ -141,12 +145,15 @@ const HomeFolderView = ({
         name: folder.label,
         href: folderHref(folder.label),
         count: folder.studysets.length,
+        Icon: FolderRounded,
     }));
     if (unlabeled.length > 0) {
         tiles.push({
             name: t('home.folders.unlabeled'),
             href: folderHref(null),
             count: unlabeled.length,
+            // Tells it apart from a real label with the same name.
+            Icon: LabelOffOutlined,
         });
     }
     const query = searchText.toLowerCase();
@@ -169,10 +176,10 @@ const HomeFolderView = ({
                     aria-label={t('home.folders.title')}
                     tabIndex={-1}
                 >
-                    {shownTiles.map(({ name, href, count }) => (
+                    {shownTiles.map(({ name, href, count, Icon }) => (
                         <li key={href}>
                             <FolderTile to={href} data-folder={href}>
-                                <FolderRounded color="primary" />
+                                <Icon color="primary" />
                                 <Box sx={{ minWidth: 0 }}>
                                     <FolderName title={name}>{name}</FolderName>
                                     <Typography

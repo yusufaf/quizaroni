@@ -312,6 +312,21 @@ describe('Home folder view', () => {
         expect(searchValue()).toBe('');
     });
 
+    it('keeps the search when switching from a folder to another view', async () => {
+        renderHome('/?label=Biology');
+        await screen.findByText('Osmosis');
+        search('osm');
+        fireEvent.click(screen.getByTitle('Grid View'));
+
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('link', { name: 'All folders' })
+            ).toBeNull()
+        );
+        expect(searchValue()).toBe('osm');
+        expect(screen.queryByText('Loose cards')).toBeNull();
+    });
+
     it('offers sorting only when there are sets to sort', async () => {
         renderHome();
         await folder(/^Biology/);
