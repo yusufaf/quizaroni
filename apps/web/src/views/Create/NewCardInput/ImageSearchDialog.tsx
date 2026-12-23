@@ -30,6 +30,8 @@ const MAX_SEARCH_LENGTH = 200;
 type Props = {
     association: 'term' | 'definition';
     cardUUID: UUID;
+    /** Ids of adds that haven't succeeded yet. */
+    importIds: Map<string, UUID>;
     initialSearch: string;
     onClose: () => void;
     /** After the closing animation, when focus can move. */
@@ -107,6 +109,7 @@ const Preview = ({ src }: { src: string }) => {
 const ImageSearchDialog = ({
     association,
     cardUUID,
+    importIds,
     initialSearch,
     onClose,
     onExited,
@@ -128,44 +131,50 @@ const ImageSearchDialog = ({
 
     const [addingId, setAddingId] = useState<number>();
     const [addProblem, setAddProblem] = useState<Problem>();
-    const importIds = useRef(new Map<number, UUID>());
     const isOpen = useRef(open);
     isOpen.current = open;
 
-    // Load more puts focus on the first image it added.
+    // Load more and Try again can disappear, so focus moves on afterwards: to
+    // the first new image, or else to another try or the status.
     const listRef = useRef<HTMLUListElement>(null);
+    const retryRef = useRef<HTMLButtonElement>(null);
+    const statusRef = useRef<HTMLParagraphElement>(null);
     const focusFrom = useRef<number>();
     useEffect(() => {
         const from = focusFrom.current;
-        if (from === undefined || images.length <= from) return;
+        if (from === undefined || results.isFetching) return;
         focusFrom.current = undefined;
-        listRef.current?.children[from]?.querySelector('button')?.focus();
-    }, [images.length]);
+        const added = listRef.current?.children[from]?.querySelector('button');
+        (added ?? retryRef.current ?? statusRef.current)?.focus();
+        // A quick answer can arrive without isFetching ever changing here.
+    }, [results.isFetching, results.data, results.error]);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
         // React passes this on to a form around the card editor, too.
         event.stopPropagation();
         const next = text.trim();
-        if (!next || results.isFetching) return;
+        if (!next || (next === search && results.isFetching)) return;
         setAddProblem(undefined);
         focusFrom.current = undefined;
         if (next !== search) setSearch(next);
         else if (results.isError) void results.refetch();
     };
 
-    const loadMore = () => {
+    const fetchMore = (fetch: () => Promise<unknown>) => {
         if (results.isFetching) return;
+        setAddProblem(undefined);
         focusFrom.current = images.length;
-        void results.fetchNextPage();
+        void fetch();
     };
 
     const add = async (pageId: number) => {
         if (addingId !== undefined) return;
         setAddingId(pageId);
         setAddProblem(undefined);
-        const importId = importIds.current.get(pageId) ?? randomUUID();
-        importIds.current.set(pageId, importId);
+        const choice = `${association}:${pageId}`;
+        const importId = importIds.get(choice) ?? randomUUID();
+        importIds.set(choice, importId);
         try {
             const { attached, ...file } = await importImage({
                 pageId,
@@ -174,6 +183,7 @@ const ImageSearchDialog = ({
                 cardUUID,
                 association,
             });
+            importIds.delete(choice);
             // As after an upload: stale, but don't re-seed the open editor.
             void queryClient.invalidateQueries({
                 queryKey: ['studysets'],
@@ -212,7 +222,9 @@ const ImageSearchDialog = ({
             return problemText(searchProblem, t('imageSearch.searchFailed'));
         }
         if (isInvalid || (results.data && images.length === 0)) {
-            return t('imageSearch.noResults');
+            return results.hasNextPage
+                ? t('imageSearch.noResultsYet')
+                : t('imageSearch.noResults');
         }
         return results.data
             ? t('imageSearch.resultCount', { count: images.length })
@@ -275,13 +287,18 @@ const ImageSearchDialog = ({
                     {(results.isFetching || addingId !== undefined) && (
                         <CircularProgress size={20} aria-hidden />
                     )}
-                    <Typography role="status">{status()}</Typography>
+                    <Typography role="status" ref={statusRef} tabIndex={-1}>
+                        {status()}
+                    </Typography>
                     {searchProblem && !addProblem && !results.isFetching && (
                         <Button
+                            ref={retryRef}
                             onClick={() =>
-                                void (results.isFetchNextPageError
-                                    ? results.fetchNextPage()
-                                    : results.refetch())
+                                fetchMore(
+                                    results.isFetchNextPageError
+                                        ? results.fetchNextPage
+                                        : results.refetch
+                                )
                             }
                         >
                             {t('imageSearch.tryAgain')}
@@ -370,7 +387,7 @@ const ImageSearchDialog = ({
                     <Box sx={{ textAlign: 'center', mt: 2 }}>
                         <Button
                             variant="outlined"
-                            onClick={loadMore}
+                            onClick={() => fetchMore(results.fetchNextPage)}
                             aria-disabled={results.isFetching}
                         >
                             {t('imageSearch.loadMore')}

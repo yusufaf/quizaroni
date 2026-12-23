@@ -39,7 +39,7 @@ Under **Advanced** you can add several blank cards at once, clear all empty card
 
 ## Add images
 
-Select the image button next to a card's **Term** or **Definition** and pick a picture, or drag an image onto the box. PNG, JPEG, GIF and WebP work, up to 25 MB each.
+Select the image button next to a card's **Term** or **Definition** and pick a picture, or drag an image onto the box. If the button opens a menu, select **Upload image** first. PNG, JPEG, GIF and WebP work, up to 25 MB each.
 
 :::note
 Save a new set once before adding images. Select **Save Changes**, then **Edit Study Set**, then add them.

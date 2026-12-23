@@ -130,6 +130,9 @@ const NewCardInput = ({
         open: boolean;
     }>();
 
+    // Kept while the dialog is closed, so a repeated choice is stored once.
+    const importIds = useRef(new Map<string, UUID>());
+
     const openImageSearch = (association: 'term' | 'definition') =>
         setImageSearch({ association, open: true });
 
@@ -512,6 +515,7 @@ const NewCardInput = ({
                 <ImageSearchDialog
                     association={imageSearch.association}
                     cardUUID={cardUUID}
+                    importIds={importIds.current}
                     initialSearch={term}
                     onClose={() =>
                         setImageSearch({ ...imageSearch, open: false })

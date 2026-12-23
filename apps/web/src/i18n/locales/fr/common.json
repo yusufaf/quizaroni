@@ -254,6 +254,7 @@
         "resultCount_one": "{{count}} image trouvée",
         "resultCount_other": "{{count}} images trouvées",
         "noResults": "Aucune image trouvée. Essayez d'autres mots.",
+        "noResultsYet": "Aucune image trouvée pour l'instant. Affichez plus de résultats pour continuer.",
         "busy": "Wikimedia Commons est surchargé. Réessayez dans un instant.",
         "offline": "Vous êtes hors ligne. Connectez-vous à Internet et réessayez.",
         "searchFailed": "La recherche n'a pas fonctionné. Réessayez.",

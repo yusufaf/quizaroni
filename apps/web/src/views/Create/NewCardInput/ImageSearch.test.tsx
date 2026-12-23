@@ -13,7 +13,8 @@ import {
 } from '@testing-library/react';
 import { DEFAULT_USER_RESPONSE, EMPTY_CARD } from 'shared/constants';
 import { createLightTheme } from 'shared/theme/themes';
-import type { Card } from 'shared/types';
+import type { Card, CardFileMetadata } from 'shared/types';
+import { addFileToCard } from 'shared/utilities/createUtils';
 import NewCardInput from './NewCardInput';
 
 vi.mock('react-i18next', () => ({
@@ -317,4 +318,92 @@ it('says when offline, when the search fails and when nothing matches', async ()
     await waitFor(() => expect(status()).toBe('imageSearch.searchFailed'));
     submit();
     await waitFor(() => expect(status()).toBe('imageSearch.noResults'));
+});
+
+const loadMore = () =>
+    fireEvent.click(
+        screen.getByRole('button', { name: 'imageSearch.loadMore' })
+    );
+const tryAgain = () =>
+    screen.findByRole('button', { name: 'imageSearch.tryAgain' });
+
+it('keeps the import id when the dialog is closed and opened again', async () => {
+    await openDialog();
+    searches = [page([1])];
+    imports = [busy, stored('leaf')];
+    submit();
+    fireEvent.click(await result(1));
+    await waitFor(() => expect(status()).toBe('imageSearch.busy'));
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.click(imageButton('Definition'));
+    fireEvent.click(
+        screen.getByRole('menuitem', { name: 'imageSearch.title' })
+    );
+    await screen.findByRole('dialog');
+    submit();
+    fireEvent.click(await result(1));
+    await waitFor(() => expect(importBodies).toHaveLength(2));
+    expect(importBodies[1]!.importId).toBe(importBodies[0]!.importId);
+});
+
+it('can still try again when loading more fails after a failed add', async () => {
+    await openDialog();
+    searches = [page([1], '40'), busy];
+    imports = [() => Response.json({}, { status: 502 })];
+    submit();
+    fireEvent.click(await result(1));
+    await waitFor(() => expect(status()).toBe('imageSearch.addFailed'));
+    loadMore();
+    const button = await tryAgain();
+    expect(status()).toBe('imageSearch.busy');
+    await waitFor(() => expect(document.activeElement).toBe(button));
+});
+
+it('keeps focus in the dialog when loading more adds nothing', async () => {
+    await openDialog();
+    searches = [page([1], '40'), page([1])];
+    submit();
+    await result(1);
+    loadMore();
+    await waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByRole('status'))
+    );
+});
+
+it('does not say nothing was found while there is more to load', async () => {
+    await openDialog();
+    searches = [page([], '40')];
+    submit();
+    await waitFor(() => expect(status()).toBe('imageSearch.noResultsYet'));
+});
+
+it('searches for new words while an earlier search is running', async () => {
+    const dialog = await openDialog();
+    searches = [() => new Promise<Response>(() => {}), page([5])];
+    submit();
+    await waitFor(() => expect(searchCalls).toHaveLength(1));
+    submit();
+    fireEvent.change(within(dialog).getByRole('textbox'), {
+        target: { value: 'lion' },
+    });
+    submit();
+    await result(5);
+    expect(searchCalls.map((url) => url.searchParams.get('q'))).toEqual([
+        'photosynthesis',
+        'lion',
+    ]);
+});
+
+it('adds a file to a card only once', () => {
+    const file = {
+        key: 'k',
+        name: 'leaf',
+        association: 'term',
+        signedURL: '/f',
+        size: 1,
+    } as CardFileMetadata;
+    const once = addFileToCard([card], card.cardUUID, file);
+    expect(addFileToCard(once, card.cardUUID, file)[0]!.files).toHaveLength(1);
 });

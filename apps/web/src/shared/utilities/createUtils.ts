@@ -215,7 +215,8 @@ export const addFileToCard = (
     file: CardFileMetadata
 ): Card[] =>
     cards.map((card) =>
-        card.cardUUID === cardUUID
+        card.cardUUID === cardUUID &&
+        !card.files?.some(({ key }) => key === file.key)
             ? { ...card, files: [...(card.files ?? []), file] }
             : card
     );
