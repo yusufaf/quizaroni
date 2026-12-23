@@ -53,7 +53,8 @@ const CreditLink = ({ href, children }: { href: string; children: string }) => (
 export const CreditDetails = ({
     file,
     hideTitle = false,
-}: Props & { hideTitle?: boolean }) => {
+    hideSource = false,
+}: Props & { hideTitle?: boolean; hideSource?: boolean }) => {
     const { t } = useTranslation();
     const credit = readImageCredit(file.credit);
     if (!credit) return null;
@@ -80,10 +81,14 @@ export const CreditDetails = ({
                 ) : (
                     credit.license
                 )}
-                {' · '}
-                <CreditLink href={credit.sourceUrl}>
-                    {t('imageCredit.source')}
-                </CreditLink>
+                {!hideSource && (
+                    <>
+                        {' · '}
+                        <CreditLink href={credit.sourceUrl}>
+                            {t('imageCredit.source')}
+                        </CreditLink>
+                    </>
+                )}
             </div>
             {credit.restrictions && (
                 <div>

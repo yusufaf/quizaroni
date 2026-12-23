@@ -139,10 +139,17 @@ const CONTENT_FIELDS = [
 ] as const;
 
 function changesContent(row: Row, fields: StudysetFields): boolean {
+    // What a save would store: a credit the client dropped isn't a change.
+    const next = fields.cards
+        ? {
+              ...fields,
+              cards: restoreCredits(fields.cards, creditsByKey(row.cards)),
+          }
+        : fields;
     return CONTENT_FIELDS.some(
         (name) =>
-            fields[name] !== undefined &&
-            JSON.stringify(fields[name]) !== JSON.stringify(row[name])
+            next[name] !== undefined &&
+            JSON.stringify(next[name]) !== JSON.stringify(row[name])
     );
 }
 

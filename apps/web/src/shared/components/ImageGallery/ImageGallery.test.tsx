@@ -93,7 +93,10 @@ describe('ImageGallery', () => {
         render(<ImageGallery files={[{ ...file, credit }]} hideNames />);
         fireEvent.click(screen.getByRole('button'));
         await screen.findByRole('dialog');
-        expect(screen.getAllByRole('link')).toHaveLength(2);
+        // The source page's address names the subject too.
+        expect(
+            screen.getAllByRole('link').map((a) => a.getAttribute('href'))
+        ).toEqual([credit.licenseUrl]);
         expect(document.body.innerHTML).not.toContain('Mitochondrion');
     });
 

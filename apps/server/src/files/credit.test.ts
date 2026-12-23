@@ -131,6 +131,33 @@ describe('credits on stored card files', () => {
         }
     });
 
+    test('a retry that moves or drops the credit is not a conflict', () => {
+        const { db, owner } = setup(CREDIT);
+        updateStudyset(
+            db,
+            owner,
+            SET_ID,
+            { fields: { title: 'New' }, metadata: {} },
+            T1
+        );
+        const revision = rowOf(db, SET_ID)!.revision;
+        const [card] = cards();
+        const [file] = card!.files as JsonObject[];
+        const moved = [{ ...card, files: [{ credit: CREDIT, ...file }] }];
+        for (const sent of [moved, cards()]) {
+            const saved = updateStudyset(
+                db,
+                owner,
+                SET_ID,
+                write(sent),
+                T1,
+                revision - 1
+            );
+            expect(saved.status).toBe('ok');
+            expect(rowOf(db, SET_ID)!.revision).toBe(revision);
+        }
+    });
+
     test('a new file keeps a well-formed credit and loses a bad one', () => {
         const bad = { ...CREDIT, sourceUrl: 'javascript:alert(1)' };
         const first = setup(CREDIT);

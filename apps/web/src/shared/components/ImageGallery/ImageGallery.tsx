@@ -323,6 +323,8 @@ const ImageGallery = ({
                         >
                             <CreditDetails
                                 file={selectedImage}
+                                // Its address names the image too.
+                                hideSource={hideNames}
                                 hideTitle={
                                     hideNames ||
                                     selectedImage.credit?.title ===

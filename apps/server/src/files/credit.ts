@@ -12,10 +12,10 @@ export function withReadCredit(
     file: JsonObject,
     stored?: ImageCredit
 ): JsonObject {
-    if (stored) return { ...file, credit: stored };
-    if (!Object.hasOwn(file, 'credit')) return file;
+    if (!stored && !Object.hasOwn(file, 'credit')) return file;
+    // Always the last key, so cards that are the same also compare the same.
     const { credit: _credit, ...rest } = file;
-    return { ...rest, ...creditOf(file) };
+    return { ...rest, ...(stored ? { credit: stored } : creditOf(file)) };
 }
 
 /** Every stored credit, by file key. */
