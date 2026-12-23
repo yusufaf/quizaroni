@@ -236,6 +236,14 @@
         "saveFailed": "Änderungen konnten nicht gespeichert werden. Bitte versuche es erneut.",
         "createFailed": "Lernset konnte nicht erstellt werden. Bitte versuche es erneut."
     },
+    "imageCredit": {
+        "author": "Von {{author}}",
+        "source": "Quelle",
+        "restrictions": "Weitere Einschränkungen: {{restrictions}}",
+        "resized": "Größe gegenüber dem Original geändert",
+        "listTitle": "Bildnachweise",
+        "card": "Karte {{number}}"
+    },
     "imageGallery": {
         "open": "Bild öffnen: {{name}}",
         "uploaded": "Hochgeladen am {{date}}",

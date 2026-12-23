@@ -238,6 +238,14 @@
         "saveFailed": "Couldn't save your changes. Please try again.",
         "createFailed": "Couldn't create a study set. Please try again."
     },
+    "imageCredit": {
+        "author": "By {{author}}",
+        "source": "Source",
+        "restrictions": "Other restrictions: {{restrictions}}",
+        "resized": "Resized from the original",
+        "listTitle": "Image credits",
+        "card": "Card {{number}}"
+    },
     "imageGallery": {
         "open": "Open image: {{name}}",
         "uploaded": "Uploaded {{date}}",

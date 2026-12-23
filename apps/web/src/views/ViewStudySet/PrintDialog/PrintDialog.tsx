@@ -88,6 +88,11 @@ const PrintDialog = ({ open, onClose, studyset }: Props) => {
                 cards,
                 printSettings
             );
+            generator.addImageCredits(doc, cards, {
+                title: t('imageCredit.listTitle'),
+                resized: t('imageCredit.resized'),
+                card: (number) => t('imageCredit.card', { number }),
+            });
 
             const filename = `${studyset.title.replace(/[^a-z0-9]/gi, '_')}.pdf`;
             doc.save(filename);

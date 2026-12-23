@@ -7,6 +7,7 @@ import {
     ASSIGNMENT_TIME_PER_CARD_MAX,
     ASSIGNMENT_TIME_PER_CARD_MIN,
     DEFAULT_ASSIGNMENT_SETTINGS,
+    readImageCredit,
     REPORT_REASONS,
     SUBJECT_IDS,
 } from '@quizaroni/shared-types';
@@ -42,8 +43,12 @@ export const NoteSchema = z.object({
     text: z.string(),
 });
 
+// A credit that can't be read is dropped; the image is still shown.
+const ImageCreditSchema = z.unknown().transform(readImageCredit).optional();
+
 export const CardFileMetadataSchema = z.object({
     association: z.enum(['term', 'definition']),
+    credit: ImageCreditSchema,
     key: z.string(),
     name: z.string(),
     signedURL: SignedURLSchema,
@@ -261,6 +266,7 @@ export const CreateStudysetResponseSchema = z.object({
 // owner's private fields and storage keys are never sent.
 export const PublicCardFileSchema = z.object({
     association: z.enum(['term', 'definition']),
+    credit: ImageCreditSchema,
     signedURL: SignedURLSchema,
 });
 

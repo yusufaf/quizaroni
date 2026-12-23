@@ -236,6 +236,14 @@
         "saveFailed": "Impossible d'enregistrer vos modifications. Veuillez réessayer.",
         "createFailed": "Impossible de créer la liste d'étude. Veuillez réessayer."
     },
+    "imageCredit": {
+        "author": "Par {{author}}",
+        "source": "Source",
+        "restrictions": "Autres restrictions : {{restrictions}}",
+        "resized": "Redimensionnée par rapport à l'original",
+        "listTitle": "Crédits des images",
+        "card": "Carte {{number}}"
+    },
     "imageGallery": {
         "open": "Ouvrir l'image : {{name}}",
         "uploaded": "Importée le {{date}}",

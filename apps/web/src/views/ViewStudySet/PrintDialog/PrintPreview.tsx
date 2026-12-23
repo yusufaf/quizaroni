@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { Studyset, PrintConfig } from 'shared/types';
+import { Card, Studyset, PrintConfig } from 'shared/types';
 import { PRINT_LAYOUTS } from 'shared/constants';
 import FlashcardLayout from './layouts/FlashcardLayout';
 import ListLayout from './layouts/ListLayout';
 import GridLayout from './layouts/GridLayout';
+import PrintCredits from './PrintCredits';
 import { EmptyStateContainer } from './styles';
 
 type Props = {
@@ -11,33 +12,11 @@ type Props = {
     settings: PrintConfig;
 };
 
-const PrintPreview = ({ studyset, settings }: Props) => {
-    const { t } = useTranslation();
-
-    if (!studyset || !studyset.cards) {
-        return (
-            <EmptyStateContainer>
-                <p>{t('dialogs.print.loadFailed')}</p>
-            </EmptyStateContainer>
-        );
-    }
-
-    const cards = settings.importantOnly
-        ? studyset.cards.filter((card) => card.important)
-        : studyset.cards;
-
-    if (cards.length === 0) {
-        return (
-            <EmptyStateContainer>
-                <p>
-                    {settings.importantOnly
-                        ? t('dialogs.print.noCardsImportantOnly')
-                        : t('dialogs.print.noCards')}
-                </p>
-            </EmptyStateContainer>
-        );
-    }
-
+const layoutFor = (
+    studyset: Studyset,
+    cards: Card[],
+    settings: PrintConfig
+) => {
     switch (settings.layout) {
         case PRINT_LAYOUTS.FLASHCARD:
             return (
@@ -72,6 +51,41 @@ const PrintPreview = ({ studyset, settings }: Props) => {
                 />
             );
     }
+};
+
+const PrintPreview = ({ studyset, settings }: Props) => {
+    const { t } = useTranslation();
+
+    if (!studyset || !studyset.cards) {
+        return (
+            <EmptyStateContainer>
+                <p>{t('dialogs.print.loadFailed')}</p>
+            </EmptyStateContainer>
+        );
+    }
+
+    const cards = settings.importantOnly
+        ? studyset.cards.filter((card) => card.important)
+        : studyset.cards;
+
+    if (cards.length === 0) {
+        return (
+            <EmptyStateContainer>
+                <p>
+                    {settings.importantOnly
+                        ? t('dialogs.print.noCardsImportantOnly')
+                        : t('dialogs.print.noCards')}
+                </p>
+            </EmptyStateContainer>
+        );
+    }
+
+    return (
+        <>
+            {layoutFor(studyset, cards, settings)}
+            <PrintCredits cards={cards} settings={settings} />
+        </>
+    );
 };
 
 export default PrintPreview;

@@ -1,4 +1,5 @@
 import { isSubjectId } from '@quizaroni/shared-types';
+import { creditOf } from '../files/credit';
 import { fileURL } from '../files/keys';
 import { publicCardFiles } from '../public/views';
 import { isPlainObject, type JsonObject } from '../users/metadata';
@@ -25,6 +26,7 @@ function classCard(card: JsonObject, studysetUUID: string): JsonObject {
             name:
                 file.association === 'term' ? 'Term image' : 'Definition image',
             signedURL: fileURL(file.key),
+            ...creditOf(file),
         })),
         ...(typeof card.backgroundColor === 'string' && {
             backgroundColor: card.backgroundColor,

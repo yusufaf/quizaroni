@@ -236,6 +236,14 @@
         "saveFailed": "Não foi possível salvar suas alterações. Tente novamente.",
         "createFailed": "Não foi possível criar o conjunto de estudo. Tente novamente."
     },
+    "imageCredit": {
+        "author": "Por {{author}}",
+        "source": "Fonte",
+        "restrictions": "Outras restrições: {{restrictions}}",
+        "resized": "Redimensionada a partir do original",
+        "listTitle": "Créditos das imagens",
+        "card": "Cartão {{number}}"
+    },
     "imageGallery": {
         "open": "Abrir imagem: {{name}}",
         "uploaded": "Enviado em {{date}}",

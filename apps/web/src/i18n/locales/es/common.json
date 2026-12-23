@@ -238,6 +238,14 @@
         "saveFailed": "No se pudieron guardar los cambios. Inténtalo de nuevo.",
         "createFailed": "No se pudo crear el set de estudio. Inténtalo de nuevo."
     },
+    "imageCredit": {
+        "author": "Por {{author}}",
+        "source": "Fuente",
+        "restrictions": "Otras restricciones: {{restrictions}}",
+        "resized": "Tamaño modificado respecto al original",
+        "listTitle": "Créditos de las imágenes",
+        "card": "Tarjeta {{number}}"
+    },
     "imageGallery": {
         "open": "Abrir imagen: {{name}}",
         "uploaded": "Subido el {{date}}",

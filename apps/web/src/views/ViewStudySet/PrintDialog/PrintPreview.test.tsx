@@ -41,3 +41,48 @@ describe('PrintPreview (#413)', () => {
         }
     );
 });
+
+describe('image credits', () => {
+    const credited = {
+        ...studyset,
+        cards: [
+            {
+                ...studyset.cards[0],
+                files: [
+                    {
+                        association: 'term',
+                        key: 'set/a',
+                        name: 'a.png',
+                        signedURL: '/api/files/set/a',
+                        size: 1,
+                        credit: {
+                            provider: 'wikimedia',
+                            title: 'Cell',
+                            author: 'Ada',
+                            license: 'CC BY 4.0',
+                            sourceUrl:
+                                'https://commons.wikimedia.org/wiki/File:Cell.svg',
+                        },
+                    },
+                ],
+            },
+        ],
+    } as any;
+
+    it.each([
+        [PRINT_LAYOUTS.LIST, true, 1],
+        [PRINT_LAYOUTS.FLASHCARD, true, 1],
+        [PRINT_LAYOUTS.LIST, false, 0],
+        [PRINT_LAYOUTS.GRID, true, 0],
+    ])('%s with images %s lists %i', (layout, includeFiles, count) => {
+        render(
+            <PrintPreview
+                studyset={credited}
+                settings={{ layout, includeFiles } as any}
+            />
+        );
+        expect(screen.queryAllByText(/Cell · Ada · CC BY 4.0/)).toHaveLength(
+            count
+        );
+    });
+});

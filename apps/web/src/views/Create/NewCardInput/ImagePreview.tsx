@@ -4,6 +4,7 @@ import {
     BrokenImage,
 } from '@mui/icons-material';
 import { CircularProgress, IconButton, Typography } from '@mui/material';
+import { CreditLine } from 'components/ImageCredit/ImageCredit';
 import { CardFileMetadata } from 'shared/types';
 import { formatBytes } from 'utilities/general';
 import { useState } from 'react';
@@ -126,66 +127,69 @@ const ImagePreview = ({
     };
 
     return (
-        <ImagePreviewContainer>
-            {imageError ? (
-                <BrokenImageContainer>
-                    <BrokenImage fontSize="large" />
-                    <Typography variant="caption">
-                        {t('create.imageLoadFailed')}
-                    </Typography>
-                </BrokenImageContainer>
-            ) : (
-                <>
-                    <ImageElement
-                        src={file.signedURL}
-                        alt={file.name}
-                        onError={() => setImageError(true)}
-                        loading="lazy"
-                    />
-                    {!isDeleting && (
-                        <ActionOverlay data-preview-actions="">
-                            <IconButton
-                                onClick={handleDelete}
-                                size="small"
-                                sx={{ color: 'white' }}
-                                title={t('create.deleteImage')}
-                                aria-label={t('create.deleteImage')}
-                            >
-                                <DeleteIcon />
-                            </IconButton>
-                            {onReplace && (
+        <div>
+            <ImagePreviewContainer>
+                {imageError ? (
+                    <BrokenImageContainer>
+                        <BrokenImage fontSize="large" />
+                        <Typography variant="caption">
+                            {t('create.imageLoadFailed')}
+                        </Typography>
+                    </BrokenImageContainer>
+                ) : (
+                    <>
+                        <ImageElement
+                            src={file.signedURL}
+                            alt={file.name}
+                            onError={() => setImageError(true)}
+                            loading="lazy"
+                        />
+                        {!isDeleting && (
+                            <ActionOverlay data-preview-actions="">
                                 <IconButton
-                                    onClick={handleReplace}
+                                    onClick={handleDelete}
                                     size="small"
                                     sx={{ color: 'white' }}
-                                    title={t('create.replaceImage')}
-                                    aria-label={t('create.replaceImage')}
+                                    title={t('create.deleteImage')}
+                                    aria-label={t('create.deleteImage')}
                                 >
-                                    <SwapIcon />
+                                    <DeleteIcon />
                                 </IconButton>
-                            )}
-                        </ActionOverlay>
-                    )}
-                </>
-            )}
-            {isDeleting && (
-                <LoadingContainer>
-                    <CircularProgress size={24} sx={{ color: 'white' }} />
-                </LoadingContainer>
-            )}
-            <FileInfo>
-                <Typography
-                    variant="caption"
-                    noWrap
-                    sx={{ fontSize: '0.625rem' }}
-                >
-                    {file.name}
-                </Typography>
-                <Typography variant="caption" sx={{ fontSize: '0.625rem' }}>
-                    {formatBytes(file.size)}
-                </Typography>
-            </FileInfo>
-        </ImagePreviewContainer>
+                                {onReplace && (
+                                    <IconButton
+                                        onClick={handleReplace}
+                                        size="small"
+                                        sx={{ color: 'white' }}
+                                        title={t('create.replaceImage')}
+                                        aria-label={t('create.replaceImage')}
+                                    >
+                                        <SwapIcon />
+                                    </IconButton>
+                                )}
+                            </ActionOverlay>
+                        )}
+                    </>
+                )}
+                {isDeleting && (
+                    <LoadingContainer>
+                        <CircularProgress size={24} sx={{ color: 'white' }} />
+                    </LoadingContainer>
+                )}
+                <FileInfo>
+                    <Typography
+                        variant="caption"
+                        noWrap
+                        sx={{ fontSize: '0.625rem' }}
+                    >
+                        {file.name}
+                    </Typography>
+                    <Typography variant="caption" sx={{ fontSize: '0.625rem' }}>
+                        {formatBytes(file.size)}
+                    </Typography>
+                </FileInfo>
+            </ImagePreviewContainer>
+            <CreditLine file={file} />
+        </div>
     );
 };
 

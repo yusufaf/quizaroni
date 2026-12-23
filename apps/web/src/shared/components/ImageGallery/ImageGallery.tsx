@@ -1,5 +1,6 @@
 import { BrokenImage, Close as CloseIcon } from '@mui/icons-material';
 import { Dialog, IconButton, Typography } from '@mui/material';
+import { CreditDetails, CreditLine } from 'components/ImageCredit/ImageCredit';
 import { CardFileMetadata } from 'shared/types';
 import { formatBytes } from 'utilities/general';
 import { useTranslation } from 'react-i18next';
@@ -45,6 +46,11 @@ const GalleryImage = styled('button')<{ maxHeight: string }>(
     })
 );
 
+const GalleryItem = styled('div')({
+    display: 'flex',
+    flexDirection: 'column',
+});
+
 const StyledImage = styled('img')({
     width: '100%',
     height: '100%',
@@ -77,14 +83,17 @@ const LightboxContent = styled('div')({
     backgroundColor: 'rgba(0, 0, 0, 0.9)',
 });
 
-const LightboxImage = styled('img')({
+const LightboxImage = styled('img', {
+    shouldForwardProp: (prop) => prop !== 'credited',
+})<{ credited: boolean }>(({ credited }) => ({
     maxWidth: '100%',
-    // Leaves room for the close button and the caption in a 95vh dialog.
-    maxHeight: 'calc(95vh - 10rem)',
+    // Leaves room for the close button and the text in a 95vh dialog. On a
+    // short screen the image keeps a usable size and the dialog scrolls.
+    maxHeight: `max(8rem, calc(95vh - ${credited ? 18 : 10}rem))`,
     objectFit: 'contain',
     // Diagrams are often dark lines on a transparent background.
     backgroundColor: 'white',
-});
+}));
 
 const CloseButton = styled(IconButton)({
     position: 'absolute',
@@ -119,6 +128,8 @@ interface ImageGalleryProps {
     onLightboxChange?: (isOpen: boolean) => void;
     /** Shows a generic name, where the file name could give the answer away. */
     hideNames?: boolean;
+    /** The card's own text color, where it has one. */
+    textColor?: string;
 }
 
 const formatUploadDate = (isoDate: string, locale?: string): string => {
@@ -136,6 +147,7 @@ const ImageGallery = ({
     onImageClick,
     onLightboxChange,
     hideNames = false,
+    textColor,
 }: ImageGalleryProps) => {
     const { t, i18n } = useTranslation();
     const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -197,39 +209,43 @@ const ImageGallery = ({
         >
             <GalleryGrid columns={files.length === 1 ? 1 : 2}>
                 {files.map((file) => (
-                    <GalleryImage
-                        key={file.key}
-                        type="button"
-                        aria-label={
-                            imageErrors.has(file.key)
-                                ? `${t('imageGallery.loadFailed')}: ${nameOf(file)}`
-                                : t('imageGallery.open', { name: nameOf(file) })
-                        }
-                        maxHeight={maxHeight}
-                        onClick={() => handleImageClick(file)}
-                    >
-                        {imageErrors.has(file.key) ? (
-                            <BrokenImageContainer>
-                                <BrokenImage fontSize="large" />
-                                <Typography variant="caption">
-                                    {t('imageGallery.loadFailed')}
-                                </Typography>
-                                <Typography
-                                    variant="caption"
-                                    sx={{ fontSize: '0.625rem' }}
-                                >
-                                    {nameOf(file)}
-                                </Typography>
-                            </BrokenImageContainer>
-                        ) : (
-                            <StyledImage
-                                src={file.signedURL}
-                                alt={nameOf(file)}
-                                loading="lazy"
-                                onError={() => handleImageError(file.key)}
-                            />
-                        )}
-                    </GalleryImage>
+                    <GalleryItem key={file.key}>
+                        <GalleryImage
+                            type="button"
+                            aria-label={
+                                imageErrors.has(file.key)
+                                    ? `${t('imageGallery.loadFailed')}: ${nameOf(file)}`
+                                    : t('imageGallery.open', {
+                                          name: nameOf(file),
+                                      })
+                            }
+                            maxHeight={maxHeight}
+                            onClick={() => handleImageClick(file)}
+                        >
+                            {imageErrors.has(file.key) ? (
+                                <BrokenImageContainer>
+                                    <BrokenImage fontSize="large" />
+                                    <Typography variant="caption">
+                                        {t('imageGallery.loadFailed')}
+                                    </Typography>
+                                    <Typography
+                                        variant="caption"
+                                        sx={{ fontSize: '0.625rem' }}
+                                    >
+                                        {nameOf(file)}
+                                    </Typography>
+                                </BrokenImageContainer>
+                            ) : (
+                                <StyledImage
+                                    src={file.signedURL}
+                                    alt={nameOf(file)}
+                                    loading="lazy"
+                                    onError={() => handleImageError(file.key)}
+                                />
+                            )}
+                        </GalleryImage>
+                        <CreditLine file={file} color={textColor} />
+                    </GalleryItem>
                 ))}
             </GalleryGrid>
 
@@ -271,6 +287,7 @@ const ImageGallery = ({
                         <LightboxImage
                             src={selectedImage.signedURL}
                             alt={nameOf(selectedImage)}
+                            credited={!!selectedImage.credit}
                             onClick={(e) => e.stopPropagation()}
                         />
                         <CaptionBar onClick={(e) => e.stopPropagation()}>
@@ -300,6 +317,19 @@ const ImageGallery = ({
                                 )}
                             </CaptionMetadata>
                         </CaptionBar>
+                        <div
+                            role="presentation"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <CreditDetails
+                                file={selectedImage}
+                                hideTitle={
+                                    hideNames ||
+                                    selectedImage.credit?.title ===
+                                        selectedImage.name
+                                }
+                            />
+                        </div>
                     </LightboxContent>
                 )}
             </Dialog>

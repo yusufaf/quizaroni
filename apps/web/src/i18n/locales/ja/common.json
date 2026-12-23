@@ -236,6 +236,14 @@
         "saveFailed": "変更を保存できませんでした。もう一度お試しください。",
         "createFailed": "学習セットを作成できませんでした。もう一度お試しください。"
     },
+    "imageCredit": {
+        "author": "作者: {{author}}",
+        "source": "出典",
+        "restrictions": "その他の制限: {{restrictions}}",
+        "resized": "元の画像からサイズを変更",
+        "listTitle": "画像のクレジット",
+        "card": "カード {{number}}"
+    },
     "imageGallery": {
         "open": "画像を開く: {{name}}",
         "uploaded": "{{date}}にアップロード",

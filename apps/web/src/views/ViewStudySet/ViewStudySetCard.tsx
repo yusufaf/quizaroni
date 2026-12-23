@@ -299,6 +299,11 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
                             ) || []
                         }
                         maxHeight="7rem"
+                        textColor={
+                            selectedStudyset?.metadata?.textColorVisible
+                                ? card.textColor || undefined
+                                : undefined
+                        }
                     />
                 </ViewCardInfo>
                 <ViewCardInfo>
@@ -326,6 +331,11 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
                             ) || []
                         }
                         maxHeight="7rem"
+                        textColor={
+                            selectedStudyset?.metadata?.textColorVisible
+                                ? card.textColor || undefined
+                                : undefined
+                        }
                     />
                 </ViewCardInfo>
             </ViewCardContainer>

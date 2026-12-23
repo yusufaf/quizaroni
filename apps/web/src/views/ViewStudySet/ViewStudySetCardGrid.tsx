@@ -119,6 +119,11 @@ const ViewStudySetCardGrid = ({ card, index, selectedStudyset }: Props) => {
                             ) || []
                         }
                         maxHeight="5rem"
+                        textColor={
+                            selectedStudyset?.metadata?.textColorVisible
+                                ? card.textColor || undefined
+                                : undefined
+                        }
                     />
                 </GridCardSection>
                 <GridCardSection>
@@ -150,6 +155,11 @@ const ViewStudySetCardGrid = ({ card, index, selectedStudyset }: Props) => {
                             ) || []
                         }
                         maxHeight="5rem"
+                        textColor={
+                            selectedStudyset?.metadata?.textColorVisible
+                                ? card.textColor || undefined
+                                : undefined
+                        }
                     />
                 </GridCardSection>
                 <div

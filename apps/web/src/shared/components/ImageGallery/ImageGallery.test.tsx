@@ -67,4 +67,39 @@ describe('ImageGallery', () => {
             name: 'imageGallery.loadFailed: Mitochondrion.svg',
         });
     });
+
+    const credit = {
+        provider: 'wikimedia',
+        title: 'Mitochondrion diagram',
+        author: 'Ada',
+        license: 'CC BY-SA 4.0',
+        licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
+        sourceUrl: 'https://commons.wikimedia.org/wiki/File:Cell.svg',
+    };
+
+    it('credits the image under the thumbnail and links to it enlarged', async () => {
+        render(<ImageGallery files={[{ ...file, credit }]} />);
+        screen.getByText('CC BY-SA 4.0 · Ada');
+        expect(screen.queryByRole('link')).toBeNull();
+
+        fireEvent.click(screen.getByRole('button'));
+        await screen.findByText('Mitochondrion diagram');
+        expect(
+            screen.getAllByRole('link').map((a) => a.getAttribute('href'))
+        ).toEqual([credit.licenseUrl, credit.sourceUrl]);
+    });
+
+    it('credits the image without its title when names are hidden', async () => {
+        render(<ImageGallery files={[{ ...file, credit }]} hideNames />);
+        fireEvent.click(screen.getByRole('button'));
+        await screen.findByRole('dialog');
+        expect(screen.getAllByRole('link')).toHaveLength(2);
+        expect(document.body.innerHTML).not.toContain('Mitochondrion');
+    });
+
+    it('shows no credit whose link is unsafe', () => {
+        const unsafe = { ...credit, sourceUrl: 'javascript:alert(1)' };
+        render(<ImageGallery files={[{ ...file, credit: unsafe }]} />);
+        expect(screen.queryByText(/CC BY-SA/)).toBeNull();
+    });
 });

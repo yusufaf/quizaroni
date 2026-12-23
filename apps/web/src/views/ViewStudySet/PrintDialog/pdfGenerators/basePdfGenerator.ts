@@ -1,6 +1,14 @@
 import jsPDF from 'jspdf';
 import { Studyset, Card, PrintConfig, CardFileMetadata } from 'shared/types';
+import { creditsOf, creditText } from '../creditList';
+import { drawTextLines, isStandardFontText } from './canvasText';
 import { ImageLoader } from './imageLoader';
+
+export type CreditLabels = {
+    title: string;
+    resized: string;
+    card: (cardNumber: number) => string;
+};
 
 /**
  * BasePdfGenerator - Abstract base class for PDF generation
@@ -8,6 +16,7 @@ import { ImageLoader } from './imageLoader';
  */
 export abstract class BasePdfGenerator {
     protected imageLoader = new ImageLoader();
+    private readonly printedURLs = new Set<string>();
 
     /**
      * Generate PDF document from studyset data
@@ -201,6 +210,8 @@ export abstract class BasePdfGenerator {
                     scaled.height
                 );
 
+                this.printedURLs.add(file.signedURL);
+
                 currentY += scaled.height + 10; // Add spacing after image
             } catch (error) {
                 console.error('Failed to embed image:', error);
@@ -236,12 +247,90 @@ export abstract class BasePdfGenerator {
             );
 
             doc.addImage(dataURL, 'JPEG', x, y, scaled.width, scaled.height);
+            this.printedURLs.add(url);
 
             return scaled.height;
         } catch (error) {
             console.error('Failed to embed image:', error);
             return 0;
         }
+    }
+
+    // #endregion
+
+    // #region Image Credits
+
+    /**
+     * Add a page crediting the images generate() managed to print.
+     * Does nothing when none of them needs credit.
+     */
+    addImageCredits(doc: jsPDF, cards: Card[], labels: CreditLabels): void {
+        const credits = creditsOf(cards).filter(({ fileURL }) =>
+            this.printedURLs.has(fileURL)
+        );
+        if (credits.length === 0) return;
+
+        const margin = 40;
+        const width = doc.internal.pageSize.getWidth() - margin * 2;
+        doc.addPage();
+        let y = margin + 10;
+        const addText = (text: string, fontSize: number, link?: string) => {
+            y = this.renderAnyText(doc, text, margin, y, width, fontSize, link);
+        };
+
+        addText(labels.title, 16);
+        addText(labels.resized, 10);
+        for (const { cardNumber, credit } of credits) {
+            y += 8;
+            addText(`${labels.card(cardNumber)}: ${creditText(credit)}`, 10);
+            for (const url of [credit.licenseUrl, credit.sourceUrl]) {
+                // Percent-encoded, so the built-in font can print it.
+                if (url) addText(new URL(url).href, 9, url);
+            }
+        }
+    }
+
+    /**
+     * Render wrapped text in any script, adding pages as needed. The built-in
+     * PDF fonts only cover Western European text, so the rest is drawn.
+     */
+    private renderAnyText(
+        doc: jsPDF,
+        text: string,
+        x: number,
+        startY: number,
+        maxWidth: number,
+        fontSize: number,
+        link?: string
+    ): number {
+        const lineHeight = fontSize * 1.4;
+        let y = startY;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(fontSize);
+        doc.setTextColor(0, 0, 0);
+
+        if (!isStandardFontText(text)) {
+            for (const line of drawTextLines(text, maxWidth, fontSize)) {
+                y = this.checkPageSpace(doc, y, lineHeight);
+                doc.addImage(
+                    line.dataURL,
+                    'PNG',
+                    x,
+                    y - fontSize,
+                    line.width,
+                    line.height
+                );
+                y += lineHeight;
+            }
+            return y;
+        }
+        for (const line of this.wrapText(doc, text, maxWidth)) {
+            y = this.checkPageSpace(doc, y, lineHeight);
+            if (link) doc.textWithLink(line, x, y, { url: link });
+            else doc.text(line, x, y);
+            y += lineHeight;
+        }
+        return y;
     }
 
     // #endregion
