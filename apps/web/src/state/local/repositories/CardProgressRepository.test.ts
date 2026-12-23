@@ -365,3 +365,161 @@ describe('CardProgressRepository reset queue', () => {
         expect(second._lastModified).toBeGreaterThan(first._lastModified);
     });
 });
+
+describe('CardProgressRepository pending grades (#643)', () => {
+    let repo: CardProgressRepository;
+    const GRADED = '2026-10-18T09:00:00.000Z';
+    const LATER = '2026-10-18T09:05:00.000Z';
+
+    beforeEach(() => {
+        repo = new CardProgressRepository();
+        writeStoredOwner('u1');
+        setClaimedOwner('u1');
+    });
+
+    afterEach(async () => {
+        vi.restoreAllMocks();
+        setClaimedOwner(null);
+        localStorage.removeItem(LOCAL_DATA_OWNER_KEY);
+        await resetDatabase();
+    });
+
+    const store = (cardUUID: string, gradedAt = GRADED, studysetUUID = 'A') =>
+        repo.addPendingGrade({
+            cardUUID,
+            studysetUUID,
+            grade: 'good',
+            gradedAt,
+        });
+    const progress = (cardUUID: string) =>
+        getDatabase().cardProgress.get(cardUUID);
+    const waiting = async () =>
+        (await getDatabase().pendingGrades.toArray()).map((g) => g.cardUUID);
+    // A card reviewed twice, last at `lastStudied`, as the server sent it.
+    const reviewed = (cardUUID: string, lastStudied: string) => ({
+        ...reviewCard(
+            reviewCard(newProgress(cardUUID), 'good', new Date(OLDER)),
+            'good',
+            new Date(lastStudied)
+        ),
+        studysetUUID: 'A',
+        _syncStatus: 'synced' as const,
+        _lastModified: 1,
+    });
+
+    it('applies a stored grade on the current row and removes it', async () => {
+        await seed([reviewed('c1', PAST)]);
+        const listener = vi.fn();
+        const unsubscribe = subscribeCardProgress(listener);
+
+        await repo.applyPendingGrades(await store('c1'));
+        unsubscribe();
+
+        expect(await progress('c1')).toMatchObject({
+            reps: 3,
+            lastStudied: GRADED,
+            studysetUUID: 'A',
+            _syncStatus: 'pending',
+        });
+        expect(await waiting()).toEqual([]);
+        expect(listener).toHaveBeenCalledTimes(1);
+    });
+
+    it('dates a new card by when it was graded', async () => {
+        await repo.applyPendingGrades(await store('c1'));
+        expect(await progress('c1')).toMatchObject({
+            reps: 1,
+            lastStudied: GRADED,
+        });
+    });
+
+    it('counts a grade once when two tabs apply it at the same time', async () => {
+        const id = await store('c1');
+        const otherTab = new CardProgressRepository();
+        await Promise.all([
+            repo.applyPendingGrades(id),
+            otherTab.applyPendingGrades(id),
+        ]);
+        expect((await progress('c1'))?.reps).toBe(1);
+    });
+
+    it('applies two grades of one card in order', async () => {
+        await store('c1');
+        await repo.applyPendingGrades(await store('c1', LATER));
+        expect(await progress('c1')).toMatchObject({
+            reps: 2,
+            lastStudied: LATER,
+        });
+    });
+
+    it('leaves grades after the given id stored', async () => {
+        const first = await store('c1');
+        await store('c2');
+        expect(await repo.lastPendingGradeId()).toBeGreaterThan(first);
+        await repo.applyPendingGrades(first);
+        expect(await waiting()).toEqual(['c2']);
+        expect(await progress('c2')).toBeUndefined();
+    });
+
+    it("applies only the given card's grades, including its earlier ones", async () => {
+        await store('c1');
+        await store('c2');
+        await repo.applyPendingGrades(await store('c2', LATER), 'c2');
+        expect((await progress('c2'))?.reps).toBe(2);
+        expect(await progress('c1')).toBeUndefined();
+        expect(await waiting()).toEqual(['c1']);
+    });
+
+    it('drops a grade it cannot compute and applies the next one', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        await store('c1', 'bad');
+        await repo.applyPendingGrades(await store('c2'));
+        expect(error).toHaveBeenCalledTimes(1);
+        expect(await progress('c1')).toBeUndefined();
+        expect((await progress('c2'))?.reps).toBe(1);
+        expect(await waiting()).toEqual([]);
+    });
+
+    it("deletes another account's grade without applying it", async () => {
+        const id = await store('c1');
+        writeStoredOwner('u2');
+        setClaimedOwner('u2');
+        await repo.applyPendingGrades(id);
+        expect(await progress('c1')).toBeUndefined();
+        expect(await waiting()).toEqual([]);
+    });
+
+    it('applies a grade made with no owner once an account claims the device', async () => {
+        setClaimedOwner(null);
+        localStorage.removeItem(LOCAL_DATA_OWNER_KEY);
+        const id = await store('c1');
+        writeStoredOwner('u1');
+        setClaimedOwner('u1');
+        await repo.applyPendingGrades(id);
+        expect((await progress('c1'))?.reps).toBe(1);
+    });
+
+    it('drops a grade older than a newer review from the server', async () => {
+        const newer = reviewed('c1', LATER);
+        await seed([newer]);
+        await repo.applyPendingGrades(await store('c1'));
+        expect(await progress('c1')).toEqual(newer);
+        expect(await waiting()).toEqual([]);
+    });
+
+    it('keeps the grade when the card cannot be saved', async () => {
+        const id = await store('c1');
+        vi.spyOn(getDatabase().cardProgress, 'put').mockRejectedValueOnce(
+            new Error('disk full')
+        );
+        await expect(repo.applyPendingGrades(id)).rejects.toThrow('disk full');
+        expect(await waiting()).toEqual(['c1']);
+    });
+
+    it("a set reset removes that set's stored grades only", async () => {
+        await store('a1', GRADED, 'A');
+        await store('b1', GRADED, 'B');
+        await repo.deleteForStudyset('A');
+        expect(await waiting()).toEqual(['b1']);
+    });
+});

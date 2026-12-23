@@ -3,12 +3,15 @@ import {
     getDatabase,
     type LocalCardProgress,
     type LocalCardProgressReset,
+    type PendingGrade,
 } from '../db';
-import { isClaimCurrent } from '../owner';
+import { getClaimedOwner, isClaimCurrent, storedOwnerId } from '../owner';
 import type { CardProgress, Studyset, UUID } from 'shared/types';
 import {
     masteryLevelOf,
     migrateProgressToFsrs,
+    newProgress,
+    reviewCard,
     type LegacySm2Progress,
     type MasteryLevel,
 } from 'shared/utilities/srs';
@@ -24,6 +27,16 @@ export function nextModifiedStamp(): number {
     lastStamp = Math.max(Date.now(), lastStamp + 1);
     return lastStamp;
 }
+
+const pendingRow = (
+    progress: CardProgress,
+    studysetUUID: UUID
+): LocalCardProgress => ({
+    ...progress,
+    studysetUUID,
+    _syncStatus: 'pending',
+    _lastModified: nextModifiedStamp(),
+});
 
 // Repository for FSRS card progress - always hits local Dexie DB. Writes are
 // marked pending until sync/cardProgressSync uploads them (#289).
@@ -128,15 +141,87 @@ export class CardProgressRepository {
         studysetUUID: UUID
     ): Promise<LocalCardProgress> {
         await this.ensureMigrated();
-        const local: LocalCardProgress = {
-            ...progress,
-            studysetUUID,
-            _syncStatus: 'pending',
-            _lastModified: nextModifiedStamp(),
-        };
+        const local = pendingRow(progress, studysetUUID);
         await this.db.cardProgress.put(local);
         notifyCardProgressChanged();
         return local;
+    }
+
+    // Stores a grade until it can be applied (#643). Nothing is awaited before
+    // the add, so the account and the order are those at the time of grading.
+    async addPendingGrade(
+        input: Omit<PendingGrade, 'id' | 'userId'>
+    ): Promise<number> {
+        return await this.db.pendingGrades.add({
+            ...input,
+            userId: getClaimedOwner() ?? storedOwnerId() ?? '',
+        });
+    }
+
+    // 0 when no grade is stored.
+    async lastPendingGradeId(): Promise<number> {
+        return (await this.db.pendingGrades.toCollection().last())?.id ?? 0;
+    }
+
+    // Applies the stored grades up to an id, oldest first, each on its card's
+    // current row. The same transaction deletes them, so two tabs can't apply
+    // one twice. Pass `cardUUID` unless a pull has just finished: other cards'
+    // grades may still need one.
+    async applyPendingGrades(upTo: number, cardUUID?: UUID): Promise<void> {
+        await this.ensureMigrated();
+        const { cardProgress, pendingGrades } = this.db;
+        const changed = await this.db.transaction(
+            'rw',
+            [cardProgress, pendingGrades],
+            async () => {
+                const owner = storedOwnerId() ?? getClaimedOwner() ?? '';
+                const stored = await pendingGrades
+                    .where('id')
+                    .belowOrEqual(upTo)
+                    .toArray();
+                let applied = false;
+                for (const pending of stored) {
+                    if (cardUUID && pending.cardUUID !== cardUUID) continue;
+                    if (pending.userId === '' || pending.userId === owner) {
+                        const next = this.gradedRow(
+                            pending,
+                            await cardProgress.get(pending.cardUUID)
+                        );
+                        if (next) {
+                            await cardProgress.put(next);
+                            applied = true;
+                        }
+                    }
+                    await pendingGrades.delete(pending.id);
+                }
+                return applied;
+            }
+        );
+        if (changed) notifyCardProgressChanged();
+    }
+
+    // The card's row after a stored grade, or null when the grade is dropped.
+    private gradedRow(
+        { cardUUID, studysetUUID, grade, gradedAt }: PendingGrade,
+        current: LocalCardProgress | undefined
+    ): LocalCardProgress | null {
+        // The latest review wins, as in sync (compareProgress). Only for rows
+        // the server has, so a clock set back doesn't drop local grades.
+        if (
+            current?._syncStatus === 'synced' &&
+            Date.parse(current.lastStudied) > Date.parse(gradedAt)
+        ) {
+            return null;
+        }
+        try {
+            const at = new Date(gradedAt);
+            const prev = current ?? newProgress(cardUUID, at);
+            return pendingRow(reviewCard(prev, grade, at), studysetUUID);
+        } catch (error) {
+            // Kept, it would fail on every pull and count as unsynced forever.
+            console.error('Dropped a grade that could not be applied', error);
+            return null;
+        }
     }
 
     // Starts a set's progress over (#430). An empty id would match the
@@ -150,8 +235,17 @@ export class CardProgressRepository {
         await this.ensureMigrated();
         const deleted = await this.db.transaction(
             'rw',
-            [this.db.cardProgress, this.db.cardProgressResets],
+            [
+                this.db.cardProgress,
+                this.db.cardProgressResets,
+                this.db.pendingGrades,
+            ],
             async () => {
+                // Applied later, a stored grade would bring the set back.
+                await this.db.pendingGrades
+                    .where('studysetUUID')
+                    .equals(studysetUUID)
+                    .delete();
                 const count = await this.db.cardProgress
                     .where('studysetUUID')
                     .equals(studysetUUID)

@@ -15,7 +15,7 @@ import type {
 } from 'shared/types';
 import type { AIMessage } from 'shared/ai/providers';
 import { migrateUtcDayKey } from 'shared/utilities/gamification';
-import { migrateProgressToFsrs } from 'shared/utilities/srs';
+import { migrateProgressToFsrs, type Grade } from 'shared/utilities/srs';
 
 // Local-first versions of types with sync metadata
 export interface LocalStudyset extends Studyset {
@@ -86,6 +86,18 @@ export type LocalAnswerAttempt = AnswerAttemptInput & { _createdAt: number };
 // Deleted once the server has it.
 export type LocalCardProgressReset = CardProgressResetWire;
 
+// A grade made while a pull is awaited (#643). Deleted in the transaction that
+// applies it, so any row left was never applied.
+export interface PendingGrade {
+    id: number;
+    // '' when the device's data has no owner.
+    userId: string;
+    cardUUID: string;
+    studysetUUID: string;
+    grade: Grade;
+    gradedAt: string;
+}
+
 // Small sync bookkeeping values, such as the card progress pull cursor.
 // Cleared at sign-out with everything else.
 export interface SyncMeta {
@@ -109,6 +121,7 @@ interface QuizaroniDatabase extends Dexie {
     answerAttempts: EntityTable<LocalAnswerAttempt, 'id'>;
     cardProgressResets: EntityTable<LocalCardProgressReset, 'studysetUUID'>;
     syncMeta: EntityTable<SyncMeta, 'key'>;
+    pendingGrades: EntityTable<PendingGrade, 'id'>;
     syncQueue: EntityTable<
         {
             id: number;
@@ -124,7 +137,7 @@ interface QuizaroniDatabase extends Dexie {
 }
 
 const DB_NAME = 'quizaroni_v1';
-const DB_VERSION = 10;
+const DB_VERSION = 11;
 
 let dbInstance: QuizaroniDatabase | null = null;
 
@@ -274,6 +287,27 @@ export function getDatabase(): QuizaroniDatabase {
     });
 
     // v10: offline copies of owned sets (#298).
+    db.version(10).stores({
+        studysets:
+            'studysetUUID, userUUID, _syncStatus, _lastModified, labels, lastViewed',
+        users: 'userUUID, _syncStatus, _lastModified',
+        sessions: 'sessionUUID, studysetUUID, completedAt, _syncStatus',
+        cardProgress:
+            'cardUUID, studysetUUID, nextReview, _syncStatus, [studysetUUID+nextReview]',
+        gamification: 'id',
+        customAchievements: 'id, unlockedAt',
+        aiChatHistory: 'studysetUUID, updatedAt',
+        classSets: 'studysetUUID, _cachedAt',
+        classSetOverlays: '[userUUID+studysetUUID], userUUID',
+        answerSessions: 'id, userId',
+        answerAttempts: 'id, sessionId, userId, _createdAt',
+        cardProgressResets: 'studysetUUID',
+        syncMeta: 'key',
+        offlineSets: 'studysetUUID, _cachedAt',
+        syncQueue: '++id, entityType, entityId, createdAt',
+    });
+
+    // v11: grades waiting for a pull (#643).
     db.version(DB_VERSION).stores({
         studysets:
             'studysetUUID, userUUID, _syncStatus, _lastModified, labels, lastViewed',
@@ -291,6 +325,7 @@ export function getDatabase(): QuizaroniDatabase {
         cardProgressResets: 'studysetUUID',
         syncMeta: 'key',
         offlineSets: 'studysetUUID, _cachedAt',
+        pendingGrades: '++id, studysetUUID',
         syncQueue: '++id, entityType, entityId, createdAt',
     });
 
@@ -427,6 +462,7 @@ export async function hasPendingSync(): Promise<boolean> {
         db.answerAttempts.count(),
         db.cardProgress.where('_syncStatus').equals('pending').count(),
         db.cardProgressResets.count(),
+        db.pendingGrades.count(),
     ]);
     return counts.some((n) => n > 0);
 }
