@@ -23,6 +23,16 @@ import {
 } from 'shared/schemas';
 import type { Studyset, UUID } from 'shared/types';
 
+// A request that never settles would hold up every sync behind it (#644). Long
+// enough for a full-size set (512 KB each way) at about 70 kbit/s.
+export const SYNC_REQUEST_TIMEOUT_MS = 120_000;
+
+const syncFetch = (url: string, init: RequestInit) =>
+    fetchJson(url, {
+        ...init,
+        signal: AbortSignal.timeout(SYNC_REQUEST_TIMEOUT_MS),
+    });
+
 /**
  * API client for syncing local changes to the backend.
  * These are direct API calls (not React Query hooks) for use by the SyncEngine.
@@ -33,7 +43,7 @@ export const syncApiClient = {
      * Create a new studyset on the server
      */
     async createStudyset(studyset: Studyset): Promise<unknown> {
-        const data = await fetchJson(
+        const data = await syncFetch(
             `${BASE_API_URL}/studysets/create-studyset`,
             {
                 ...(await getCommonPostRequestProps()),
@@ -55,7 +65,7 @@ export const syncApiClient = {
         studysetUUID: UUID,
         updates: Record<string, unknown>
     ): Promise<unknown> {
-        const data = await fetchJson(
+        const data = await syncFetch(
             `${BASE_API_URL}/studysets/update-studyset`,
             {
                 ...(await getCommonPostRequestProps()),
@@ -79,7 +89,7 @@ export const syncApiClient = {
      * Delete a studyset from the server
      */
     async deleteStudyset(studysetUUID: UUID): Promise<unknown> {
-        const data = await fetchJson(
+        const data = await syncFetch(
             `${BASE_API_URL}/studysets/delete-studyset`,
             {
                 ...(await getCommonPostRequestProps()),
@@ -98,7 +108,7 @@ export const syncApiClient = {
      * Fetch all studysets from the server (for initial sync)
      */
     async getAllStudysets(): Promise<Studyset[]> {
-        const data = await fetchJson(
+        const data = await syncFetch(
             `${BASE_API_URL}/studysets/get-all-studysets`,
             {
                 ...(await getCommonPostRequestProps()),
@@ -119,7 +129,7 @@ export const syncApiClient = {
     async updateUserMetadata(
         updates: Record<string, unknown>
     ): Promise<unknown> {
-        const data = await fetchJson(`${BASE_API_URL}/users/update-metadata`, {
+        const data = await syncFetch(`${BASE_API_URL}/users/update-metadata`, {
             ...(await getCommonPostRequestProps()),
             body: JSON.stringify({ updates }),
         });
@@ -135,7 +145,7 @@ export const syncApiClient = {
      * Upload queued assignment answers. Idempotent: rows carry client ids.
      */
     async uploadAnswers(batch: AnswerBatch): Promise<AnswerBatchResult> {
-        const data = await fetchJson(
+        const data = await syncFetch(
             `${BASE_API_URL}/classes/assignments/sync`,
             {
                 ...(await getCommonPostRequestProps()),
@@ -157,7 +167,7 @@ export const syncApiClient = {
     async pushCardProgress(
         batch: CardProgressPush
     ): Promise<CardProgressPushResult> {
-        const data = await fetchJson(`${BASE_API_URL}/progress/sync`, {
+        const data = await syncFetch(`${BASE_API_URL}/progress/sync`, {
             ...(await getCommonPostRequestProps()),
             body: JSON.stringify(batch),
         });
@@ -174,7 +184,7 @@ export const syncApiClient = {
      * One page of card progress changed after the cursor `since` (#289)
      */
     async getCardProgressChanges(since: number): Promise<CardProgressChanges> {
-        const data = await fetchJson(
+        const data = await syncFetch(
             `${BASE_API_URL}/progress/changes?since=${since}`,
             { credentials: 'same-origin' }
         );
