@@ -11,11 +11,7 @@ import type {
     StudySessionSettings,
     UUID,
 } from 'shared/types';
-import {
-    gradeFromQuality,
-    newProgress,
-    reviewCard,
-} from 'shared/utilities/srs';
+import { gradeFromQuality } from 'shared/utilities/srs';
 import { cardProgressRepository } from 'state/local/repositories';
 import { completeAnswerSession, enqueueAnswer } from 'state/local/answerQueue';
 import { getClaimedOwner, isClaimCurrent } from 'state/local/owner';
@@ -420,31 +416,40 @@ export const useStudySessionStore = create<StudySessionStore>()(
                 if (!studysetUUID) return;
 
                 const owner = isClaimCurrent() ? getClaimedOwner() : null;
+                // Stored before the wait, so closing the app can't lose it (#643).
+                const stored = cardProgressRepository.addPendingGrade({
+                    cardUUID,
+                    studysetUUID,
+                    grade: gradeFromQuality(quality),
+                    gradedAt: new Date().toISOString(),
+                });
                 // Builds on the server's state for the card once it's pulled,
                 // instead of starting the card over (#289).
                 const pulled = ensureCardProgressPulled();
                 const save = async () => {
+                    const id = await stored;
                     await pulled;
-                    const existing =
-                        await cardProgressRepository.getByCard(cardUUID);
-                    // Signing out while this waited wiped the card's row.
-                    // Saving would start the card over, and that would replace
-                    // its history on the server at the next sign-in. Checked
-                    // after the read, so a row that's missing here was never
-                    // there.
+                    // Signing out while this waited wiped the card's row and
+                    // the stored grade. A grade stored just after the wipe
+                    // would start the card over, and that would replace its
+                    // history on the server at the next sign-in.
                     if (
                         owner !== null &&
                         !(isClaimCurrent() && getClaimedOwner() === owner)
                     ) {
                         return;
                     }
-                    const prev = existing ?? newProgress(cardUUID);
-                    const updated = reviewCard(prev, gradeFromQuality(quality));
-                    await cardProgressRepository.upsert(updated, studysetUUID);
+                    // This card only: other cards' stored grades may still
+                    // need a pull.
+                    await cardProgressRepository.applyPendingGrades(
+                        id,
+                        cardUUID
+                    );
                 };
-                // The grade is only in memory while it waits, so closing the
+                // The grade is only in memory until it's stored, so closing the
                 // page then would lose it.
                 const stopGuarding = guardUnload();
+                stored.then(stopGuarding, () => {});
                 // One at a time, so two grades of a card that waited for the
                 // same pull both count.
                 progressWrites = progressWrites

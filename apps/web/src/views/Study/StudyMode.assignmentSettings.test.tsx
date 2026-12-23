@@ -127,7 +127,8 @@ vi.mock('state/local/repositories', () => ({
             due: new Set(),
             studied: new Set(),
         })),
-        upsert: vi.fn(async () => undefined),
+        addPendingGrade: vi.fn(async () => 1),
+        applyPendingGrades: vi.fn(async () => undefined),
     },
 }));
 vi.mock('components/ImageGallery/ImageGallery', () => ({

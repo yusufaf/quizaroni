@@ -594,7 +594,74 @@ describe('card progress after a pull (#289)', () => {
         expect((await getDatabase().cardProgress.get('c1'))?.reps).toBe(1);
     });
 
-    it('asks before leaving until a waiting grade is saved', async () => {
+    it('stores a grade at once while it waits for a pull (#643)', async () => {
+        writeStoredOwner('u');
+        setClaimedOwner('u');
+        const release = holdPull();
+        start();
+        const before = Date.now();
+        useStudySessionStore.getState().updateCardProgress('c1', 4);
+
+        const stored = await vi.waitFor(async () => {
+            const rows = await getDatabase().pendingGrades.toArray();
+            expect(rows).toHaveLength(1);
+            return rows[0]!;
+        });
+        expect(stored).toMatchObject({
+            userId: 'u',
+            cardUUID: 'c1',
+            studysetUUID: 'set-1',
+            grade: 'good',
+        });
+        expect(Date.parse(stored.gradedAt)).toBeGreaterThanOrEqual(before);
+        expect(await getDatabase().cardProgress.count()).toBe(0);
+
+        release();
+        await whenProgressSaved();
+    });
+
+    it('dates a grade by when it was made, not when the pull finished (#643)', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        try {
+            vi.setSystemTime(new Date('2026-10-18T12:00:00.000Z'));
+            const release = holdPull();
+            start();
+            useStudySessionStore.getState().updateCardProgress('c1', 4);
+            vi.setSystemTime(new Date('2026-10-18T12:00:09.000Z'));
+            release();
+            await whenProgressSaved();
+        } finally {
+            vi.useRealTimers();
+        }
+
+        const db = getDatabase();
+        expect(await db.pendingGrades.count()).toBe(0);
+        expect((await db.cardProgress.get('c1'))?.lastStudied).toBe(
+            '2026-10-18T12:00:00.000Z'
+        );
+    });
+
+    it("leaves another card's stored grade for the first pull after a restart (#643)", async () => {
+        writeStoredOwner('u');
+        await cardProgressRepository.addPendingGrade({
+            cardUUID: 'c1',
+            studysetUUID: 'set-1',
+            grade: 'good',
+            gradedAt: '2026-10-18T12:00:00.000Z',
+        });
+        start();
+        useStudySessionStore.getState().updateCardProgress('c2', 4);
+        await whenProgressSaved();
+
+        const db = getDatabase();
+        expect((await db.cardProgress.get('c2'))?.reps).toBe(1);
+        expect(await db.cardProgress.get('c1')).toBeUndefined();
+        expect(
+            (await db.pendingGrades.toArray()).map((g) => g.cardUUID)
+        ).toEqual(['c1']);
+    });
+
+    it('asks before leaving until a grade is stored', async () => {
         const unloadAsks = () => {
             const event = new Event('beforeunload', { cancelable: true });
             window.dispatchEvent(event);
@@ -607,16 +674,20 @@ describe('card progress after a pull (#289)', () => {
         useStudySessionStore.getState().updateCardProgress('c1', 4);
         expect(unloadAsks()).toBe(true);
 
+        // Still waiting for the pull, but closing no longer loses it.
+        await vi.waitFor(() => expect(unloadAsks()).toBe(false));
+        expect(await getDatabase().pendingGrades.count()).toBe(1);
+
         release();
         await whenProgressSaved();
-        expect(unloadAsks()).toBe(false);
     });
 
-    it('stops asking before leaving when a grade could not be saved', async () => {
+    it('stops asking before leaving when a grade could not be stored', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
-        vi.spyOn(cardProgressRepository, 'upsert').mockRejectedValueOnce(
-            new Error('disk full')
-        );
+        vi.spyOn(
+            cardProgressRepository,
+            'addPendingGrade'
+        ).mockRejectedValueOnce(new Error('disk full'));
         start();
         useStudySessionStore.getState().updateCardProgress('c1', 4);
         await whenProgressSaved();
@@ -628,12 +699,12 @@ describe('card progress after a pull (#289)', () => {
 
     it('reads the card only once the pull is done, and builds on it', async () => {
         const release = holdPull();
-        const getByCard = vi.spyOn(cardProgressRepository, 'getByCard');
+        const apply = vi.spyOn(cardProgressRepository, 'applyPendingGrades');
         start();
 
         useStudySessionStore.getState().updateCardProgress('c1', 4);
         await new Promise((resolve) => setTimeout(resolve, 20));
-        expect(getByCard).not.toHaveBeenCalled();
+        expect(apply).not.toHaveBeenCalled();
 
         // What the pull wrote.
         let pulled = newProgress('c1');
@@ -653,7 +724,7 @@ describe('card progress after a pull (#289)', () => {
         release();
         await whenProgressSaved();
 
-        expect(getByCard).toHaveBeenCalledWith('c1');
+        expect(apply).toHaveBeenCalledWith(expect.any(Number), 'c1');
         const saved = await getDatabase().cardProgress.get('c1');
         expect(saved?.reps).toBe(pulled.reps + 1);
         expect(saved?._syncStatus).toBe('pending');

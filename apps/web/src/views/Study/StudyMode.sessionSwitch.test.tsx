@@ -21,8 +21,6 @@ import { DEFAULT_STUDY_SETTINGS } from 'shared/constants';
 import { notifyCardProgressChanged } from 'state/local/cardProgressChanges';
 import { cardProgressRepository } from 'state/local/repositories';
 import { newProgress, projectInterval, reviewCard } from 'shared/utilities/srs';
-import type { CardProgress } from 'shared/types';
-import type { LocalCardProgress } from 'state/local/db';
 import StudyMode from './StudyMode';
 import { ShortcutProvider } from 'shared/keyboard/ShortcutRegistry';
 import { useGlobalKeyListener } from 'shared/keyboard/useGlobalKeyListener';
@@ -129,7 +127,8 @@ vi.mock('state/local/repositories', () => ({
                 ),
             };
         }),
-        upsert: vi.fn(async () => undefined),
+        addPendingGrade: vi.fn(async () => 1),
+        applyPendingGrades: vi.fn(async () => undefined),
     },
 }));
 vi.mock('components/ImageGallery/ImageGallery', () => ({
@@ -1231,24 +1230,15 @@ describe('review Study again (#526)', () => {
         fireEvent.click(screen.getByRole('button', { name: /ratings.good/ }));
         fireEvent.click(screen.getByRole('button', { name: button }));
     };
-    const stored = (
-        progress: CardProgress,
-        setId: string
-    ): LocalCardProgress => ({
-        ...progress,
-        studysetUUID: setId,
-        _syncStatus: 'pending',
-        _lastModified: 0,
-    });
     // Writing a grade makes the card studied, and no longer due.
-    const saveGrade = (progress: CardProgress, setId: string) => {
+    const saveGrade = (cardUUID: string, setId: string) => {
         unstudiedBySet[setId] = (unstudiedBySet[setId] ?? []).filter(
-            (id) => id !== progress.cardUUID
+            (id) => id !== cardUUID
         );
         dueByStudyset[setId] = (dueByStudyset[setId] ?? []).filter(
-            (id) => id !== progress.cardUUID
+            (id) => id !== cardUUID
         );
-        return stored(progress, setId);
+        return 1;
     };
     const nextDisabled = async () =>
         expect(
@@ -1265,16 +1255,17 @@ describe('review Study again (#526)', () => {
         unstudiedBySet = {};
         routeSearch = new URLSearchParams();
         vi.mocked(cardProgressRepository.getReviewState).mockClear();
-        vi.mocked(cardProgressRepository.upsert).mockImplementation(
-            async (progress, setId) => saveGrade(progress, setId)
+        vi.mocked(cardProgressRepository.addPendingGrade).mockImplementation(
+            async ({ cardUUID, studysetUUID }) =>
+                saveGrade(cardUUID, studysetUUID)
         );
     });
 
     afterEach(() => {
         release?.();
         release = undefined;
-        vi.mocked(cardProgressRepository.upsert).mockImplementation(
-            async (progress, setId) => stored(progress, setId)
+        vi.mocked(cardProgressRepository.addPendingGrade).mockImplementation(
+            async () => 1
         );
     });
 
@@ -1335,10 +1326,10 @@ describe('review Study again (#526)', () => {
         limit(2);
         unstudiedBySet = { [SET_B]: ['b1', 'b2', 'b3', 'b4'] };
         const held = new Promise<void>((resolve) => (release = resolve));
-        vi.mocked(cardProgressRepository.upsert).mockImplementation(
-            async (progress, setId) => {
-                if (progress.cardUUID === 'b2') await held;
-                return saveGrade(progress, setId);
+        vi.mocked(cardProgressRepository.addPendingGrade).mockImplementation(
+            async ({ cardUUID, studysetUUID }) => {
+                if (cardUUID === 'b2') await held;
+                return saveGrade(cardUUID, studysetUUID);
             }
         );
         open();
