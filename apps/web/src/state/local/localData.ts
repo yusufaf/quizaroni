@@ -115,8 +115,8 @@ export async function hasUnsyncedLocalChanges({
         })(),
         syncPendingAnswers(),
         (async () => {
-            // A grade waiting for a pull isn't in Dexie yet, so neither the
-            // push nor the check below would see it.
+            // A grade waiting for a pull isn't on its card's row yet, so the
+            // push wouldn't send it.
             await whenProgressSaved();
             // An upload queues behind a running pull, and a slow one would
             // look like unsynced progress.

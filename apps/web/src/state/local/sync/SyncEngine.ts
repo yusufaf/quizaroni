@@ -258,6 +258,7 @@ export class SyncEngine {
             failed,
             progress,
             resets,
+            grades,
         ] = await Promise.all([
             db.studysets.where('_syncStatus').equals('pending').count(),
             db.users.where('_syncStatus').equals('pending').count(),
@@ -269,6 +270,7 @@ export class SyncEngine {
                 ? db.cardProgress.where('_syncStatus').equals('pending').count()
                 : 0,
             claimed ? db.cardProgressResets.count() : 0,
+            claimed ? db.pendingGrades.count() : 0,
         ]);
         this.setState({
             pendingCount:
@@ -278,7 +280,8 @@ export class SyncEngine {
                 headers +
                 answers +
                 progress +
-                resets,
+                resets +
+                grades,
             failedCount: failed,
         });
     }

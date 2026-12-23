@@ -592,6 +592,12 @@ describe('pullCardProgress', () => {
     });
 
     it('writes nothing when the data is wiped during a page', async () => {
+        await cardProgressRepository.addPendingGrade({
+            cardUUID: 'c2',
+            studysetUUID: 'S',
+            grade: 'good',
+            gradedAt: iso(0),
+        });
         const fake = fakeApi({
             changes: async () => {
                 await clearLocalData();
@@ -710,6 +716,113 @@ describe('pullCardProgress', () => {
             after.map(({ _lastModified: _m, _syncStatus: _s, ...row }) => row)
         ).toEqual(before);
         expect(after.every((r) => r._syncStatus === 'synced')).toBe(true);
+    });
+});
+
+describe('stored grades (#643)', () => {
+    const store = (cardUUID: string, ms: number, studysetUUID = 'S') =>
+        cardProgressRepository.addPendingGrade({
+            cardUUID,
+            studysetUUID,
+            grade: 'good',
+            gradedAt: iso(ms),
+        });
+    const waiting = async () =>
+        (await db().pendingGrades.toArray()).map((g) => g.cardUUID);
+    // The server has c1, reviewed on another device before the stored grade.
+    const withC1 = (since: number) =>
+        page({
+            rows:
+                since < 1
+                    ? [{ ...wire('c1', 'S', iso(0), { reps: 7 }), seq: 1 }]
+                    : [],
+            next: 1,
+            latest: 1,
+        });
+
+    it('applies a grade left from an earlier page load, once, on the pulled row', async () => {
+        await store('c1', MIN);
+        // A grade made before the claim saves without a pull.
+        await cardProgressRepository.applyPendingGrades(
+            await store('c2', 2 * MIN),
+            'c2'
+        );
+        const fake = fakeApi({ changes: async (since) => withC1(since) });
+
+        await pullCardProgress(fake.api);
+        await pullCardProgress(fake.api);
+
+        expect(await db().cardProgress.get('c1')).toMatchObject({
+            reps: 8,
+            lastStudied: iso(MIN),
+        });
+        expect(await waiting()).toEqual([]);
+    });
+
+    it('keeps the grade when the pull fails, and applies it after the next one', async () => {
+        await store('c1', MIN);
+        let fail = true;
+        const fake = fakeApi({
+            changes: async (since) => {
+                if (fail) throw new TypeError('Failed to fetch');
+                return withC1(since);
+            },
+        });
+
+        await expect(pullCardProgress(fake.api)).rejects.toThrow();
+        expect(await waiting()).toEqual(['c1']);
+        expect(await db().cardProgress.count()).toBe(0);
+
+        fail = false;
+        await pullCardProgress(fake.api);
+        expect((await db().cardProgress.get('c1'))?.reps).toBe(8);
+        expect(await waiting()).toEqual([]);
+    });
+
+    it('leaves a grade made during the pull for its own save', async () => {
+        await store('c1', MIN);
+        const fake = fakeApi({
+            changes: async (since) => {
+                await store('c2', 2 * MIN);
+                return withC1(since);
+            },
+        });
+        await pullCardProgress(fake.api);
+        expect(await waiting()).toEqual(['c2']);
+        expect(await db().cardProgress.get('c2')).toBeUndefined();
+    });
+
+    it('a reset from another device drops older stored grades only', async () => {
+        await store('old', 0);
+        await store('new', 2 * MIN);
+        await store('other', 0, 'T');
+        const fake = fakeApi({
+            changes: async () =>
+                page({
+                    resets: [{ studysetUUID: 'S', resetAt: iso(MIN), seq: 1 }],
+                    next: 1,
+                    latest: 1,
+                }),
+        });
+        await pullCardProgress(fake.api);
+        expect((await allRows()).map((r) => r.cardUUID).sort()).toEqual([
+            'new',
+            'other',
+        ]);
+        expect(await waiting()).toEqual([]);
+    });
+
+    it('still finishes the pull when the grades cannot be applied', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        await store('c1', MIN);
+        vi.spyOn(
+            cardProgressRepository,
+            'applyPendingGrades'
+        ).mockRejectedValueOnce(new Error('disk full'));
+        await pullCardProgress(fakeApi().api);
+        expect(isCardProgressFresh()).toBe(true);
+        expect(await waiting()).toEqual(['c1']);
+        expect(error).toHaveBeenCalledTimes(1);
     });
 });
 

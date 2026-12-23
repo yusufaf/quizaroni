@@ -518,6 +518,14 @@ describe('local data ownership', () => {
         }
     });
 
+    const storeGrade = () =>
+        cardProgressRepository.addPendingGrade({
+            cardUUID: 'card-A',
+            studysetUUID: 'set-A',
+            grade: 'good',
+            gradedAt: '2026-06-05T12:00:00.000Z',
+        });
+
     it('a grade still waiting for a pull counts as unsynced', async () => {
         await claimLocalData('user-A');
         let release!: () => void;
@@ -555,6 +563,26 @@ describe('local data ownership', () => {
         await clearLocalData();
         expect(await getDatabase().cardProgressResets.count()).toBe(0);
         expect(await getDatabase().syncMeta.count()).toBe(0);
+    });
+
+    it('a stored grade counts as unsynced until sign-out clears it (#643)', async () => {
+        await claimLocalData('user-A');
+        await storeGrade();
+        expect(await hasUnsyncedLocalChanges({ timeoutMs: 2000 })).toBe(true);
+
+        await clearLocalData();
+        expect(await getDatabase().pendingGrades.count()).toBe(0);
+    });
+
+    it("a different account signing in never gets the previous account's stored grade (#643)", async () => {
+        await claimLocalData('user-A');
+        const id = await storeGrade();
+
+        setClaimedOwner(null);
+        await claimLocalData('user-B');
+        await cardProgressRepository.applyPendingGrades(id);
+        expect(await getDatabase().pendingGrades.count()).toBe(0);
+        expect(await getDatabase().cardProgress.count()).toBe(0);
     });
 
     it('sign-out clears the offline set copies', async () => {

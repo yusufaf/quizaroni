@@ -204,7 +204,12 @@ async function applyPage(
     let changed = false;
     await db.transaction(
         'rw',
-        [db.cardProgress, db.cardProgressResets, db.syncMeta],
+        [
+            db.cardProgress,
+            db.cardProgressResets,
+            db.syncMeta,
+            db.pendingGrades,
+        ],
         async () => {
             assertClaim(owner);
             // The cursor moved under this page: a wipe and re-claim, or
@@ -226,6 +231,11 @@ async function applyPage(
                         .filter((p) => Date.parse(p.lastStudied) <= cutoff)
                         .delete();
                     if (deleted > 0) changed = true;
+                    await db.pendingGrades
+                        .where('studysetUUID')
+                        .equals(studysetUUID)
+                        .filter((g) => Date.parse(g.gradedAt) <= cutoff)
+                        .delete();
                     continue;
                 }
                 const { seq: _seq, ...row } = entry.row;
@@ -269,6 +279,8 @@ async function pullLoop(api: CardProgressApi, owner: string): Promise<void> {
     // a failed push skips it.
     await pushLoop(api.push, owner);
     const started = { owner, at: Date.now(), returns };
+    // Only grades made before this pull may build on what it brings.
+    const lastGrade = await cardProgressRepository.lastPendingGradeId();
     const db = getDatabase();
     const key = cardProgressCursorKey(owner);
     let since = (await db.syncMeta.get(key))?.value ?? 0;
@@ -302,6 +314,16 @@ async function pullLoop(api: CardProgressApi, owner: string): Promise<void> {
         await applyPage(page, since, owner);
         since = page.next;
         if (!page.more) break;
+    }
+    // Grades left by a closed page or a failed pull (#643).
+    assertClaim(owner);
+    if (lastGrade > 0) {
+        try {
+            await cardProgressRepository.applyPendingGrades(lastGrade);
+        } catch (error) {
+            // They stay stored for the next pull.
+            console.error('Could not apply stored grades', error);
+        }
     }
     if (claimOk(owner)) {
         pulled = started;
