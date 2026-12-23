@@ -46,12 +46,15 @@ const MAX_IMAGE_BYTES = 10_000_000;
 
 // Wikimedia allows 200 a minute and asks for at most 3 at once.
 const MAX_PER_MINUTE = 180;
+// Retries stop here, so a busy spell leaves room for everyone's first try.
+const MAX_PER_MINUTE_FOR_RETRIES = 120;
 const MAX_CONCURRENT = 3;
 const MAX_WAITING = 20;
 // Commons answers "too busy" about half the time, whatever came before, and
 // quickly. Six tries fit in a search's 8 seconds.
 const RETRY_DELAYS_MS = [300, 600, 900, 1200, 1500];
 const MAX_RETRY_AFTER_SECONDS = 600;
+const RATE_LIMITED_PAUSE_SECONDS = 5;
 
 const CACHE_MS = 60 * 60 * 1000;
 const CACHE_MAX = 500;
@@ -297,7 +300,10 @@ export class Commons {
             // Errors arrive with status 200.
             const code = body?.error?.code;
             if (code !== undefined) {
-                if (/too-busy|ratelimited|maxlag/.test(String(code))) {
+                if (code === 'ratelimited') {
+                    throw this.pause(RATE_LIMITED_PAUSE_SECONDS);
+                }
+                if (/too-busy|maxlag/.test(String(code))) {
                     throw new CommonsBusyError(5, true);
                 }
                 throw new CommonsError('refused');
@@ -312,20 +318,32 @@ export class Commons {
         signal: AbortSignal,
         read: (res: Response) => Promise<T>
     ): Promise<T> {
+        let busy: CommonsBusyError | undefined;
         for (let attempt = 0; ; attempt++) {
             try {
+                if (busy) {
+                    await this.sleep(RETRY_DELAYS_MS[attempt - 1]!, signal);
+                }
                 return await this.attempt(url, signal, read);
             } catch (err) {
-                const delay = RETRY_DELAYS_MS[attempt];
+                // Out of time after a busy answer: busy is the reason.
+                if (busy && signal.aborted) throw busy;
                 if (
                     !(err instanceof CommonsBusyError && err.brief) ||
-                    delay === undefined
+                    attempt >= RETRY_DELAYS_MS.length ||
+                    this.usedThisMinute() >= MAX_PER_MINUTE_FOR_RETRIES
                 ) {
                     throw err;
                 }
-                await this.sleep(delay, signal);
+                busy = err;
             }
         }
+    }
+
+    /** Told to slow down, the whole server waits. */
+    private pause(seconds: number): CommonsBusyError {
+        this.pausedUntil = this.now() + seconds * 1000;
+        return new CommonsBusyError(seconds);
     }
 
     private async attempt<T>(
@@ -349,13 +367,21 @@ export class Commons {
             if (res.status !== 429 && res.status !== 503) {
                 throw new CommonsError(String(res.status));
             }
-            const seconds = retryAfter(res);
-            // Told how long to wait, the whole server waits.
-            if (seconds) this.pausedUntil = this.now() + seconds * 1000;
-            throw new CommonsBusyError(seconds, seconds === undefined);
+            const seconds =
+                retryAfter(res) ??
+                (res.status === 429 ? RATE_LIMITED_PAUSE_SECONDS : undefined);
+            throw seconds ? this.pause(seconds) : new CommonsBusyError(5, true);
         } finally {
             this.leave();
         }
+    }
+
+    private usedThisMinute(): number {
+        const cutoff = this.now() - 60_000;
+        while (this.started.length > 0 && this.started[0]! <= cutoff) {
+            this.started.shift();
+        }
+        return this.started.length;
     }
 
     /** Counts a request against the minute's budget, or refuses it. */
@@ -366,10 +392,7 @@ export class Commons {
                 Math.ceil((this.pausedUntil - now) / 1000)
             );
         }
-        while (this.started.length > 0 && this.started[0]! <= now - 60_000) {
-            this.started.shift();
-        }
-        if (this.started.length >= MAX_PER_MINUTE) {
+        if (this.usedThisMinute() >= MAX_PER_MINUTE) {
             throw new CommonsBusyError(
                 Math.max(1, Math.ceil((this.started[0]! + 60_000 - now) / 1000))
             );
