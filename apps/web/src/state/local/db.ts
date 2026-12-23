@@ -17,6 +17,11 @@ import type { AIMessage } from 'shared/ai/providers';
 import { migrateUtcDayKey } from 'shared/utilities/gamification';
 import { migrateProgressToFsrs, type Grade } from 'shared/utilities/srs';
 
+export interface UnconfirmedSave {
+    studyset: Studyset;
+    modifiedAt: number; // the row's _lastModified when it was sent
+}
+
 // Local-first versions of types with sync metadata
 export interface LocalStudyset extends Studyset {
     // Sync metadata
@@ -24,6 +29,9 @@ export interface LocalStudyset extends Studyset {
     _lastModified: number; // timestamp for sync
     _localOnly?: boolean; // true if created while offline
     _syncAttempts?: number; // permanent rejections since the last successful push or local edit
+    // The save last sent, until the server answers it. If the answer never
+    // came, the server may or may not have it (#644).
+    _unconfirmedSave?: UnconfirmedSave;
 }
 
 export interface LocalUser extends User {
@@ -446,6 +454,7 @@ export function stripLocalMetadata(localStudyset: LocalStudyset): Studyset {
         _lastModified,
         _localOnly,
         _syncAttempts,
+        _unconfirmedSave,
         ...cleanStudyset
     } = localStudyset;
     return cleanStudyset as Studyset;

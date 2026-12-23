@@ -232,10 +232,11 @@ type LocalStudyset = Studyset & {
     _lastModified: number;
     _localOnly?: boolean;
     _syncAttempts?: number;
+    _unconfirmedSave?: { studyset: Studyset; modifiedAt: number };
 };
 ```
 
-A set the server keeps rejecting (a 4xx other than 401, 403, 408 or 429) becomes `failed` after `maxRetries` attempts and stops being sent; a local edit makes it `pending` again. Network errors and 5xx responses never count toward the limit.
+A set the server keeps rejecting (a 4xx other than 401, 403, 408 or 429) becomes `failed` after `maxRetries` attempts and stops being sent; a local edit makes it `pending` again. Network errors and 5xx responses never count toward the limit. A sync request times out after 2 minutes, which counts as a network error. A save that got no answer is sent again unchanged before any newer edit, because the server may already have it.
 
 ### Sync Queue
 
@@ -290,7 +291,7 @@ File attachments are uploaded to the server, which stores them in its data direc
 
 - Chrome/Edge: Full support
 - Firefox: Full support
-- Safari: Full support (iOS 14.5+)
+- Safari: Full support (16.4+)
 
 IndexedDB is used under the hood via Dexie.js.
 

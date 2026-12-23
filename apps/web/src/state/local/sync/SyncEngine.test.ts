@@ -386,6 +386,233 @@ describe('SyncEngine', () => {
         );
     });
 
+    describe('lost responses (#644)', () => {
+        // Follows the server's revision rules for one set's title. `next`
+        // decides what happens to the next save: 'lose' stores it but loses
+        // the answer, 'drop' never gets it, and an error is just answered.
+        const fakeServer = () => {
+            const stored = new Map<
+                string,
+                { title: string; revision: number }
+            >();
+            const sent: [kind: string, title: string, revision?: number][] = [];
+            const payloads: Record<string, unknown>[] = [];
+            const next: ('lose' | 'drop' | HttpError)[] = [];
+            const timedOut = () => new DOMException('timed out', 'TimeoutError');
+
+            const save = (
+                kind: 'create' | 'update',
+                id: string,
+                body: { title: string; revision?: number }
+            ) => {
+                sent.push([kind, body.title, body.revision]);
+                payloads.push(body);
+                const fate = next.shift();
+                if (fate instanceof HttpError) throw fate;
+                if (fate === 'drop') throw timedOut();
+
+                const cur = stored.get(id);
+                const changed = cur?.title !== body.title;
+                const current =
+                    kind === 'create'
+                        ? !cur || cur.revision === 0
+                        : cur?.revision === body.revision;
+                if (changed && !current) throw new HttpError(409, 'stale');
+                const revision = !cur ? 0 : cur.revision + (changed ? 1 : 0);
+                stored.set(id, { title: body.title, revision });
+                if (fate === 'lose') throw timedOut();
+                return { studyset: { revision } };
+            };
+            const api = {
+                ...fakeApi(),
+                createStudyset: vi.fn(async (s: Studyset) =>
+                    save('create', s.studysetUUID, s)
+                ),
+                updateStudyset: vi.fn(
+                    async (id: UUID, updates: Record<string, unknown>) =>
+                        save('update', id, updates as unknown as Studyset)
+                ),
+            };
+            return { api, stored, sent, payloads, next };
+        };
+
+        const row = (id = 'a') => getDatabase().studysets.get(id);
+        const edit = (title: string) => studysetRepository.update('a', { title });
+
+        // Set a, stored at revision 0 as "Set a", with an unsent edit "one".
+        const editedSet = async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            await claimLocalData('user-1');
+            const server = fakeServer();
+            const engine = new SyncEngine({ apiClient: server.api });
+            await studysetRepository.create(set('a'));
+            await engine.forceSync();
+            server.sent.length = 0;
+            await edit('one');
+            return { ...server, engine };
+        };
+
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        it('settles an update whose answer was lost', async () => {
+            const { engine, next, stored } = await editedSet();
+            next.push('lose');
+            await engine.forceSync();
+            expect((await row())?._syncStatus).toBe('pending');
+
+            await engine.forceSync();
+            expect(await row()).toMatchObject({
+                _syncStatus: 'synced',
+                revision: 1,
+            });
+            expect(stored.get('a')).toEqual({ title: 'one', revision: 1 });
+        });
+
+        it('sends the lost update again before a newer edit', async () => {
+            const { engine, next, sent, stored, payloads } = await editedSet();
+            next.push('lose');
+            await engine.forceSync();
+            await edit('two');
+            await engine.forceSync();
+
+            expect((await row())?._syncStatus).toBe('synced');
+            expect(stored.get('a')?.title).toBe('two');
+            expect(sent).toEqual([
+                ['update', 'one', 0],
+                ['update', 'one', 0],
+                ['update', 'two', 1],
+            ]);
+            expect(
+                payloads.flatMap(Object.keys).filter((k) => k.startsWith('_'))
+            ).toEqual([]);
+        });
+
+        it('sends a lost create again before a newer edit', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            await claimLocalData('user-1');
+            const { api, next, sent, stored } = fakeServer();
+            const engine = new SyncEngine({ apiClient: api });
+            await studysetRepository.create(set('a'));
+            next.push('lose');
+            await engine.forceSync();
+            await edit('two');
+            await engine.forceSync();
+
+            expect((await row())?._syncStatus).toBe('synced');
+            expect(stored.get('a')?.title).toBe('two');
+            expect(sent).toEqual([
+                ['create', 'Set a', undefined],
+                ['create', 'Set a', undefined],
+                ['update', 'two', 0],
+            ]);
+        });
+
+        it('sends a newer edit when the update never arrived', async () => {
+            const { engine, next, stored } = await editedSet();
+            next.push('drop');
+            await engine.forceSync();
+            await edit('two');
+            await engine.forceSync();
+
+            expect((await row())?._syncStatus).toBe('synced');
+            expect(stored.get('a')?.title).toBe('two');
+        });
+
+        it('settles a set whose answer was lost twice, with an edit between', async () => {
+            const { engine, next, stored } = await editedSet();
+            next.push('lose');
+            await engine.forceSync();
+            await edit('two');
+            next.push('lose');
+            await engine.forceSync();
+            await edit('three');
+            await engine.forceSync();
+
+            expect((await row())?._syncStatus).toBe('synced');
+            expect(stored.get('a')?.title).toBe('three');
+        });
+
+        it('still fails a set changed elsewhere after the lost answer (#610)', async () => {
+            const { engine, next, stored } = await editedSet();
+            next.push('lose');
+            await engine.forceSync();
+            stored.set('a', { title: 'theirs', revision: 2 });
+            await engine.forceSync();
+
+            expect(await row()).toMatchObject({
+                _syncStatus: 'failed',
+                title: 'one',
+            });
+            expect(stored.get('a')?.title).toBe('theirs');
+        });
+
+        it('does not send a refused save again before the edit that fixes it', async () => {
+            const { engine, next, sent } = await editedSet();
+            next.push(new HttpError(403, 'refused'));
+            await engine.forceSync();
+            await edit('two');
+            await engine.forceSync();
+
+            expect((await row())?._syncStatus).toBe('synced');
+            expect(sent.map(([, title]) => title)).toEqual(['one', 'two']);
+        });
+
+        it('keeps an edit made during its upload pending', async () => {
+            const { engine, api, stored } = await editedSet();
+            const send = api.updateStudyset.getMockImplementation()!;
+            api.updateStudyset.mockImplementationOnce(async (id, updates) => {
+                await edit('two');
+                return send(id, updates);
+            });
+            await engine.forceSync();
+            expect(await row()).toMatchObject({
+                _syncStatus: 'pending',
+                title: 'two',
+                revision: 1,
+            });
+
+            await engine.forceSync();
+            expect((await row())?._syncStatus).toBe('synced');
+            expect(stored.get('a')?.title).toBe('two');
+        });
+
+        it.each([401, 500])(
+            'remembers the lost save when sending it again gets a %s',
+            async (code) => {
+                const { engine, next, stored } = await editedSet();
+                next.push('lose');
+                await engine.forceSync();
+                await edit('two');
+                next.push(new HttpError(code, 'later'));
+                await engine.forceSync();
+                expect((await row())?._syncStatus).toBe('pending');
+
+                await engine.forceSync();
+                expect((await row())?._syncStatus).toBe('synced');
+                expect(stored.get('a')?.title).toBe('two');
+            }
+        );
+
+        it('does not create a set deleted while the pass waited', async () => {
+            await claimLocalData('user-1');
+            const { api, sent } = fakeServer();
+            const engine = new SyncEngine({ apiClient: api });
+            await studysetRepository.create(set('a'));
+            await studysetRepository.create(set('b'));
+            const send = api.createStudyset.getMockImplementation()!;
+            api.createStudyset.mockImplementationOnce(async (studyset) => {
+                await studysetRepository.delete('b');
+                return send(studyset);
+            });
+            await engine.forceSync();
+
+            expect(sent.map(([, title]) => title)).toEqual(['Set a']);
+            expect(await row('b')).toBeUndefined();
+        });
+    });
+
     describe('queued deletes', () => {
         it('deletes a synced set once and leaves nothing pending (#296)', async () => {
             await claimLocalData('user-1');

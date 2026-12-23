@@ -11,6 +11,7 @@ import {
     hasPendingSync,
     stripLocalMetadata,
     type LocalStudyset,
+    type UnconfirmedSave,
 } from '../db';
 import { isClaimCurrent } from '../owner';
 import { studysetRepository, userRepository } from '../repositories';
@@ -71,6 +72,11 @@ export interface SyncOptions {
 
 const revisionIn = (response: unknown): number | undefined =>
     (response as { studyset?: Studyset } | undefined)?.studyset?.revision;
+
+// The server turned down this save itself. Any other error (no answer, 401,
+// 5xx) leaves open whether an earlier send of it landed.
+const isSaveRefused = (error: unknown): boolean =>
+    isHttpStatus(error, 403) || !isRetryableSyncError(error);
 
 const DEFAULT_OPTIONS: SyncOptions = {
     apiClient: null,
@@ -409,13 +415,7 @@ export class SyncEngine {
         // Process creates
         for (const studyset of creates) {
             try {
-                const response = await this.options.apiClient.createStudyset(
-                    stripLocalMetadata(studyset)
-                );
-                await studysetRepository.markAsSynced(
-                    studyset.studysetUUID,
-                    revisionIn(response)
-                );
+                await this.uploadStudyset(studyset.studysetUUID);
             } catch (error) {
                 console.error(
                     'Failed to create studyset:',
@@ -429,14 +429,7 @@ export class SyncEngine {
         // Process updates
         for (const studyset of updates) {
             try {
-                const response = await this.options.apiClient.updateStudyset(
-                    studyset.studysetUUID,
-                    stripLocalMetadata(studyset)
-                );
-                await studysetRepository.markAsSynced(
-                    studyset.studysetUUID,
-                    revisionIn(response)
-                );
+                await this.uploadStudyset(studyset.studysetUUID);
             } catch (error) {
                 console.error(
                     'Failed to update studyset:',
@@ -446,6 +439,54 @@ export class SyncEngine {
                 await this.recordStudysetFailure(studyset, error, errors);
             }
         }
+    }
+
+    private async uploadStudyset(studysetUUID: UUID): Promise<void> {
+        // Read again: the set may have been edited or deleted while the pass
+        // waited on the ones before it.
+        let row = await studysetRepository.getById(studysetUUID);
+        if (row?._syncStatus !== 'pending') return;
+        if (row._unconfirmedSave) {
+            // The server accepts a save it already has (unless its card files
+            // came from another set), so sending the same one again settles
+            // it. A newer edit in its place would be a 409.
+            await this.sendSave(row, row._unconfirmedSave);
+            row = await studysetRepository.getById(studysetUUID);
+            if (row?._syncStatus !== 'pending') return;
+        }
+        await this.sendSave(row, {
+            studyset: stripLocalMetadata(row),
+            modifiedAt: row._lastModified,
+        });
+    }
+
+    private async sendSave(
+        { studysetUUID, _localOnly }: LocalStudyset,
+        save: UnconfirmedSave
+    ): Promise<void> {
+        const { apiClient } = this.options;
+        if (!apiClient) return;
+        await studysetRepository.setUnconfirmedSave(studysetUUID, save);
+        let response: unknown;
+        try {
+            response = _localOnly
+                ? await apiClient.createStudyset(save.studyset)
+                : await apiClient.updateStudyset(studysetUUID, {
+                      ...save.studyset,
+                  });
+        } catch (error) {
+            if (isSaveRefused(error)) {
+                await studysetRepository.setUnconfirmedSave(
+                    studysetUUID,
+                    undefined
+                );
+            }
+            throw error;
+        }
+        await studysetRepository.markAsSynced(studysetUUID, {
+            revision: revisionIn(response),
+            modifiedAt: save.modifiedAt,
+        });
     }
 
     private async recordStudysetFailure(

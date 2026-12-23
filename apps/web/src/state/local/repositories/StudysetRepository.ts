@@ -1,4 +1,5 @@
-import { getDatabase, type LocalStudyset } from '../db';
+import { getDatabase, type LocalStudyset, type UnconfirmedSave } from '../db';
+import { nextModifiedStamp } from './CardProgressRepository';
 import type { Studyset, UUID } from 'shared/types';
 
 // A local edit makes a synced or server-rejected set pending again.
@@ -66,7 +67,7 @@ export class StudysetRepository {
         const localStudyset: LocalStudyset = {
             ...studyset,
             _syncStatus: 'pending',
-            _lastModified: Date.now(),
+            _lastModified: nextModifiedStamp(),
             _localOnly: true,
         };
 
@@ -78,21 +79,24 @@ export class StudysetRepository {
         studysetUUID: UUID,
         updates: Partial<Studyset>
     ): Promise<LocalStudyset | undefined> {
-        const existing = await this.db.studysets.get(studysetUUID);
-        if (!existing) return undefined;
+        // One transaction, so what sync writes in between isn't undone.
+        return this.db.transaction('rw', this.db.studysets, async () => {
+            const existing = await this.db.studysets.get(studysetUUID);
+            if (!existing) return undefined;
 
-        const updated: LocalStudyset = {
-            ...existing,
-            ...updates,
-            studysetUUID, // ensure ID doesn't change
-            _syncStatus: nextStatusAfterEdit(existing._syncStatus),
-            _lastModified: Date.now(),
-            // New content: earlier rejections no longer apply (#303).
-            _syncAttempts: 0,
-        };
+            const updated: LocalStudyset = {
+                ...existing,
+                ...updates,
+                studysetUUID, // ensure ID doesn't change
+                _syncStatus: nextStatusAfterEdit(existing._syncStatus),
+                _lastModified: nextModifiedStamp(),
+                // New content: earlier rejections no longer apply (#303).
+                _syncAttempts: 0,
+            };
 
-        await this.db.studysets.put(updated);
-        return updated;
+            await this.db.studysets.put(updated);
+            return updated;
+        });
     }
 
     async delete(studysetUUID: UUID): Promise<boolean> {
@@ -107,7 +111,7 @@ export class StudysetRepository {
             }
 
             // A pending row without its queued delete syncs as an update.
-            const now = Date.now();
+            const now = nextModifiedStamp();
             await studysets.update(studysetUUID, {
                 _syncStatus: 'pending',
                 _lastModified: now,
@@ -127,7 +131,7 @@ export class StudysetRepository {
         const localStudysets = studysets.map((s) => ({
             ...s,
             _syncStatus: 'pending' as const,
-            _lastModified: Date.now(),
+            _lastModified: nextModifiedStamp(),
             _localOnly: true as const,
         }));
 
@@ -138,30 +142,32 @@ export class StudysetRepository {
     async bulkUpdate(
         updates: { studysetUUID: UUID; changes: Partial<Studyset> }[]
     ): Promise<void> {
-        const now = Date.now();
-        const existing = await this.db.studysets.bulkGet(
-            updates.map((u) => u.studysetUUID)
-        );
+        const now = nextModifiedStamp();
+        await this.db.transaction('rw', this.db.studysets, async () => {
+            const existing = await this.db.studysets.bulkGet(
+                updates.map((u) => u.studysetUUID)
+            );
 
-        const toUpdate = updates
-            .map((update, idx) => {
-                const current = existing[idx];
-                if (!current) return null;
+            const toUpdate = updates
+                .map((update, idx) => {
+                    const current = existing[idx];
+                    if (!current) return null;
 
-                return {
-                    ...current,
-                    ...update.changes,
-                    studysetUUID: update.studysetUUID,
-                    _syncStatus: nextStatusAfterEdit(current._syncStatus),
-                    _lastModified: now,
-                    _syncAttempts: 0,
-                };
-            })
-            .filter(Boolean) as LocalStudyset[];
+                    return {
+                        ...current,
+                        ...update.changes,
+                        studysetUUID: update.studysetUUID,
+                        _syncStatus: nextStatusAfterEdit(current._syncStatus),
+                        _lastModified: now,
+                        _syncAttempts: 0,
+                    };
+                })
+                .filter(Boolean) as LocalStudyset[];
 
-        if (toUpdate.length > 0) {
-            await this.db.studysets.bulkPut(toUpdate);
-        }
+            if (toUpdate.length > 0) {
+                await this.db.studysets.bulkPut(toUpdate);
+            }
+        });
     }
 
     async bulkDelete(studysetUUIDs: UUID[]): Promise<void> {
@@ -181,7 +187,7 @@ export class StudysetRepository {
             }
             if (syncedIds.length === 0) return;
 
-            const now = Date.now();
+            const now = nextModifiedStamp();
             await studysets.bulkUpdate(
                 syncedIds.map((key) => ({
                     key,
@@ -199,13 +205,36 @@ export class StudysetRepository {
 
     // ========== Sync Helpers ==========
 
+    async setUnconfirmedSave(
+        studysetUUID: UUID,
+        save: UnconfirmedSave | undefined
+    ): Promise<void> {
+        await this.db.studysets
+            .where('studysetUUID')
+            .equals(studysetUUID)
+            .modify({ _unconfirmedSave: save });
+    }
+
     // `revision` is what the server answered; the next save names it.
-    async markAsSynced(studysetUUID: UUID, revision?: number): Promise<void> {
-        await this.db.studysets.update(studysetUUID, {
-            _syncStatus: 'synced',
-            _localOnly: false,
-            _syncAttempts: 0,
-            ...(revision !== undefined && { revision }),
+    // `modifiedAt` is the _lastModified of what was sent: a set edited since
+    // then stays pending.
+    async markAsSynced(
+        studysetUUID: UUID,
+        { revision, modifiedAt }: { revision?: number; modifiedAt: number }
+    ): Promise<void> {
+        await this.db.transaction('rw', this.db.studysets, async () => {
+            const row = await this.db.studysets.get(studysetUUID);
+            if (!row) return;
+            const { _unconfirmedSave, ...settled } = row;
+            await this.db.studysets.put({
+                ...settled,
+                _localOnly: false,
+                _syncAttempts: 0,
+                ...(revision !== undefined && { revision }),
+                ...(row._lastModified === modifiedAt && {
+                    _syncStatus: 'synced' as const,
+                }),
+            });
         });
     }
 
