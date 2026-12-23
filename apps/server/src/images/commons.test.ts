@@ -42,12 +42,13 @@ const failureOf = (promise: Promise<unknown>) =>
 
 describe('searchWords', () => {
     test.each([
-        ['T-cell receptor', 'T-cell receptor'],
-        ["Newton's 2nd law", "Newton's 2nd law"],
+        ['T-cell receptor', 't-cell receptor'],
+        ["Newton's 2nd law", "newton's 2nd law"],
         ['光合成 (植物)', '光合成 植物'],
         ['insource:/a.*b/', 'insource a. b'],
         ['cat -dog "x y"', 'cat dog x y'],
-        ['C++', 'C++'],
+        ['C++', 'c++'],
+        ["dog -'cat' -%x", "dog 'cat' %x"],
         ['?:/', ''],
     ])('%p becomes %p', (query, words) => {
         expect(searchWords(query)).toBe(words);
@@ -110,6 +111,15 @@ describe('search', () => {
         expect(await commons.search('x', undefined, T)).toEqual({ images: [] });
     });
 
+    test('sends AND, OR and NOT as plain words', async () => {
+        const upstream = fakeCommons(() => pagesReply([]));
+        const { commons } = setup(upstream.fetch);
+        await commons.search(searchWords('cat NOT dog'), undefined, T);
+        expect(upstream.calls[0]!.url.searchParams.get('gsrsearch')).toBe(
+            'cat not dog filetype:bitmap|drawing'
+        );
+    });
+
     test('reads an answer without results', async () => {
         const { commons } = setup(
             fakeCommons(() => Response.json({ batchcomplete: true })).fetch
@@ -121,7 +131,7 @@ describe('search', () => {
         const upstream = fakeCommons(() => pagesReply([commonsPage()]));
         const { commons, clock } = setup(upstream.fetch);
         await Promise.all([
-            commons.search('Cell', undefined, T),
+            commons.search('cell', undefined, T),
             commons.search('cell', '0', T),
         ]);
         expect(upstream.calls).toHaveLength(1);
@@ -196,11 +206,13 @@ describe('busy answers', () => {
 describe('limits', () => {
     test('stays under 180 requests a minute, retries included', async () => {
         const upstream = fakeCommons(() => pagesReply([commonsPage()]));
-        const { commons, clock } = setup(upstream.fetch);
+        const { commons, clock, slept } = setup(upstream.fetch);
         for (let i = 0; i < 180; i++) await commons.lookup(PAGE_ID, signal());
         const err = await failureOf(commons.lookup(PAGE_ID, signal()));
         expect((err as CommonsBusyError).retryAfterSeconds).toBe(60);
         expect(upstream.calls).toHaveLength(180);
+        // Trying again can't help until the minute has passed.
+        expect(slept).toEqual([]);
         clock.now += 60_000;
         await commons.lookup(PAGE_ID, signal());
         expect(upstream.calls).toHaveLength(181);
@@ -257,6 +269,24 @@ describe('lookup and download', () => {
         );
         expect(await commons.lookup(7, signal())).toBeUndefined();
         expect(await commons.lookup(PAGE_ID, signal())).toBeDefined();
+    });
+
+    test('reports a connection lost during a download', async () => {
+        const upstream = fakeCommons(
+            () => pagesReply([commonsPage()]),
+            () =>
+                new Response(
+                    new ReadableStream({
+                        pull: (controller) =>
+                            controller.error(new TypeError('reset')),
+                    })
+                )
+        );
+        const { commons } = setup(upstream.fetch);
+        const image = (await commons.lookup(PAGE_ID, signal()))!;
+        expect(
+            await failureOf(commons.download(image, signal()))
+        ).toBeInstanceOf(CommonsError);
     });
 
     test('stops a download that is too large', async () => {

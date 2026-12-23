@@ -56,6 +56,16 @@ const ImportBody = z.strictObject({
     association: z.enum(['term', 'definition']),
 });
 
+// The same import gets the same file id, so a retry finds what the first try
+// stored. The page is part of it: a stored file never gets other bytes.
+function fileIdOf(importId: string, pageId: number): string {
+    return new Bun.CryptoHasher('sha256')
+        .update(`${importId}:${pageId}`)
+        .digest('hex')
+        .slice(0, 32)
+        .replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-');
+}
+
 function fileOnCard(row: Row, key: string): JsonObject | undefined {
     for (const card of toView(row).cards) {
         if (!Array.isArray(card.files)) continue;
@@ -155,9 +165,7 @@ export function imageRoutes(
         const { studysetUUID, cardUUID, association, importId } = body;
         const row = ownedRow(db, userId, studysetUUID);
         if (!row) return c.json({ message: 'Study set not found' }, 404);
-        // The import's id is the file's, so a retry finds what the first try
-        // stored.
-        const key = `${studysetUUID}/${importId}`;
+        const key = `${studysetUUID}/${fileIdOf(importId, body.pageId)}`;
         const existing = fileOnCard(row, key);
         if (existing) return c.json({ ...existing, attached: true });
 

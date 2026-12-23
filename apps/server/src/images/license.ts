@@ -20,12 +20,16 @@ function decodeEntity(whole: string, name: string): string {
     return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
 }
 
+// Commons templates repeat some text in hidden elements.
+const HIDDEN = /<([a-z]+)\b[^>]*\bdisplay:\s*none[^>]*>[\s\S]*?<\/\1\s*>/gi;
+
 /** A field as plain text, or '' when it is missing. */
 export function textOf(meta: ExtMetadata, field: string): string {
     const value = meta[field]?.value;
     if (typeof value !== 'string') return '';
     return value
         .replace(/<(style|script)\b[\s\S]*?<\/\1\s*>/gi, '')
+        .replace(HIDDEN, '')
         .replace(/<\/?(br|p|div|li|td|tr|table)\b[^>]*>/gi, ' ')
         .replace(/<[^>]*>/g, '')
         .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, decodeEntity)

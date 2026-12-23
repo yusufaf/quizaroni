@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { FixedWindowLimiter } from '../http/rate-limit';
 import { HTML_BYTES, PNG_BYTES } from '../testing/files';
 import {
@@ -180,7 +180,9 @@ describe('POST /api/images/import', () => {
         expect(res.status).toBe(200);
         const file = (await res.json()) as Record<string, unknown>;
         expect(file).toMatchObject({
-            key: `${s.studysetUUID}/${IMPORT_ID}`,
+            key: expect.stringMatching(
+                new RegExp(`^${s.studysetUUID}/[0-9a-f-]{36}$`)
+            ),
             name: 'Calvin cycle',
             size: PNG_BYTES.length,
             association: 'term',
@@ -220,6 +222,21 @@ describe('POST /api/images/import', () => {
         expect(await filesOf(s)).toEqual([]);
     });
 
+    test('another image never replaces the bytes of a stored one', async () => {
+        const upstream = fakeCommons(
+            lookup,
+            () => imageReply(),
+            () => pagesReply([commonsPage({}, { pageid: 9 })]),
+            () => imageReply()
+        );
+        const s = await setup({ fetch: upstream.fetch });
+        const keyOf = async (over: Record<string, unknown>) =>
+            (await okJson<{ key: string }>(importImage(s, over))).key;
+        const first = await keyOf({ cardUUID: 'new' });
+        const other = await keyOf({ cardUUID: 'new', pageId: 9 });
+        expect(other).not.toBe(first);
+    });
+
     test("refuses someone else's set before asking Commons", async () => {
         const upstream = fakeCommons(lookup);
         const s = await setup({ fetch: upstream.fetch });
@@ -257,9 +274,7 @@ describe('POST /api/images/import', () => {
             const s = await setup({ fetch: fakeCommons(...replies).fetch });
             expect((await importImage(s)).status).toBe(404);
             expect(await filesOf(s)).toEqual([]);
-            expect(
-                await s.h.files.head(`${s.studysetUUID}/${IMPORT_ID}`)
-            ).toBeUndefined();
+            expect(existsSync(s.h.files.filesDir)).toBe(false);
             s.h.close();
             h = undefined;
         }

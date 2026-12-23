@@ -31,6 +31,12 @@ describe('textOf', () => {
         );
     });
 
+    test('leaves out text the page hides', () => {
+        const html =
+            '<span>Unknown author</span><span style="display: none;">Unknown author</span>';
+        expect(textOf(meta({ Artist: html }), 'Artist')).toBe('Unknown author');
+    });
+
     test('is empty for a missing or odd field', () => {
         expect(textOf({}, 'Artist')).toBe('');
         expect(textOf({ Artist: { value: 7 } }, 'Artist')).toBe('');

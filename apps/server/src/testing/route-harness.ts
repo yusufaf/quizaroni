@@ -45,7 +45,7 @@ export const refuseFetch: UpstreamFetch = () =>
 export async function createRouteHarness(
     o: {
         ai?: AiDeps;
-    images?: ImageDeps;
+        images?: ImageDeps;
         feedback?: FeedbackDeps;
         reports?: ReportDeps;
         mailTransport?: MailTransport;

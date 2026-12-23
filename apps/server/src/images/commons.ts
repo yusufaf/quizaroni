@@ -18,7 +18,11 @@ export type SearchPage = { images: CommonsImage[]; nextCursor?: string };
 
 /** Wikimedia, or our own budget for it, has no room right now. */
 export class CommonsBusyError extends Error {
-    constructor(readonly retryAfterSeconds = 5) {
+    constructor(
+        readonly retryAfterSeconds = 5,
+        /** Whether another try within a second or two could work. */
+        readonly brief = false
+    ) {
         super('Wikimedia Commons is busy');
         this.name = 'CommonsBusyError';
     }
@@ -53,13 +57,15 @@ const CACHE_MAX = 500;
 /**
  * The words of a search. Commons gives `:`, `/`, quotes and a leading `-`
  * special meaning, including slow regular expressions, so they are dropped.
+ * Lower case, since AND, OR and NOT are special too.
  */
 export function searchWords(query: string): string {
     return query
         .replace(/[^\p{L}\p{M}\p{N}\s'’.,&+%-]/gu, ' ')
-        .replace(/(^|\s)[-+&.,]+(?=\s|\p{L}|\p{N})/gu, ' ')
+        .replace(/(^|\s)[-+&.,]+/g, ' ')
         .replace(/\s+/g, ' ')
-        .trim();
+        .trim()
+        .toLowerCase();
 }
 
 function imageUrlOf(value: unknown): string | undefined {
@@ -183,7 +189,7 @@ export class Commons {
         cursor: string | undefined,
         timeoutMs: number
     ): Promise<SearchPage> {
-        const key = JSON.stringify([words.toLowerCase(), cursor ?? '0']);
+        const key = JSON.stringify([words, cursor ?? '0']);
         const cached = this.searches.get(key);
         if (cached && cached.expiresAt > this.now()) return cached.page;
         this.searches.delete(key);
@@ -248,13 +254,19 @@ export class Commons {
         return this.request(new URL(image.imageUrl), signal, async (res) => {
             const chunks: Uint8Array[] = [];
             let size = 0;
-            for await (const chunk of res.body ?? []) {
-                size += chunk.byteLength;
-                // Leaving the loop cancels the rest of the download.
-                if (size > MAX_IMAGE_BYTES) {
-                    throw new CommonsError('image too large');
+            try {
+                for await (const chunk of res.body ?? []) {
+                    size += chunk.byteLength;
+                    // Leaving the loop cancels the rest of the download.
+                    if (size > MAX_IMAGE_BYTES) {
+                        throw new CommonsError('image too large');
+                    }
+                    chunks.push(chunk);
                 }
-                chunks.push(chunk);
+            } catch (err) {
+                signal.throwIfAborted();
+                if (err instanceof CommonsError) throw err;
+                throw new CommonsError('network');
             }
             return new Uint8Array(Buffer.concat(chunks));
         });
@@ -284,7 +296,7 @@ export class Commons {
             const code = body?.error?.code;
             if (code !== undefined) {
                 if (/too-busy|ratelimited|maxlag/.test(String(code))) {
-                    throw new CommonsBusyError();
+                    throw new CommonsBusyError(5, true);
                 }
                 throw new CommonsError('refused');
             }
@@ -304,9 +316,8 @@ export class Commons {
             } catch (err) {
                 const delay = RETRY_DELAYS_MS[attempt];
                 if (
-                    !(err instanceof CommonsBusyError) ||
-                    delay === undefined ||
-                    this.pausedUntil > this.now()
+                    !(err instanceof CommonsBusyError && err.brief) ||
+                    delay === undefined
                 ) {
                     throw err;
                 }
@@ -339,7 +350,7 @@ export class Commons {
             const seconds = retryAfter(res);
             // Told how long to wait, the whole server waits.
             if (seconds) this.pausedUntil = this.now() + seconds * 1000;
-            throw new CommonsBusyError(seconds);
+            throw new CommonsBusyError(seconds, seconds === undefined);
         } finally {
             this.leave();
         }
