@@ -205,11 +205,14 @@ export class CardProgressRepository {
         { cardUUID, studysetUUID, grade, gradedAt }: PendingGrade,
         current: LocalCardProgress | undefined
     ): LocalCardProgress | null {
-        // The latest review wins, as in sync (compareProgress). Only for rows
-        // the server has, so a clock set back doesn't drop local grades.
+        // The latest review wins, as in sync (compareProgress). Rows not yet
+        // uploaded, or dated in the future, only look newer because a clock
+        // was wrong, and would otherwise drop every grade until then.
+        const studiedAt = Date.parse(current?.lastStudied ?? '');
         if (
             current?._syncStatus === 'synced' &&
-            Date.parse(current.lastStudied) > Date.parse(gradedAt)
+            studiedAt > Date.parse(gradedAt) &&
+            studiedAt <= Date.now()
         ) {
             return null;
         }

@@ -507,6 +507,17 @@ describe('CardProgressRepository pending grades (#643)', () => {
         expect(await waiting()).toEqual([]);
     });
 
+    it('applies a grade on a row dated in the future by a wrong clock', async () => {
+        const future = new Date(Date.now() + 48 * 60 * 60_000).toISOString();
+        const gradedAt = new Date().toISOString();
+        await seed([reviewed('c1', future)]);
+        await repo.applyPendingGrades(await store('c1', gradedAt));
+        expect(await progress('c1')).toMatchObject({
+            reps: 3,
+            lastStudied: gradedAt,
+        });
+    });
+
     it('keeps the grade when the card cannot be saved', async () => {
         const id = await store('c1');
         vi.spyOn(getDatabase().cardProgress, 'put').mockRejectedValueOnce(
