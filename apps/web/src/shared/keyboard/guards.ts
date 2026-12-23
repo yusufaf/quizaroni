@@ -10,7 +10,7 @@ export function isTypingTarget(e: KeyboardEvent): boolean {
     );
 }
 
-/** Enter and Space already press the focused control, so they belong to it. */
+/** Enter and Space already press the focused control. */
 export function pressesFocusedControl(e: KeyboardEvent): boolean {
     if (e.key !== 'Enter' && e.key !== ' ') return false;
     if (!(e.target instanceof Element)) return false;

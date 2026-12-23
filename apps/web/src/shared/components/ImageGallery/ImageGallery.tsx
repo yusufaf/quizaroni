@@ -146,11 +146,20 @@ const ImageGallery = ({
 
     const captionId = useId();
 
-    const nameOf = (file: CardFileMetadata) => {
+    const baseName = (file: CardFileMetadata) => {
         if (!hideNames) return file.name;
         return file.association === 'term'
             ? t('publicView.termImage')
             : t('publicView.definitionImage');
+    };
+
+    // Generic names repeat, so images that share one are numbered.
+    const nameOf = (file: CardFileMetadata) => {
+        const name = baseName(file);
+        const sameName = files.filter((f) => baseName(f) === name);
+        return sameName.length > 1
+            ? `${name} ${sameName.findIndex((f) => f.key === file.key) + 1}`
+            : name;
     };
 
     const handleImageClick = (file: CardFileMetadata) => {
@@ -191,9 +200,11 @@ const ImageGallery = ({
                     <GalleryImage
                         key={file.key}
                         type="button"
-                        aria-label={t('imageGallery.open', {
-                            name: nameOf(file),
-                        })}
+                        aria-label={
+                            imageErrors.has(file.key)
+                                ? `${t('imageGallery.loadFailed')}: ${nameOf(file)}`
+                                : t('imageGallery.open', { name: nameOf(file) })
+                        }
                         maxHeight={maxHeight}
                         onClick={() => handleImageClick(file)}
                     >

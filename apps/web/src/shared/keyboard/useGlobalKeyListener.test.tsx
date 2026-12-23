@@ -157,6 +157,18 @@ describe('useGlobalKeyListener', () => {
         expect(notPrevented).toBe(times === 0);
     });
 
+    it('gives Space to the page after a click, and back to the button after Tab', () => {
+        const fn = vi.fn();
+        const { getByTestId } = setup([binding([' '], fn)]);
+        const button = getByTestId('button');
+        fireEvent.pointerDown(button);
+        fireEvent.keyDown(button, { key: ' ' });
+        expect(fn).toHaveBeenCalledOnce();
+        fireEvent.keyDown(button, { key: 'Tab' });
+        fireEvent.keyDown(button, { key: ' ' });
+        expect(fn).toHaveBeenCalledOnce();
+    });
+
     it('fires only global shortcuts inside an open dialog or menu', () => {
         const page = vi.fn();
         const global = vi.fn();

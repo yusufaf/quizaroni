@@ -49,4 +49,22 @@ describe('ImageGallery', () => {
         await screen.findByRole('dialog', { name: 'publicView.termImage' });
         expect(document.body.innerHTML).not.toContain('Mitochondrion');
     });
+
+    it('numbers images that share a name', () => {
+        render(
+            <ImageGallery files={[file, { ...file, key: 'set/b' }]} hideNames />
+        );
+        expect(screen.getAllByRole('button').map((b) => b.ariaLabel)).toEqual([
+            'imageGallery.open publicView.termImage 1',
+            'imageGallery.open publicView.termImage 2',
+        ]);
+    });
+
+    it('says in the label that an image failed to load', () => {
+        render(<ImageGallery files={[file]} />);
+        fireEvent.error(screen.getByRole('img', { hidden: true }));
+        screen.getByRole('button', {
+            name: 'imageGallery.loadFailed: Mitochondrion.svg',
+        });
+    });
 });
