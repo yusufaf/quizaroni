@@ -1,4 +1,4 @@
-import { Add, DragIndicator, AddPhotoAlternate } from '@mui/icons-material';
+import { Add, DragIndicator } from '@mui/icons-material';
 import FileUpload from 'components/FileUpload/FileUpload';
 import type { Card, CardFileMetadata, TODO, UUID } from 'shared/types';
 import {
@@ -11,7 +11,9 @@ import {
     useRef,
     useCallback,
 } from 'react';
+import AddImageButton from './AddImageButton';
 import ImagePreview from './ImagePreview';
+import ImageSearchDialog from './ImageSearchDialog';
 import {
     AddCardBelowButton,
     BottomActions,
@@ -44,6 +46,7 @@ import { SimpleFlexContainer } from 'shared/styles/AppStyles';
 import { styled } from '@mui/system';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
+import { useImageSearchEnabled } from 'state/api/imagesAPI';
 import { useGetUser } from 'state/api/usersAPI';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
 
@@ -118,6 +121,26 @@ const NewCardInput = ({
 
     const termFileInputRef = useRef<HTMLInputElement>(null);
     const definitionFileInputRef = useRef<HTMLInputElement>(null);
+
+    const imageSearchEnabled = useImageSearchEnabled();
+    const termImageButtonRef = useRef<HTMLButtonElement>(null);
+    const definitionImageButtonRef = useRef<HTMLButtonElement>(null);
+    const [imageSearch, setImageSearch] = useState<{
+        association: 'term' | 'definition';
+        open: boolean;
+    }>();
+
+    const openImageSearch = (association: 'term' | 'definition') =>
+        setImageSearch({ association, open: true });
+
+    const handleImageSearchExited = () => {
+        // The menu item that opened the dialog is gone, so focus goes here.
+        (imageSearch?.association === 'definition'
+            ? definitionImageButtonRef
+            : termImageButtonRef
+        ).current?.focus();
+        setImageSearch(undefined);
+    };
 
     const handleTermFileClick = () => {
         termFileInputRef.current?.click();
@@ -344,17 +367,15 @@ const NewCardInput = ({
                             <NewCardLabel variant="subtitle1">
                                 {t('create.term')}
                             </NewCardLabel>
-                            <Tooltip
-                                title={t('create.uploadImage')}
-                                placement="top"
-                            >
-                                <IconButton
-                                    onClick={handleTermFileClick}
-                                    size="small"
-                                >
-                                    <AddPhotoAlternate fontSize="small" />
-                                </IconButton>
-                            </Tooltip>
+                            <AddImageButton
+                                association="term"
+                                buttonRef={termImageButtonRef}
+                                cardNumber={index + 1}
+                                isSetSaved={studysetUUID !== ''}
+                                onSearch={() => openImageSearch('term')}
+                                onUpload={handleTermFileClick}
+                                searchEnabled={imageSearchEnabled}
+                            />
                             <input
                                 type="file"
                                 ref={termFileInputRef}
@@ -416,17 +437,15 @@ const NewCardInput = ({
                             <NewCardLabel variant="subtitle1">
                                 {t('create.definition')}
                             </NewCardLabel>
-                            <Tooltip
-                                title={t('create.uploadImage')}
-                                placement="top"
-                            >
-                                <IconButton
-                                    onClick={handleDefinitionFileClick}
-                                    size="small"
-                                >
-                                    <AddPhotoAlternate fontSize="small" />
-                                </IconButton>
-                            </Tooltip>
+                            <AddImageButton
+                                association="definition"
+                                buttonRef={definitionImageButtonRef}
+                                cardNumber={index + 1}
+                                isSetSaved={studysetUUID !== ''}
+                                onSearch={() => openImageSearch('definition')}
+                                onUpload={handleDefinitionFileClick}
+                                searchEnabled={imageSearchEnabled}
+                            />
                             <input
                                 type="file"
                                 ref={definitionFileInputRef}
@@ -488,6 +507,21 @@ const NewCardInput = ({
                     )}
                 </BottomActions>
             </NewCardInputs>
+
+            {imageSearch && (
+                <ImageSearchDialog
+                    association={imageSearch.association}
+                    cardUUID={cardUUID}
+                    initialSearch={term}
+                    onClose={() =>
+                        setImageSearch({ ...imageSearch, open: false })
+                    }
+                    onExited={handleImageSearchExited}
+                    onImageAdded={onFileUploaded}
+                    open={imageSearch.open}
+                    studysetUUID={studysetUUID}
+                />
+            )}
 
             {/* Delete image confirmation dialog */}
             <Dialog

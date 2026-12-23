@@ -1,0 +1,320 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ThemeProvider } from '@mui/material/styles';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
+import { DEFAULT_USER_RESPONSE, EMPTY_CARD } from 'shared/constants';
+import { createLightTheme } from 'shared/theme/themes';
+import type { Card } from 'shared/types';
+import NewCardInput from './NewCardInput';
+
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({
+        t: (k: string, o?: { number?: number; count?: number }) => {
+            const n = o?.number ?? o?.count;
+            return n === undefined ? k : `${k}:${n}`;
+        },
+    }),
+}));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('react-toastify', () => ({ toast }));
+const router = vi.hoisted(() => ({ id: 'set-1' as string | undefined }));
+vi.mock('react-router-dom', () => ({
+    Link: () => null,
+    useParams: () => ({ id: router.id }),
+}));
+vi.mock('state/api/usersAPI', () => ({
+    useGetUser: () => ({ data: DEFAULT_USER_RESPONSE }),
+}));
+vi.mock('./NewCardHeader', () => ({ default: () => null }));
+
+const image = (pageId: number) => ({
+    pageId,
+    title: `Leaf ${pageId}`,
+    imageUrl: `https://upload.wikimedia.org/${pageId}.png`,
+    width: 330,
+    height: 200,
+    credit: {
+        provider: 'wikimedia',
+        title: `Leaf ${pageId}`,
+        author: 'Ada',
+        license: 'CC BY 4.0',
+        licenseUrl: 'https://creativecommons.org/licenses/by/4.0',
+        sourceUrl: `https://commons.wikimedia.org/?curid=${pageId}`,
+    },
+});
+
+type Reply = () => Response | Promise<Response>;
+const page = (ids: number[], nextCursor?: string) => () =>
+    Response.json({ images: ids.map(image), nextCursor });
+const busy = () => Response.json({}, { status: 503 });
+const stored = (name: string) => () =>
+    Response.json({
+        key: `set-1/${name}`,
+        name,
+        signedURL: `/files/${name}`,
+        size: 10,
+        association: 'definition',
+        credit: image(1).credit,
+        attached: true,
+    });
+
+let enabled: boolean;
+let searches: Reply[];
+let imports: Reply[];
+let searchCalls: URL[];
+let importBodies: Record<string, unknown>[];
+const onFileAttached = vi.fn();
+const setCreatedSetCards = vi.fn();
+
+beforeEach(() => {
+    enabled = true;
+    searches = [];
+    imports = [];
+    searchCalls = [];
+    importBodies = [];
+    router.id = 'set-1';
+    vi.clearAllMocks();
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: string, init?: RequestInit) => {
+            const url = new URL(input, 'http://localhost');
+            if (url.pathname === '/api/images/status') {
+                return Response.json({ enabled });
+            }
+            if (url.pathname === '/api/images/search') {
+                searchCalls.push(url);
+                return searches.shift()!();
+            }
+            if (url.pathname === '/api/images/import') {
+                importBodies.push(JSON.parse(String(init?.body)));
+                return imports.shift()!();
+            }
+            throw new Error(`Unexpected request: ${url.pathname}`);
+        })
+    );
+});
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+});
+
+const card: Card = {
+    ...EMPTY_CARD,
+    cardUUID: 'card-1',
+    term: 'photosynthesis',
+};
+const imageButton = (side: 'Term' | 'Definition') =>
+    screen.getByRole('button', { name: `create.addImageTo${side}:3` });
+
+const renderCard = async () => {
+    render(
+        <QueryClientProvider client={new QueryClient()}>
+            <ThemeProvider theme={createLightTheme()}>
+                <NewCardInput
+                    card={card}
+                    getActionsStack={() => []}
+                    getCreatedSetCards={() => [card]}
+                    index={2}
+                    isLast
+                    onColorChange={vi.fn()}
+                    onFileAttached={onFileAttached}
+                    setActionsStack={vi.fn()}
+                    setCreatedSetCards={setCreatedSetCards}
+                    updateCardValue={vi.fn()}
+                />
+            </ThemeProvider>
+        </QueryClientProvider>
+    );
+    if (enabled) {
+        await waitFor(() =>
+            expect(imageButton('Term').getAttribute('aria-haspopup')).toBe(
+                'menu'
+            )
+        );
+    } else {
+        await waitFor(() => expect(fetch).toHaveBeenCalled());
+        await act(async () => undefined);
+    }
+};
+
+const openDialog = async (side: 'Term' | 'Definition' = 'Definition') => {
+    await renderCard();
+    imageButton(side).focus();
+    fireEvent.click(imageButton(side));
+    fireEvent.click(
+        screen.getByRole('menuitem', { name: 'imageSearch.title' })
+    );
+    return screen.findByRole('dialog');
+};
+const submit = () =>
+    fireEvent.submit(screen.getByRole('search') as unknown as HTMLFormElement);
+const status = () => screen.getByRole('status').textContent;
+const result = (id: number) =>
+    screen.findByRole('button', { name: new RegExp(`Leaf ${id} ?CC BY 4.0`) });
+
+it('uploads directly when the server has search off', async () => {
+    enabled = false;
+    await renderCard();
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click');
+    fireEvent.click(imageButton('Term'));
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menu')).toBeNull();
+});
+
+it('explains why a set that was never saved takes no images', async () => {
+    router.id = undefined;
+    await renderCard();
+    fireEvent.click(imageButton('Term'));
+    for (const item of screen.getAllByRole('menuitem')) {
+        expect(item.getAttribute('aria-disabled')).toBe('true');
+    }
+    expect(screen.getByText('create.saveSetForImages')).toBeTruthy();
+});
+
+it('starts with the term and sends nothing until asked', async () => {
+    const dialog = await openDialog();
+    const field = within(dialog).getByRole('textbox') as HTMLInputElement;
+    expect(field.value).toBe('photosynthesis');
+    expect(searchCalls).toHaveLength(0);
+
+    searches = [page([1])];
+    submit();
+    const button = await result(1);
+    expect(searchCalls[0]!.searchParams.get('q')).toBe('photosynthesis');
+    expect(status()).toBe('imageSearch.resultCount:1');
+    expect(button.querySelector('img')!.getAttribute('referrerpolicy')).toBe(
+        'no-referrer'
+    );
+    const source = screen.getByRole('link', { name: /imageCredit.source/ });
+    expect(button.contains(source)).toBe(false);
+});
+
+it('adds the chosen image to the right side and returns focus', async () => {
+    await openDialog('Definition');
+    searches = [page([1])];
+    imports = [stored('leaf')];
+    submit();
+    fireEvent.click(await result(1));
+
+    await waitFor(() => expect(onFileAttached).toHaveBeenCalledTimes(1));
+    expect(importBodies[0]).toMatchObject({
+        pageId: 1,
+        studysetUUID: 'set-1',
+        cardUUID: 'card-1',
+        association: 'definition',
+    });
+    const [cardUUID, file] = onFileAttached.mock.calls[0]!;
+    expect(cardUUID).toBe('card-1');
+    expect(file).toMatchObject({
+        key: 'set-1/leaf',
+        association: 'definition',
+        credit: { author: 'Ada' },
+    });
+    expect(file).not.toHaveProperty('attached');
+    expect(setCreatedSetCards).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(document.activeElement).toBe(imageButton('Definition'));
+});
+
+it('adds once when clicked twice, and retries under the same id', async () => {
+    await openDialog();
+    searches = [page([1, 2])];
+    imports = [busy, stored('leaf')];
+    submit();
+    const button = await result(1);
+    const other = await result(2);
+    fireEvent.click(button);
+    fireEvent.click(button);
+    fireEvent.click(other);
+    await waitFor(() => expect(status()).toBe('imageSearch.busy'));
+    expect(importBodies).toHaveLength(1);
+
+    fireEvent.click(button);
+    await waitFor(() => expect(onFileAttached).toHaveBeenCalledTimes(1));
+    expect(importBodies[1]!.importId).toBe(importBodies[0]!.importId);
+});
+
+it('still adds an image when the dialog is closed meanwhile', async () => {
+    await openDialog();
+    let finish!: () => void;
+    searches = [page([1])];
+    imports = [
+        async () => {
+            await new Promise<void>((resolve) => (finish = resolve));
+            return stored('leaf')();
+        },
+    ];
+    submit();
+    fireEvent.click(await result(1));
+    await waitFor(() => expect(importBodies).toHaveLength(1));
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    finish();
+    await waitFor(() => expect(onFileAttached).toHaveBeenCalledTimes(1));
+    expect(toast.success).toHaveBeenCalledWith('imageSearch.added');
+});
+
+it('loads more and moves focus to the first new image', async () => {
+    await openDialog();
+    // Commons can repeat an image on the next page.
+    searches = [page([1, 2], '40'), page([2, 3])];
+    submit();
+    await result(2);
+    fireEvent.click(
+        screen.getByRole('button', { name: 'imageSearch.loadMore' })
+    );
+    const added = await result(3);
+    expect(searchCalls[1]!.searchParams.get('cursor')).toBe('40');
+    await waitFor(() => expect(document.activeElement).toBe(added));
+    expect(status()).toBe('imageSearch.resultCount:3');
+    expect(
+        screen.queryByRole('button', { name: 'imageSearch.loadMore' })
+    ).toBeNull();
+});
+
+it('offers another try when busy, for a search and for more results', async () => {
+    await openDialog();
+    searches = [busy, page([1], '40'), busy, page([2])];
+    submit();
+    const again = () =>
+        screen.findByRole('button', { name: 'imageSearch.tryAgain' });
+    fireEvent.click(await again());
+    await result(1);
+    fireEvent.click(
+        screen.getByRole('button', { name: 'imageSearch.loadMore' })
+    );
+    const button = await again();
+    expect(status()).toBe('imageSearch.busy');
+    fireEvent.click(button);
+    await result(2);
+    expect(await result(1)).toBeTruthy();
+    expect(searchCalls).toHaveLength(4);
+});
+
+it('says when offline, when the search fails and when nothing matches', async () => {
+    await openDialog();
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    searches = [
+        () => Promise.reject(new TypeError('Failed to fetch')),
+        () => Response.json({}, { status: 502 }),
+        page([]),
+    ];
+    submit();
+    await waitFor(() => expect(status()).toBe('imageSearch.offline'));
+    online.mockReturnValue(true);
+    submit();
+    await waitFor(() => expect(status()).toBe('imageSearch.searchFailed'));
+    submit();
+    await waitFor(() => expect(status()).toBe('imageSearch.noResults'));
+});

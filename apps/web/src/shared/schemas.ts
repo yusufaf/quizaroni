@@ -949,6 +949,24 @@ export const PublishStatusResponseSchema = z.object({ enabled: z.boolean() });
 
 export const FeedbackStatusResponseSchema = z.object({ enabled: z.boolean() });
 
+export const ImageStatusResponseSchema = z.object({ enabled: z.boolean() });
+
+export const ImageSearchPageSchema = z.object({
+    images: z.array(
+        z.object({
+            pageId: z.number(),
+            imageUrl: z.string(),
+            credit: z.object({
+                title: z.string(),
+                author: z.string().optional(),
+                license: z.string(),
+                sourceUrl: z.string(),
+            }),
+        })
+    ),
+    nextCursor: z.string().optional(),
+});
+
 export const SendFeedbackResponseSchema = z.object({ ok: z.literal(true) });
 // #endregion
 

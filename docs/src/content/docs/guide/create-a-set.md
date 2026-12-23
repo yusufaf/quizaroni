@@ -45,6 +45,20 @@ Select the image button next to a card's **Term** or **Definition** and pick a p
 Save a new set once before adding images. Select **Save Changes**, then **Edit Study Set**, then add them.
 :::
 
+### Search free images
+
+:::note
+Available when your server has image search turned on. It's off by default. Admins: see [`QZ_IMAGE_SEARCH`](/self-host/configuration/#qz_image_search).
+:::
+
+1. Select the image button next to **Term** or **Definition**, then **Search free images**.
+2. Check the words in **Search for**, which starts with the card's term, and select **Search**.
+3. Select an image to add it to the card. **Load more** shows more results, and **Source** opens an image's page on Wikimedia Commons.
+
+The images come from Wikimedia Commons, and their licenses let you use them for free. Many ask you to name the author, so Quizaroni shows the license and author under the image, and the full credit when you open it. Printed sets list the credits too.
+
+Results aren't filtered for age. Your search words go to Wikimedia through your Quizaroni server, and your browser loads the previews from Wikimedia.
+
 ## Labels and categories
 
 - **Labels** tag whole sets, so you can group them on your home page. Type a label in **Labels** and press Enter.

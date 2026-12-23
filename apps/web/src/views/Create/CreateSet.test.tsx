@@ -108,6 +108,9 @@ vi.mock('./ImportCardsModal/ImportCardsModal', () => ({
     },
 }));
 
+vi.mock('state/api/imagesAPI', () => ({
+    useImageSearchEnabled: () => false,
+}));
 vi.mock('state/api/usersAPI', () => ({
     useGetUser: () => ({ data: DEFAULT_USER_RESPONSE }),
 }));
