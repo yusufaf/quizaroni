@@ -148,22 +148,22 @@
     "MuiIconButton": {
       "styleOverrides": {
         "root": {
-          "&.MuiIconButton-colorError, &.MuiIconButton-colorError:hover": {
+          "&.MuiIconButton-colorError:not(.Mui-disabled)": {
             "color": "rgb(245, 85, 74)"
           },
-          "&.MuiIconButton-colorInfo, &.MuiIconButton-colorInfo:hover": {
+          "&.MuiIconButton-colorInfo:not(.Mui-disabled)": {
             "color": "#29b6f6"
           },
-          "&.MuiIconButton-colorInherit, &.MuiIconButton-colorInherit:hover": {
+          "&.MuiIconButton-colorInherit:not(.Mui-disabled)": {
             "color": "inherit"
           },
-          "&.MuiIconButton-colorPrimary": {
+          "&.MuiIconButton-colorPrimary:not(.Mui-disabled)": {
             "color": "#ffa000"
           },
-          "&.MuiIconButton-colorSuccess, &.MuiIconButton-colorSuccess:hover": {
+          "&.MuiIconButton-colorSuccess:not(.Mui-disabled)": {
             "color": "#66bb6a"
           },
-          "&.MuiIconButton-colorWarning, &.MuiIconButton-colorWarning:hover": {
+          "&.MuiIconButton-colorWarning:not(.Mui-disabled)": {
             "color": "#ffa726"
           },
           "&:hover": {

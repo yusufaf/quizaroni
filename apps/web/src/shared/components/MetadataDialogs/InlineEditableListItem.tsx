@@ -11,6 +11,7 @@ import {
     useMediaQuery,
     useTheme,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { Edit, Delete, Check, Close } from '@mui/icons-material';
 import { InlineEditableListItemProps, ErrorInfo } from './types';
 
@@ -103,7 +104,14 @@ export const InlineEditableListItem = <T extends { name: string }>({
             divider
             selected={isDeleteSelected}
             sx={{
-                bgcolor: isDeleteSelected ? 'error.light' : undefined,
+                // On the selected class, whose accent tint would win otherwise.
+                '&.Mui-selected, &.Mui-selected:hover': {
+                    bgcolor: (theme) =>
+                        alpha(
+                            theme.palette.error.main,
+                            theme.palette.action.hoverOpacity
+                        ),
+                },
                 transition: 'background-color 200ms',
             }}
             onMouseEnter={() => setIsHovered(true)}

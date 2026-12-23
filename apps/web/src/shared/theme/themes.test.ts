@@ -149,6 +149,12 @@ const measure = (def: ThemeDefinition, accentId: string): Check[] => {
             on(`${k} on paper`, p[k].main, paper),
             on(`${k} on hover bg`, p[k].main, alpha(p[k].main, hover), T, bg),
             on(`${k} on hover paper`, p[k].main, alpha(p[k].main, hover)),
+            // Such as a label marked for deletion.
+            on(
+                `text on ${k} hover paper`,
+                p.text.primary,
+                alpha(p[k].main, hover)
+            ),
             on(`${k} label on fill`, p[k].contrastText, p[k].main),
             on(`${k} label on hover`, p[k].contrastText, p[k].dark),
         ]),
@@ -239,6 +245,16 @@ describe.each(CASES)('%s', (key, def, accentId) => {
         createAppTheme(def, accentId);
         expect(warn).not.toHaveBeenCalled();
     });
+});
+
+it('leaves the disabled colour of coloured icon buttons to MUI', () => {
+    const root = createLightTheme().components?.MuiIconButton?.styleOverrides
+        ?.root as Record<string, unknown>;
+    const coloured = Object.keys(root).filter((k) => k.includes('-color'));
+    expect(coloured).toHaveLength(6);
+    for (const selector of coloured) {
+        expect(selector).toContain(':not(.Mui-disabled)');
+    }
 });
 
 // The accent belongs to primary buttons only: set on the variant, it would

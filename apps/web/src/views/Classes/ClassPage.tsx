@@ -17,6 +17,7 @@ import {
     Tabs,
     Typography,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { MoreVert } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -222,7 +223,18 @@ const ClassPage = () => {
                         setManageAnchor(null);
                         setDeleting(true);
                     }}
-                    sx={{ color: 'error.main' }}
+                    sx={{
+                        color: 'error.main',
+                        // The theme sets the text colour of a focused item.
+                        '&.Mui-focusVisible': {
+                            color: 'error.main',
+                            bgcolor: (theme) =>
+                                alpha(
+                                    theme.palette.error.main,
+                                    theme.palette.action.hoverOpacity
+                                ),
+                        },
+                    }}
                 >
                     {t('classes.delete.action')}
                 </MenuItem>

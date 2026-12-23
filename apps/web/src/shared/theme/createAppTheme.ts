@@ -410,20 +410,24 @@ const buildThemeOptions = (
                 styleOverrides: {
                     root: {
                         color: t.icon,
-                        '&.MuiIconButton-colorPrimary': { color: a.text },
+                        // Not when disabled: these would outrank MUI's
+                        // disabled colour.
+                        '&.MuiIconButton-colorPrimary:not(.Mui-disabled)': {
+                            color: a.text,
+                        },
                         '&:hover': {
                             backgroundColor: alpha(a.main, 0.08),
                             color: a.buttonText,
                         },
-                        '&.MuiIconButton-colorInherit, &.MuiIconButton-colorInherit:hover':
-                            { color: 'inherit' },
+                        '&.MuiIconButton-colorInherit:not(.Mui-disabled)': {
+                            color: 'inherit',
+                        },
                         ...Object.fromEntries(
                             STATUS_KEYS.map((key) => {
                                 const cls = `&.MuiIconButton-color${key.charAt(0).toUpperCase()}${key.slice(1)}`;
-                                const { main } = statusPalette[key];
                                 return [
-                                    `${cls}, ${cls}:hover`,
-                                    { color: main },
+                                    `${cls}:not(.Mui-disabled)`,
+                                    { color: statusPalette[key].main },
                                 ];
                             })
                         ),
