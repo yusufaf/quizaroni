@@ -145,24 +145,25 @@ describe('search', () => {
 
 describe('busy answers', () => {
     test('tries again, and does not cache the failure', async () => {
-        const upstream = fakeCommons(busyReply, busyReply, () =>
-            pagesReply([commonsPage()])
+        const upstream = fakeCommons(
+            ...Array.from({ length: 5 }, () => busyReply),
+            () => pagesReply([commonsPage()])
         );
         const { commons, slept } = setup(upstream.fetch);
         const page = await commons.search('x', undefined, T);
         expect(page.images).toHaveLength(1);
-        expect(slept).toEqual([300, 900]);
+        expect(slept).toEqual([300, 600, 900, 1200, 1500]);
     });
 
-    test('gives up after three tries, and the next search starts over', async () => {
+    test('gives up after six tries, and the next search starts over', async () => {
         const upstream = fakeCommons(busyReply);
         const { commons } = setup(upstream.fetch);
         expect(
             await failureOf(commons.search('x', undefined, T))
         ).toBeInstanceOf(CommonsBusyError);
-        expect(upstream.calls).toHaveLength(3);
-        await failureOf(commons.search('x', undefined, T));
         expect(upstream.calls).toHaveLength(6);
+        await failureOf(commons.search('x', undefined, T));
+        expect(upstream.calls).toHaveLength(12);
     });
 
     test('Retry-After pauses every request until it has passed', async () => {

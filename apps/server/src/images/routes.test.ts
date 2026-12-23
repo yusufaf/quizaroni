@@ -11,6 +11,7 @@ import {
     signUp,
 } from '../testing/route-harness';
 import { createSet, getSet, okJson, studysetPost } from '../testing/studysets';
+import { Commons } from './commons';
 import type { ImageDeps } from './routes';
 import {
     busyReply,
@@ -155,9 +156,14 @@ describe('GET /api/images/search', () => {
             );
         }
         const s = await setup({
-            fetch: fakeCommons(busyReply, busyReply, busyReply, () =>
-                Promise.reject(new Error('secretword'))
-            ).fetch,
+            commons: new Commons({
+                version: '1',
+                sleep: async () => {},
+                fetch: fakeCommons(
+                    ...Array.from({ length: 6 }, () => busyReply),
+                    () => Promise.reject(new Error('secretword'))
+                ).fetch,
+            }),
         });
         const search = () =>
             apiGet(s.h, '/api/images/search?q=secretword', {

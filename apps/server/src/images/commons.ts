@@ -48,7 +48,9 @@ const MAX_IMAGE_BYTES = 10_000_000;
 const MAX_PER_MINUTE = 180;
 const MAX_CONCURRENT = 3;
 const MAX_WAITING = 20;
-const RETRY_DELAYS_MS = [300, 900];
+// Commons answers "too busy" about half the time, whatever came before, and
+// quickly. Six tries fit in a search's 8 seconds.
+const RETRY_DELAYS_MS = [300, 600, 900, 1200, 1500];
 const MAX_RETRY_AFTER_SECONDS = 600;
 
 const CACHE_MS = 60 * 60 * 1000;
@@ -304,7 +306,7 @@ export class Commons {
         });
     }
 
-    /** Up to three tries. Only "busy" is worth another one. */
+    /** Up to six tries. Only "busy" is worth another one. */
     private async request<T>(
         url: URL,
         signal: AbortSignal,
