@@ -329,7 +329,11 @@ const ReportsSection = () => {
                 {t('reports.title')}
             </Typography>
             <Typography variant="body2">{t('reports.intro')}</Typography>
-            <Typography role="status" variant="body2">
+            <Typography
+                role="status"
+                variant="body2"
+                sx={{ overflowWrap: 'anywhere' }}
+            >
                 {done}
             </Typography>
             {decisions.some((d) => d.isError) && (
