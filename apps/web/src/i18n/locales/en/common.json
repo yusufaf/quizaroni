@@ -1023,6 +1023,8 @@
             "invalidSubject": "Choose a subject.",
             "notEnoughCards": "Add at least {{required}} cards with both a term and a definition. This set has {{actual}}.",
             "hidden": "This set was removed by moderators and can't be published.",
+            "tooManyPublished": "You've reached this server's limit for sets in Explore ({{max}}). Unpublish one, then try again.",
+            "publishRateLimited": "You've published a lot of sets in a short time. Try again later.",
             "generic": "Something went wrong. Try again."
         }
     },

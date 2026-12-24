@@ -57,6 +57,7 @@ export async function createRouteHarness(
         streamHeartbeatMs?: number;
         classJoinLimits?: JoinLimits;
         classBulkStudentLimits?: { windowMs: number; max: number };
+        publishLimit?: { windowMs: number; max: number };
     } = {}
 ): Promise<RouteHarness> {
     const root = mkdtempSync(join(tmpdir(), 'qz-routes-'));
@@ -117,6 +118,7 @@ export async function createRouteHarness(
         streamHeartbeatMs: o.streamHeartbeatMs,
         classJoinLimits: o.classJoinLimits,
         classBulkStudentLimits: o.classBulkStudentLimits,
+        publishLimit: o.publishLimit,
     });
     return {
         app,

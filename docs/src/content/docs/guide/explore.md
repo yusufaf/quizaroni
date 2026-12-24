@@ -62,6 +62,8 @@ If you save the set with fewer than 4 cards that have both a term and a definiti
 
 To change the subject or take the set off **Explore**, select **Control Menu**, then **Manage publishing**. Choose a new **Subject** and select **Save subject**, or select **Unpublish**.
 
+There's a limit to how many sets you can have on **Explore** at once, set by the server's admin, and you can publish at most 20 sets an hour. If you reach either limit, the set stays private and a message tells you what to do. Editing a published set or changing its **Subject** doesn't count toward either limit.
+
 If the server's admin took a set down, it can't be published again.
 
 ## Open a shared link

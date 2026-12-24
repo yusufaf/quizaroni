@@ -990,6 +990,8 @@
             "invalidSubject": "Choisissez une matière.",
             "notEnoughCards": "Ajoutez au moins {{required}} cartes avec un terme et une définition. Cette liste en contient {{actual}}.",
             "hidden": "Cette liste a été retirée par les modérateurs et ne peut pas être publiée.",
+            "tooManyPublished": "Vous avez atteint la limite de listes dans Explorer sur ce serveur ({{max}}). Dépubliez-en une, puis réessayez.",
+            "publishRateLimited": "Vous avez publié beaucoup de listes en peu de temps. Réessayez plus tard.",
             "generic": "Une erreur s'est produite. Réessayez."
         }
     },

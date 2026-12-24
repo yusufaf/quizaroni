@@ -6,7 +6,12 @@ import type { AccountLimitCode } from '@quizaroni/shared-types';
 import type { Db } from '../db';
 import { FileStore } from '../files/store';
 import { addUser, openTestDb, OTHER_ID, SET_ID } from '../testing/studysets';
-import { AccountLimitError, AccountQuota, type AccountLimits } from './quota';
+import {
+    AccountLimitError,
+    type AccountLimits,
+    AccountQuota,
+    NO_LIMITS,
+} from './quota';
 import { createStudyset } from './store';
 
 const FILE_ID = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
@@ -40,7 +45,7 @@ function put(key: string, bytes: number) {
 }
 
 const quota = (limits: Partial<AccountLimits>) =>
-    new AccountQuota(files, { storageBytes: 0, maxSets: 0, ...limits });
+    new AccountQuota(files, { ...NO_LIMITS, ...limits });
 
 function codeOf(run: () => void): AccountLimitCode | undefined {
     try {

@@ -6,9 +6,18 @@ import type { Conn } from './store';
 import type { FileCopy } from './updates';
 
 /** 0 means no limit. */
-export type AccountLimits = { storageBytes: number; maxSets: number };
+export type AccountLimits = {
+    storageBytes: number;
+    maxSets: number;
+    /** Sets on Explore; checked by publishStudyset. */
+    maxPublishedSets: number;
+};
 
-export const NO_LIMITS: AccountLimits = { storageBytes: 0, maxSets: 0 };
+export const NO_LIMITS: AccountLimits = {
+    storageBytes: 0,
+    maxSets: 0,
+    maxPublishedSets: 0,
+};
 
 const MESSAGES: Record<AccountLimitCode, string> = {
     STORAGE_QUOTA: 'Not enough storage left',

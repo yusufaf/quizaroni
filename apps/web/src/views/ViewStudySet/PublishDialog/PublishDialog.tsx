@@ -63,6 +63,20 @@ const PublishDialog = ({ open, onClose, studyset }: Props) => {
         }
     };
 
+    const errorText = (error: PublishError) => {
+        switch (error.code) {
+            case 'notEnoughCards':
+                return t('publish.errors.notEnoughCards', {
+                    required: error.required,
+                    actual: error.actual,
+                });
+            case 'tooManyPublished':
+                return t('publish.errors.tooManyPublished', { max: error.max });
+            default:
+                return t(`publish.errors.${error.code}`);
+        }
+    };
+
     const handlePublish = () => {
         if (!subject) return;
         clearErrors();
@@ -135,12 +149,7 @@ const PublishDialog = ({ open, onClose, studyset }: Props) => {
                                 <ul style={{ margin: 0, paddingLeft: '1.25rem' }}>
                                     {errors.map((error) => (
                                         <li key={error.code}>
-                                            {error.code === 'notEnoughCards'
-                                                ? t('publish.errors.notEnoughCards', {
-                                                      required: error.required,
-                                                      actual: error.actual,
-                                                  })
-                                                : t(`publish.errors.${error.code}`)}
+                                            {errorText(error)}
                                         </li>
                                     ))}
                                 </ul>

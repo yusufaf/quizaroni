@@ -990,6 +990,8 @@
             "invalidSubject": "Wähle ein Fachgebiet aus.",
             "notEnoughCards": "Füge mindestens {{required}} Karten mit Begriff und Definition hinzu. Dieses Lernset hat {{actual}}.",
             "hidden": "Dieses Lernset wurde von Moderatoren entfernt und kann nicht veröffentlicht werden.",
+            "tooManyPublished": "Du hast das Limit dieses Servers für Lernsets in Entdecken erreicht ({{max}}). Hebe die Veröffentlichung eines Lernsets auf und versuche es erneut.",
+            "publishRateLimited": "Du hast in kurzer Zeit viele Lernsets veröffentlicht. Versuche es später erneut.",
             "generic": "Etwas ist schiefgelaufen. Versuche es erneut."
         }
     },

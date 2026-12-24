@@ -1,9 +1,11 @@
+import type { PublishError } from '@quizaroni/shared-types';
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { AuthHandle } from '../auth/auth';
 import type { Db } from '../db';
 import type { FileStore } from '../files/store';
 import { INVALID_JSON, readJsonBody } from '../http/json-body';
+import { FixedWindowLimiter } from '../http/rate-limit';
 import { noStore, requireSession, type SessionEnv } from '../http/session';
 import { isPlainObject } from '../users/metadata';
 import {
@@ -13,7 +15,12 @@ import {
 import { addLabelRoutes } from './label-routes';
 import { addNoteRoutes } from './note-routes';
 import { copyPublicStudyset } from './copy-public';
-import { publishStudyset, unpublishStudyset } from './publishing';
+import {
+    PUBLISH_USER_LIMIT,
+    type PublishLimits,
+    publishStudyset,
+    unpublishStudyset,
+} from './publishing';
 import type { AccountQuota } from './quota';
 import { message } from './respond';
 import {
@@ -52,8 +59,16 @@ export function studysetRoutes(deps: {
     // Publishing to Explore (QZ_PUBLISH). While off, publish-studyset is
     // refused and no set reads as listed, even to its owner.
     publish: boolean;
+    /** Sets each account can have on Explore; 0 means no limit. */
+    maxPublishedSets: number;
+    /** Tests only: the hourly limit on new publishes. */
+    publishLimit?: { windowMs: number; max: number };
 }): Hono<SessionEnv> {
     const { db, files, quota } = deps;
+    const publishLimits: PublishLimits = {
+        maxPublished: deps.maxPublishedSets,
+        perHour: new FixedWindowLimiter(deps.publishLimit ?? PUBLISH_USER_LIMIT),
+    };
     const routes = new Hono<SessionEnv>();
     const present = (view: StudysetView) =>
         deps.publish ? view : unlistedView(view);
@@ -306,7 +321,9 @@ export function studysetRoutes(deps: {
             db,
             c.get('userId'),
             body.studysetUUID,
-            body.subject
+            body.subject,
+            new Date(),
+            publishLimits
         );
         if (result.status === 'not_found') {
             return message(c, 'Study set not found', 404);
@@ -318,6 +335,14 @@ export function studysetRoutes(deps: {
                     errors: result.errors,
                 },
                 400
+            );
+        }
+        if (result.status === 'rate_limited') {
+            c.header('Retry-After', String(result.retryAfterSeconds));
+            const errors: PublishError[] = [{ code: 'publishRateLimited' }];
+            return c.json(
+                { message: 'Too many sets published. Try again later.', errors },
+                429
             );
         }
         return c.json({

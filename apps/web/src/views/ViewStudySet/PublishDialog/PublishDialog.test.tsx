@@ -105,6 +105,30 @@ describe('PublishDialog', () => {
         expect(onClose).not.toHaveBeenCalled();
     });
 
+    it.each([
+        [
+            400,
+            { code: 'tooManyPublished', max: 100 },
+            'publish.errors.tooManyPublished {"max":100}',
+        ],
+        [
+            429,
+            { code: 'publishRateLimited' },
+            'publish.errors.publishRateLimited',
+        ],
+    ] as const)('shows a publish limit (%i) and stays open', (status, error, text) => {
+        publishMock.mockImplementation((_vars, options) =>
+            options.onError(new PublishStudysetError(status, [error]))
+        );
+        const { onClose } = renderDialog();
+
+        fireEvent.change(subjectSelect(), { target: { value: 'math' } });
+        fireEvent.click(screen.getByRole('button', { name: 'publish.publish' }));
+
+        expect(screen.getByText(text)).toBeTruthy();
+        expect(onClose).not.toHaveBeenCalled();
+    });
+
     it('offers Unpublish for a published set', () => {
         renderDialog(
             makeStudyset({

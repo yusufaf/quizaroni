@@ -990,6 +990,8 @@
             "invalidSubject": "Escolha um assunto.",
             "notEnoughCards": "Adicione pelo menos {{required}} cartões com termo e definição. Este conjunto tem {{actual}}.",
             "hidden": "Este conjunto foi removido pelos moderadores e não pode ser publicado.",
+            "tooManyPublished": "Você atingiu o limite de conjuntos no Explorar deste servidor ({{max}}). Despublique um e tente novamente.",
+            "publishRateLimited": "Você publicou muitos conjuntos em pouco tempo. Tente novamente mais tarde.",
             "generic": "Algo deu errado. Tente novamente."
         }
     },

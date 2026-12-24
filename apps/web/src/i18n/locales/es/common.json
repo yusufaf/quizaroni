@@ -1023,6 +1023,8 @@
             "invalidSubject": "Elige un tema.",
             "notEnoughCards": "Añade al menos {{required}} tarjetas con término y definición. Este set tiene {{actual}}.",
             "hidden": "Los moderadores retiraron este set y no se puede publicar.",
+            "tooManyPublished": "Has alcanzado el límite de sets en Explorar de este servidor ({{max}}). Despublica uno e inténtalo de nuevo.",
+            "publishRateLimited": "Has publicado muchos sets en poco tiempo. Inténtalo más tarde.",
             "generic": "Algo salió mal. Inténtalo de nuevo."
         }
     },

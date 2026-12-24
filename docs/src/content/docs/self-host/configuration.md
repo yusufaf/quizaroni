@@ -80,7 +80,7 @@ Flag: `--stream <bool>`. Default `false`. Turn on the class stream: posts, comme
 
 ## Limits
 
-Each account, admins included, can use only so much of the server's disk. When someone reaches a limit, the app tells them what to delete. Lowering a limit deletes nothing: an account already over it keeps everything, and can't add more until it's back under.
+These limits apply to each account, admins included. They cap how much of the server's disk it uses and how many sets it has on **Explore**. When someone reaches a limit, the app tells them what to delete or unpublish. Lowering a limit deletes and unpublishes nothing: an account already over it keeps everything, and can't add more until it's back under.
 
 ### `QZ_STORAGE_QUOTA_MB`
 
@@ -93,6 +93,14 @@ An image counts at its full size in every set that has it, including duplicated,
 Flag: `--max-sets <number>`. Default `1000`. How many study sets each account can have. `0` means no limit.
 
 Created, duplicated and saved sets all count. The text of one set is at most 400 KB, so this also limits how much text an account can store.
+
+### `QZ_MAX_PUBLISHED_SETS`
+
+Flag: `--max-published-sets <number>`. Default `100`. How many study sets each account can have on **Explore** at once. `0` means no limit.
+
+Only sets that are on **Explore** now count. Editing a published set or changing its subject is always allowed.
+
+Each account can also publish at most 20 sets an hour. That limit is fixed, and `0` doesn't turn it off. Unpublishing a set and publishing it again counts as a new publish.
 
 ## Setup without a browser
 

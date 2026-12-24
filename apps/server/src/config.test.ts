@@ -48,6 +48,7 @@ describe('loadConfig', () => {
             stream: false,
             storageQuotaBytes: 1_000_000_000,
             maxSets: 1000,
+            maxPublishedSets: 100,
             openBrowser: false,
         });
     });
@@ -80,6 +81,7 @@ describe('loadConfig', () => {
             stream: false,
             storageQuotaBytes: 1_000_000_000,
             maxSets: 1000,
+            maxPublishedSets: 100,
             openBrowser: false,
         });
     });
@@ -123,6 +125,7 @@ describe('loadConfig', () => {
             stream: false,
             storageQuotaBytes: 1_000_000_000,
             maxSets: 1000,
+            maxPublishedSets: 100,
             openBrowser: false,
         });
     });
@@ -144,6 +147,7 @@ describe('loadConfig', () => {
                 QZ_STREAM: '',
                 QZ_STORAGE_QUOTA_MB: '',
                 QZ_MAX_SETS: '',
+                QZ_MAX_PUBLISHED_SETS: '',
                 QZ_OPEN_BROWSER: '',
             },
             CWD
@@ -290,27 +294,45 @@ describe('proxy trust and insecure cookies', () => {
 
 describe('account limits', () => {
     test('read from env and flags, and the flag wins', () => {
-        const env = { QZ_STORAGE_QUOTA_MB: '250', QZ_MAX_SETS: '40' };
+        const env = {
+            QZ_STORAGE_QUOTA_MB: '250',
+            QZ_MAX_SETS: '40',
+            QZ_MAX_PUBLISHED_SETS: '30',
+        };
         const fromEnv = loadConfig([], env, CWD);
         expect(fromEnv.storageQuotaBytes).toBe(250_000_000);
         expect(fromEnv.maxSets).toBe(40);
+        expect(fromEnv.maxPublishedSets).toBe(30);
         const fromFlags = loadConfig(
-            ['--storage-quota-mb', '5', '--max-sets', '7'],
+            [
+                '--storage-quota-mb',
+                '5',
+                '--max-sets',
+                '7',
+                '--max-published-sets',
+                '6',
+            ],
             env,
             CWD
         );
         expect(fromFlags.storageQuotaBytes).toBe(5_000_000);
         expect(fromFlags.maxSets).toBe(7);
+        expect(fromFlags.maxPublishedSets).toBe(6);
     });
 
     test('0 turns a limit off', () => {
         const config = loadConfig(
             [],
-            { QZ_STORAGE_QUOTA_MB: '0', QZ_MAX_SETS: '0' },
+            {
+                QZ_STORAGE_QUOTA_MB: '0',
+                QZ_MAX_SETS: '0',
+                QZ_MAX_PUBLISHED_SETS: '0',
+            },
             CWD
         );
         expect(config.storageQuotaBytes).toBe(0);
         expect(config.maxSets).toBe(0);
+        expect(config.maxPublishedSets).toBe(0);
     });
 
     test.each([['-1'], ['1.5'], ['abc'], ['1000000001']])(
@@ -326,12 +348,18 @@ describe('account limits', () => {
                     loadConfig([`--max-sets=${value}`], {}, CWD)
                 ).message
             ).toContain('--max-sets');
+            expect(
+                configError(() =>
+                    loadConfig([], { QZ_MAX_PUBLISHED_SETS: value }, CWD)
+                ).message
+            ).toContain('QZ_MAX_PUBLISHED_SETS');
         }
     );
 
     test('are in the usage text', () => {
         expect(USAGE).toContain('QZ_STORAGE_QUOTA_MB');
         expect(USAGE).toContain('QZ_MAX_SETS');
+        expect(USAGE).toContain('QZ_MAX_PUBLISHED_SETS');
     });
 });
 

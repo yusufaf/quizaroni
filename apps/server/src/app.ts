@@ -83,6 +83,8 @@ export type AppDeps = {
     classJoinLimits?: JoinLimits;
     /** Tests only: the per-teacher limit on student-account uploads. */
     classBulkStudentLimits?: { windowMs: number; max: number };
+    /** Tests only: the hourly limit on new publishes. */
+    publishLimit?: { windowMs: number; max: number };
 };
 
 const REVALIDATE = 'public, max-age=0, must-revalidate';
@@ -140,6 +142,7 @@ export function createApp({
     streamHeartbeatMs,
     classJoinLimits,
     classBulkStudentLimits,
+    publishLimit,
 }: AppDeps): Hono {
     const app = new Hono();
     const streamOn = classes && stream;
@@ -171,7 +174,16 @@ export function createApp({
 
     app.route(
         '/api/studysets',
-        studysetRoutes({ db, auth, files, quota, classes, publish })
+        studysetRoutes({
+            db,
+            auth,
+            files,
+            quota,
+            classes,
+            publish,
+            maxPublishedSets: limits.maxPublishedSets,
+            publishLimit,
+        })
     );
 
     app.route(

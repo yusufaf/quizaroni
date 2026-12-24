@@ -320,6 +320,7 @@ const app = createApp({
     limits: {
         storageBytes: config.storageQuotaBytes,
         maxSets: config.maxSets,
+        maxPublishedSets: config.maxPublishedSets,
     },
     publish: config.publish,
     classes: config.classes,
@@ -386,8 +387,12 @@ const quotaText =
         : `${config.storageQuotaBytes / 1_000_000} MB of card images`;
 const setCapText =
     config.maxSets === 0 ? 'no set limit' : `${config.maxSets} study sets`;
+const publishedCapText =
+    config.maxPublishedSets === 0
+        ? 'no limit on published sets'
+        : `${config.maxPublishedSets} published sets`;
 console.log(
-    `Limits per account: ${quotaText} (QZ_STORAGE_QUOTA_MB), ${setCapText} (QZ_MAX_SETS).`
+    `Limits per account: ${quotaText} (QZ_STORAGE_QUOTA_MB), ${setCapText} (QZ_MAX_SETS), ${publishedCapText} (QZ_MAX_PUBLISHED_SETS).`
 );
 if (config.classes) {
     console.log('Classrooms are on (QZ_CLASSES): still in development.');

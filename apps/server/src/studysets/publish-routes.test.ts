@@ -15,7 +15,9 @@ import {
 
 let current: RouteHarness | undefined;
 
-async function harness(o: { publish?: boolean } = {}): Promise<RouteHarness> {
+async function harness(
+    o: Parameters<typeof createRouteHarness>[0] = {}
+): Promise<RouteHarness> {
     current = await createRouteHarness(o);
     return current;
 }
@@ -183,6 +185,67 @@ describe('publish-studyset', () => {
         expect(set).not.toHaveProperty('subject');
         expect(set).not.toHaveProperty('publishedAt');
         expect(set).not.toHaveProperty('copiedFrom');
+    });
+});
+
+describe('publish limits', () => {
+    const publish = (
+        h: RouteHarness,
+        cookie: string,
+        studysetUUID: string,
+        subject = 'science'
+    ) => post(h, '/publish-studyset', { cookie, body: { studysetUUID, subject } });
+
+    test('over the cap a new set is refused and stays private', async () => {
+        const h = await harness({ limits: { maxPublishedSets: 1 } });
+        const { cookie } = await signUp(h);
+        const first = await setWithCards(h, cookie, 4);
+        const second = await setWithCards(h, cookie, 4);
+        await okJson(publish(h, cookie, first));
+        const res = await publish(h, cookie, second);
+        expect(res.status).toBe(400);
+        expect(await res.json()).toEqual({
+            message: 'Study set cannot be published',
+            errors: [{ code: 'tooManyPublished', max: 1 }],
+        });
+        expect(
+            (await getSet(h, cookie, second)).metadata.publiclyViewable
+        ).toBe(false);
+    });
+
+    test('over the hourly limit a new set is refused, a listed one is not', async () => {
+        const h = await harness({ publishLimit: { windowMs: 60_000, max: 1 } });
+        const { cookie } = await signUp(h);
+        const first = await setWithCards(h, cookie, 4);
+        const second = await setWithCards(h, cookie, 4);
+        await okJson(publish(h, cookie, first));
+        const res = await publish(h, cookie, second);
+        expect(res.status).toBe(429);
+        expect(Number(res.headers.get('Retry-After'))).toBeGreaterThan(0);
+        expect(await res.json()).toEqual({
+            message: 'Too many sets published. Try again later.',
+            errors: [{ code: 'publishRateLimited' }],
+        });
+        expect(
+            (await getSet(h, cookie, second)).metadata.publiclyViewable
+        ).toBe(false);
+
+        await okJson(publish(h, cookie, first, 'math'));
+        await okJson(
+            post(h, '/update-studyset', {
+                cookie,
+                body: { studysetUUID: first, updates: { title: 'Atoms' } },
+            })
+        );
+        expect(await getSet(h, cookie, first)).toMatchObject({
+            title: 'Atoms',
+            subject: 'math',
+            metadata: { publiclyViewable: true },
+        });
+
+        const other = await signUp(h);
+        const theirs = await setWithCards(h, other.cookie, 4);
+        await okJson(publish(h, other.cookie, theirs));
     });
 });
 

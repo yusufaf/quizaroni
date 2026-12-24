@@ -366,6 +366,8 @@ const PublishErrorSchema = z.discriminatedUnion('code', [
         actual: z.number(),
     }),
     z.object({ code: z.literal('hidden') }),
+    z.object({ code: z.literal('tooManyPublished'), max: z.number() }),
+    z.object({ code: z.literal('publishRateLimited') }),
 ]) satisfies z.ZodType<PublishError>;
 
 // The reverse of the `satisfies`: a PublishError the schema can't parse
