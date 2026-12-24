@@ -145,9 +145,11 @@ describe('listReportedSets', () => {
                 title: 'Bones of the hand',
                 listed: true,
                 owner: {
+                    id: 'owner',
                     name: 'owner',
                     username: 'own3r',
                     email: 'owner@example.com',
+                    listedSets: 1,
                 },
                 reportCount: 3,
                 reasons: [
@@ -198,9 +200,11 @@ describe('listReportedSets', () => {
             .run();
         report(d, addListedSet(d, owner), addUser(d, 'r1'));
         expect(listReportedSets(d)[0]?.owner).toEqual({
+            id: 'owner',
             name: 'owner',
             username: null,
             email: null,
+            listedSets: 1,
         });
     });
 
@@ -212,6 +216,25 @@ describe('listReportedSets', () => {
         unpublishStudyset(d, owner, id);
         expect(listReportedSets(d)).toMatchObject([
             { studysetUUID: id, listed: false, reportCount: 1 },
+        ]);
+    });
+
+    test("counts each owner's listed sets", () => {
+        const d = db();
+        const [a, b] = [addUser(d, 'a'), addUser(d, 'b')];
+        const r = addUser(d, 'r1');
+        const two = addListedSet(d, a);
+        addListedSet(d, a);
+        addListedSet(d, a, { isPublic: false });
+        const none = addListedSet(d, b);
+        report(d, two, r, {}, T0);
+        report(d, none, r, {}, T1);
+        unpublishStudyset(d, b, none);
+        expect(
+            listReportedSets(d).map((s) => [s.owner.id, s.owner.listedSets])
+        ).toEqual([
+            ['a', 2],
+            ['b', 0],
         ]);
     });
 

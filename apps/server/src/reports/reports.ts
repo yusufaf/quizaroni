@@ -21,7 +21,14 @@ export type ReportedSetView = {
     title: string;
     /** The stored rule; QZ_PUBLISH being off isn't counted. */
     listed: boolean;
-    owner: { name: string; username: string | null; email: string | null };
+    owner: {
+        id: string;
+        name: string;
+        username: string | null;
+        email: string | null;
+        /** How many sets they have listed now, by the same rule as `listed`. */
+        listedSets: number;
+    };
     reportCount: number;
     reasons: { reason: ReportReason; count: number }[];
     details: { reason: ReportReason; text: string; createdAt: string }[];
@@ -91,6 +98,7 @@ export function listReportedSets(db: Db): ReportedSetView[] {
                     isPublic: studyset.isPublic,
                     publishedAt: studyset.publishedAt,
                     hiddenAt: studyset.hiddenAt,
+                    ownerId: studyset.ownerId,
                     name: user.name,
                     email: user.email,
                     username: userProfile.username,
@@ -101,6 +109,16 @@ export function listReportedSets(db: Db): ReportedSetView[] {
                 .where(inArray(studyset.studysetUUID, ids))
                 .all()
                 .map((s) => [s.studysetUUID, s])
+        );
+        const ownerIds = new Set([...sets.values()].map((s) => s.ownerId));
+        const listedSets = new Map(
+            tx
+                .select({ ownerId: studyset.ownerId, sets: count() })
+                .from(studyset)
+                .where(and(inArray(studyset.ownerId, [...ownerIds]), LISTED))
+                .groupBy(studyset.ownerId)
+                .all()
+                .map((o) => [o.ownerId, o.sets])
         );
         const reports = Map.groupBy(
             tx
@@ -134,9 +152,11 @@ export function listReportedSets(db: Db): ReportedSetView[] {
                     ),
                     listed: isListed(set),
                     owner: {
+                        id: set.ownerId,
                         name: set.name,
                         username: set.username,
                         email: isPlaceholderEmail(set.email) ? null : set.email,
+                        listedSets: listedSets.get(set.ownerId) ?? 0,
                     },
                     reportCount,
                     reasons: [...reasons]

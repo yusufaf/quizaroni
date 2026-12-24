@@ -93,6 +93,8 @@ describe('arguments', () => {
         ['a bad id', 'feature', ['not-an-id']],
         ['an unknown flag', 'feature', [ID, '--force']],
         ['unpublish --clear', 'unpublish', [ID, '--clear']],
+        ['unpublish --owner', 'unpublish', [ID, '--owner']],
+        ['hide --owner --clear', 'hide', [ID, '--owner', '--clear']],
         ['an empty --data-dir', 'feature', [ID, '--data-dir', '']],
     ])('%s is a usage error', (_name, command, argv) => {
         const r = run(command, argv);
@@ -271,6 +273,32 @@ describe('alongside a running app', () => {
         expect(cli('hide', '--clear').code).toBe(0);
         expect((await ownerPublish()).status).toBe(200);
         expect(await ids(h)).toContain(id);
+    });
+
+    test("hide --owner takes down every listed set of the set's owner", async () => {
+        const h = (harness = await createRouteHarness());
+        const a = await signUp(h);
+        const b = await signUp(h);
+        const first = await publishListed(h, a.cookie);
+        const second = await publishListed(h, a.cookie);
+        const other = await publishListed(h, b.cookie);
+        const hideAll = (id: string) =>
+            run('hide', [id, '--owner', '--data-dir', h.dataDir]);
+
+        const r = hideAll(first);
+        expect(r.code).toBe(0);
+        expect(r.out).toContain('Hid 2 listed sets');
+        expect(r.out.split('\n')).toContain(first);
+        expect(r.out.split('\n')).toContain(second);
+        expect(r.out).toContain('quizaroni hide --clear');
+        expect(await ids(h)).toEqual([other]);
+
+        const again = hideAll(first);
+        expect(again.code).toBe(0);
+        expect(again.out).toContain('has no listed sets; nothing changed.');
+        const unknown = hideAll(UNKNOWN_ID);
+        expect(unknown.code).toBe(1);
+        expect(unknown.err).toContain('No study set');
     });
 
     test('feature refuses a private set and an unknown id', async () => {

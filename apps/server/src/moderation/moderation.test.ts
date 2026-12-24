@@ -10,6 +10,7 @@ import { addUser, openTestDb, rowOf, T1, T2 } from '../testing/studysets';
 import {
     featureSet,
     featuredCount,
+    hideOwnerSets,
     hideSet,
     unfeatureSet,
     unhideSet,
@@ -99,6 +100,57 @@ test.each([
     ['unpublishSet', (d: Db) => unpublishSet(d, UNKNOWN_ID)],
 ])('%s on an unknown id is not_found', (_name, op) => {
     expect(op(db())).toEqual({ status: 'not_found' });
+});
+
+describe('hideOwnerSets', () => {
+    test("hides that owner's listed sets and nothing else", () => {
+        const d = db();
+        const [a, b] = [addUser(d, 'a'), addUser(d, 'b')];
+        const first = listed(d, a, { featuredAt: T1 });
+        const second = listed(d, a);
+        const others = [
+            listed(d, a, { isPublic: false }),
+            listed(d, a, { isPublic: false, hiddenAt: T1 }),
+            listed(d, b),
+        ];
+        const before = others.map((id) => rowOf(d, id));
+
+        expect(hideOwnerSets(d, a, T2).sort()).toEqual([first, second].sort());
+        for (const id of [first, second]) {
+            expect(rowOf(d, id)).toMatchObject({
+                hiddenAt: T2,
+                isPublic: false,
+                featuredAt: null,
+                updatedAt: T2,
+                publishedAt: T1,
+            });
+            expect(publishStudyset(d, a, id, 'science')).toEqual({
+                status: 'refused',
+                errors: [{ code: 'hidden' }],
+            });
+        }
+        expect(others.map((id) => rowOf(d, id))).toEqual(before);
+        expect(hideOwnerSets(d, a, T3)).toEqual([]);
+    });
+
+    test('closes reports on the sets it hides only', () => {
+        const d = db();
+        const [a, reporterId] = [addUser(d, 'a'), addUser(d, 'r')];
+        const [open, unlisted] = [listed(d, a), listed(d, a)];
+        for (const studysetUUID of [open, unlisted]) {
+            createReport(d, {
+                studysetUUID,
+                reporterId,
+                reason: 'spam',
+                details: null,
+            });
+        }
+        unpublishStudyset(d, a, unlisted);
+        expect(hideOwnerSets(d, a, T2)).toEqual([open]);
+        expect(listReportedSets(d).map((s) => s.studysetUUID)).toEqual([
+            unlisted,
+        ]);
+    });
 });
 
 test('unfeatureSet clears featuredAt once', () => {

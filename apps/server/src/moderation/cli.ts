@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import { normalizeText, truncateText } from '@quizaroni/shared-types';
+import { eq } from 'drizzle-orm';
 import { type ConfigDefaults, ConfigError, resolveDataDir } from '../config';
 import {
     closeDatabase,
@@ -9,11 +10,13 @@ import {
     openExistingDatabase,
 } from '../db';
 import { describeDbError } from '../db/errors';
+import { studyset } from '../db/schema';
 import { FEATURED_LIMIT } from '../public/explore';
 import { isStudysetUUID } from '../studysets/updates';
 import {
     featureSet,
     featuredCount,
+    hideOwnerSets,
     hideSet,
     type ModerationResult,
     unfeatureSet,
@@ -35,6 +38,7 @@ export function isModerationCommand(
 export const MODERATION_USAGE = `Usage:
   quizaroni feature <set> [--clear] [--data-dir <path>]   Feature a listed set at the front of Explore's Featured row; --clear unfeatures it
   quizaroni hide <set> [--clear] [--data-dir <path>]      Take a set down: off Explore and its public link, and its owner can't publish it again; --clear lifts that
+  quizaroni hide <set> --owner [--data-dir <path>]        Take down every listed set of that set's owner; undo each with hide --clear
   quizaroni unpublish <set> [--data-dir <path>]           Take a set off Explore; its owner can publish it again
 
   <set>                 A study set id, or its public link (https://<host>/view/<id>)
@@ -113,6 +117,21 @@ function messages(
     };
 }
 
+function hideByOwner(
+    db: Db,
+    id: string,
+    now: Date
+): { title: string; hidden: string[] } | undefined {
+    const set = db
+        .select({ ownerId: studyset.ownerId, title: studyset.title })
+        .from(studyset)
+        .where(eq(studyset.studysetUUID, id))
+        .get();
+    return (
+        set && { title: set.title, hidden: hideOwnerSets(db, set.ownerId, now) }
+    );
+}
+
 /** Runs one moderation command against the server's DB. Returns the exit code. */
 export function runModeration(
     command: ModerationCommand,
@@ -133,7 +152,12 @@ export function runModeration(
         return 1;
     };
 
-    let values: { 'data-dir'?: string; clear?: boolean; help?: boolean };
+    let values: {
+        'data-dir'?: string;
+        clear?: boolean;
+        owner?: boolean;
+        help?: boolean;
+    };
     let positionals: string[];
     try {
         ({ values, positionals } = parseArgs({
@@ -143,6 +167,7 @@ export function runModeration(
             options: {
                 'data-dir': { type: 'string' },
                 clear: { type: 'boolean' },
+                owner: { type: 'boolean' },
                 help: { type: 'boolean' },
             },
         }));
@@ -154,6 +179,12 @@ export function runModeration(
         return 0;
     }
     const clear = values.clear === true;
+    const byOwner = values.owner === true;
+    if (byOwner && (command !== 'hide' || clear)) {
+        return usageError(
+            '--owner works only with hide, and without --clear; undo it one set at a time'
+        );
+    }
     const [apply, undo] = OPERATIONS[command];
     const operation = clear ? undo : apply;
     if (!operation) {
@@ -192,7 +223,29 @@ export function runModeration(
     }
 
     try {
-        const result = operation(opened.db, id, o.now ?? new Date());
+        const now = o.now ?? new Date();
+        if (byOwner) {
+            const result = hideByOwner(opened.db, id, now);
+            if (!result) {
+                out.error(`No study set ${id} in ${dataDir}.`);
+                return 1;
+            }
+            const { hidden } = result;
+            const set = `${id} "${printable(result.title)}"`;
+            if (hidden.length === 0) {
+                out.log(
+                    `The owner of ${set} has no listed sets; nothing changed.`
+                );
+                return 0;
+            }
+            const sets = hidden.length === 1 ? 'set' : 'sets';
+            out.log(
+                `Hid ${hidden.length} listed ${sets} by the owner of ${set}. Undo each with: quizaroni hide --clear <id>`
+            );
+            for (const hiddenId of hidden) out.log(hiddenId);
+            return 0;
+        }
+        const result = operation(opened.db, id, now);
         if (result.status === 'not_found') {
             out.error(`No study set ${id} in ${dataDir}.`);
             return 1;

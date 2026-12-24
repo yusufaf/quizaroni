@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { instanceSettings, mailOutbox } from '../db/schema';
+import { instanceSettings, mailOutbox, user } from '../db/schema';
 import { SETTING } from '../settings';
 import {
     ADMIN_EMAIL,
@@ -292,6 +292,90 @@ describe('admin routes', () => {
             headers: { Origin: 'https://evil.example' },
         });
         expect(res.status).toBe(403);
+    });
+});
+
+describe("hiding all of an account's public sets", () => {
+    async function account() {
+        const { h, admin } = await setup();
+        const { cookie, email } = await signUp(h);
+        const row = h.db
+            .select({ id: user.id })
+            .from(user)
+            .where(eq(user.email, email))
+            .get();
+        if (!row) throw new Error('no user');
+        const ids: string[] = [];
+        for (let i = 0; i < 3; i++) {
+            const id = (await createSet(h, cookie)).studysetUUID;
+            await okJson(
+                studysetPost(h, '/update-studyset', {
+                    cookie,
+                    body: {
+                        studysetUUID: id,
+                        updates: { cards: COMPLETE_CARDS },
+                    },
+                })
+            );
+            ids.push(id);
+        }
+        const [first = '', second = '', unlisted = ''] = ids;
+        for (const studysetUUID of [first, second]) {
+            await okJson(
+                studysetPost(h, '/publish-studyset', {
+                    cookie,
+                    body: { studysetUUID, subject: 'science' },
+                })
+            );
+        }
+        const hideAll = (as: string | undefined, userId = row.id) =>
+            apiRequest(h, `/api/admin/users/${userId}/hide-sets`, {
+                cookie: as,
+            });
+        const publicStatus = async (id: string) =>
+            (await apiGet(h, `/api/public/studyset/${id}`)).status;
+        return {
+            admin,
+            cookie,
+            first,
+            second,
+            unlisted,
+            hideAll,
+            publicStatus,
+        };
+    }
+
+    test('needs an admin session and a known account', async () => {
+        const { admin, cookie, first, hideAll, publicStatus } = await account();
+        expect((await hideAll(undefined)).status).toBe(401);
+        expect((await hideAll(cookie)).status).toBe(403);
+        expect((await hideAll(admin, 'nobody')).status).toBe(404);
+        expect(await publicStatus(first)).toBe(200);
+    });
+
+    test('hides them all and logs the ids to undo it with', async () => {
+        const { admin, first, second, unlisted, hideAll, publicStatus } =
+            await account();
+        const log = spyOn(console, 'log').mockImplementation(() => {});
+        try {
+            const res = await hideAll(admin);
+            expect(res.status).toBe(200);
+            expect(await res.json()).toEqual({ status: 'hidden', count: 2 });
+            expect(await publicStatus(first)).toBe(404);
+            expect(await publicStatus(second)).toBe(404);
+            expect(log).toHaveBeenCalledTimes(1);
+            const line = String(log.mock.calls[0]?.[0]);
+            expect(line).toContain('quizaroni hide --clear');
+            expect(line).toContain(first);
+            expect(line).toContain(second);
+            expect(line).not.toContain(unlisted);
+
+            const again = await hideAll(admin);
+            expect(await again.json()).toEqual({ status: 'hidden', count: 0 });
+            expect(log).toHaveBeenCalledTimes(1);
+        } finally {
+            log.mockRestore();
+        }
     });
 });
 

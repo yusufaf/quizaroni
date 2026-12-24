@@ -81,6 +81,34 @@ export function hideSet(
     );
 }
 
+// hideSet for every set the owner has listed now. Their other sets, and the
+// reports on those, stay as they are. Returns the ids: nothing else tells
+// these sets apart from ones hidden earlier.
+export function hideOwnerSets(
+    db: Db,
+    ownerId: string,
+    now = new Date()
+): string[] {
+    return db.transaction(
+        (tx) => {
+            const hidden = tx
+                .update(studyset)
+                .set({
+                    hiddenAt: now,
+                    isPublic: false,
+                    featuredAt: null,
+                    updatedAt: now,
+                })
+                .where(and(eq(studyset.ownerId, ownerId), LISTED))
+                .returning({ id: studyset.studysetUUID })
+                .all();
+            for (const { id } of hidden) deleteReports(tx, id);
+            return hidden.map(({ id }) => id);
+        },
+        { behavior: 'immediate' }
+    );
+}
+
 // Leaves the set private; its owner decides whether to publish it again.
 export function unhideSet(
     db: Db,

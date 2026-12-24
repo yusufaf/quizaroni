@@ -92,7 +92,13 @@ const REPORTED = {
     studysetUUID: SET_ID,
     title: 'Bones',
     listed: true,
-    owner: { name: 'Owen', username: 'owen1', email: 'owen@example.com' },
+    owner: {
+        id: 'u-owen',
+        name: 'Owen',
+        username: 'owen1',
+        email: 'owen@example.com',
+        listedSets: 1,
+    },
     reportCount: 3,
     reasons: [
         { reason: 'spam', count: 2 },
@@ -132,6 +138,11 @@ const routeFetch = (
                     dismiss: 'dismissed',
                 }[url.split('/').pop()!],
             });
+        }
+        if (url.endsWith('/hide-sets')) {
+            if (o.reportAction) return o.reportAction();
+            reports = [];
+            return json({ status: 'hidden', count: 3 });
         }
         if (url === '/api/teacher/status') {
             return json(
@@ -448,7 +459,7 @@ describe('Admin reports', () => {
             reports: [
                 {
                     ...REPORTED,
-                    owner: { name: 'Owen', username: null, email: null },
+                    owner: { ...REPORTED.owner, username: null, email: null },
                 },
             ],
         });
@@ -512,6 +523,83 @@ describe('Admin reports', () => {
         fireEvent.click(await button(action));
         await expectDone(status);
         expect(postBodies(actionUrl(action))).toEqual([{}]);
+    });
+
+    describe('hiding everything by an owner', () => {
+        const PROLIFIC = {
+            ...REPORTED,
+            owner: { ...REPORTED.owner, listedSets: 3 },
+        };
+        const HIDE_URL = '/api/admin/users/u-owen/hide-sets';
+        const NAME = 'reports.hideOwnerFor:{"name":"Owen"}';
+        const openDialog = async () => {
+            fireEvent.click(await screen.findByRole('button', { name: NAME }));
+            return screen.findByRole('dialog', {
+                name: 'reports.confirmOwnerTitle:{"name":"Owen"}',
+            });
+        };
+        const confirm = async () =>
+            fireEvent.click(
+                within(await openDialog()).getByRole('button', {
+                    name: 'reports.hideOwner',
+                })
+            );
+
+        it.each([
+            ['the reported set is their only public one', REPORTED, false],
+            ['they have others', PROLIFIC, true],
+            [
+                'their one public set is another one',
+                { ...REPORTED, listed: false },
+                true,
+            ],
+        ])('when %s', async (_name, set, offered) => {
+            routeFetch({ reports: [set] });
+            renderAdmin();
+            await button('hide');
+            expect(screen.queryByRole('button', { name: NAME }) !== null).toBe(
+                offered
+            );
+        });
+
+        it('posts only after confirming', async () => {
+            routeFetch({ reports: [PROLIFIC] });
+            renderAdmin();
+            const dialog = await openDialog();
+            expect(
+                within(dialog).getByText('reports.confirmOwnerBody:{"total":3}')
+            ).toBeTruthy();
+            fireEvent.click(
+                within(dialog).getByRole('button', {
+                    name: 'common:buttons.cancel',
+                })
+            );
+            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+            expect(postBodies(HIDE_URL)).toEqual([]);
+
+            await confirm();
+            expect(
+                await screen.findByText('reports.ownerHidden:{"name":"Owen"}')
+            ).toBeTruthy();
+            await waitFor(() => expect(document.activeElement).toBe(heading()));
+            expect(postBodies(HIDE_URL)).toEqual([{}]);
+            expect(postBodies(actionUrl('hide'))).toEqual([]);
+        });
+
+        it('says so and returns to the button when it fails', async () => {
+            routeFetch({
+                reports: [PROLIFIC],
+                reportAction: () => json({ message: 'x' }, 500),
+            });
+            renderAdmin();
+            await confirm();
+            expect((await screen.findByRole('alert')).textContent).toBe(
+                'reports.failed'
+            );
+            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+            const opener = screen.getByRole('button', { name: NAME });
+            await waitFor(() => expect(document.activeElement).toBe(opener));
+        });
     });
 
     it('closes the dialog and says so when hiding fails', async () => {

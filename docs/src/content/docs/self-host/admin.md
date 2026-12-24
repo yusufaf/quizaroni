@@ -40,6 +40,12 @@ For each set, select one of these:
 
 Each of them deletes all of the set's reports, and no history is kept. If the set is still public, or becomes public again, the same people can report it again.
 
+**Hide all by owner** appears when the set's owner has other public sets. It takes down all the sets they have public now, in one step, and deletes the reports on those sets. Classes that use them lose access too. The owner can still publish other sets, within the [limits](/self-host/configuration/#qz_max_published_sets).
+
+To undo it, run `quizaroni hide --clear <set>` for each set. The server log lists their ids: read it with `docker compose logs quizaroni`, `journalctl -u quizaroni`, or in the window the server runs in.
+
+If nobody has reported an account's sets, use `quizaroni hide <set> --owner` with a link to any of them. See [Command-line tools](#command-line-tools).
+
 **Not public** next to a title means nobody can open the set's public page right now: its owner unpublished it, it has too few complete cards, or publishing is off.
 
 To get an email when a set is reported, set [`QZ_REPORT_NOTIFY_EMAIL`](/self-host/email/#report-notices).
@@ -54,6 +60,7 @@ quizaroni feature --clear <set>
 quizaroni unpublish <set>   # take a set off Explore; its owner can publish it again
 quizaroni hide <set>        # take a set down: off Explore and its link, and its owner can't republish it
 quizaroni hide --clear <set>
+quizaroni hide <set> --owner  # take down every listed set of that set's owner, and print their ids
 ```
 
 `<set>` is a study set id or its public link, `https://<host>/view/<id>`.

@@ -1,9 +1,11 @@
+import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import type { AuthHandle } from '../auth/auth';
 import { normalizeEmail } from '../config';
 import type { Db } from '../db';
+import { user } from '../db/schema';
 import { requireFeature } from '../http/feature-gate';
 import { INVALID_JSON, readJsonBody } from '../http/json-body';
 import { noStore, requireAdmin, type SessionEnv } from '../http/session';
@@ -18,7 +20,7 @@ import {
 } from '../invites/invites';
 import type { Mailer } from '../mail/mailer';
 import { inviteMessage } from '../mail/messages';
-import { hideSet, unpublishSet } from '../moderation/moderation';
+import { hideOwnerSets, hideSet, unpublishSet } from '../moderation/moderation';
 import { deleteReports, listReportedSets } from '../reports/reports';
 import {
     approveTeacher,
@@ -95,6 +97,24 @@ export function adminRoutes(deps: {
             ? c.json({ status: 'dismissed' })
             : c.json({ message: 'Not found' }, 404)
     );
+
+    routes.post('/users/:userId/hide-sets', (c) => {
+        const id = c.req.param('userId');
+        const owner = db
+            .select({ id: user.id })
+            .from(user)
+            .where(eq(user.id, id))
+            .get();
+        if (!owner) return c.json({ message: 'Not found' }, 404);
+        const hidden = hideOwnerSets(db, id);
+        if (hidden.length > 0) {
+            // The admin needs the ids to undo this, and no page lists them.
+            console.log(
+                `Hid ${hidden.length} listed set(s) by one owner from the admin page. Undo each with quizaroni hide --clear <id>: ${hidden.join(', ')}`
+            );
+        }
+        return c.json({ status: 'hidden', count: hidden.length });
+    });
 
     routes.post('/invites', async (c) => {
         const body = await readJsonBody(c);

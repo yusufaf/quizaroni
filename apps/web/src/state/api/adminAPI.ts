@@ -8,6 +8,7 @@ import {
 import { validate } from 'shared/validation';
 import {
     CreateInviteResponseSchema,
+    HideOwnerSetsResponseSchema,
     ListInvitesResponseSchema,
     OutboxResponseSchema,
     ReportDecisionResponseSchema,
@@ -254,6 +255,28 @@ export const useHideReportedSet = () =>
     useReportDecision((id) => `${BASE_API_URL}/admin/reports/${id}/hide`, {
         takesDown: true,
     });
+
+export const useHideOwnerSets = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (userId: string) =>
+            validate({
+                schema: HideOwnerSetsResponseSchema,
+                data: await fetchJson(
+                    `${BASE_API_URL}/admin/users/${encodeURIComponent(userId)}/hide-sets`,
+                    { ...(await getCommonPostRequestProps()), body: '{}' }
+                ),
+                type: 'response',
+                context: 'HideOwnerSets',
+                reThrow: true,
+            }),
+        onSettled: () => {
+            for (const queryKey of [REPORTS_KEY, ...PUBLIC_SET_KEYS]) {
+                queryClient.invalidateQueries({ queryKey });
+            }
+        },
+    });
+};
 
 export const useUnpublishReportedSet = () =>
     useReportDecision((id) => `${BASE_API_URL}/admin/reports/${id}/unpublish`, {
