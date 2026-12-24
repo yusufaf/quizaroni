@@ -2,6 +2,7 @@ import type {
     Card,
     ConfirmDialogProps,
     NotificationPreferences,
+    PrintConfig,
     SortDirection,
     StudySessionSettings,
     User,
@@ -509,6 +510,15 @@ export const PRINT_LAYOUTS = {
     LIST: 'list',
     GRID: 'grid',
 } as const;
+
+export const DEFAULT_PRINT_CONFIG: PrintConfig = {
+    layout: PRINT_LAYOUTS.LIST,
+    includeNotes: true,
+    includeFiles: true,
+    includeCategories: true,
+    showColors: false,
+    importantOnly: false,
+};
 
 export const PRINT_LAYOUT_OPTIONS = [
     {

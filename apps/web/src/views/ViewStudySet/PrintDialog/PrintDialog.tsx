@@ -12,7 +12,7 @@ import {
     PRINT_INCLUDE_CATEGORIES_OPTIONS,
     PRINT_SHOW_COLORS_OPTIONS,
     PRINT_IMPORTANT_ONLY_OPTIONS,
-    PRINT_LAYOUTS,
+    DEFAULT_PRINT_CONFIG,
 } from 'shared/constants';
 import {
     StyledDialogContent,
@@ -29,15 +29,6 @@ type Props = {
     open: boolean;
     onClose: () => void;
     studyset: Studyset | undefined;
-};
-
-const DEFAULT_PRINT_CONFIG: PrintConfig = {
-    layout: PRINT_LAYOUTS.LIST,
-    includeNotes: true,
-    includeFiles: true,
-    includeCategories: true,
-    showColors: false,
-    importantOnly: false,
 };
 
 const PrintDialog = ({ open, onClose, studyset }: Props) => {

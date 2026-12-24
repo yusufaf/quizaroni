@@ -130,6 +130,11 @@ describe('stored record shapes', () => {
                     cardIndexVisible: null,
                     printConfig: { ...printConfig, layout: null },
                     viewSetLayout: 'table',
+                    // A second click on a selected option used to store null.
+                    cardCountVisible: null,
+                    contentOnly: null,
+                    notesDrawerInitial: null,
+                    notesDrawerPosition: null,
                 }),
             ],
         });
@@ -138,8 +143,13 @@ describe('stored record shapes', () => {
         expect(result.data?.studysets[0]?.metadata).toMatchObject(settings);
         const bad = result.data?.studysets[1]?.metadata;
         expect(bad?.cardIndexVisible).toBeUndefined();
-        expect(bad?.printConfig).toBeUndefined();
+        // Only the bad option goes back to its default.
+        expect(bad?.printConfig).toEqual({ ...printConfig, layout: 'list' });
         expect(bad?.viewSetLayout).toBeUndefined();
+        expect(bad?.cardCountVisible).toBeUndefined();
+        expect(bad?.contentOnly).toBeUndefined();
+        expect(bad?.notesDrawerInitial).toBe('open');
+        expect(bad?.notesDrawerPosition).toBe('right');
     });
 
     it('accepts a Logto user who signed up without a username', () => {

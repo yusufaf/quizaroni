@@ -12,6 +12,7 @@ import {
     SUBJECT_IDS,
 } from '@quizaroni/shared-types';
 import type { PublishError } from '@quizaroni/shared-types';
+import { DEFAULT_PRINT_CONFIG } from 'shared/constants';
 import {
     DARK_THEME_IDS,
     LIGHT_THEME_IDS,
@@ -69,27 +70,32 @@ export const CardSchema = z.object({
 });
 
 const PrintConfigSchema = z.object({
-    layout: z.enum(['flashcard', 'list', 'grid']),
-    includeNotes: z.boolean(),
-    includeFiles: z.boolean(),
-    includeCategories: z.boolean(),
-    showColors: z.boolean(),
-    importantOnly: z.boolean(),
+    layout: z
+        .enum(['flashcard', 'list', 'grid'])
+        .catch(DEFAULT_PRINT_CONFIG.layout),
+    includeNotes: z.boolean().catch(DEFAULT_PRINT_CONFIG.includeNotes),
+    includeFiles: z.boolean().catch(DEFAULT_PRINT_CONFIG.includeFiles),
+    includeCategories: z
+        .boolean()
+        .catch(DEFAULT_PRINT_CONFIG.includeCategories),
+    showColors: z.boolean().catch(DEFAULT_PRINT_CONFIG.showColors),
+    importantOnly: z.boolean().catch(DEFAULT_PRINT_CONFIG.importantOnly),
 });
 
 // zod drops keys the schema doesn't list, so every setting needs an entry
-// here to survive a load (#197). The server stores settings unchecked: a bad
-// optional one is dropped rather than failing the whole list.
+// here to survive a load (#197). The server stores settings unchecked, and
+// the settings toggles used to save null, so a bad one falls back rather than
+// failing the whole list.
 export const StudysetMetadataSchema = z.object({
     backgroundColorVisible: z.boolean(),
-    cardCountVisible: z.boolean().optional(),
+    cardCountVisible: z.boolean().optional().catch(undefined),
     cardIndexVisible: z.boolean().optional().catch(undefined),
-    contentOnly: z.boolean().optional(),
+    contentOnly: z.boolean().optional().catch(undefined),
     customLabelTerminology: z.string(),
     customTerminology: z.string(),
     labelTerminology: z.string(),
-    notesDrawerInitial: z.string(),
-    notesDrawerPosition: z.enum(['left', 'right']),
+    notesDrawerInitial: z.string().catch('open'),
+    notesDrawerPosition: z.enum(['left', 'right']).catch('right'),
     notesSortBy: z
         .enum(['alphabetical', 'date', 'cardOrder'])
         .optional()

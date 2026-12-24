@@ -67,7 +67,10 @@ const StudysetSettings = ({ open, onClose, studyset }: Props) => {
                         <SettingsToggle
                             label={t('studysetSettings.showCardIndex')}
                             options={CARD_INDEX_VISIBILITY_OPTIONS}
-                            selectedValue={studyset?.metadata?.cardIndexVisible}
+                            // Shown until hidden, like the cards themselves.
+                            selectedValue={
+                                studyset?.metadata?.cardIndexVisible ?? true
+                            }
                             property="cardIndexVisible"
                             onChange={handleSettingToggleChange}
                         />
