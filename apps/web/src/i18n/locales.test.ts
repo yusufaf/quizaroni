@@ -90,6 +90,19 @@ describe('locale files', () => {
             }
         );
 
+        it('names the real controls when a download has no sets', () => {
+            const { common, profile } = locales[lng]!;
+            const message = common!['import.downloadNoSets'];
+            for (const name of [
+                common!['profile.account'],
+                profile!['downloadDataDialog.confirmButton'],
+                profile!['downloadDataDialog.includeStudysets'],
+            ]) {
+                expect(name).toBeTruthy();
+                expect(message).toContain(name);
+            }
+        });
+
         it.each([...NAMESPACES])('%s: has no empty strings', (ns) => {
             const empty = Object.entries(locales[lng]![ns]!)
                 .filter(([, value]) => value.trim() === '')

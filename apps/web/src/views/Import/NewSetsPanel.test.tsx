@@ -322,6 +322,48 @@ describe('NewSetsPanel with Anki decks', () => {
         expect(button('Nothing to create').disabled).toBe(true);
     });
 
+    it('keeps what a restored set had, also for a copy', () => {
+        setLibrary(['Biology']);
+        const details = { labels: ['School'], favorited: true };
+        const { onCreate } = setup({
+            cards: nouns,
+            decks: [
+                {
+                    title: 'Biology',
+                    cards: nouns,
+                    categories: ['Cells'],
+                    details,
+                    source: 0,
+                },
+            ],
+        });
+        click('Create set');
+        expect(onCreate.mock.calls[0]![0]).toEqual([
+            expect.objectContaining({
+                title: 'Biology Copy',
+                categories: ['Cells'],
+                details,
+            }),
+        ]);
+    });
+
+    it('skips only the chosen one of two restored sets with one title', () => {
+        setLibrary(['Biology']);
+        const first = { title: 'Biology', cards: verbs, source: 0 };
+        const second = { title: 'Biology', cards: nouns, source: 1 };
+        const { onCreate, update } = setup({ decks: [first, second] });
+        fireEvent.click(screen.getAllByRole('button', { name: 'Skip' })[0]!);
+        click('Create set');
+        expect(onCreate.mock.calls[0]![0].map((set) => set.cards)).toEqual([
+            nouns,
+        ]);
+
+        // Unticking the skipped set must not hand its choice to the other.
+        update({ decks: [second] });
+        expect(button('Skip').getAttribute('aria-pressed')).toBe('false');
+        expect(button('Create set').disabled).toBe(false);
+    });
+
     it('shows no list and creates nothing once every deck is unticked', () => {
         setup(deckPreview({ cards: [], decks: [] }));
         expect(button('Nothing to create').disabled).toBe(true);

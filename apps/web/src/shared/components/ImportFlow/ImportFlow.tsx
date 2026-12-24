@@ -41,18 +41,17 @@ import {
     ImportRowError,
 } from 'utilities/importUtils';
 import { decodeCsvBytes } from 'utilities/csv';
-import {
-    parseApkg,
-    type AnkiDeck,
-    ApkgErrorKey,
-    MAX_APKG_BYTES,
-} from 'utilities/ankiApkg';
+import { parseApkg, ApkgErrorKey, MAX_APKG_BYTES } from 'utilities/ankiApkg';
 import {
     cleanTitle,
     detectImportFile,
     detectTextFormat,
     suggestTitle,
 } from 'utilities/detectImport';
+import {
+    type AccountDownload,
+    readAccountDownload,
+} from 'shared/utilities/accountDownload';
 import { type DeckGroup, mergeDeckGroups } from 'shared/utilities/importSets';
 import { guardUnload } from 'utilities/guardUnload';
 import { useTranslation } from 'react-i18next';
@@ -78,7 +77,7 @@ import {
 export type ImportPreview = {
     // Only the ticked cards (of the included decks).
     cards: Card[];
-    // One set per deck. Undefined when the cards make one set.
+    // One set per deck or restored set. Undefined when the cards make one set.
     decks?: DeckGroup[];
     format: ImportFormat;
     suggestedTitle: string | null;
@@ -109,7 +108,19 @@ type ImportSource = {
     rowSeparator: string;
     fileName: string | null;
     reversedCards?: boolean;
+    // Set when the text is already known to be an account download.
+    download?: AccountDownload | null;
 };
+
+// An Anki deck, or a set in an account download.
+type SourceDeck = Omit<DeckGroup, 'title' | 'source'> & {
+    name: string;
+    // Images and audio left out of a restored set.
+    fileCount?: number;
+};
+
+// Where a deck's cards sit in the previewed cards.
+type PreviewDeck = Omit<SourceDeck, 'cards'> & { start: number; count: number };
 
 const NO_CARDS: Card[] = [];
 
@@ -272,6 +283,9 @@ const ImportFlow = (props: Props) => {
     const [previewSource, setPreviewSource] = useState<{
         format: ImportFormat;
         suggestedTitle: string | null;
+        // An account download, whose sets are restored under their own names.
+        isDownload: boolean;
+        emptySets: number;
     } | null>(null);
     const [selectedRows, setSelectedRows] = useState<boolean[]>([]);
     const [mediaSkippedCount, setMediaSkippedCount] = useState<number>(0);
@@ -281,12 +295,12 @@ const ImportFlow = (props: Props) => {
         (DuplicateMatch | null)[]
     >([]);
     const [rowErrors, setRowErrors] = useState<ImportRowError[]>([]);
-    // Create mode, an Anki package with several decks: where each deck's
-    // cards sit in previewCards, which decks to import, whether to merge
-    // them, and which one the table shows.
-    const [previewDecks, setPreviewDecks] = useState<
-        { name: string; start: number; count: number }[] | null
-    >(null);
+    // Create mode, an Anki package with several decks or an account download:
+    // where each deck's (or set's) cards sit in previewCards, which to import,
+    // whether to merge them, and which one the table shows.
+    const [previewDecks, setPreviewDecks] = useState<PreviewDeck[] | null>(
+        null
+    );
     const [includedDecks, setIncludedDecks] = useState<boolean[]>([]);
     const [mergeDecks, setMergeDecks] = useState<boolean>(false);
     const [shownDeck, setShownDeck] = useState<number>(0);
@@ -585,7 +599,8 @@ const ImportFlow = (props: Props) => {
             const showPreview = (
                 parsed: Card[],
                 skippedMedia: number,
-                decks?: AnkiDeck[]
+                decks?: SourceDeck[],
+                download?: AccountDownload
             ) => {
                 const kept = keptDeckStateRef.current;
                 keptDeckStateRef.current = null;
@@ -600,34 +615,40 @@ const ImportFlow = (props: Props) => {
                         return { ...card, files: [] };
                     });
                 }
-                let ranges: { name: string; start: number; count: number }[] =
-                    [];
-                if (isCreate && decks && decks.length > 1) {
+                let ranges: PreviewDeck[] = [];
+                if (isCreate && decks && (download || decks.length > 1)) {
                     let start = 0;
-                    ranges = decks.map((deck) => {
-                        const range = {
-                            name: deck.name,
-                            start,
-                            count: deck.cards.length,
-                        };
-                        start += deck.cards.length;
-                        return range;
-                    });
+                    ranges = decks.map(
+                        ({ name, cards, categories, details, fileCount }) => {
+                            const range = {
+                                name,
+                                categories,
+                                details,
+                                fileCount,
+                                start,
+                                count: cards.length,
+                            };
+                            start += cards.length;
+                            return range;
+                        }
+                    );
                 }
                 // Per deck, since the table shows one deck at a time and its
-                // duplicate chips name rows of that deck.
-                const matches =
-                    ranges.length > 0
-                        ? ranges.flatMap((range) =>
-                              findImportDuplicates(
-                                  cards.slice(
-                                      range.start,
-                                      range.start + range.count
-                                  ),
-                                  existingCards
-                              )
-                          )
-                        : findImportDuplicates(cards, existingCards);
+                // duplicate chips name rows of that deck. A restored set keeps
+                // its repeats: they were in the original.
+                let matches: (DuplicateMatch | null)[];
+                if (download) {
+                    matches = cards.map(() => null);
+                } else if (ranges.length > 0) {
+                    matches = ranges.flatMap((range) =>
+                        findImportDuplicates(
+                            cards.slice(range.start, range.start + range.count),
+                            existingCards
+                        )
+                    );
+                } else {
+                    matches = findImportDuplicates(cards, existingCards);
+                }
                 setPreviewCards(cards);
                 setPreviewDecks(ranges.length > 0 ? ranges : null);
                 setIncludedDecks(
@@ -643,10 +664,13 @@ const ImportFlow = (props: Props) => {
                     )
                 );
                 setPreviewSource({
-                    format,
-                    suggestedTitle: isCreate
-                        ? suggestTitle(format, text, source.fileName)
-                        : null,
+                    format: download ? 'json' : format,
+                    suggestedTitle:
+                        isCreate && !download
+                            ? suggestTitle(format, text, source.fileName)
+                            : null,
+                    isDownload: Boolean(download),
+                    emptySets: download?.emptySets ?? 0,
                 });
                 setDuplicateMatches(matches);
                 setSelectedRows(matches.map((match) => !match?.autoDeselect));
@@ -698,6 +722,34 @@ const ImportFlow = (props: Props) => {
                     result.cards,
                     result.mediaSkippedCount,
                     result.decks
+                );
+                return;
+            }
+
+            // Whatever format is chosen: only a download has its marker.
+            const download =
+                source.download ??
+                (isCreate ? readAccountDownload(text) : null);
+            if (download) {
+                if (!download.sets) {
+                    fail(t('import.downloadNoSets'));
+                    return;
+                }
+                if (download.sets.length === 0) {
+                    fail(t('import.downloadEmpty'));
+                    return;
+                }
+                setRowErrors([]);
+                setReverseCardCount(0);
+                setImageOcclusionSkipped(0);
+                showPreview(
+                    download.sets.flatMap((set) => set.cards),
+                    0,
+                    download.sets.map(({ title, ...set }) => ({
+                        ...set,
+                        name: title || t('import.defaultTitle'),
+                    })),
+                    download
                 );
                 return;
             }
@@ -800,9 +852,25 @@ const ImportFlow = (props: Props) => {
                             return;
                         }
 
+                        const { format, fieldSep, text } = detected;
+                        const source: ImportSource = {
+                            format,
+                            text,
+                            apkgBytes: null,
+                            fieldSeparator: fieldSep,
+                            rowSeparator: 'newline',
+                            fileName: file.name,
+                        };
+                        // Never shown in the text box: it can be many MB, and
+                        // holds the account's details.
+                        const download = readAccountDownload(text);
+                        if (download) {
+                            void parseSource({ ...source, download });
+                            return;
+                        }
+
                         // Kept in the input step too, so a wrong guess can be
                         // corrected there.
-                        const { format, fieldSep, text } = detected;
                         choseFormatRef.current = false;
                         setFormat(format);
                         setFieldSep(fieldSep);
@@ -812,14 +880,7 @@ const ImportFlow = (props: Props) => {
                         setLiveError(
                             format === 'json' ? validateLive(text) : null
                         );
-                        void parseSource({
-                            format,
-                            text,
-                            apkgBytes: null,
-                            fieldSeparator: fieldSep,
-                            rowSeparator: 'newline',
-                            fileName: file.name,
-                        });
+                        void parseSource(source);
                     })
                 )
                 .catch(() =>
@@ -930,6 +991,18 @@ const ImportFlow = (props: Props) => {
         );
     }, []);
 
+    const handleToggleAllDecks = useCallback((next: boolean) => {
+        setIncludedDecks((prev) => prev.map(() => next));
+    }, []);
+
+    const isDownload = previewSource?.isDownload ?? false;
+    const emptySets = previewSource?.emptySets ?? 0;
+    const filesLeftOut = (previewDecks ?? []).reduce(
+        (sum, deck, index) =>
+            includedDecks[index] ? sum + (deck.fileCount ?? 0) : sum,
+        0
+    );
+
     // The ticked cards of each included deck, under the deck's name.
     const deckGroups = useMemo<DeckGroup[]>(
         () =>
@@ -938,11 +1011,18 @@ const ImportFlow = (props: Props) => {
                 const cards = (previewCards ?? [])
                     .slice(deck.start, deck.start + deck.count)
                     .filter((_card, i) => selectedRows[deck.start + i]);
-                return cards.length > 0
-                    ? [{ title: cleanTitle(deck.name) ?? deck.name, cards }]
-                    : [];
+                if (cards.length === 0) return [];
+                if (!isDownload) {
+                    return [
+                        { title: cleanTitle(deck.name) ?? deck.name, cards },
+                    ];
+                }
+                const { name, categories, details } = deck;
+                return [
+                    { title: name, cards, categories, details, source: index },
+                ];
             }),
-        [previewDecks, includedDecks, previewCards, selectedRows]
+        [previewDecks, includedDecks, previewCards, selectedRows, isDownload]
     );
 
     const confirmedCards = useMemo(() => {
@@ -1021,6 +1101,9 @@ const ImportFlow = (props: Props) => {
                 t('create.apkgImageOcclusionSkipped', {
                     count: imageOcclusionSkipped,
                 }),
+            filesLeftOut > 0 &&
+                t('import.filesLeftOut', { count: filesLeftOut }),
+            emptySets > 0 && t('import.emptySetsLeftOut', { count: emptySets }),
         ]
             .filter(Boolean)
             .join('. ');
@@ -1126,6 +1209,20 @@ const ImportFlow = (props: Props) => {
                                         })}
                                     </Alert>
                                 )}
+                            {filesLeftOut > 0 && (
+                                <Alert severity="info" role="none">
+                                    {t('import.filesLeftOut', {
+                                        count: filesLeftOut,
+                                    })}
+                                </Alert>
+                            )}
+                            {emptySets > 0 && (
+                                <Alert severity="info" role="none">
+                                    {t('import.emptySetsLeftOut', {
+                                        count: emptySets,
+                                    })}
+                                </Alert>
+                            )}
                             {previewSource?.format === 'apkg' &&
                                 reverseCardCount > 0 && (
                                     <FormControlLabel
@@ -1152,6 +1249,7 @@ const ImportFlow = (props: Props) => {
                             {shownRange ? (
                                 <>
                                     <ImportDeckPicker
+                                        kind={isDownload ? 'sets' : 'decks'}
                                         decks={(previewDecks ?? []).map(
                                             (deck) => ({
                                                 name: deck.name,
@@ -1160,6 +1258,7 @@ const ImportFlow = (props: Props) => {
                                         )}
                                         included={includedDecks}
                                         onToggle={handleToggleDeck}
+                                        onToggleAll={handleToggleAllDecks}
                                         merge={mergeDecks}
                                         onMergeChange={setMergeDecks}
                                         shown={shownDeck}

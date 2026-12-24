@@ -145,6 +145,44 @@ describe('Import page', () => {
         expect(toastMock.success).not.toHaveBeenCalled();
     });
 
+    it('restores a set from an account download', async () => {
+        const { container } = renderPage();
+        const download = {
+            format: 'quizaroni-user-data',
+            studysets: [
+                {
+                    title: 'Biology',
+                    labels: ['School'],
+                    categories: ['Cells'],
+                    favorited: true,
+                    cards: [{ term: 'DNA', definition: '', files: [{}, {}] }],
+                },
+            ],
+        };
+        fireEvent.change(container.querySelector('input[type="file"]')!, {
+            target: {
+                files: [new File([JSON.stringify(download)], 'data.json')],
+            },
+        });
+        expect(
+            await screen.findByText(
+                "2 image and audio files won't be restored",
+                { selector: '.MuiAlert-message' }
+            )
+        ).toBeTruthy();
+        click('Create set');
+
+        await screen.findByText(/^opened/);
+        expect(createSet).toHaveBeenCalledOnce();
+        expect(createSet.mock.calls[0]![0]).toMatchObject({
+            title: 'Biology',
+            labels: ['School'],
+            categories: ['Cells'],
+            favorited: true,
+            cards: [{ term: 'DNA', definition: '', files: [] }],
+        });
+    });
+
     it('ends on the results when there are several', async () => {
         renderPage();
         await previewText(bigText);

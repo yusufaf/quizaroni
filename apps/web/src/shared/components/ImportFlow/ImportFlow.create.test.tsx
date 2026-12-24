@@ -523,6 +523,134 @@ describe('ImportFlow create mode Anki decks', () => {
     });
 });
 
+describe('ImportFlow create mode account download', () => {
+    const raw = (term: string, files: unknown[] = []) => ({
+        term,
+        definition: 'd',
+        files,
+    });
+    const biology = {
+        title: 'Biology',
+        labels: ['School'],
+        categories: ['Cells'],
+        cards: [raw('DNA', [{}, {}]), raw('DNA')],
+    };
+    const french = { title: 'French', cards: [raw('chat')] };
+    const download = (studysets?: unknown[]) =>
+        JSON.stringify({ format: 'quizaroni-user-data', studysets });
+    const dropDownload = (...sets: unknown[]) => {
+        renderFlow();
+        drop(file('data.json', download(sets)));
+        return screen.findByRole('table');
+    };
+    const setBox = (name: string) =>
+        screen.getByRole<HTMLInputElement>('checkbox', {
+            name: `${name} (create.cardCount)`,
+        });
+    const allBox = () =>
+        screen.getByRole<HTMLInputElement>('checkbox', {
+            name: 'import.selectAllSets',
+        });
+    const groups = () =>
+        preview!.decks?.map((set) => [
+            set.title,
+            set.source,
+            set.cards.map((card) => card.term),
+        ]);
+
+    it('lists the sets of a dropped file and hands over what they keep', async () => {
+        await dropDownload(biology, french);
+        expect(
+            screen.getByRole('heading', { name: 'import.setsHeading' })
+        ).toBeTruthy();
+        expect(
+            screen.getByRole('combobox', { name: 'import.setToPreview' })
+        ).toBeTruthy();
+        expect(
+            screen.queryByRole('checkbox', { name: 'import.mergeDecks' })
+        ).toBeNull();
+        // Both copies of DNA: a restore keeps the set as it was.
+        expect(groups()).toEqual([
+            ['Biology', 0, ['DNA', 'DNA']],
+            ['French', 1, ['chat']],
+        ]);
+        expect(preview!.decks![0]).toMatchObject({
+            categories: ['Cells'],
+            details: { labels: ['School'] },
+        });
+        expect(preview).toMatchObject({ format: 'json', suggestedTitle: null });
+
+        goBack();
+        expect(textbox().value).toBe('');
+        expect(chosenFormat()).toEqual(['create.formatQuizlet']);
+    });
+
+    it('takes a pasted download, whatever format was chosen', async () => {
+        renderFlow();
+        choose('create.formatMarkdown');
+        paste(download([french]));
+        fireEvent.click(previewButton());
+        await screen.findByRole('table');
+        // A single set still gets the list, since it keeps its own title.
+        expect(setBox('French').checked).toBe(true);
+        expect(groups()).toEqual([['French', 0, ['chat']]]);
+        expect(preview!.format).toBe('json');
+    });
+
+    it('names a set without a title, and keeps a very long one', async () => {
+        const long = 'x'.repeat(300);
+        await dropDownload(
+            { ...french, title: ' ' },
+            { ...french, title: long }
+        );
+        expect(preview!.decks!.map((set) => set.title)).toEqual([
+            'import.defaultTitle',
+            long,
+        ]);
+    });
+
+    it('ticks and unticks every set at once', async () => {
+        await dropDownload(biology, french);
+        expect(allBox().checked).toBe(true);
+
+        fireEvent.click(setBox('Biology'));
+        expect(allBox().checked).toBe(false);
+        expect(allBox().dataset.indeterminate).toBe('true');
+        // Its place in the download, not among the ticked sets.
+        expect(groups()).toEqual([['French', 1, ['chat']]]);
+
+        fireEvent.click(allBox());
+        expect(groups()).toHaveLength(2);
+        fireEvent.click(allBox());
+        expect(groups()).toEqual([]);
+    });
+
+    it('mentions left-out files only for the ticked sets', async () => {
+        await dropDownload(biology, french, { title: 'Empty', cards: [] });
+        expect(screen.getAllByText('import.emptySetsLeftOut')).toHaveLength(1);
+        expect(screen.getAllByText('import.filesLeftOut')).toHaveLength(1);
+        expect(screen.queryByText('create.apkgMediaSkipped')).toBeNull();
+        await waitFor(() =>
+            expect(screen.getByRole('status').textContent).toContain(
+                'import.filesLeftOut. import.emptySetsLeftOut'
+            )
+        );
+
+        fireEvent.click(setBox('Biology'));
+        expect(screen.queryByText('import.filesLeftOut')).toBeNull();
+    });
+
+    it.each([
+        ['without sets', undefined, 'import.downloadNoSets'],
+        ['with no set that has cards', [], 'import.downloadEmpty'],
+    ])('explains a download %s', async (_name, sets, message) => {
+        renderFlow();
+        drop(file('data.json', download(sets)));
+        expect(await alertText()).toBe(message);
+        expect(textbox().value).toBe('');
+    });
+});
+
 describe('ImportFlow create mode Anki options', () => {
     const anki = (term: string): Card => ({
         ...ankiCard,

@@ -35,6 +35,9 @@ type PlannedRow = {
     name: string;
 };
 
+// Two restored sets can share a title, and each has its own choice.
+const choiceKey = ({ source, title }: PlannedSet) => `${source ?? ''}:${title}`;
+
 /** The last step before creating: names the new sets and says what they'll be. */
 const NewSetsPanel = ({ preview, onCreate }: Props) => {
     const { cards, suggestedTitle, onBack, decks } = preview;
@@ -46,7 +49,7 @@ const NewSetsPanel = ({ preview, onCreate }: Props) => {
     );
     // By planned title, since renaming the set or unticking cards can change
     // which parts there are.
-    const [skippedTitles, setSkippedTitles] = useState<ReadonlySet<string>>(
+    const [skippedSets, setSkippedSets] = useState<ReadonlySet<string>>(
         new Set()
     );
     const [isOffline, setIsOffline] = useState(false);
@@ -94,11 +97,11 @@ const NewSetsPanel = ({ preview, onCreate }: Props) => {
             return {
                 set,
                 taken: true,
-                skipped: skippedTitles.has(set.title),
+                skipped: skippedSets.has(choiceKey(set)),
                 name,
             };
         });
-    }, [sets, skippedTitles, studysets, t]);
+    }, [sets, skippedSets, studysets, t]);
 
     const toCreate = rows.filter((row) => !row.skipped);
     const anyTaken = rows.some((row) => row.taken);
@@ -107,11 +110,11 @@ const NewSetsPanel = ({ preview, onCreate }: Props) => {
     const isChecking = library.isFetching;
     const isUnchecked = !isChecking && (library.isError || library.isPaused);
 
-    const handleChoice = (setTitle: string, skip: boolean) =>
-        setSkippedTitles((prev) => {
+    const handleChoice = (set: PlannedSet, skip: boolean) =>
+        setSkippedSets((prev) => {
             const next = new Set(prev);
-            if (skip) next.add(setTitle);
-            else next.delete(setTitle);
+            if (skip) next.add(choiceKey(set));
+            else next.delete(choiceKey(set));
             return next;
         });
 
@@ -206,7 +209,7 @@ const NewSetsPanel = ({ preview, onCreate }: Props) => {
                                             ) => {
                                                 if (!next) return;
                                                 handleChoice(
-                                                    set.title,
+                                                    set,
                                                     next === 'skip'
                                                 );
                                             }}
