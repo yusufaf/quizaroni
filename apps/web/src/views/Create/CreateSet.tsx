@@ -114,7 +114,6 @@ const CreateSet = (props: Props) => {
         data: studysetResponse,
         error: studysetError,
         isLoading: isStudySetLoading,
-        isSuccess: isStudySetSuccess,
         refetch: refetchStudyset,
     } = useGetStudyset(
         { studysetUUID: studysetUUID ?? '' },
@@ -126,6 +125,8 @@ const CreateSet = (props: Props) => {
         // fetches when the set is stale.
         {
             enabled: !!studysetUUID,
+            // Offline, fail instead of pausing, so Retry sends a request.
+            networkMode: 'always',
             refetchOnWindowFocus: false,
             refetchOnReconnect: false,
         }
@@ -175,11 +176,12 @@ const CreateSet = (props: Props) => {
 
     // Not in the caller's library (#175). The set page has a read-only public
     // view for it. A set deleted elsewhere mid-edit stays open, so what was
-    // typed isn't thrown away.
-    const isOutsideLibrary =
-        !!studysetUUID &&
-        isHttpStatus(studysetError, 404) &&
-        !hasUnsavedChanges;
+    // typed isn't thrown away, even if the typing is then undone.
+    const isMissing = !!studysetUUID && isHttpStatus(studysetError, 404);
+    const keepMissingOpen = useRef(false);
+    if (!isMissing) keepMissingOpen.current = false;
+    else if (hasUnsavedChanges) keepMissingOpen.current = true;
+    const isOutsideLibrary = isMissing && !keepMissingOpen.current;
     useEffect(() => {
         if (!isOutsideLibrary) return;
         toast.info(t('create.notInLibrary'), {
@@ -261,7 +263,8 @@ const CreateSet = (props: Props) => {
     // what was typed (#612), so it only happens while nothing was edited.
     const filledFor = useRef<string>();
     useEffect(() => {
-        if (!isStudySetSuccess || !studysetResponse?.studyset) return;
+        // Not isSuccess: a cached set whose last refetch failed still has data.
+        if (!studysetResponse?.studyset) return;
         if (filledFor.current === studysetUUID && hasUnsavedChanges) return;
         filledFor.current = studysetUUID;
         const { cards, description, title } = selectedStudyset;
@@ -573,10 +576,15 @@ const CreateSet = (props: Props) => {
         showSaveDisabledReason,
     };
 
-    // Without the loaded set the form would be blank, and saving it would
-    // write that over the real one.
-    if (studysetUUID && (isOutsideLibrary || !studysetResponse?.studyset)) {
+    // Until it is filled from the loaded set the form is blank, and saving it
+    // would write that over the real one.
+    if (
+        studysetUUID &&
+        (isOutsideLibrary || filledFor.current !== studysetUUID)
+    ) {
         if (isOutsideLibrary || isStudySetLoading) return <StudyLoading />;
+        // Loaded: the effect above fills the form right after this render.
+        if (studysetResponse?.studyset) return null;
         return (
             <CreateSetPage className="create-set-page">
                 <Alert

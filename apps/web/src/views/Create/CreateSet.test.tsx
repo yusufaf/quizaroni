@@ -87,6 +87,7 @@ const captured = vi.hoisted(() => ({
     setShowImportModal: undefined as ((open: boolean) => void) | undefined,
     setCards: undefined as ((cards: unknown[]) => void) | undefined,
     onImportCards: undefined as ((cards: unknown[]) => void) | undefined,
+    queryOptions: undefined as unknown,
 }));
 vi.mock('./CreateSetHeader', () => ({
     default: (props: NonNullable<typeof captured.header>) => {
@@ -140,7 +141,10 @@ const mutations = vi.hoisted(() => ({
     update: { mutate: vi.fn() },
 }));
 vi.mock('state/api/studysetsAPI', () => ({
-    useGetStudyset: () => studysetResult,
+    useGetStudyset: (_request: unknown, options: unknown) => {
+        captured.queryOptions = options;
+        return studysetResult;
+    },
     useCreateStudyset: () => mutations.create,
     useUpdateStudyset: () => mutations.update,
     StudysetConflictError: class extends Error {
@@ -729,7 +733,40 @@ describe('CreateSet for a set that has not loaded (#175)', () => {
         studysetResult.error = new HttpError(404, 'not found');
         view.rerender(withTheme());
         expect(terms()[0]).toBe('mine');
+
+        // Undoing the change must not close the editor either.
+        fireEvent.change(
+            screen.getAllByPlaceholderText('create.enterTerm')[0] as Element,
+            { target: { value: 'term a' } }
+        );
+        expect(guard.dirty).toBe(false);
+        expect(terms()[0]).toBe('term a');
         expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('leaves when an unedited set turns out to be deleted', () => {
+        const view = renderCreateSet();
+        studysetResult.error = new HttpError(404, 'not found');
+        view.rerender(withTheme());
+        expectNoForm();
+        expect(router.navigate).toHaveBeenCalledTimes(1);
+    });
+
+    it('fills the form from a cached set whose last refetch failed', () => {
+        Object.assign(studysetResult, {
+            error: new HttpError(500, 'broken'),
+            isSuccess: false,
+        });
+        renderCreateSet();
+        expect(terms()).toEqual(['term a', 'term b', 'term c']);
+        save();
+        const [{ updates }] = lastCall(mutations.update.mutate);
+        expect(updates).toMatchObject({ title: 'Set', cards });
+    });
+
+    it('sends the request even when the browser is offline', () => {
+        renderCreateSet();
+        expect(captured.queryOptions).toMatchObject({ networkMode: 'always' });
     });
 
     it('shows progress, not a blank form, while loading', () => {
