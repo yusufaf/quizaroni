@@ -178,6 +178,22 @@ describe('SavePublicSetButton', () => {
         ).toBeTruthy();
     });
 
+    it('says when the account has no room for the copy', async () => {
+        authenticated = true;
+        fetchMock.mockImplementation(() =>
+            respond(413, { message: 'x', code: 'STORAGE_QUOTA' })
+        );
+        renderButton();
+
+        fireEvent.click(screen.getByRole('button', { name: 'save.action' }));
+
+        await waitFor(() =>
+            expect(toastMock.error).toHaveBeenCalledWith('errors.storageFull', {
+                position: 'bottom-left',
+            })
+        );
+    });
+
     it('reports other failures generically', async () => {
         authenticated = true;
         fetchMock.mockImplementation(() => respond(500, { message: 'Error' }));

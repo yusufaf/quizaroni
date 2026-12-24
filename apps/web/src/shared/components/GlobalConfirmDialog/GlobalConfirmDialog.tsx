@@ -18,6 +18,7 @@ import {
     useBatchDuplicateStudysets,
 } from 'state/api/studysetsAPI';
 import useCustomMutation from 'shared/hooks/useCustomMutation';
+import { accountLimitMessage } from 'shared/utilities/accountLimit';
 import { cardProgressRepository } from 'state/local/repositories';
 import {
     useStudySessionStore,
@@ -78,6 +79,11 @@ const ConfirmDialog = (props: Props) => {
         },
     });
 
+    const duplicateError = (error: unknown, fallback: string) => {
+        const limit = accountLimitMessage(error);
+        return limit ? t(limit) : fallback;
+    };
+
     const {
         mutate: duplicateStudySet,
         isLoading: isDuplicatingStudySet,
@@ -86,7 +92,7 @@ const ConfirmDialog = (props: Props) => {
     } = useCustomMutation({
         mutation: useDuplicateStudyset,
         successMessage: 'Successfully duplicated study set',
-        errorMessage: 'Error duplicating study set',
+        errorMessage: (error) => duplicateError(error, 'Error duplicating study set'),
     });
 
     const {
@@ -97,7 +103,7 @@ const ConfirmDialog = (props: Props) => {
     } = useCustomMutation({
         mutation: useBatchDuplicateStudysets,
         successMessage: 'Successfully duplicated study sets',
-        errorMessage: 'Error duplicating study sets',
+        errorMessage: (error) => duplicateError(error, 'Error duplicating study sets'),
     });
 
     const isTableMultiAction = [

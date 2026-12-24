@@ -76,6 +76,9 @@ describe('useFileUpload', () => {
 
         await result.current.uploadFile([cat()], 'term');
 
+        expect(api.initiateMultipartUpload).toHaveBeenCalledWith(
+            expect.objectContaining({ size: 3 })
+        );
         expect(fetchMock).toHaveBeenCalledWith(
             '/api/files/upload-part/u1/1',
             expect.objectContaining({ method: 'PUT' })

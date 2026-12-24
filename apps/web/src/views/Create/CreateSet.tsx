@@ -20,6 +20,7 @@ import {
 } from 'state/api/studysetsAPI';
 import { useGetUser } from 'state/api/usersAPI';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
+import { accountLimitMessage } from 'shared/utilities/accountLimit';
 import CreateSetHeader from './CreateSetHeader';
 import { AddCardButton, AddCardIcon, CreateSetPage } from './CreateSetStyles';
 import ImportCardsModal from './ImportCardsModal/ImportCardsModal';
@@ -329,9 +330,13 @@ const CreateSet = (props: Props) => {
                             // Its entries name the old ids.
                             setActionsStack([]);
                         }
-                        toast.error(t('errors.createFailed'), {
-                            position: toast.POSITION.BOTTOM_LEFT,
-                        });
+                        toast.error(
+                            t(
+                                accountLimitMessage(error) ??
+                                    'errors.createFailed'
+                            ),
+                            { position: toast.POSITION.BOTTOM_LEFT }
+                        );
                     },
                 }
             );

@@ -376,6 +376,21 @@ describe('CreateSet save', () => {
         );
     });
 
+    it('says when the account has too many sets', () => {
+        router.params = {};
+        studysetResult.data = undefined;
+        studysetResult.isSuccess = false;
+        renderCreateSet();
+        act(() => captured.header!.onTitleChange({ target: { value: 'New' } }));
+        save();
+        const [, { onError }] = lastCall(mutations.create.mutate);
+        onError(new HttpError(413, '', '{"code":"SET_LIMIT"}'));
+        expect(toast.error).toHaveBeenCalledWith(
+            'errors.tooManySets',
+            expect.anything()
+        );
+    });
+
     it('makes a separate set when the id was already used and edited (#610)', () => {
         router.params = {};
         studysetResult.data = undefined;
@@ -693,6 +708,18 @@ describe('CreateSet unsaved changes (#613)', () => {
         const [first] = loaded.studyset.cards;
         act(() => (uploads.get(first!.cardUUID) as OnFileUploaded)(file, true));
         expect(guard.dirty).toBe(false);
+    });
+
+    it('a save after an upload sends the new file (#191)', () => {
+        const file = { key: 'k', association: 'term' } as CardFileMetadata;
+        renderCreateSet();
+        const [first] = loaded.studyset.cards;
+        act(() => (uploads.get(first!.cardUUID) as OnFileUploaded)(file, true));
+        save();
+        const { cards } = lastCall(mutations.update.mutate)[0].updates as {
+            cards: Card[];
+        };
+        expect(cards[0]!.files).toContainEqual(file);
     });
 
     it.each([

@@ -236,7 +236,9 @@
         "notFound": "No encontrado",
         "unauthorized": "No autorizado",
         "saveFailed": "No se pudieron guardar los cambios. Inténtalo de nuevo.",
-        "createFailed": "No se pudo crear el set de estudio. Inténtalo de nuevo."
+        "createFailed": "No se pudo crear el set de estudio. Inténtalo de nuevo.",
+        "storageFull": "No queda suficiente espacio en tu cuenta. Elimina algunas imágenes o sets de estudio e inténtalo de nuevo.",
+        "tooManySets": "Alcanzaste el límite de sets de estudio de tu cuenta. Elimina algunos e inténtalo de nuevo."
     },
     "imageCredit": {
         "author": "Por {{author}}",

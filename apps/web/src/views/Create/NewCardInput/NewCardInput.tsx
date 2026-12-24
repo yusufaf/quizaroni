@@ -27,6 +27,7 @@ import {
 } from '../CreateSetStyles';
 import useFileUpload from 'hooks/useFileUpload';
 import NewCardHeader from './NewCardHeader';
+import { accountLimitMessage } from 'shared/utilities/accountLimit';
 import { addCard, addFileToCard } from 'shared/utilities/createUtils';
 import { DuplicateKind } from 'shared/utilities/duplicateCards';
 import { useParams } from 'react-router-dom';
@@ -160,8 +161,10 @@ const NewCardInput = ({
                 toast.success(
                     t('create.imageUploaded', { count: files.length })
                 );
-            } catch {
-                toast.error(t('create.imageUploadFailed'));
+            } catch (error) {
+                toast.error(
+                    t(accountLimitMessage(error) ?? 'create.imageUploadFailed')
+                );
             }
         },
         [uploadFile, t]

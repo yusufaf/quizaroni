@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vite-plus/test';
 import { renderHook, act } from '@testing-library/react';
 import { useCreateStudysetAction } from './useCreateStudysetAction';
+import { HttpError } from 'state/api/apiClient';
 import { useGlobalStore } from 'state/stores/global';
 
 // react-router-dom is mocked wholesale rather than partially (vi.importActual)
@@ -65,6 +66,26 @@ describe('useCreateStudysetAction', () => {
         expect(toastMock.error).toHaveBeenCalledWith(
             'errors.createFailed',
             expect.objectContaining({ toastId: 'createStudyset:failed' })
+        );
+        consoleSpy.mockRestore();
+    });
+
+    it('says when the account has too many sets', async () => {
+        mutateAsync.mockRejectedValueOnce(
+            new HttpError(413, 'refused', '{"code":"SET_LIMIT"}')
+        );
+        const consoleSpy = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => {});
+        const { result } = renderHook(() => useCreateStudysetAction());
+
+        await act(async () => {
+            await result.current.createAndOpen();
+        });
+
+        expect(toastMock.error).toHaveBeenCalledWith(
+            'errors.tooManySets',
+            expect.anything()
         );
         consoleSpy.mockRestore();
     });

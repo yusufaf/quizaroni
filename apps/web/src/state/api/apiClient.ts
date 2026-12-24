@@ -69,6 +69,8 @@ export const getCommonPostRequestProps = async (): Promise<RequestInit> => ({
 type InitiateMultipartUploadProps = {
     contentType: string;
     fileName: string;
+    /** In bytes, so the server can refuse early when there's no room. */
+    size: number;
     studysetUUID?: UUID;
 };
 
@@ -80,10 +82,11 @@ export const initiateMultipartUpload = async ({
     contentType,
     fileName,
     studysetUUID = '',
+    size,
 }: InitiateMultipartUploadProps): Promise<InitiateMultipartUploadResponse> => {
     const url = `${BASE_API_URL}/files/initiate-multipart-upload`;
     return await fetchJson(url, {
-        body: JSON.stringify({ studysetUUID, fileName, contentType }),
+        body: JSON.stringify({ studysetUUID, fileName, contentType, size }),
         ...(await getCommonPostRequestProps()),
     });
 };

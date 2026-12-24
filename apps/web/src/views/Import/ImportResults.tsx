@@ -2,13 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Link, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
-import type { ImportItem } from 'state/stores/importSets';
+import { canRetry, type ImportItem } from 'state/stores/importSets';
 
 type Props = {
     items: ImportItem[];
     onRetry: () => void;
     onImportMore: () => void;
 };
+
+const FAILURE_TEXT = {
+    tooLarge: 'import.failedTooLarge',
+    setLimit: 'errors.tooManySets',
+    other: 'import.failedOther',
+} as const;
 
 /** What an import made, and what it couldn't. */
 const ImportResults = ({ items, onRetry, onImportMore }: Props) => {
@@ -80,9 +86,7 @@ const ImportResults = ({ items, onRetry, onImportMore }: Props) => {
                             >
                                 <strong>{item.title}</strong>
                                 <br />
-                                {item.failure === 'tooLarge'
-                                    ? t('import.failedTooLarge')
-                                    : t('import.failedOther')}
+                                {t(FAILURE_TEXT[item.failure ?? 'other'])}
                             </Box>
                         ))}
                     </Box>
@@ -98,7 +102,7 @@ const ImportResults = ({ items, onRetry, onImportMore }: Props) => {
             </Box>
 
             <Stack direction="row" gap={1} flexWrap="wrap">
-                {failed.some((item) => item.failure === 'other') && (
+                {failed.some(canRetry) && (
                     <Button variant="contained" onClick={handleRetry}>
                         {t('import.retry')}
                     </Button>

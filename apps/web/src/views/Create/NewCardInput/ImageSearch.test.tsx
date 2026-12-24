@@ -266,6 +266,34 @@ it('still adds an image when the dialog is closed meanwhile', async () => {
     expect(toast.success).toHaveBeenCalledWith('imageSearch.added');
 });
 
+it('says when the account has no storage left', async () => {
+    const full = () => Response.json({ code: 'STORAGE_QUOTA' }, { status: 413 });
+    await openDialog();
+    searches = [page([1])];
+    imports = [full];
+    submit();
+    fireEvent.click(await result(1));
+    await waitFor(() => expect(status()).toBe('errors.storageFull'));
+});
+
+it('says so for an upload too', async () => {
+    enabled = false;
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: string) =>
+            input.includes('initiate-multipart-upload')
+                ? Response.json({ code: 'STORAGE_QUOTA' }, { status: 413 })
+                : Response.json({ enabled })
+        )
+    );
+    await renderCard();
+    const input = document.querySelector('input[type="file"]')!;
+    fireEvent.change(input, { target: { files: [new File(['x'], 'x.png')] } });
+    await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith('errors.storageFull')
+    );
+});
+
 it('loads more and moves focus to the first new image', async () => {
     await openDialog();
     // Commons can repeat an image on the next page.

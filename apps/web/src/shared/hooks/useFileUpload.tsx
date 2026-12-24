@@ -59,6 +59,7 @@ const useFileUpload = ({
                     studysetUUID,
                     fileName,
                     contentType,
+                    size,
                 });
                 const { signedURLs } = await getMultipartSignedUploadUrls({
                     key,

@@ -5,6 +5,7 @@ import { useAuth } from 'shared/auth/useAuth';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { accountLimitMessage } from 'shared/utilities/accountLimit';
 import { isHttpStatus } from 'state/api/apiClient';
 import { useCopyPublicStudyset } from 'state/api/studysetsAPI';
 import { TileAction } from 'views/Explore/ExploreStyles';
@@ -76,7 +77,7 @@ const SavePublicSetButton = ({ studysetUUID, title, variant }: Props) => {
                         t(
                             isHttpStatus(error, 404)
                                 ? 'save.unavailable'
-                                : 'save.error'
+                                : (accountLimitMessage(error) ?? 'save.error')
                         ),
                         { position: toast.POSITION.BOTTOM_LEFT }
                     );

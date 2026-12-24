@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { trackEvent } from '../../analytics/events';
 import { LOADING_ACTIONS } from 'shared/constants';
 import type { Card, CreateStudysetResponse, UUID } from 'shared/types';
+import { accountLimitMessage } from 'shared/utilities/accountLimit';
 import { guardUnload } from 'shared/utilities/guardUnload';
 import type { PlannedSet } from 'shared/utilities/importSets';
 import type { ImportFormat } from 'shared/utilities/importUtils';
@@ -21,7 +22,16 @@ export type ImportItem = {
     categories: string[];
     cardCount: number;
     status: 'pending' | 'created' | 'failed';
-    failure?: 'tooLarge' | 'other';
+    failure?: 'tooLarge' | 'setLimit' | 'other';
+};
+
+/** A set that's too large stays too large; anything else may work later. */
+export const canRetry = ({ failure }: ImportItem) =>
+    failure === 'other' || failure === 'setLimit';
+
+const failureOf = (error: unknown): ImportItem['failure'] => {
+    if (accountLimitMessage(error) === 'errors.tooManySets') return 'setLimit';
+    return isHttpStatus(error, 413) ? 'tooLarge' : 'other';
 };
 
 // useCreateStudyset's mutateAsync, handed in because a store can't call hooks.
@@ -82,7 +92,7 @@ export const useImportSetsStore = create<ImportSetsState>((set, get) => {
             console.error('Could not create an imported set', error);
             update(studysetUUID, {
                 status: 'failed',
-                failure: isHttpStatus(error, 413) ? 'tooLarge' : 'other',
+                failure: failureOf(error),
             });
             return false;
         }
@@ -149,7 +159,6 @@ export const useImportSetsStore = create<ImportSetsState>((set, get) => {
         },
         retry: async (createSet) => {
             const { status, items } = get();
-            const canRetry = (item: ImportItem) => item.failure === 'other';
             if (status === 'creating' || !items.some(canRetry)) return;
             set({
                 status: 'creating',

@@ -50,6 +50,8 @@ vi.mock('react-toastify', () => ({
 const failures = vi.hoisted(() => ({
     single: null as unknown,
     batch: null as unknown,
+    duplicate: null as unknown,
+    batchDuplicate: null as unknown,
 }));
 vi.mock('state/api/studysetsAPI', async (importOriginal) => {
     const mutation = (error: unknown = null) => ({
@@ -62,9 +64,9 @@ vi.mock('state/api/studysetsAPI', async (importOriginal) => {
     return {
         ...(await importOriginal<typeof import('state/api/studysetsAPI')>()),
         useDeleteStudyset: () => mutation(failures.single),
-        useDuplicateStudyset: () => mutation(),
+        useDuplicateStudyset: () => mutation(failures.duplicate),
         useBatchDeleteStudysets: () => mutation(failures.batch),
-        useBatchDuplicateStudysets: () => mutation(),
+        useBatchDuplicateStudysets: () => mutation(failures.batchDuplicate),
     };
 });
 
@@ -267,6 +269,34 @@ describe('GlobalConfirmDialog refused deletes', () => {
         expect(vi.mocked(toast.error).mock.calls.map(([text]) => text)).toEqual([
             'Error deleting study set',
             'Error deleting study sets',
+        ]);
+    });
+});
+
+describe('GlobalConfirmDialog refused duplicates', () => {
+    afterEach(() => {
+        cleanup();
+        vi.clearAllMocks();
+        failures.duplicate = null;
+        failures.batchDuplicate = null;
+    });
+    const shown = () =>
+        vi.mocked(toast.error).mock.calls.map(([text]) => text);
+
+    it('says which account limit was reached', () => {
+        failures.duplicate = new HttpError(413, '', '{"code":"STORAGE_QUOTA"}');
+        failures.batchDuplicate = new HttpError(413, '', '{"code":"SET_LIMIT"}');
+        renderDialog();
+        expect(shown()).toEqual(['errors.storageFull', 'errors.tooManySets']);
+    });
+
+    it('keeps the general message for any other failure', () => {
+        failures.duplicate = new HttpError(500, '', '{}');
+        failures.batchDuplicate = new HttpError(413, '', '{}');
+        renderDialog();
+        expect(shown()).toEqual([
+            'Error duplicating study set',
+            'Error duplicating study sets',
         ]);
     });
 });

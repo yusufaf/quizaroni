@@ -234,7 +234,9 @@
         "notFound": "Nicht gefunden",
         "unauthorized": "Nicht autorisiert",
         "saveFailed": "Änderungen konnten nicht gespeichert werden. Bitte versuche es erneut.",
-        "createFailed": "Lernset konnte nicht erstellt werden. Bitte versuche es erneut."
+        "createFailed": "Lernset konnte nicht erstellt werden. Bitte versuche es erneut.",
+        "storageFull": "In deinem Konto ist nicht mehr genug Speicherplatz frei. Lösche einige Bilder oder Lernsets und versuche es erneut.",
+        "tooManySets": "Du hast die maximale Anzahl an Lernsets für dein Konto erreicht. Lösche einige und versuche es erneut."
     },
     "imageCredit": {
         "author": "Von {{author}}",

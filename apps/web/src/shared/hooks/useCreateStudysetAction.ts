@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { LOADING_ACTIONS } from 'shared/constants';
+import { accountLimitMessage } from 'shared/utilities/accountLimit';
 import { useCreateStudyset } from 'state/api/studysetsAPI';
 import { useGlobalStore } from 'state/stores/global';
 
@@ -32,7 +33,7 @@ export const useCreateStudysetAction = ({ onStart }: Options = {}) => {
             void navigate(`/edit/${studyset.studysetUUID}`);
         } catch (error) {
             console.error('Error creating studyset:', error);
-            toast.error(t('errors.createFailed'), {
+            toast.error(t(accountLimitMessage(error) ?? 'errors.createFailed'), {
                 position: toast.POSITION.BOTTOM_LEFT,
                 toastId: 'createStudyset:failed',
             });

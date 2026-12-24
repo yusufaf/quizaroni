@@ -51,6 +51,7 @@ const failing = (titles: Record<string, Error>) =>
     });
 
 const tooLarge = () => new HttpError(413, 'too large');
+const setLimit = () => new HttpError(413, 'refused', '{"code":"SET_LIMIT"}');
 
 const leavingIsBlocked = () => {
     const event = new Event('beforeunload', { cancelable: true });
@@ -165,6 +166,24 @@ describe('useImportSetsStore', () => {
 
         await store().retry(again);
         expect(again).toHaveBeenCalledOnce();
+    });
+
+    it('can retry a set refused by the set limit, unlike one too large', async () => {
+        await store().start(
+            [planned('a'), planned('b')],
+            'json',
+            failing({ a: setLimit(), b: tooLarge() })
+        );
+        expect(store().items.map((i) => i.failure)).toEqual([
+            'setLimit',
+            'tooLarge',
+        ]);
+
+        await store().retry(creator());
+        expect(store().items.map((i) => i.status)).toEqual([
+            'created',
+            'failed',
+        ]);
     });
 
     it('counts a set that landed earlier and was edited since as created', async () => {

@@ -21,6 +21,7 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import type { CardFileMetadata, UUID } from 'shared/types';
+import { accountLimitMessage } from 'shared/utilities/accountLimit';
 import { randomUUID } from 'shared/utilities/uuid';
 import { HttpError } from 'state/api/apiClient';
 import { importImage, useImageSearch } from 'state/api/imagesAPI';
@@ -41,9 +42,10 @@ type Props = {
     studysetUUID: UUID;
 };
 
-type Problem = 'offline' | 'busy' | 'failed';
+type Problem = 'offline' | 'full' | 'busy' | 'failed';
 const problemOf = (error: unknown): Problem => {
     if (!navigator.onLine) return 'offline';
+    if (accountLimitMessage(error)) return 'full';
     return error instanceof HttpError && [429, 503, 504].includes(error.status)
         ? 'busy'
         : 'failed';
@@ -194,7 +196,11 @@ const ImageSearchDialog = ({
             if (isOpen.current) onClose();
         } catch (error) {
             if (isOpen.current) setAddProblem(problemOf(error));
-            else toast.error(t('imageSearch.addFailed'));
+            else {
+                toast.error(
+                    t(accountLimitMessage(error) ?? 'imageSearch.addFailed')
+                );
+            }
         } finally {
             setAddingId(undefined);
         }
@@ -208,6 +214,7 @@ const ImageSearchDialog = ({
     const problemText = (problem: Problem, failed: string) =>
         ({
             offline: t('imageSearch.offline'),
+            full: t('errors.storageFull'),
             busy: t('imageSearch.busy'),
             failed,
         })[problem];

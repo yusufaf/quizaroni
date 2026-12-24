@@ -45,6 +45,8 @@ Select the image button next to a card's **Term** or **Definition** and pick a p
 Save a new set once before adding images. Select **Save Changes**, then **Edit Study Set**, then add them.
 :::
 
+Your server may limit how much image storage and how many sets each account has. If the app says there isn't enough storage left, remove an image from a card and select **Save Changes**, or delete a set. Admins: see [Limits](/self-host/configuration/#limits).
+
 ### Search free images
 
 :::note

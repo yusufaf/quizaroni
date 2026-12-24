@@ -205,6 +205,19 @@ describe('Import page', () => {
         expect(screen.queryByText(/try again/i)).toBeNull();
     });
 
+    it('says when the account has too many sets, and can try again', async () => {
+        createSet.mockRejectedValue(
+            new HttpError(413, 'refused', '{"code":"SET_LIMIT"}')
+        );
+        renderPage();
+        await previewText('DNA\tacid');
+        click('Create set');
+        expect(
+            await screen.findByText(/reached the limit of study sets/)
+        ).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    });
+
     it('picks up the progress when it is opened again', async () => {
         const finish: (() => void)[] = [];
         createSet.mockImplementation(

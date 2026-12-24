@@ -234,7 +234,9 @@
         "notFound": "Não encontrado",
         "unauthorized": "Não autorizado",
         "saveFailed": "Não foi possível salvar suas alterações. Tente novamente.",
-        "createFailed": "Não foi possível criar o conjunto de estudo. Tente novamente."
+        "createFailed": "Não foi possível criar o conjunto de estudo. Tente novamente.",
+        "storageFull": "Não há espaço suficiente na sua conta. Exclua algumas imagens ou conjuntos de estudo e tente novamente.",
+        "tooManySets": "Você atingiu o limite de conjuntos de estudo da sua conta. Exclua alguns e tente novamente."
     },
     "imageCredit": {
         "author": "Por {{author}}",

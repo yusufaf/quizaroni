@@ -14,6 +14,7 @@ import {
     isHttpStatus,
     UNKNOWN_REVISION,
 } from './apiClient';
+import { accountLimitMessage } from 'shared/utilities/accountLimit';
 import { safeValidate, validate } from 'shared/validation';
 import {
     mergeStudysetSave,
@@ -747,7 +748,7 @@ export const useUpdateStudyset = ({
         onError: (error) => {
             if (errorToast === false) return;
             if (error instanceof StudysetConflictError) return;
-            toast.error(t(errorToast), {
+            toast.error(t(accountLimitMessage(error) ?? errorToast), {
                 position: toast.POSITION.BOTTOM_LEFT,
                 toastId: `updateStudyset:${errorToast}`,
             });

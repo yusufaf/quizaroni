@@ -26,6 +26,7 @@ import {
 } from './styles';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { BoldTypography, SpacedFlexContainer } from 'styles/AppStyles';
+import { accountLimitMessage } from 'shared/utilities/accountLimit';
 import { randomUUID } from 'shared/utilities/uuid';
 import { shuffle } from 'shared/utilities/shuffle';
 
@@ -147,7 +148,7 @@ const CombineSets = () => {
             navigate(`/view/${newUUID}`);
         } catch (e) {
             console.error(e);
-            toast.error(t('combineSets.failed'), {
+            toast.error(t(accountLimitMessage(e) ?? 'combineSets.failed'), {
                 position: toast.POSITION.BOTTOM_LEFT,
                 toastId: 'combineSets:failed',
             });

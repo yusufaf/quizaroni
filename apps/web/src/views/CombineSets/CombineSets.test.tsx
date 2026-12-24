@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vite-plus/test';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { Studyset } from 'shared/types';
+import { HttpError } from 'state/api/apiClient';
 import CombineSets from './CombineSets';
 
 const theme = createTheme();
@@ -82,10 +83,10 @@ const combineBothSets = () => {
     fireEvent.click(combineButton());
 };
 
-const expectFailureHandled = async () => {
+const expectFailureHandled = async (message = 'combineSets.failed') => {
     await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
     expect(toastMock.error).toHaveBeenCalledWith(
-        'combineSets.failed',
+        message,
         expect.objectContaining({ toastId: 'combineSets:failed' })
     );
     expect(navigateSpy).not.toHaveBeenCalled();
@@ -133,6 +134,20 @@ describe('CombineSets', () => {
         combineBothSets();
 
         await expectFailureHandled();
+        consoleSpy.mockRestore();
+    });
+
+    it('says when the account has no storage left', async () => {
+        createMock.mockRejectedValue(
+            new HttpError(413, 'refused', '{"code":"STORAGE_QUOTA"}')
+        );
+        const consoleSpy = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => {});
+
+        combineBothSets();
+
+        await expectFailureHandled('errors.storageFull');
         consoleSpy.mockRestore();
     });
 
