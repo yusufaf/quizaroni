@@ -660,6 +660,27 @@ describe('images a save dropped', () => {
         expect(s.onDisk()).toBe(true);
     });
 
+    test('stay when a create is repeated', async () => {
+        const s = await setup();
+        const create = () =>
+            okJson<{ studyset: Studyset }>(
+                post(s.h, '/create-studyset', {
+                    cookie: s.cookie,
+                    body: {
+                        studyset: {
+                            studysetUUID: OTHER_SET_ID,
+                            cards: s.set.cards,
+                        },
+                    },
+                })
+            );
+        const copy = filesOf((await create()).studyset)[0]!;
+        // The source drops the image, so the repeat has nothing to copy.
+        await okJson(s.save([CARD]));
+        await create();
+        expect(s.onDisk(copy.key)).toBe(true);
+    });
+
     test('a save that has the upload keeps it', async () => {
         const s = await setup();
         await okJson(s.save([{ ...s.set.cards[0], term: 'edited' }]));

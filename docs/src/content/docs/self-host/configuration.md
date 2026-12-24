@@ -86,7 +86,7 @@ Each account, admins included, can use only so much of the server's disk. When s
 
 Flag: `--storage-quota-mb <number>`. Default `1000`. How many MB of card images each account can store. `0` means no limit.
 
-An image counts at its full size in every set that has it, including duplicated, combined and saved sets. Removing an image from a card and saving the set frees its space, and so does deleting the set. Profile pictures and the text of sets don't count.
+An image counts at its full size in every set that has it, including duplicated, combined and saved sets. Removing an image from a card and saving the set frees its space, and so does deleting the set. One exception: an image added to a new card and removed before the card was first saved counts until the set is deleted. Profile pictures and the text of sets don't count.
 
 ### `QZ_MAX_SETS`
 

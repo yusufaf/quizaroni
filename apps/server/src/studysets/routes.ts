@@ -143,8 +143,9 @@ export function studysetRoutes(deps: {
             return message(c, 'Forbidden', 403);
         }
         if (result.status === 'conflict') return conflict(c, result);
+        // A repeated create can drop copies the first one made. They stay on
+        // disk: no revision was checked, and their source may be gone by now.
         files.copyAll(result.fileCopies);
-        files.removeCardFiles(result.droppedFiles ?? []);
         return c.json({
             message: 'Successfully created study set',
             studyset: present(result.studyset),
