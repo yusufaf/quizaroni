@@ -7,6 +7,7 @@ import type { ImageDeps } from '../images/routes';
 import type { ReportDeps } from '../reports/routes';
 import { createApp } from '../app';
 import type { JoinLimits } from '../classes/routes';
+import { type AccountLimits, NO_LIMITS } from '../studysets/quota';
 import { StreamHub } from '../classes/stream-hub';
 import { diskWebAssets } from '../web-assets';
 import { hashPassword } from '../auth/auth';
@@ -49,6 +50,7 @@ export async function createRouteHarness(
         feedback?: FeedbackDeps;
         reports?: ReportDeps;
         mailTransport?: MailTransport;
+        limits?: Partial<AccountLimits>;
         publish?: boolean;
         classes?: boolean;
         stream?: boolean;
@@ -93,6 +95,7 @@ export async function createRouteHarness(
         db: opened.db,
         files,
         uploads,
+        limits: { ...NO_LIMITS, ...o.limits },
         web: diskWebAssets(webDir),
         version: '0.0.0-test',
         setup: new SetupGate(opened.db, undefined),

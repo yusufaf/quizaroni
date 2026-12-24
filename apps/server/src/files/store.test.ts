@@ -86,6 +86,28 @@ describe('copyAll', () => {
     });
 });
 
+test('sizes come from disk, and 0 for what is not there', () => {
+    put(KEY);
+    put(`${SET_ID}/${OTHER_ID}`, new Uint8Array(100));
+    put(`${OTHER_ID}/${FILE_ID}`, new Uint8Array(5));
+    expect(store.fileBytes(KEY)).toBe(PNG.length);
+    expect(store.fileBytes(`${OTHER_ID}/${OTHER_ID}`)).toBe(0);
+    expect(store.fileBytes('../x')).toBe(0);
+    expect(store.studysetBytes(SET_ID)).toBe(PNG.length + 100);
+    expect(store.studysetBytes(FILE_ID)).toBe(0);
+    expect(store.studysetBytes('..')).toBe(0);
+});
+
+test('removeCardFiles removes only the named card files and never throws', () => {
+    const avatar = `avatars/u1/${FILE_ID}`;
+    const other = `${OTHER_ID}/${FILE_ID}`;
+    for (const key of [KEY, other, avatar]) put(key);
+    store.removeCardFiles([KEY, avatar, '../x', `${SET_ID}/${OTHER_ID}`]);
+    expect(existsSync(store.pathOf(KEY)!)).toBe(false);
+    expect(existsSync(store.pathOf(other)!)).toBe(true);
+    expect(existsSync(store.pathOf(avatar)!)).toBe(true);
+});
+
 test('deleteStudysetFiles removes only the named sets', () => {
     put(KEY);
     put(`${OTHER_ID}/${FILE_ID}`);

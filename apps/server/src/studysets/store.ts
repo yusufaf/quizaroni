@@ -8,10 +8,11 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 import { type AssignedSet, findAssignedSets } from '../classes/assigned-sets';
 import type { Db } from '../db';
 import { creditsByKey, restoreCredits } from '../files/credit';
-import { withFileURLs } from '../files/keys';
+import { isCardFileKey, withFileURLs } from '../files/keys';
 import { studyset, userProfile } from '../db/schema';
 import type { JsonObject } from '../users/metadata';
 import { cardsGateError, isListed } from './gate';
+import type { AccountQuota } from './quota';
 import {
     collectCardFileKeys,
     DEFAULT_STUDYSET_METADATA,
@@ -179,6 +180,8 @@ export type WriteResult =
           status: 'ok';
           studyset: StudysetView;
           fileCopies: FileCopy[];
+          /** This set's own files that no card has any more. */
+          droppedFiles?: string[];
           unpublished?: UnpublishedOnSave;
       }
     | { status: 'forbidden' };
@@ -281,12 +284,24 @@ function withCards(
     return { ...write, fields: { ...write.fields, cards: resolved.cards } };
 }
 
+// Only keys under the set's own id: another set may still use any other.
+function droppedFileKeys(row: Row, nextCards: JsonObject[]): string[] {
+    const kept = collectCardFileKeys(nextCards).keys;
+    return [...collectCardFileKeys(row.cards).keys].filter(
+        (key) =>
+            isCardFileKey(key) &&
+            studysetUUIDOfKey(key) === row.studysetUUID &&
+            !kept.has(key)
+    );
+}
+
 // Shared by update and a repeated create of the caller's own set.
 export function writeOwned(
     tx: Conn,
     row: Row,
     write: StudysetWrite,
-    now: Date
+    now: Date,
+    quota?: AccountQuota
 ): WriteResult {
     const resolved = resolveCardFiles(
         tx,
@@ -296,6 +311,7 @@ export function writeOwned(
         write.fields.cards
     );
     if (resolved.status === 'forbidden') return { status: 'forbidden' };
+    quota?.assertCopies(tx, row.ownerId, resolved.copies);
     const next = applyWrite(row, withCards(write, resolved), now);
     // A card save that leaves a published set below the gate takes it off
     // the public index; the owner can publish again once it passes.
@@ -329,10 +345,15 @@ export function writeOwned(
             )
         )
         .run();
+    const droppedFiles =
+        write.fields.cards === undefined
+            ? []
+            : droppedFileKeys(row, next.cards);
     return {
         status: 'ok',
         studyset: toView(next),
         fileCopies: resolved.copies,
+        ...(droppedFiles.length > 0 && { droppedFiles }),
         ...(gateError && { unpublished: { errors: [gateError] } }),
     };
 }
@@ -358,7 +379,8 @@ export function createStudyset(
     db: Db,
     ownerId: string,
     input: { studysetUUID?: string; write?: StudysetWrite } = {},
-    now = new Date()
+    now = new Date(),
+    quota?: AccountQuota
 ): WriteResult | ConflictResult {
     const write = input.write ?? EMPTY_WRITE;
     const id = input.studysetUUID ?? crypto.randomUUID();
@@ -377,8 +399,9 @@ export function createStudyset(
                 ) {
                     return { status: 'conflict', studyset: toView(existing) };
                 }
-                return writeOwned(tx, existing, write, now);
+                return writeOwned(tx, existing, write, now, quota);
             }
+            quota?.assertSets(tx, ownerId, 1);
             const username =
                 tx
                     .select({ username: userProfile.username })
@@ -416,6 +439,7 @@ export function createStudyset(
                 write.fields.cards
             );
             if (resolved.status === 'forbidden') return { status: 'forbidden' };
+            quota?.assertCopies(tx, ownerId, resolved.copies);
             const row = {
                 ...applyWrite(base, withCards(write, resolved), now),
                 revision: 0,
@@ -439,7 +463,8 @@ export function updateStudyset(
     studysetUUID: string,
     write: StudysetWrite,
     now = new Date(),
-    baseRevision?: number
+    baseRevision?: number,
+    quota?: AccountQuota
 ): WriteResult | ConflictResult | { status: 'not_found' } {
     return db.transaction(
         (tx): WriteResult | ConflictResult | { status: 'not_found' } => {
@@ -452,7 +477,7 @@ export function updateStudyset(
             ) {
                 return { status: 'conflict', studyset: toView(row) };
             }
-            return writeOwned(tx, row, write, now);
+            return writeOwned(tx, row, write, now, quota);
         },
         { behavior: 'immediate' }
     );

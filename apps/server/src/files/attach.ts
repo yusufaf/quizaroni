@@ -1,6 +1,7 @@
 import { statSync } from 'node:fs';
 import type { ImageCredit } from '@quizaroni/shared-types';
 import type { Db } from '../db';
+import type { AccountQuota } from '../studysets/quota';
 import { attachCardFile, ownedRow } from '../studysets/store';
 import { fileURL, MAX_CARD_FILE_BYTES } from './keys';
 import { SNIFF_BYTES, sniffContentType } from './sniff';
@@ -28,7 +29,11 @@ export type StoreResult =
 
 /** Moves a staged file into place and adds it to its card. */
 export async function storeCardFile(
-    { db, files }: { db: Db; files: FileStore },
+    {
+        db,
+        files,
+        quota,
+    }: { db: Db; files: FileStore; quota: AccountQuota },
     o: {
         userId: string;
         key: string;
@@ -50,6 +55,9 @@ export async function storeCardFile(
     );
     if (!sniffContentType(head)) return { status: 'unsupported' };
     o.signal?.throwIfAborted();
+    // Nothing awaits between this and storing the file, so uploads finishing
+    // together can't pass it together. A retry replaces its own file.
+    quota.assertStorage(db, userId, size - files.fileBytes(key));
     files.place(stagedPath, key);
 
     const setId = key.split('/')[0]!;

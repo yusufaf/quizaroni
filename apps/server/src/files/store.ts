@@ -7,6 +7,7 @@ import {
     readdirSync,
     renameSync,
     rmSync,
+    statSync,
 } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { isStudysetUUID } from '../studysets/updates';
@@ -70,6 +71,37 @@ export class FileStore {
     remove(key: string): void {
         const path = this.pathOf(key);
         if (path) rmSync(path, { force: true });
+    }
+
+    // Runs after the set's commit, so it never throws.
+    removeCardFiles(keys: string[]): void {
+        for (const key of keys) {
+            if (!isCardFileKey(key)) continue;
+            try {
+                this.remove(key);
+            } catch (err) {
+                console.error(`Deleting a card file failed: ${key}`, err);
+            }
+        }
+    }
+
+    /** The size on disk; 0 when there's no such file. */
+    fileBytes(key: string): number {
+        const path = this.pathOf(key);
+        if (!path) return 0;
+        return statSync(path, { throwIfNoEntry: false })?.size ?? 0;
+    }
+
+    /** What a set's card files take up on disk, whether or not a card shows them. */
+    studysetBytes(studysetUUID: string): number {
+        if (!isStudysetUUID(studysetUUID)) return 0;
+        const dir = join(this.filesDir, studysetUUID);
+        if (!existsSync(dir)) return 0;
+        let bytes = 0;
+        for (const name of readdirSync(dir)) {
+            bytes += this.fileBytes(`${studysetUUID}/${name}`);
+        }
+        return bytes;
     }
 
     // Runs after the set's commit, so it never throws: a failed copy leaves a

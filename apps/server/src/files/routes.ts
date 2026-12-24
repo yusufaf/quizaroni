@@ -9,6 +9,7 @@ import { INVALID_JSON, readJsonBody } from '../http/json-body';
 import { sessionUnlessRead, type SessionEnv } from '../http/session';
 import { publicFileKeys } from '../public/views';
 import { canReadStudyset, type ReadRules } from '../studysets/access';
+import type { AccountQuota } from '../studysets/quota';
 import { message } from '../studysets/respond';
 import { ownedRow } from '../studysets/store';
 import { isStudysetUUID } from '../studysets/updates';
@@ -71,6 +72,7 @@ type Deps = {
     auth: AuthHandle;
     files: FileStore;
     uploads: UploadRegistry;
+    quota: AccountQuota;
     classes: boolean;
     publish: boolean;
 };
@@ -113,6 +115,14 @@ export function fileRoutes(deps: Deps): Hono<SessionEnv> {
         ) {
             return message(c, 'Unsupported file type', 415);
         }
+        // Only an early answer: the size is the client's word, and older
+        // clients send none. The bytes stored are checked on complete.
+        const { size } = body;
+        const adding =
+            typeof size === 'number' && Number.isSafeInteger(size) && size > 0
+                ? size
+                : 1;
+        deps.quota.assertStorage(db, userId, adding);
         const session = uploads.start(userId, body.studysetUUID);
         if (session === 'too_many') {
             return c.json({ message: 'Too many uploads in progress' }, 429);

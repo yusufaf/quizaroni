@@ -13,6 +13,7 @@ import { setIdleTimeout } from '../http/idle-timeout';
 import { INVALID_JSON, readJsonBody } from '../http/json-body';
 import { FixedWindowLimiter } from '../http/rate-limit';
 import { noStore, requireSession, type SessionEnv } from '../http/session';
+import type { AccountQuota } from '../studysets/quota';
 import { ownedRow, type Row, toView } from '../studysets/store';
 import { isStudysetUUID } from '../studysets/updates';
 import { isPlainObject, type JsonObject } from '../users/metadata';
@@ -99,10 +100,11 @@ export function imageRoutes(
         db: Db;
         auth: AuthHandle;
         files: FileStore;
+        quota: AccountQuota;
         version: string;
     } & ImageDeps
 ): Hono<SessionEnv> {
-    const { db, files } = deps;
+    const { db, files, quota } = deps;
     const commons =
         deps.commons ??
         new Commons({ version: deps.version, fetch: deps.fetch });
@@ -168,6 +170,8 @@ export function imageRoutes(
         const key = `${studysetUUID}/${fileIdOf(importId, body.pageId)}`;
         const existing = fileOnCard(row, key);
         if (existing) return c.json({ ...existing, attached: true });
+        // A file already there is this import's own first try.
+        if (files.fileBytes(key) === 0) quota.assertStorage(db, userId, 1);
 
         const image = await commons.lookup(body.pageId, signal);
         if (!image) {
@@ -185,7 +189,7 @@ export function imageRoutes(
             const stagedPath = files.stagingPath(stagingId, 'assembled');
             writeFileSync(stagedPath, bytes);
             const result = await storeCardFile(
-                { db, files },
+                { db, files, quota },
                 {
                     userId,
                     key,

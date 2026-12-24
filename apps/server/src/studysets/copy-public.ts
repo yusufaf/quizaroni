@@ -7,6 +7,7 @@ import { publicCardFiles } from '../public/views';
 import { isPlainObject } from '../users/metadata';
 import { readAccess, type ReadRules } from './access';
 import { isListed } from './gate';
+import type { AccountQuota } from './quota';
 import {
     type Row,
     type StudysetView,
@@ -87,7 +88,8 @@ export function copyPublicStudyset(
     saverId: string,
     sourceUUID: string,
     o: ReadRules,
-    now = new Date()
+    now = new Date(),
+    quota?: AccountQuota
 ):
     | { status: 'ok'; studyset: StudysetView; fileCopies: FileCopy[] }
     | { status: 'not_found' } {
@@ -108,6 +110,7 @@ export function copyPublicStudyset(
             ) {
                 return { status: 'not_found' as const };
             }
+            quota?.assertSets(tx, saverId, 1);
             const username =
                 tx
                     .select({ username: userProfile.username })
@@ -125,6 +128,7 @@ export function copyPublicStudyset(
             if (viewBytes(row) > MAX_STUDYSET_BYTES) {
                 throw new StudysetTooLargeError();
             }
+            quota?.assertCopies(tx, saverId, planned.copies);
             tx.insert(studyset).values(row).run();
             // A save count, not an edit: updatedAt stays as it was.
             if (listed) {

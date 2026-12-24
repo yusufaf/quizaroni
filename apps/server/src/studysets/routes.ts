@@ -14,6 +14,7 @@ import { addLabelRoutes } from './label-routes';
 import { addNoteRoutes } from './note-routes';
 import { copyPublicStudyset } from './copy-public';
 import { publishStudyset, unpublishStudyset } from './publishing';
+import type { AccountQuota } from './quota';
 import { message } from './respond';
 import {
     createStudyset,
@@ -46,12 +47,13 @@ export function studysetRoutes(deps: {
     db: Db;
     auth: AuthHandle;
     files: FileStore;
+    quota: AccountQuota;
     classes: boolean;
     // Publishing to Explore (QZ_PUBLISH). While off, publish-studyset is
     // refused and no set reads as listed, even to its owner.
     publish: boolean;
 }): Hono<SessionEnv> {
-    const { db, files } = deps;
+    const { db, files, quota } = deps;
     const routes = new Hono<SessionEnv>();
     const present = (view: StudysetView) =>
         deps.publish ? view : unlistedView(view);
@@ -130,12 +132,19 @@ export function studysetRoutes(deps: {
                 write: parsed.value,
             };
         }
-        const result = createStudyset(db, c.get('userId'), input);
+        const result = createStudyset(
+            db,
+            c.get('userId'),
+            input,
+            undefined,
+            quota
+        );
         if (result.status === 'forbidden') {
             return message(c, 'Forbidden', 403);
         }
         if (result.status === 'conflict') return conflict(c, result);
         files.copyAll(result.fileCopies);
+        files.removeCardFiles(result.droppedFiles ?? []);
         return c.json({
             message: 'Successfully created study set',
             studyset: present(result.studyset),
@@ -165,7 +174,8 @@ export function studysetRoutes(deps: {
             body.studysetUUID,
             parsed.value,
             undefined,
-            baseRevision
+            baseRevision,
+            quota
         );
         if (result.status === 'not_found') {
             return message(c, 'Study set not found', 404);
@@ -175,6 +185,12 @@ export function studysetRoutes(deps: {
         }
         if (result.status === 'conflict') return conflict(c, result);
         files.copyAll(result.fileCopies);
+        // Deleting can't be undone, so only a save known to be built from the
+        // current set does it. A client that sends no revision may have
+        // dropped an upload it never saw.
+        if (baseRevision !== undefined) {
+            files.removeCardFiles(result.droppedFiles ?? []);
+        }
         return c.json({
             message: 'Successfully updated study set',
             studyset: present(result.studyset),
@@ -206,9 +222,13 @@ export function studysetRoutes(deps: {
         if (!isStudysetUUID(body.studysetUUID)) {
             return message(c, 'Invalid studysetUUID', 400);
         }
-        const result = duplicateStudysets(db, c.get('userId'), [
-            body.studysetUUID,
-        ]);
+        const result = duplicateStudysets(
+            db,
+            c.get('userId'),
+            [body.studysetUUID],
+            undefined,
+            quota
+        );
         if (result.status === 'not_found') {
             return message(c, 'Study set not found', 404);
         }
@@ -227,7 +247,13 @@ export function studysetRoutes(deps: {
             MAX_BATCH_DUPLICATES
         );
         if (!ids.ok) return message(c, ids.message, ids.status);
-        const result = duplicateStudysets(db, c.get('userId'), ids.value);
+        const result = duplicateStudysets(
+            db,
+            c.get('userId'),
+            ids.value,
+            undefined,
+            quota
+        );
         if (result.status === 'not_found') {
             return message(c, 'Study set not found', 404);
         }
@@ -250,7 +276,9 @@ export function studysetRoutes(deps: {
             db,
             c.get('userId'),
             body.studysetUUID,
-            { classes: deps.classes, publish: deps.publish }
+            { classes: deps.classes, publish: deps.publish },
+            undefined,
+            quota
         );
         if (result.status === 'not_found') {
             return message(

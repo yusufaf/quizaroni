@@ -2,6 +2,7 @@ import { MAX_STUDYSET_BYTES } from '@quizaroni/shared-types';
 import type { Db } from '../db';
 import { studyset } from '../db/schema';
 import { isPlainObject } from '../users/metadata';
+import type { AccountQuota } from './quota';
 import {
     ownedRow,
     type Row,
@@ -65,7 +66,8 @@ export function duplicateStudysets(
     db: Db,
     ownerId: string,
     studysetUUIDs: string[],
-    now = new Date()
+    now = new Date(),
+    quota?: AccountQuota
 ):
     | { status: 'ok'; studysets: StudysetView[]; fileCopies: FileCopy[] }
     | { status: 'not_found' } {
@@ -77,6 +79,7 @@ export function duplicateStudysets(
                 if (!row) return { status: 'not_found' as const };
                 sources.push(row);
             }
+            quota?.assertSets(tx, ownerId, sources.length);
             const studysets: StudysetView[] = [];
             const fileCopies: FileCopy[] = [];
             for (const source of sources) {
@@ -95,6 +98,7 @@ export function duplicateStudysets(
                 studysets.push(toView(row));
                 fileCopies.push(...planned.copies);
             }
+            quota?.assertCopies(tx, ownerId, fileCopies);
             return { status: 'ok' as const, studysets, fileCopies };
         },
         { behavior: 'immediate' }

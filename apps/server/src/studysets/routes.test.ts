@@ -2,12 +2,14 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { session, studyset } from '../db/schema';
 import {
+    apiGet,
     createRouteHarness,
     type RouteHarness,
     signIn,
     signUp,
 } from '../testing/route-harness';
 import { assignInNewClass, userIdOf } from '../testing/classes';
+import { PNG_BYTES, uploadCardFile } from '../testing/files';
 import {
     createSet,
     getSet,
@@ -28,8 +30,8 @@ const PATHS = [
 
 let current: RouteHarness | undefined;
 
-async function harness(): Promise<RouteHarness> {
-    current = await createRouteHarness();
+async function harness(storageBytes = 0): Promise<RouteHarness> {
+    current = await createRouteHarness({ limits: { storageBytes } });
     return current;
 }
 
@@ -539,6 +541,136 @@ describe('a save built from an old copy', () => {
 
         const same = await again({ ...LOCAL_SET, cards: laptop.cards });
         expect(same.status).toBe(200);
+    });
+});
+
+describe('images a save dropped', () => {
+    type StoredFile = { key: string; signedURL: string };
+    const filesOf = (set: Studyset, card = 0) =>
+        set.cards[card]!.files as StoredFile[];
+
+    // Two cards; the first has one uploaded image.
+    async function setup(storageBytes = 0) {
+        const h = await harness(storageBytes);
+        const { cookie } = await signUp(h);
+        await createSet(h, cookie, {
+            studyset: {
+                ...LOCAL_SET,
+                cards: [CARD, { ...CARD, cardUUID: 'c2' }],
+            },
+        });
+        const upload = () =>
+            uploadCardFile(h, cookie, {
+                studysetUUID: CLIENT_ID,
+                bytes: PNG_BYTES,
+                cardUUID: 'c1',
+                association: 'term',
+            });
+        await okJson(upload());
+        const set = await getSet(h, cookie, CLIENT_ID);
+        const [file] = filesOf(set);
+        const save = (
+            cards: unknown,
+            baseRevision: number | undefined = set.revision
+        ) =>
+            post(h, '/update-studyset', {
+                cookie,
+                body: {
+                    studysetUUID: CLIENT_ID,
+                    updates: { cards },
+                    baseRevision,
+                },
+            });
+        const onDisk = (key = file!.key) => h.files.fileBytes(key) > 0;
+        return { h, cookie, set, file: file!, save, upload, onDisk };
+    }
+
+    test('are deleted, with the image or with its whole card', async () => {
+        for (const change of [
+            (cards: Studyset['cards']) => [{ ...cards[0], files: [] }, cards[1]],
+            (cards: Studyset['cards']) => [cards[1]],
+        ]) {
+            const s = await setup();
+            expect(s.onDisk()).toBe(true);
+            await okJson(s.save(change(s.set.cards)));
+            expect(s.onDisk()).toBe(false);
+            const res = await apiGet(s.h, s.file.signedURL, {
+                cookie: s.cookie,
+            });
+            expect(res.status).toBe(404);
+            s.h.close();
+            current = undefined;
+        }
+    });
+
+    test('stay while any card still has them', async () => {
+        const s = await setup();
+        const [a, b] = s.set.cards;
+        await okJson(s.save([{ ...a, files: [] }, { ...b, files: [s.file] }]));
+        expect(s.onDisk()).toBe(true);
+    });
+
+    test('stay in a copy of the set', async () => {
+        const s = await setup();
+        const { studyset: copy } = await okJson<{ studyset: Studyset }>(
+            post(s.h, '/duplicate-studyset', {
+                cookie: s.cookie,
+                body: { studysetUUID: CLIENT_ID },
+            })
+        );
+        await okJson(s.save([]));
+        expect(s.onDisk()).toBe(false);
+        expect(s.onDisk(filesOf(copy)[0]!.key)).toBe(true);
+    });
+
+    test("never include another set's file", async () => {
+        const s = await setup();
+        const other = await createSet(s.h, s.cookie);
+        // An old import can hold a key under another set's id.
+        s.h.db
+            .update(studyset)
+            .set({ cards: [{ ...CARD, files: [{ key: s.file.key }] }] })
+            .where(eq(studyset.studysetUUID, other.studysetUUID))
+            .run();
+        await okJson(
+            post(s.h, '/update-studyset', {
+                cookie: s.cookie,
+                body: {
+                    studysetUUID: other.studysetUUID,
+                    updates: { cards: [] },
+                    baseRevision: other.revision,
+                },
+            })
+        );
+        expect(s.onDisk()).toBe(true);
+    });
+
+    test('stay when the save may not have known about them', async () => {
+        const s = await setup();
+        // From before the upload.
+        expect((await s.save([CARD], s.set.revision - 1)).status).toBe(409);
+        expect(s.onDisk()).toBe(true);
+        // A client from before revisions.
+        await okJson(
+            post(s.h, '/update-studyset', {
+                cookie: s.cookie,
+                body: { studysetUUID: CLIENT_ID, updates: { cards: [CARD] } },
+            })
+        );
+        expect(s.onDisk()).toBe(true);
+    });
+
+    test('a save that has the upload keeps it', async () => {
+        const s = await setup();
+        await okJson(s.save([{ ...s.set.cards[0], term: 'edited' }]));
+        expect(s.onDisk()).toBe(true);
+    });
+
+    test('free their space', async () => {
+        const s = await setup(PNG_BYTES.length);
+        await expect(s.upload()).rejects.toThrow('413');
+        await okJson(s.save([CARD]));
+        await okJson(s.upload());
     });
 });
 

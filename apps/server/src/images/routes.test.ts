@@ -34,8 +34,11 @@ afterEach(() => {
 
 const lookup = () => pagesReply([commonsPage()]);
 
-async function setup(images: Partial<ImageDeps>) {
-    h = await createRouteHarness({ images: { enabled: true, ...images } });
+async function setup(images: Partial<ImageDeps>, storageBytes = 0) {
+    h = await createRouteHarness({
+        images: { enabled: true, ...images },
+        limits: { storageBytes },
+    });
     const { cookie } = await signUp(h);
     const { studysetUUID } = await createSet(h, cookie);
     await okJson(
@@ -226,6 +229,50 @@ describe('POST /api/images/import', () => {
             credit: { author: 'Ada' },
         });
         expect(await filesOf(s)).toEqual([]);
+    });
+
+    test('an image past the quota is refused, before asking Commons when full', async () => {
+        const upstream = fakeCommons(
+            lookup,
+            () => imageReply(),
+            lookup,
+            () => imageReply()
+        );
+        const s = await setup(
+            { fetch: upstream.fetch },
+            PNG_BYTES.length * 2 - 1
+        );
+        expect((await importImage(s)).status).toBe(200);
+        const other = { importId: 'ffffffff-5e6f-4a7b-8c9d-0e1f2a3b4c5d' };
+        const refused = await importImage(s, other);
+        expect(refused.status).toBe(413);
+        expect(await refused.json()).toMatchObject({ code: 'STORAGE_QUOTA' });
+        expect(await filesOf(s)).toHaveLength(1);
+        expect(upstream.calls).toHaveLength(4);
+
+        s.h.close();
+        const next = fakeCommons(lookup, () => imageReply());
+        const full = await setup({ fetch: next.fetch }, PNG_BYTES.length);
+        await okJson(importImage(full));
+        expect((await importImage(full, other)).status).toBe(413);
+        expect(next.calls).toHaveLength(2);
+    });
+
+    test('a retry for an unsaved card does not count its own file twice', async () => {
+        const s = await setup(
+            {
+                fetch: fakeCommons(
+                    lookup,
+                    () => imageReply(),
+                    lookup,
+                    () => imageReply()
+                ).fetch,
+            },
+            PNG_BYTES.length
+        );
+        const first = await importImage(s, { cardUUID: 'new' });
+        const retry = await importImage(s, { cardUUID: 'new' });
+        expect([first.status, retry.status]).toEqual([200, 200]);
     });
 
     test('another image never replaces the bytes of a stored one', async () => {

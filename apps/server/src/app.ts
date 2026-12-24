@@ -33,6 +33,12 @@ import {
 import { setupRoutes } from './setup/routes';
 import type { SetupGate } from './setup/setup';
 import { LISTED } from './studysets/gate';
+import {
+    AccountLimitError,
+    type AccountLimits,
+    AccountQuota,
+    NO_LIMITS,
+} from './studysets/quota';
 import { studysetRoutes } from './studysets/routes';
 import { StudysetTooLargeError } from './studysets/store';
 import { isStudysetUUID } from './studysets/updates';
@@ -51,6 +57,8 @@ export type AppDeps = {
     trustProxy: boolean;
     files: FileStore;
     uploads?: UploadRegistry;
+    /** Per-account storage quota and set cap; omitted means none. */
+    limits?: AccountLimits;
     mailer: Mailer;
     /** Providers with a sign-in route; omitted means none. */
     social?: readonly SocialProviderId[];
@@ -118,6 +126,7 @@ export function createApp({
     trustProxy,
     files,
     uploads = new UploadRegistry(files),
+    limits = NO_LIMITS,
     mailer,
     social,
     ai = { enabled: false },
@@ -134,6 +143,7 @@ export function createApp({
 }: AppDeps): Hono {
     const app = new Hono();
     const streamOn = classes && stream;
+    const quota = new AccountQuota(files, limits);
 
     app.get('/api/health', (c) => {
         try {
@@ -161,12 +171,12 @@ export function createApp({
 
     app.route(
         '/api/studysets',
-        studysetRoutes({ db, auth, files, classes, publish })
+        studysetRoutes({ db, auth, files, quota, classes, publish })
     );
 
     app.route(
         '/api/files',
-        fileRoutes({ db, auth, files, uploads, classes, publish })
+        fileRoutes({ db, auth, files, uploads, quota, classes, publish })
     );
 
     app.route('/api/public', publicRoutes({ db, publish }));
@@ -200,7 +210,7 @@ export function createApp({
 
     app.route(
         '/api/images',
-        imageRoutes({ db, auth, files, version, ...images })
+        imageRoutes({ db, auth, files, quota, version, ...images })
     );
 
     app.route(
@@ -299,6 +309,9 @@ export function createApp({
         // The one place a set over the size cap becomes a 413.
         if (err instanceof StudysetTooLargeError) {
             return c.json({ message: 'Study set too large' }, 413);
+        }
+        if (err instanceof AccountLimitError) {
+            return c.json({ message: err.message, code: err.code }, 413);
         }
         console.error(sanitizeLogArg(err));
         if (isApiPath(c.req.path))

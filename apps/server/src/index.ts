@@ -317,6 +317,10 @@ const app = createApp({
     images: { enabled: config.imageSearch },
     feedback: { to: feedbackTo },
     reports: { notifyTo: reportNotifyTo },
+    limits: {
+        storageBytes: config.storageQuotaBytes,
+        maxSets: config.maxSets,
+    },
     publish: config.publish,
     classes: config.classes,
     stream: config.stream,
@@ -375,6 +379,15 @@ console.log(
     config.publish
         ? 'Publishing to Explore is on (QZ_PUBLISH).'
         : 'Publishing to Explore is off (QZ_PUBLISH=false): published sets stay hidden until it is on again.'
+);
+const quotaText =
+    config.storageQuotaBytes === 0
+        ? 'no storage limit'
+        : `${config.storageQuotaBytes / 1_000_000} MB of card images`;
+const setCapText =
+    config.maxSets === 0 ? 'no set limit' : `${config.maxSets} study sets`;
+console.log(
+    `Limits per account: ${quotaText} (QZ_STORAGE_QUOTA_MB), ${setCapText} (QZ_MAX_SETS).`
 );
 if (config.classes) {
     console.log('Classrooms are on (QZ_CLASSES): still in development.');
