@@ -647,7 +647,7 @@
         "importCards": "Importar Cartões",
         "swapAll": "Inverter Tudo",
         "reverseCards": "Inverter Cartões",
-        "errorUpdate": "Erro ao atualizar o conjunto de estudo",
+        "saveFailed": "Não foi possível salvar suas alterações. Mantenha esta página aberta, verifique sua conexão e tente novamente.",
         "notInLibrary": "Você só pode editar conjuntos da sua biblioteca.",
         "labelsSoftLimitWarning": "Usar mais de 10 etiquetas pode dificultar a organização. Considere remover algumas.",
         "importMethod": "Método de Importação",

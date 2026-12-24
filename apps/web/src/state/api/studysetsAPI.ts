@@ -2,6 +2,7 @@ import {
     QueryClient,
     QueryState,
     useQuery,
+    type NetworkMode,
     useMutation,
     useQueryClient,
     UseQueryOptions,
@@ -257,9 +258,13 @@ export const useGetPublicStudyset = (
 export type NewStudyset = Updates & { studysetUUID: UUID };
 
 // Mutations
-export const useCreateStudyset = (source: SetSource) => {
+export const useCreateStudyset = (
+    source: SetSource,
+    { networkMode }: Pick<UseUpdateStudysetOptions, 'networkMode'> = {}
+) => {
     const queryClient = useQueryClient();
     return useMutation({
+        networkMode,
         mutationFn: async (studyset: NewStudyset | void) => {
             const data = await fetchJson(
                 `${BASE_API_URL}/studysets/create-studyset`,
@@ -585,6 +590,11 @@ type UseUpdateStudysetOptions = {
      * thing. Otherwise this save wins.
      */
     askOnConflict?: boolean;
+    /**
+     * By default an offline save waits for the connection. 'always' makes it
+     * fail at once, so the caller can say it isn't saved.
+     */
+    networkMode?: NetworkMode;
 };
 
 // Data that's loaded, not being fetched and not marked stale; anything else
@@ -688,11 +698,13 @@ export const useUpdateStudyset = ({
     errorToast = 'errors.saveFailed',
     optimistic = true,
     askOnConflict = false,
+    networkMode,
 }: UseUpdateStudysetOptions = {}) => {
     const queryClient = useQueryClient();
     const { t } = useTranslation();
     const onPublicationChange = usePublicationMutationSuccess();
     return useMutation({
+        networkMode,
         mutationFn: (update: UpdateStudysetRequest) =>
             queueSave(queryClient, update.studysetUUID, (latest) =>
                 sendUpdate(update, latest, askOnConflict)

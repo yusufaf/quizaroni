@@ -373,7 +373,7 @@ describe('CreateSet save', () => {
         const [first, { onError }] = lastCall(mutations.create.mutate);
         onError(new Error('offline'));
         expect(toast.error).toHaveBeenCalledWith(
-            'errors.createFailed',
+            'create.saveFailed',
             expect.anything()
         );
         expect(router.navigate).not.toHaveBeenCalled();

@@ -133,12 +133,16 @@ const CreateSet = (props: Props) => {
     );
     const selectedStudyset = studysetResponse?.studyset ?? ({} as Studyset);
 
-    const { mutate: createStudyset } = useCreateStudyset('blank');
+    const { mutate: createStudyset } = useCreateStudyset('blank', {
+        networkMode: 'always',
+    });
     const [newStudysetUUID, setNewStudysetUUID] = useState(randomUUID);
     const { mutate: updateStudyset } = useUpdateStudyset({
-        errorToast: 'create.errorUpdate',
+        errorToast: 'create.saveFailed',
         optimistic: false,
         askOnConflict: true,
+        // Offline, fail instead of pausing, so the user knows (#667).
+        networkMode: 'always',
     });
 
     /* Local State */
@@ -358,7 +362,7 @@ const CreateSet = (props: Props) => {
                         toast.error(
                             t(
                                 accountLimitMessage(error) ??
-                                    'errors.createFailed'
+                                    'create.saveFailed'
                             ),
                             { position: toast.POSITION.BOTTOM_LEFT }
                         );

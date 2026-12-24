@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { renderHook, waitFor } from '@testing-library/react';
 import {
     focusManager,
+    onlineManager,
     QueryClient,
     QueryClientProvider,
 } from '@tanstack/react-query';
@@ -534,8 +535,25 @@ describe('useUpdateStudyset failures', () => {
     });
 
     afterEach(() => {
+        onlineManager.setOnline(true);
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
+    });
+
+    // Only the editor opts out (#667).
+    it('waits for the connection by default', async () => {
+        const fetchMock = vi.fn(() => Promise.resolve(ok()));
+        vi.stubGlobal('fetch', fetchMock);
+        const { result } = renderUpdate();
+        onlineManager.setOnline(false);
+
+        result.current.mutate(request);
+        await waitFor(() => expect(result.current.isPaused).toBe(true));
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(toastMock.error).not.toHaveBeenCalled();
+
+        onlineManager.setOnline(true);
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     });
 
     it('shows a save-failed toast', async () => {
@@ -561,12 +579,12 @@ describe('useUpdateStudyset failures', () => {
             'fetch',
             vi.fn(() => Promise.resolve(failed()))
         );
-        const { result } = renderUpdate({ errorToast: 'create.errorUpdate' });
+        const { result } = renderUpdate({ errorToast: 'create.saveFailed' });
 
         await result.current.mutateAsync(request).catch(() => {});
 
         expect(toastMock.error).toHaveBeenCalledWith(
-            'create.errorUpdate',
+            'create.saveFailed',
             expect.anything()
         );
     });
@@ -1757,6 +1775,7 @@ describe('duplicating sets', () => {
 
 describe('useCreateStudyset', () => {
     afterEach(() => {
+        onlineManager.setOnline(true);
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
     });
@@ -1789,6 +1808,19 @@ describe('useCreateStudyset', () => {
         );
         return renderHook(() => useCreateStudyset(source), { wrapper }).result;
     };
+
+    it('waits for the connection by default', async () => {
+        const fetchMock = stubCreate();
+        const result = renderCreate();
+        onlineManager.setOnline(false);
+
+        result.current.mutate();
+        await waitFor(() => expect(result.current.isPaused).toBe(true));
+        expect(fetchMock).not.toHaveBeenCalled();
+
+        onlineManager.setOnline(true);
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    });
 
     it('tracks set-created with its source on success', async () => {
         const track = vi.fn();
