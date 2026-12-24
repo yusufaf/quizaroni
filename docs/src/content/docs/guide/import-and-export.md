@@ -96,6 +96,21 @@ Drop or paste a list of cards. Each card needs a `term` and a `definition`:
 
 A set you downloaded as JSON also works. It brings back each card's categories, star and colors, and its notes if you ticked **Include notes?** when you downloaded it. Its title comes back if you ticked **Include metadata?**. Images aren't in the file.
 
+### From a Quizaroni account download
+
+Use this to move your sets to another account, or between quizaroni.com and a server you host yourself.
+
+1. In the old account, go to **Profile**, open the **Account** tab and select **Download Data**. Tick **Include studysets in the download**, then select **Download Data**.
+2. In the new account, drop the file on the import page.
+3. Under **Study sets**, untick any sets you don't want. **Select all sets** ticks or unticks them all. To see a set's cards, choose it under **Set to preview**.
+4. Select **Create set**, or for example **Create 12 sets**.
+
+Each set keeps its title, description, labels, categories, favorite star and display settings, and its cards keep their notes, colors and **Important** marks. A set that is too big is [split](#large-decks), and you choose what to do about [a title you already have](#if-you-already-have-a-set-with-that-title).
+
+Images and audio aren't in the file, so cards come back without them. The preview says how many files that is. Sets without cards are left out. Study progress, your profile and settings, and whether a set was published aren't restored either.
+
+If the import page says the download doesn't include study sets, download it again with **Include studysets in the download** ticked.
+
 ## Add cards to a set you already have
 
 1. Open the set's editor: select **Edit Study Set** on the set, or **Create Study Set** for a new one.
@@ -123,4 +138,4 @@ On the set's page, select **Print**. Pick a layout and what to include, then sel
 
 ## Download all your data
 
-To get a copy of everything in your account, go to **Profile**, open the **Account** tab and select **Download Data**. Tick **Include studysets in the download** to add your sets. You get one JSON file.
+To get a copy of everything in your account, go to **Profile**, open the **Account** tab and select **Download Data**. Tick **Include studysets in the download** to add your sets. You get one JSON file. The import page can [restore the sets from it](#from-a-quizaroni-account-download).

@@ -49,7 +49,7 @@ Sign out, select **Forgot password?** on the sign-in page and follow the link yo
 
 ### Download your data
 
-Select **Download Data** to get a JSON file with your profile and settings. Tick **Include studysets in the download** to add your sets.
+Select **Download Data** to get a JSON file with your profile and settings. Tick **Include studysets in the download** to add your sets. You can [restore them into another account](/guide/import-and-export/#from-a-quizaroni-account-download).
 
 ### Delete your account
 
