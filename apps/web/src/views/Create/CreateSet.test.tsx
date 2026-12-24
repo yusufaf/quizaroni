@@ -130,6 +130,9 @@ const studysetResult = vi.hoisted(() => ({
     data: undefined as unknown,
     isLoading: false,
     isSuccess: true,
+    isFetching: false,
+    isPaused: false,
+    isFetchedAfterMount: true,
     error: null as unknown,
     refetch: vi.fn(),
 }));
@@ -681,6 +684,9 @@ describe('CreateSet for a set that has not loaded (#175)', () => {
             error: null,
             isLoading: false,
             isSuccess: true,
+            isFetching: false,
+            isPaused: false,
+            isFetchedAfterMount: true,
         });
     };
     const notLoaded = (state: Partial<typeof studysetResult>) =>
@@ -783,6 +789,49 @@ describe('CreateSet for a set that has not loaded (#175)', () => {
         expect(router.navigate).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole('button', { name: /retry/ }));
         expect(studysetResult.refetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('says a cached set could not be refreshed', () => {
+        studysetResult.error = new HttpError(500, 'broken');
+        renderCreateSet();
+        expect(screen.getByText('create.refreshFailed')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'buttons.retry' }));
+        expect(studysetResult.refetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("can't retry twice at once", () => {
+        Object.assign(studysetResult, {
+            error: new HttpError(500, 'broken'),
+            isFetching: true,
+        });
+        renderCreateSet();
+        expect(
+            screen.getByRole<HTMLButtonElement>('button', {
+                name: 'buttons.retry',
+            }).disabled
+        ).toBe(true);
+    });
+
+    it("waits for this page's own refresh before saying it failed", () => {
+        Object.assign(studysetResult, {
+            error: new HttpError(500, 'broken'),
+            isFetchedAfterMount: false,
+        });
+        renderCreateSet();
+        expect(terms()[0]).toBe('term a');
+        expect(screen.queryByText('create.refreshFailed')).toBeNull();
+    });
+
+    it('shows no refresh notice for a deleted set kept open', () => {
+        const view = renderCreateSet();
+        fireEvent.change(
+            screen.getAllByPlaceholderText('create.enterTerm')[0] as Element,
+            { target: { value: 'mine' } }
+        );
+        studysetResult.error = new HttpError(404, 'not found');
+        view.rerender(withTheme());
+        expect(terms()[0]).toBe('mine');
+        expect(screen.queryByText('create.refreshFailed')).toBeNull();
     });
 });
 

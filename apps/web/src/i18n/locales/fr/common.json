@@ -648,6 +648,7 @@
         "swapAll": "Tout permuter",
         "reverseCards": "Inverser les cartes",
         "saveFailed": "Impossible d'enregistrer vos modifications. Gardez cette page ouverte, vérifiez votre connexion et réessayez.",
+        "refreshFailed": "Impossible de charger la dernière version de cette liste. Ces cartes ne sont peut-être pas à jour.",
         "notInLibrary": "Vous ne pouvez modifier que les listes de votre bibliothèque.",
         "labelsSoftLimitWarning": "Utiliser plus de 10 étiquettes peut compliquer l'organisation. Envisagez d'en retirer quelques-unes.",
         "importMethod": "Méthode d'importation",

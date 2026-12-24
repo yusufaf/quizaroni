@@ -114,6 +114,9 @@ const CreateSet = (props: Props) => {
         data: studysetResponse,
         error: studysetError,
         isLoading: isStudySetLoading,
+        isFetching: isStudysetFetching,
+        isFetchedAfterMount,
+        isPaused,
         refetch: refetchStudyset,
     } = useGetStudyset(
         { studysetUUID: studysetUUID ?? '' },
@@ -186,6 +189,13 @@ const CreateSet = (props: Props) => {
     if (!isMissing) keepMissingOpen.current = false;
     else if (hasUnsavedChanges) keepMissingOpen.current = true;
     const isOutsideLibrary = isMissing && !keepMissingOpen.current;
+    // An error left by another page doesn't count until this page's own
+    // refetch is done. A read another page left paused offline does: this page
+    // joins it, and it never fails.
+    const showRefreshFailed =
+        !!studysetUUID &&
+        !isMissing &&
+        (isPaused || (!!studysetError && isFetchedAfterMount));
     useEffect(() => {
         if (!isOutsideLibrary) return;
         toast.info(t('create.notInLibrary'), {
@@ -612,6 +622,23 @@ const CreateSet = (props: Props) => {
     return (
         <>
             <CreateSetPage className="create-set-page">
+                {showRefreshFailed && (
+                    <Alert
+                        severity="warning"
+                        action={
+                            <Button
+                                color="inherit"
+                                size="small"
+                                disabled={isStudysetFetching}
+                                onClick={() => void refetchStudyset()}
+                            >
+                                {t('buttons.retry')}
+                            </Button>
+                        }
+                    >
+                        {t('create.refreshFailed')}
+                    </Alert>
+                )}
                 <CreateSetHeader {...headerProps} />
                 <SpacedFlexContainer>
                     <SimpleFlexContainer style={{ gap: '0.5rem' }}>

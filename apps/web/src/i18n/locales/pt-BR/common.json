@@ -648,6 +648,7 @@
         "swapAll": "Inverter Tudo",
         "reverseCards": "Inverter Cartões",
         "saveFailed": "Não foi possível salvar suas alterações. Mantenha esta página aberta, verifique sua conexão e tente novamente.",
+        "refreshFailed": "Não foi possível carregar a versão mais recente deste conjunto. Estes cartões podem estar desatualizados.",
         "notInLibrary": "Você só pode editar conjuntos da sua biblioteca.",
         "labelsSoftLimitWarning": "Usar mais de 10 etiquetas pode dificultar a organização. Considere remover algumas.",
         "importMethod": "Método de Importação",

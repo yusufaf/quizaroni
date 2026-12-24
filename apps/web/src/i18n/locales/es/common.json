@@ -681,6 +681,7 @@
         "swapAll": "Intercambiar Todo",
         "reverseCards": "Invertir Tarjetas",
         "saveFailed": "No se pudieron guardar los cambios. Deja esta página abierta, revisa tu conexión e inténtalo de nuevo.",
+        "refreshFailed": "No se pudo cargar la última versión de este set, así que estas tarjetas pueden estar desactualizadas.",
         "notInLibrary": "Solo puedes editar sets de tu biblioteca.",
         "labelsSoftLimitWarning": "Usar más de 10 etiquetas puede dificultar la organización. Considera quitar algunas.",
         "importMethod": "Método de Importación",

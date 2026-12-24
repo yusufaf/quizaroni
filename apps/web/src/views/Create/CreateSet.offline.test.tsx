@@ -210,4 +210,54 @@ describe('CreateSet without a connection (#667)', () => {
         await screen.findByText('set page');
         expect(requests('create-studyset')).toHaveLength(1);
     });
+
+    it('says a cached set may be out of date, and keeps edits through Retry', async () => {
+        open(`/edit/${ID}`, { term: 'old', stale: true });
+        await screen.findByText('create.refreshFailed');
+        expect(termInput().value).toBe('old');
+        typeTerm('mine');
+
+        respond = () => json({ message: 'ok', studyset: setWith('newer', 2) });
+        fireEvent.click(screen.getByRole('button', { name: 'buttons.retry' }));
+        await waitFor(() =>
+            expect(screen.queryByText('create.refreshFailed')).toBeNull()
+        );
+        expect(termInput().value).toBe('mine');
+    });
+
+    it('loads the newer copy on Retry when nothing was typed', async () => {
+        open(`/edit/${ID}`, { term: 'old', stale: true });
+        await screen.findByText('create.refreshFailed');
+
+        respond = () => json({ message: 'ok', studyset: setWith('newer', 2) });
+        fireEvent.click(screen.getByRole('button', { name: 'buttons.retry' }));
+        await waitFor(() => expect(termInput().value).toBe('newer'));
+        expect(screen.queryByText('create.refreshFailed')).toBeNull();
+    });
+
+    it('says so when another page left the refresh paused offline', async () => {
+        open(`/edit/${ID}`, { term: 'old', stale: true, pausedRead: true });
+        await screen.findByText('create.refreshFailed');
+        expect(termInput().value).toBe('old');
+        expect(requests('get-studyset')).toHaveLength(0);
+
+        // Retry sends a request even while the browser says it's offline.
+        const retry = () =>
+            fireEvent.click(
+                screen.getByRole('button', { name: 'buttons.retry' })
+            );
+        retry();
+        await waitFor(() =>
+            expect(client.getQueryState(['studysets', ID])?.status).toBe(
+                'error'
+            )
+        );
+        expect(requests('get-studyset')).toHaveLength(3);
+        expect(screen.getByText('create.refreshFailed')).toBeTruthy();
+
+        respond = () => json({ message: 'ok', studyset: setWith('newer', 2) });
+        retry();
+        await waitFor(() => expect(termInput().value).toBe('newer'));
+        expect(screen.queryByText('create.refreshFailed')).toBeNull();
+    });
 });
