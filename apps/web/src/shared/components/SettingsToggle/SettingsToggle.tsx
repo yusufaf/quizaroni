@@ -26,7 +26,10 @@ const SettingsToggle = ({
                 value={selectedValue}
                 exclusive
                 aria-label={label}
-                onChange={(event, value) => onChange(event, value, property)}
+                onChange={(event, value) => {
+                    // MUI sends null for a click on the selected option.
+                    if (value !== null) onChange(event, value, property);
+                }}
             >
                 {options.map((option) => (
                     <ToggleButton

@@ -68,9 +68,22 @@ export const CardSchema = z.object({
     textColor: z.string().optional(),
 });
 
+const PrintConfigSchema = z.object({
+    layout: z.enum(['flashcard', 'list', 'grid']),
+    includeNotes: z.boolean(),
+    includeFiles: z.boolean(),
+    includeCategories: z.boolean(),
+    showColors: z.boolean(),
+    importantOnly: z.boolean(),
+});
+
+// zod drops keys the schema doesn't list, so every setting needs an entry
+// here to survive a load (#197). The server stores settings unchecked: a bad
+// optional one is dropped rather than failing the whole list.
 export const StudysetMetadataSchema = z.object({
     backgroundColorVisible: z.boolean(),
     cardCountVisible: z.boolean().optional(),
+    cardIndexVisible: z.boolean().optional().catch(undefined),
     contentOnly: z.boolean().optional(),
     customLabelTerminology: z.string(),
     customTerminology: z.string(),
@@ -82,9 +95,11 @@ export const StudysetMetadataSchema = z.object({
         .optional()
         .catch(undefined),
     notesSortDirection: z.enum(['asc', 'desc']).optional().catch(undefined),
+    printConfig: PrintConfigSchema.optional().catch(undefined),
     publiclyViewable: z.boolean(),
     terminology: z.string(),
     textColorVisible: z.boolean(),
+    viewSetLayout: z.enum(['list', 'grid']).optional().catch(undefined),
 });
 
 export const StudysetSchema = z.object({

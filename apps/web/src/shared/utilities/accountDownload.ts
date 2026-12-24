@@ -32,8 +32,8 @@ const asStrings = (value: unknown) =>
         : [];
 
 const readMetadata = (value: unknown): SetDetails['metadata'] => {
-    // Only a check: its result would lose the settings the schema doesn't
-    // list, such as viewSetLayout.
+    // Only a check: its result would lose any setting the schema doesn't
+    // list, such as one from a newer version.
     if (!StudysetMetadataSchema.safeParse(value).success) return undefined;
     const { publiclyViewable: _, ...metadata } = value as StudysetMetadata;
     return metadata;

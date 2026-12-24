@@ -105,6 +105,43 @@ describe('stored record shapes', () => {
         ]);
     });
 
+    it('keeps the stored display settings, and drops bad ones without failing the list (#197)', () => {
+        const printConfig = {
+            layout: 'flashcard',
+            includeNotes: false,
+            includeFiles: true,
+            includeCategories: false,
+            showColors: true,
+            importantOnly: true,
+        };
+        const settings = {
+            cardIndexVisible: false,
+            printConfig,
+            viewSetLayout: 'grid',
+        };
+        const withSettings = (stored: Record<string, unknown>) => ({
+            ...set,
+            metadata: { ...set.metadata, ...stored },
+        });
+        const result = GetAllStudysetsResponseSchema.safeParse({
+            studysets: [
+                withSettings(settings),
+                withSettings({
+                    cardIndexVisible: null,
+                    printConfig: { ...printConfig, layout: null },
+                    viewSetLayout: 'table',
+                }),
+            ],
+        });
+
+        expect(result.error?.issues).toBeUndefined();
+        expect(result.data?.studysets[0]?.metadata).toMatchObject(settings);
+        const bad = result.data?.studysets[1]?.metadata;
+        expect(bad?.cardIndexVisible).toBeUndefined();
+        expect(bad?.printConfig).toBeUndefined();
+        expect(bad?.viewSetLayout).toBeUndefined();
+    });
+
     it('accepts a Logto user who signed up without a username', () => {
         const result = GetUserResponseSchema.safeParse({
             message: 'ok',

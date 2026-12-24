@@ -31,23 +31,28 @@ type Props = {
     studyset: Studyset | undefined;
 };
 
+const DEFAULT_PRINT_CONFIG: PrintConfig = {
+    layout: PRINT_LAYOUTS.LIST,
+    includeNotes: true,
+    includeFiles: true,
+    includeCategories: true,
+    showColors: false,
+    importantOnly: false,
+};
+
 const PrintDialog = ({ open, onClose, studyset }: Props) => {
     const { t } = useTranslation();
     const { mutate: updateStudySet } = useUpdateStudyset();
     const printRef = useRef<HTMLDivElement>(null);
 
-    const defaultPrintConfig: PrintConfig = {
-        layout: studyset?.metadata?.printConfig?.layout ?? PRINT_LAYOUTS.LIST,
-        includeNotes: studyset?.metadata?.printConfig?.includeNotes ?? true,
-        includeFiles: studyset?.metadata?.printConfig?.includeFiles ?? true,
-        includeCategories:
-            studyset?.metadata?.printConfig?.includeCategories ?? true,
-        showColors: studyset?.metadata?.printConfig?.showColors ?? false,
-        importantOnly: studyset?.metadata?.printConfig?.importantOnly ?? false,
+    // The page mounts this dialog before the set has loaded, so the saved
+    // options are read on every render, with this visit's changes on top.
+    const [changes, setChanges] = useState<Partial<PrintConfig>>({});
+    const printSettings: PrintConfig = {
+        ...DEFAULT_PRINT_CONFIG,
+        ...studyset?.metadata?.printConfig,
+        ...changes,
     };
-
-    const [printSettings, setPrintSettings] =
-        useState<PrintConfig>(defaultPrintConfig);
     const [isGenerating, setIsGenerating] = useState(false);
 
     const handleSettingChange = (
@@ -60,7 +65,7 @@ const PrintDialog = ({ open, onClose, studyset }: Props) => {
         }
 
         const newPrintConfig = { ...printSettings, [property]: value };
-        setPrintSettings(newPrintConfig);
+        setChanges((previous) => ({ ...previous, [property]: value }));
 
         updateStudySet({
             studysetUUID: studyset.studysetUUID,

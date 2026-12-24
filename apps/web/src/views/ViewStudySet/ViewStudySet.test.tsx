@@ -113,8 +113,18 @@ vi.mock('./ViewStudySetCard', () => ({ default: () => null }));
 vi.mock('./ViewStudySetCardGrid', () => ({ default: () => null }));
 // Only the layout toggle, so a test can change the view mode.
 vi.mock('./ViewStudysetFilters/ViewStudysetFilters', () => ({
-    default: ({ setViewMode }: { setViewMode: (mode: string) => void }) => (
-        <button title="viewStudySet.gridView" onClick={() => setViewMode('grid')} />
+    default: ({
+        viewMode,
+        setViewMode,
+    }: {
+        viewMode: string;
+        setViewMode: (mode: string) => void;
+    }) => (
+        <>
+            <span data-testid="view-mode">{viewMode}</span>
+            <button title="viewStudySet.listView" onClick={() => setViewMode('list')} />
+            <button title="viewStudySet.gridView" onClick={() => setViewMode('grid')} />
+        </>
     ),
 }));
 vi.mock('./StudyModesGrid/StudyModesGrid', () => ({ default: () => null }));
@@ -650,6 +660,62 @@ describe('ViewStudySet for a class set', () => {
         await screen.findByText('publicView.unavailableTitle');
         expect(screen.queryByText('classSet.readOnly')).toBeNull();
         expect(await getDatabase().classSets.count()).toBe(0);
+    });
+});
+
+describe('ViewStudySet layout (#197)', () => {
+    const withLayout = (id: string, viewSetLayout?: string) => {
+        const set = ownedSet(id);
+        return { ...set, metadata: { ...set.metadata, viewSetLayout } };
+    };
+    const layoutWrites = () =>
+        updateCalls()
+            .map((_, index) => updateBody(index))
+            .filter((body) => body.isMetadataUpdate)
+            .map((body) => body.updates);
+    const shownLayout = () => screen.getByTestId('view-mode').textContent;
+    const settle = () =>
+        act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    it('opens in the stored layout without saving it again', async () => {
+        getStudyset = () => json(200, { studyset: withLayout(ID1, 'grid') });
+        renderView();
+
+        await waitFor(() => expect(shownLayout()).toBe('grid'));
+        await waitFor(() => expect(updateCalls()).toHaveLength(1));
+        await settle();
+        expect(layoutWrites()).toEqual([]);
+    });
+
+    it('goes back to the list for a set with no stored layout', async () => {
+        getStudyset = (id) =>
+            json(200, { studyset: withLayout(id, id === ID1 ? 'grid' : undefined) });
+        const { rerender } = renderView();
+        await waitFor(() => expect(shownLayout()).toBe('grid'));
+
+        routeId = ID2;
+        rerender();
+        await waitFor(() => expect(updateCalls()).toHaveLength(2));
+        await settle();
+        expect(shownLayout()).toBe('list');
+        expect(layoutWrites()).toEqual([]);
+    });
+
+    it('saves every pick, so a quick change back wins over the first save', async () => {
+        getStudyset = () => json(200, { studyset: withLayout(ID1, 'list') });
+        renderView();
+        await waitFor(() => expect(updateCalls()).toHaveLength(1));
+
+        fireEvent.click(screen.getByTitle('viewStudySet.gridView'));
+        fireEvent.click(screen.getByTitle('viewStudySet.listView'));
+        await waitFor(() =>
+            expect(layoutWrites()).toEqual([
+                { viewSetLayout: 'grid' },
+                { viewSetLayout: 'list' },
+            ])
+        );
+        await settle();
+        expect(shownLayout()).toBe('list');
     });
 });
 

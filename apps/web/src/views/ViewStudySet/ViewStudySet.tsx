@@ -278,21 +278,17 @@ const OwnedStudySet = (props: Props) => {
 
   // Sync view mode from metadata
   useEffect(() => {
-    if (selectedStudyset?.metadata?.viewSetLayout) {
-      setViewMode(selectedStudyset.metadata.viewSetLayout);
-    }
-  }, [selectedStudyset?.metadata?.viewSetLayout]);
+    setViewMode(
+      selectedStudyset?.metadata?.viewSetLayout ?? VIEWSET_LAYOUTS.LIST,
+    );
+  }, [studysetUUID, selectedStudyset?.metadata?.viewSetLayout]);
 
-  // Persist view mode to metadata
-  useEffect(() => {
-    if (
-      viewMode &&
-      isOwnedSetLoaded &&
-      selectedStudyset?.metadata?.viewSetLayout !== viewMode
-    ) {
-      updateMetadataField("viewSetLayout", viewMode);
-    }
-  }, [viewMode]);
+  // Saved on the pick itself, not whenever viewMode changes, so opening a set
+  // never writes to it (#197).
+  const handleViewModeChange = (newViewMode: string) => {
+    setViewMode(newViewMode);
+    if (isOwnedSetLoaded) updateMetadataField("viewSetLayout", newViewMode);
+  };
 
   const updateMetadataField = (property: string, newValue: any) => {
     updateStudySet({
@@ -525,7 +521,7 @@ const OwnedStudySet = (props: Props) => {
           setSortDirection={setSortDirection}
           sortDirection={sortDirection}
           viewMode={viewMode}
-          setViewMode={setViewMode}
+          setViewMode={handleViewModeChange}
           cardCount={selectedStudyset?.cards?.length ?? 0}
           cardCountVisible={selectedStudyset?.metadata?.cardCountVisible}
         />
@@ -624,6 +620,7 @@ const OwnedStudySet = (props: Props) => {
         studyset={selectedStudyset}
       />
       <PrintDialog
+        key={studysetUUID}
         open={selectedDialog === VIEW_SET_DIALOGS.PRINT}
         onClose={onDialogClose}
         studyset={selectedStudyset}

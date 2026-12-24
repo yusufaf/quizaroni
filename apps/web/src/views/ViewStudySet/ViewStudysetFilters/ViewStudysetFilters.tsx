@@ -46,7 +46,7 @@ type Props = {
     selectedSort: string;
     setSelectedSort: Dispatch<SetStateAction<string>>;
     viewMode: string;
-    setViewMode: Dispatch<SetStateAction<string>>;
+    setViewMode: (viewMode: string) => void;
     cardCount?: number;
     cardCountVisible?: boolean;
 };
