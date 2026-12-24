@@ -40,9 +40,9 @@ For each set, select one of these:
 
 Each of them deletes all of the set's reports, and no history is kept. If the set is still public, or becomes public again, the same people can report it again.
 
-**Hide all by owner** appears when the set's owner has other public sets. It takes down all the sets they have public now, in one step, and deletes the reports on those sets. Classes that use them lose access too. The owner can still publish other sets, within the [limits](/self-host/configuration/#qz_max_published_sets).
+**Hide all by owner** appears when the set's owner has other public sets. It takes down all the sets they have public now, in one step, and deletes the reports on those sets. Classes that use them lose access too. If the reported set itself isn't public, it isn't hidden and stays in the list: select **Hide** on it too. The owner can still publish other sets, within the [limits](/self-host/configuration/#qz_max_published_sets).
 
-To undo it, run `quizaroni hide --clear <set>` for each set. The server log lists their ids: read it with `docker compose logs quizaroni`, `journalctl -u quizaroni`, or in the window the server runs in.
+To undo it, run `quizaroni hide --clear <set>` for each set. The server log lists their ids: read it with `docker compose logs quizaroni`, `journalctl -u quizaroni`, or in the window the server runs in. If you might want to undo it, copy the ids right away: updating the Docker container clears its log.
 
 If nobody has reported an account's sets, use `quizaroni hide <set> --owner` with a link to any of them. See [Command-line tools](#command-line-tools).
 

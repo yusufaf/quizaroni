@@ -531,11 +531,11 @@ describe('Admin reports', () => {
             owner: { ...REPORTED.owner, listedSets: 3 },
         };
         const HIDE_URL = '/api/admin/users/u-owen/hide-sets';
-        const NAME = 'reports.hideOwnerFor:{"name":"Owen"}';
+        const NAME = 'reports.hideOwnerFor:{"name":"Owen (@owen1)"}';
         const openDialog = async () => {
             fireEvent.click(await screen.findByRole('button', { name: NAME }));
             return screen.findByRole('dialog', {
-                name: 'reports.confirmOwnerTitle:{"name":"Owen"}',
+                name: 'reports.confirmOwnerTitle:{"name":"Owen (@owen1)"}',
             });
         };
         const confirm = async () =>
@@ -562,6 +562,26 @@ describe('Admin reports', () => {
             );
         });
 
+        it.each([
+            ['their email without a username', 'owen@example.com', 'Owen (owen@example.com)'],
+            ['their name alone without either', null, 'Owen'],
+        ])('names the owner by %s', async (_name, email, name) => {
+            routeFetch({
+                reports: [
+                    {
+                        ...PROLIFIC,
+                        owner: { ...PROLIFIC.owner, username: null, email },
+                    },
+                ],
+            });
+            renderAdmin();
+            expect(
+                await screen.findByRole('button', {
+                    name: `reports.hideOwnerFor:{"name":"${name}"}`,
+                })
+            ).toBeTruthy();
+        });
+
         it('posts only after confirming', async () => {
             routeFetch({ reports: [PROLIFIC] });
             renderAdmin();
@@ -579,7 +599,7 @@ describe('Admin reports', () => {
 
             await confirm();
             expect(
-                await screen.findByText('reports.ownerHidden:{"name":"Owen"}')
+                await screen.findByText('reports.ownerHidden:{"name":"Owen (@owen1)"}')
             ).toBeTruthy();
             await waitFor(() => expect(document.activeElement).toBe(heading()));
             expect(postBodies(HIDE_URL)).toEqual([{}]);

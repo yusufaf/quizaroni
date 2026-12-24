@@ -27,6 +27,13 @@ import { usePublishEnabled } from 'state/api/publishAPI';
 
 const NAMESPACES = ['admin', 'common', 'explore'] as const;
 
+// Display names aren't unique, and hiding everything by the wrong owner is
+// slow to undo.
+const ownerLabel = ({ name, username, email }: ReportedSet['owner']) => {
+    const handle = username ? `@${username}` : email;
+    return handle ? `${name} (${handle})` : name;
+};
+
 type ItemProps = {
     set: ReportedSet;
     title: string;
@@ -146,7 +153,9 @@ const ReportedSetItem = ({
                             color="error"
                             disabled={busy}
                             onClick={(e) => onHideOwner(e.currentTarget)}
-                            aria-label={t('reports.hideOwnerFor', { name })}
+                            aria-label={t('reports.hideOwnerFor', {
+                                name: ownerLabel(set.owner),
+                            })}
                         >
                             {t('reports.hideOwner')}
                         </Button>
@@ -282,7 +291,7 @@ const ReportsSection = () => {
                                 askFirst(button, {
                                     kind: 'owner',
                                     userId: set.owner.id,
-                                    name: set.owner.name,
+                                    name: ownerLabel(set.owner),
                                     total: set.owner.listedSets,
                                 })
                             }
