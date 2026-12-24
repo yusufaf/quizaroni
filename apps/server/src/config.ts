@@ -18,6 +18,10 @@ export type ServerConfig = {
     publish: boolean;
     classes: boolean;
     stream: boolean;
+    /** Card images per account, in bytes; 0 means no limit. */
+    storageQuotaBytes: number;
+    /** Study sets per account; 0 means no limit. */
+    maxSets: number;
     openBrowser: boolean;
 };
 
@@ -32,6 +36,10 @@ export class ConfigError extends Error {}
 
 export const DEFAULT_PORT = 8080;
 export const DEFAULT_HOST = '127.0.0.1';
+export const DEFAULT_STORAGE_QUOTA_MB = 1000;
+export const DEFAULT_MAX_SETS = 1000;
+const BYTES_PER_MB = 1_000_000;
+const MAX_LIMIT = 1_000_000_000;
 const DEFAULT_DATA_DIR = 'data';
 const DEV_DEFAULTS: ConfigDefaults = {
     dataDir: DEFAULT_DATA_DIR,
@@ -65,6 +73,8 @@ Options (each can also be set with the QZ_* environment variable shown):
   --publish <bool>     Let users publish sets to Explore and share them by public link; off hides published sets until it's on again (QZ_PUBLISH, default true)
   --classes <bool>     Turn on classrooms, still in development: teacher roles and approvals (QZ_CLASSES, default false)
   --stream <bool>      Turn on the class stream, still in development: posts, comments and live updates; needs --classes (QZ_STREAM, default false)
+  --storage-quota-mb <number>  Card images each account can store, in MB, 0 for no limit (QZ_STORAGE_QUOTA_MB, default ${DEFAULT_STORAGE_QUOTA_MB})
+  --max-sets <number>  Study sets each account can have, 0 for no limit (QZ_MAX_SETS, default ${DEFAULT_MAX_SETS})
   --open-browser <bool>  Open the app in a browser once started (QZ_OPEN_BROWSER, default true for the standalone binary on a desktop, else false)
   --help               Show this help
 
@@ -108,6 +118,8 @@ const ENV_NAMES = {
     publish: 'QZ_PUBLISH',
     classes: 'QZ_CLASSES',
     stream: 'QZ_STREAM',
+    'storage-quota-mb': 'QZ_STORAGE_QUOTA_MB',
+    'max-sets': 'QZ_MAX_SETS',
     'open-browser': 'QZ_OPEN_BROWSER',
 } as const;
 
@@ -142,6 +154,8 @@ function parseFlags(argv: string[]): Partial<Record<OptionName, string>> {
                 publish: { type: 'string' },
                 classes: { type: 'string' },
                 stream: { type: 'string' },
+                'storage-quota-mb': { type: 'string' },
+                'max-sets': { type: 'string' },
                 'open-browser': { type: 'string' },
                 help: { type: 'boolean' },
             },
@@ -164,6 +178,16 @@ function parsePort({ value, source }: Setting): number {
         );
     }
     return port;
+}
+
+function parseLimit({ value, source }: Setting): number {
+    const limit = Number(value);
+    if (!/^\d+$/.test(value) || limit > MAX_LIMIT) {
+        throw new ConfigError(
+            `${source} must be a whole number up to ${MAX_LIMIT}, 0 for no limit (got "${value}")`
+        );
+    }
+    return limit;
 }
 
 const TRUE_VALUES = new Set(['true', '1', 'yes']);
@@ -379,6 +403,8 @@ export function loadConfig(
     const publish = setting('publish');
     const classes = setting('classes');
     const stream = setting('stream');
+    const storageQuotaMb = setting('storage-quota-mb');
+    const maxSets = setting('max-sets');
     const openBrowser = setting('open-browser');
 
     return {
@@ -397,6 +423,11 @@ export function loadConfig(
         publish: publish ? parseBoolean(publish) : true,
         classes: classes ? parseBoolean(classes) : false,
         stream: stream ? parseBoolean(stream) : false,
+        storageQuotaBytes:
+            (storageQuotaMb
+                ? parseLimit(storageQuotaMb)
+                : DEFAULT_STORAGE_QUOTA_MB) * BYTES_PER_MB,
+        maxSets: maxSets ? parseLimit(maxSets) : DEFAULT_MAX_SETS,
         openBrowser: openBrowser
             ? parseBoolean(openBrowser)
             : defaults.openBrowser,

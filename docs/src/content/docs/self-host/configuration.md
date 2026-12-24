@@ -78,6 +78,22 @@ Flag: `--classes <bool>`. Default `false`. Turn on classes: teacher roles, teach
 
 Flag: `--stream <bool>`. Default `false`. Turn on the class stream: posts, comments and live updates. Needs `QZ_CLASSES`. Still in development.
 
+## Limits
+
+Each account, admins included, can use only so much of the server's disk. When someone reaches a limit, the app tells them what to delete. Lowering a limit deletes nothing: an account already over it keeps everything, and can't add more until it's back under.
+
+### `QZ_STORAGE_QUOTA_MB`
+
+Flag: `--storage-quota-mb <number>`. Default `1000`. How many MB of card images each account can store. `0` means no limit.
+
+An image counts at its full size in every set that has it, including duplicated, combined and saved sets. Removing an image from a card and saving the set frees its space, and so does deleting the set. Profile pictures and the text of sets don't count.
+
+### `QZ_MAX_SETS`
+
+Flag: `--max-sets <number>`. Default `1000`. How many study sets each account can have. `0` means no limit.
+
+Created, duplicated and saved sets all count. The text of one set is at most 400 KB, so this also limits how much text an account can store.
+
 ## Setup without a browser
 
 Used only while [setup](/self-host/setup/#setup-without-a-browser) isn't done. Environment only.
