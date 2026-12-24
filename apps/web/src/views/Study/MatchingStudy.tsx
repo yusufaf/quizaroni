@@ -25,6 +25,13 @@ import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
 import { useChangeSettings } from './shared/useChangeSettings';
+import {
+    checkPair,
+    claimTile,
+    tileKey,
+    type MatchTile,
+    type PairResult,
+} from 'shared/utilities/matchingTiles';
 import { getSides } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { pickCards } from 'shared/utilities/studyCardFilter';
@@ -43,15 +50,6 @@ type Props = {
     cards: CardType[];
     cardFilter: string;
     assignmentId?: string;
-};
-
-type MatchCard = {
-    id: string;
-    text: string;
-    // Left column: what is asked; right column: what answers it (#426).
-    column: 'prompt' | 'answer';
-    cardUUID: string;
-    matched: boolean;
 };
 
 const MatchingStudy = ({
@@ -96,9 +94,9 @@ const MatchingStudy = ({
         useHaptics();
     const { schedule: scheduleAdvance, clear: cancelAdvance } = useTimeout();
 
-    const [termCards, setTermCards] = useState<MatchCard[]>([]);
-    const [definitionCards, setDefinitionCards] = useState<MatchCard[]>([]);
-    const [selectedCards, setSelectedCards] = useState<MatchCard[]>([]);
+    const [termCards, setTermCards] = useState<MatchTile[]>([]);
+    const [definitionCards, setDefinitionCards] = useState<MatchTile[]>([]);
+    const [selectedCards, setSelectedCards] = useState<MatchTile[]>([]);
     const [matchedPairs, setMatchedPairs] = useState<Set<string>>(new Set());
     const [timeElapsed, setTimeElapsed] = useState(0);
     const [showResults, setShowResults] = useState(false);
@@ -177,21 +175,27 @@ const MatchingStudy = ({
             card,
             ...getSides(card, answerWith, seed),
         }));
-        const terms: MatchCard[] = sides.map(({ card, prompt }) => ({
-            id: `prompt-${card.cardUUID}`,
-            text: prompt,
-            column: 'prompt',
-            cardUUID: card.cardUUID,
-            matched: matched.has(card.cardUUID),
-        }));
+        const terms: MatchTile[] = sides.map(
+            ({ card, prompt, promptSide }) => ({
+                id: `prompt-${card.cardUUID}`,
+                text: prompt,
+                column: 'prompt',
+                cardUUID: card.cardUUID,
+                key: tileKey(card, promptSide),
+                matched: matched.has(card.cardUUID),
+            })
+        );
 
-        const definitions: MatchCard[] = sides.map(({ card, answer }) => ({
-            id: `answer-${card.cardUUID}`,
-            text: answer,
-            column: 'answer',
-            cardUUID: card.cardUUID,
-            matched: matched.has(card.cardUUID),
-        }));
+        const definitions: MatchTile[] = sides.map(
+            ({ card, answer, answerSide }) => ({
+                id: `answer-${card.cardUUID}`,
+                text: answer,
+                column: 'answer',
+                cardUUID: card.cardUUID,
+                key: tileKey(card, answerSide),
+                matched: matched.has(card.cardUUID),
+            })
+        );
 
         setTermCards(terms);
         setDefinitionCards([...definitions].sort(() => Math.random() - 0.5));
@@ -199,7 +203,7 @@ const MatchingStudy = ({
         setSelectedCards([]);
     };
 
-    const handleCardClick = (card: MatchCard) => {
+    const handleCardClick = (card: MatchTile) => {
         if (card.matched || selectedCards.some((c) => c.id === card.id)) return;
 
         const newSelected = [...selectedCards, card];
@@ -213,28 +217,25 @@ const MatchingStudy = ({
         }
     };
 
-    const checkMatch = (card1: MatchCard, card2: MatchCard) => {
-        const isMatch =
-            card1.cardUUID === card2.cardUUID && card1.column !== card2.column;
+    const checkMatch = (card1: MatchTile, card2: MatchTile) => {
+        const sameColumn = card1.column === card2.column;
+        const [prompt, answer] =
+            card1.column === 'prompt' ? [card1, card2] : [card2, card1];
+        const result: PairResult = sameColumn
+            ? { kind: 'wrong' }
+            : checkPair(prompt, answer, termCards, definitionCards);
 
-        if (isMatch) {
+        if (result.kind === 'match') {
             // Correct match
+            const { cardUUID } = result;
             hapticLight();
             const newMatched = new Set(matchedPairs);
-            newMatched.add(card1.cardUUID);
+            newMatched.add(cardUUID);
             setMatchedPairs(newMatched);
 
             // Update cards as matched
-            setTermCards((prev) =>
-                prev.map((c) =>
-                    c.cardUUID === card1.cardUUID ? { ...c, matched: true } : c
-                )
-            );
-            setDefinitionCards((prev) =>
-                prev.map((c) =>
-                    c.cardUUID === card1.cardUUID ? { ...c, matched: true } : c
-                )
-            );
+            setTermCards((prev) => claimTile(prev, prompt, cardUUID));
+            setDefinitionCards((prev) => claimTile(prev, answer, cardUUID));
 
             // Calculate score with time bonus
             const baseScore = SCORING.CORRECT_ANSWER;
@@ -242,12 +243,12 @@ const MatchingStudy = ({
             incrementScore(baseScore + timeBonus);
 
             // Update card progress
-            updateCardProgress(card1.cardUUID, 4);
+            updateCardProgress(cardUUID, 4);
 
             // Record answer
             recordAnswer({
-                cardUUID: card1.cardUUID,
-                correct: !missedRef.current.has(card1.cardUUID),
+                cardUUID,
+                correct: !missedRef.current.has(cardUUID),
                 timeSpent: timeElapsed,
                 hintsUsed: 0,
             });
@@ -276,8 +277,9 @@ const MatchingStudy = ({
             setSelectedCards([]);
         } else {
             // Incorrect match. Two tiles from the same column aren't a
-            // guess at a pair, so they don't count as a miss.
-            if (card1.column !== card2.column) {
+            // guess at a pair, so they don't count as a miss. Neither does a
+            // right pair whose card is already matched.
+            if (!sameColumn && result.kind === 'wrong') {
                 missedRef.current.add(card1.cardUUID);
                 missedRef.current.add(card2.cardUUID);
             }
