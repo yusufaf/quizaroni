@@ -169,7 +169,13 @@ export const studyset = sqliteTable(
         index('studyset_owner_created_idx').on(t.ownerId, t.createdAt),
         index('studyset_published_idx').on(t.publishedAt, t.studysetUUID),
         index('studyset_featured_idx').on(t.featuredAt),
-        index('studyset_hidden_idx').on(t.hiddenAt),
+        // Matches LISTED (studysets/gate.ts); SQLite uses it only for queries
+        // whose filter implies this one.
+        index('studyset_listed_idx')
+            .on(t.publishedAt, t.studysetUUID)
+            .where(
+                sql`${t.isPublic} = 1 and ${t.hiddenAt} is null and ${t.publishedAt} is not null`
+            ),
         index('studyset_save_count_idx').on(t.saveCount),
     ]
 );

@@ -1,0 +1,2 @@
+DROP INDEX `studyset_hidden_idx`;--> statement-breakpoint
+CREATE INDEX `studyset_listed_idx` ON `studyset` (`published_at`,`studyset_uuid`) WHERE "studyset"."is_public" = 1 and "studyset"."hidden_at" is null and "studyset"."published_at" is not null;
