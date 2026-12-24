@@ -28,7 +28,14 @@ const metadata = {
     labelTerminology: 'Label',
     notesDrawerInitial: 'closed',
     notesDrawerPosition: 'right',
-    printConfig: { layout: 'grid' },
+    printConfig: {
+        layout: 'grid',
+        includeNotes: false,
+        includeFiles: true,
+        includeCategories: true,
+        showColors: true,
+        importantOnly: false,
+    },
     publiclyViewable: true,
     terminology: 'Word',
     textColorVisible: false,
@@ -99,6 +106,28 @@ describe('readAccountDownload', () => {
             categories: ['Cells'],
             important: true,
         });
+    });
+
+    it('restores a setting saved as null as its default, and keeps unknown ones (#197)', () => {
+        const { sets } = read(
+            studyset({
+                metadata: {
+                    ...metadata,
+                    cardCountVisible: null,
+                    notesDrawerPosition: null,
+                    viewSetLayout: null,
+                    fromNewerVersion: 'kept',
+                },
+            })
+        );
+        const restored = JSON.parse(JSON.stringify(sets![0]!.details.metadata));
+        expect(restored).toMatchObject({
+            cardCountVisible: true,
+            notesDrawerPosition: 'right',
+            fromNewerVersion: 'kept',
+        });
+        expect(restored).not.toHaveProperty('viewSetLayout');
+        expect(restored).not.toHaveProperty('publiclyViewable');
     });
 
     it('gives cards fresh IDs and counts the files it drops', () => {

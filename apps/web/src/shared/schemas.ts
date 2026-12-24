@@ -88,7 +88,7 @@ const PrintConfigSchema = z.object({
 // failing the whole list.
 export const StudysetMetadataSchema = z.object({
     backgroundColorVisible: z.boolean(),
-    cardCountVisible: z.boolean().optional().catch(undefined),
+    cardCountVisible: z.boolean().optional().catch(true),
     cardIndexVisible: z.boolean().optional().catch(undefined),
     contentOnly: z.boolean().optional().catch(undefined),
     customLabelTerminology: z.string(),

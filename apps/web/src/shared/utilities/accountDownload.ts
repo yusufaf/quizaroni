@@ -32,10 +32,15 @@ const asStrings = (value: unknown) =>
         : [];
 
 const readMetadata = (value: unknown): SetDetails['metadata'] => {
-    // Only a check: its result would lose any setting the schema doesn't
-    // list, such as one from a newer version.
-    if (!StudysetMetadataSchema.safeParse(value).success) return undefined;
-    const { publiclyViewable: _, ...metadata } = value as StudysetMetadata;
+    const { data } = StudysetMetadataSchema.safeParse(value);
+    if (!data) return undefined;
+    // The original goes underneath, because the parsed copy has lost any
+    // setting the schema doesn't list, such as one from a newer version. The
+    // parsed copy goes on top, so a setting saved as null isn't restored.
+    const { publiclyViewable: _, ...metadata } = {
+        ...(value as StudysetMetadata),
+        ...data,
+    };
     return metadata;
 };
 

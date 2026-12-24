@@ -146,7 +146,7 @@ describe('stored record shapes', () => {
         // Only the bad option goes back to its default.
         expect(bad?.printConfig).toEqual({ ...printConfig, layout: 'list' });
         expect(bad?.viewSetLayout).toBeUndefined();
-        expect(bad?.cardCountVisible).toBeUndefined();
+        expect(bad?.cardCountVisible).toBe(true);
         expect(bad?.contentOnly).toBeUndefined();
         expect(bad?.notesDrawerInitial).toBe('open');
         expect(bad?.notesDrawerPosition).toBe('right');
