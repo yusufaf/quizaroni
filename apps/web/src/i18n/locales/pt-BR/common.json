@@ -648,6 +648,7 @@
         "swapAll": "Inverter Tudo",
         "reverseCards": "Inverter Cartões",
         "errorUpdate": "Erro ao atualizar o conjunto de estudo",
+        "notInLibrary": "Você só pode editar conjuntos da sua biblioteca.",
         "labelsSoftLimitWarning": "Usar mais de 10 etiquetas pode dificultar a organização. Considere remover algumas.",
         "importMethod": "Método de Importação",
         "importStepInput": "Adicione seus cartões",

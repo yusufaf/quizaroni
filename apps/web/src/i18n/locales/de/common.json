@@ -648,6 +648,7 @@
         "swapAll": "Alle tauschen",
         "reverseCards": "Karten umkehren",
         "errorUpdate": "Fehler beim Aktualisieren des Lernsets",
+        "notInLibrary": "Du kannst nur Lernsets aus deiner Bibliothek bearbeiten.",
         "labelsSoftLimitWarning": "Mehr als 10 Labels können die Übersicht erschweren. Überlege, einige zu entfernen.",
         "importMethod": "Importmethode",
         "importStepInput": "Karten hinzufügen",

@@ -681,6 +681,7 @@
         "swapAll": "Swap All",
         "reverseCards": "Reverse Cards",
         "errorUpdate": "Error updating study set",
+        "notInLibrary": "You can only edit sets in your library.",
         "labelsSoftLimitWarning": "Using more than 10 labels can make organization harder. Consider removing a few.",
         "importMethod": "Import Method",
         "importStepInput": "Add your cards",

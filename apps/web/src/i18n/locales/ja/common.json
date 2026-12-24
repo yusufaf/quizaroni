@@ -635,6 +635,7 @@
         "swapAll": "すべて入れ替え",
         "reverseCards": "カードを反転",
         "errorUpdate": "学習セットの更新中にエラーが発生しました",
+        "notInLibrary": "編集できるのは自分のライブラリにある学習セットだけです。",
         "labelsSoftLimitWarning": "ラベルを10個以上使用すると整理しにくくなる場合があります。いくつか減らすことをご検討ください。",
         "importMethod": "インポート方法",
         "importStepInput": "カードを追加",

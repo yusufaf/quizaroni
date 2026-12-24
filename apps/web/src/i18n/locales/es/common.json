@@ -681,6 +681,7 @@
         "swapAll": "Intercambiar Todo",
         "reverseCards": "Invertir Tarjetas",
         "errorUpdate": "Error al actualizar set de estudio",
+        "notInLibrary": "Solo puedes editar sets de tu biblioteca.",
         "labelsSoftLimitWarning": "Usar más de 10 etiquetas puede dificultar la organización. Considera quitar algunas.",
         "importMethod": "Método de Importación",
         "importStepInput": "Añade tus tarjetas",
