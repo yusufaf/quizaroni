@@ -1,5 +1,5 @@
 import type { Database } from 'bun:sqlite';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import { adminRoutes } from './admin/routes';
 import { type AiDeps, aiRoutes } from './ai/routes';
@@ -19,6 +19,7 @@ import { apiRequestGuard } from './http/api-guard';
 import { type ImageDeps, imageRoutes } from './images/routes';
 import type { Mailer } from './mail/mailer';
 import { progressRoutes } from './progress/routes';
+import { sitemapSets } from './public/explore';
 import { publicRoutes } from './public/routes';
 import { toPublicStudyset } from './public/views';
 import { type ReportDeps, reportRoutes } from './reports/routes';
@@ -240,21 +241,7 @@ export function createApp({
     );
 
     app.get('/sitemap.xml', (c) => {
-        const sets = publish
-            ? db
-                  .select({
-                      studysetUUID: studyset.studysetUUID,
-                      updatedAt: studyset.updatedAt,
-                  })
-                  .from(studyset)
-                  .where(LISTED)
-                  .orderBy(
-                      desc(studyset.publishedAt),
-                      desc(studyset.studysetUUID)
-                  )
-                  .limit(SITEMAP_MAX_SETS)
-                  .all()
-            : [];
+        const sets = publish ? sitemapSets(db, SITEMAP_MAX_SETS) : [];
         return c.body(sitemapXml(auth().publicUrl, sets), 200, {
             'Content-Type': 'application/xml; charset=utf-8',
             'Cache-Control': REVALIDATE,

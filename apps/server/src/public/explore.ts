@@ -245,6 +245,22 @@ export function loadIndex(db: Db): { entries: IndexEntry[]; truncated: boolean }
     return { entries, truncated };
 }
 
+export function sitemapSets(
+    db: Db,
+    limit: number
+): { studysetUUID: string; updatedAt: Date }[] {
+    return db
+        .select({
+            studysetUUID: studyset.studysetUUID,
+            updatedAt: studyset.updatedAt,
+        })
+        .from(studyset)
+        .where(LISTED)
+        .orderBy(desc(studyset.publishedAt), desc(studyset.studysetUUID))
+        .limit(limit)
+        .all();
+}
+
 // Re-reads the page's sets under LISTED; one hidden or deleted in between
 // (by the CLI or hand-run SQL) is skipped.
 export function summariesFor(db: Db, ids: string[]): ExploreSetSummary[] {
