@@ -8,8 +8,8 @@ export type DownloadedSet = {
     cards: Card[];
     categories: string[];
     details: SetDetails;
-    // Images and audio left out of the cards.
-    fileCount: number;
+    // Images and audio left out of each card.
+    fileCounts: number[];
 };
 
 export type AccountDownload = {
@@ -42,7 +42,7 @@ const readMetadata = (value: unknown): SetDetails['metadata'] => {
 const readSet = (raw: RawObject): DownloadedSet => {
     const { title, description, favorited } = raw;
     const metadata = readMetadata(raw.metadata);
-    let fileCount = 0;
+    const fileCounts: number[] = [];
     // A card with an empty side is kept: a restore mustn't lose cards.
     const cards = (Array.isArray(raw.cards) ? raw.cards : [])
         .filter(isObject)
@@ -54,7 +54,7 @@ const readSet = (raw: RawObject): DownloadedSet => {
             );
             // The files belong to another account, so the server would refuse
             // a set that has them.
-            fileCount += card.files.length;
+            fileCounts.push(card.files.length);
             return { ...card, files: [] };
         });
     return {
@@ -67,7 +67,7 @@ const readSet = (raw: RawObject): DownloadedSet => {
             ...(typeof favorited === 'boolean' && { favorited }),
             ...(metadata && { metadata }),
         },
-        fileCount,
+        fileCounts,
     };
 };
 

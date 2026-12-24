@@ -640,6 +640,21 @@ describe('ImportFlow create mode account download', () => {
         expect(screen.queryByText('import.filesLeftOut')).toBeNull();
     });
 
+    it('mentions no files once the card that had them is unticked', async () => {
+        await dropDownload(french, biology);
+        fireEvent.mouseDown(
+            screen.getByRole('combobox', { name: 'import.setToPreview' })
+        );
+        fireEvent.click(screen.getByRole('option', { name: 'Biology' }));
+        const [withFiles, without] = screen.getAllByRole('checkbox', {
+            name: 'create.previewSelectCard',
+        });
+        fireEvent.click(without!);
+        expect(screen.getAllByText('import.filesLeftOut')).toHaveLength(1);
+        fireEvent.click(withFiles!);
+        expect(screen.queryByText('import.filesLeftOut')).toBeNull();
+    });
+
     it.each([
         ['without sets', undefined, 'import.downloadNoSets'],
         ['with no set that has cards', [], 'import.downloadEmpty'],

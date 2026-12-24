@@ -115,8 +115,8 @@ type ImportSource = {
 // An Anki deck, or a set in an account download.
 type SourceDeck = Omit<DeckGroup, 'title' | 'source'> & {
     name: string;
-    // Images and audio left out of a restored set.
-    fileCount?: number;
+    // Images and audio left out of each card of a restored set.
+    fileCounts?: number[];
 };
 
 // Where a deck's cards sit in the previewed cards.
@@ -619,12 +619,12 @@ const ImportFlow = (props: Props) => {
                 if (isCreate && decks && (download || decks.length > 1)) {
                     let start = 0;
                     ranges = decks.map(
-                        ({ name, cards, categories, details, fileCount }) => {
+                        ({ name, cards, categories, details, fileCounts }) => {
                             const range = {
                                 name,
                                 categories,
                                 details,
-                                fileCount,
+                                fileCounts,
                                 start,
                                 count: cards.length,
                             };
@@ -997,11 +997,16 @@ const ImportFlow = (props: Props) => {
 
     const isDownload = previewSource?.isDownload ?? false;
     const emptySets = previewSource?.emptySets ?? 0;
-    const filesLeftOut = (previewDecks ?? []).reduce(
-        (sum, deck, index) =>
-            includedDecks[index] ? sum + (deck.fileCount ?? 0) : sum,
-        0
-    );
+    // Of the ticked cards in the ticked sets.
+    const filesLeftOut = (previewDecks ?? [])
+        .flatMap((deck, index) =>
+            includedDecks[index]
+                ? (deck.fileCounts ?? []).filter(
+                      (_count, i) => selectedRows[deck.start + i]
+                  )
+                : []
+        )
+        .reduce((sum, count) => sum + count, 0);
 
     // The ticked cards of each included deck, under the deck's name.
     const deckGroups = useMemo<DeckGroup[]>(

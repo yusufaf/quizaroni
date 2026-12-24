@@ -85,7 +85,7 @@ describe('readAccountDownload', () => {
         expect(sets![0]).toMatchObject({
             title: 'Biology',
             categories: ['Unused', 'Cells'],
-            fileCount: 0,
+            fileCounts: [0],
         });
         expect(sets![0]!.details).toEqual({
             labels: ['School'],
@@ -111,8 +111,8 @@ describe('readAccountDownload', () => {
                 ],
             })
         );
-        const { cards, fileCount } = sets![0]!;
-        expect(fileCount).toBe(3);
+        const { cards, fileCounts } = sets![0]!;
+        expect(fileCounts).toEqual([2, 1, 0]);
         expect(cards.map((c) => c.files)).toEqual([[], [], []]);
         expect(new Set(cards.map((c) => c.cardUUID)).size).toBe(3);
         expect(cards.map((c) => c.cardUUID)).not.toContain(CARD_ID);
@@ -162,7 +162,7 @@ describe('readAccountDownload', () => {
                 title: '',
                 categories: ['Cells'],
                 details: { labels: [] },
-                fileCount: 0,
+                fileCounts: [0],
                 cards: [
                     expect.objectContaining({
                         term: '',
