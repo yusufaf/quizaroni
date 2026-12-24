@@ -6,7 +6,7 @@ import { LOADING_ACTIONS } from 'shared/constants';
 import type { Card, CreateStudysetResponse, UUID } from 'shared/types';
 import { accountLimitMessage } from 'shared/utilities/accountLimit';
 import { guardUnload } from 'shared/utilities/guardUnload';
-import type { PlannedSet } from 'shared/utilities/importSets';
+import type { PlannedSet, SetDetails } from 'shared/utilities/importSets';
 import type { ImportFormat } from 'shared/utilities/importUtils';
 import { randomUUID } from 'shared/utilities/uuid';
 import { isHttpStatus } from 'state/api/apiClient';
@@ -20,6 +20,7 @@ export type ImportItem = {
     title: string;
     cards: Card[];
     categories: string[];
+    details?: SetDetails;
     cardCount: number;
     status: 'pending' | 'created' | 'failed';
     failure?: 'tooLarge' | 'setLimit' | 'other';
@@ -68,7 +69,7 @@ export const useImportSetsStore = create<ImportSetsState>((set, get) => {
         }));
 
     const createOne = async (item: ImportItem, createSet: CreateSet) => {
-        const { studysetUUID, title, cards, categories } = item;
+        const { studysetUUID, title, cards, categories, details } = item;
         try {
             const response = await createSet({
                 studysetUUID,
@@ -76,6 +77,7 @@ export const useImportSetsStore = create<ImportSetsState>((set, get) => {
                 cards,
                 labels: [],
                 categories,
+                ...details,
             });
             if (response.studyset?.studysetUUID !== studysetUUID) {
                 throw new Error('The server created a different set');

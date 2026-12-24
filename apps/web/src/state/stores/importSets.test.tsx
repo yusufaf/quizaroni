@@ -115,6 +115,30 @@ describe('useImportSetsStore', () => {
         expect(toastMock.success).not.toHaveBeenCalled();
     });
 
+    it('sends what a restored set keeps, on a retry too', async () => {
+        const details = {
+            labels: ['School'],
+            description: 'Unit 1',
+            favorited: true,
+            metadata: { terminology: 'Word' },
+        };
+        const create = creator();
+        create.mockRejectedValueOnce(new Error('offline'));
+        await store().start([{ ...planned('a'), details }], 'json', create);
+        await store().retry(create);
+
+        expect(create).toHaveBeenCalledTimes(2);
+        for (const [set] of create.mock.calls) {
+            expect(set).toEqual({
+                studysetUUID: expect.any(String),
+                title: 'a',
+                cards: [{ term: 'a' }],
+                categories: [],
+                ...details,
+            });
+        }
+    });
+
     it('carries on after a failure and says which were too large', async () => {
         await store().start(
             [planned('a'), planned('b'), planned('c')],

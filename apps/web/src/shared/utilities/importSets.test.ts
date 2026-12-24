@@ -128,6 +128,49 @@ describe('planSets', () => {
         }
     });
 
+    it('keeps the stored categories in order, with the unused ones', () => {
+        const { sets } = planSets(
+            'T',
+            [card('a', { categories: ['Bio', 'New'] })],
+            partTitle,
+            { categories: ['Unused', 'Bio'] }
+        );
+        expect(sets[0]?.categories).toEqual(['Unused', 'Bio', 'New']);
+    });
+
+    it('gives every numbered part what the set keeps, within the limit', () => {
+        const details = {
+            labels: ['School'],
+            description: 'x'.repeat(100_000),
+            favorited: true,
+        };
+        const cards = Array.from({ length: 380 }, () => sized(1_000));
+        expect(planSets('T', cards, partTitle).sets).toHaveLength(1);
+
+        const { sets } = planSets('T', cards, partTitle, {
+            categories: ['Unused'],
+            details,
+        });
+        expect(sets).toHaveLength(2);
+        for (const set of sets) {
+            expect(set.details).toEqual(details);
+            expect(set.categories).toEqual(['Unused']);
+            expect(jsonBytes(set)).toBeLessThan(MAX_STUDYSET_BYTES);
+        }
+    });
+
+    it('has room for no card when the details fill the whole set', () => {
+        const cards = [card('a'), card('b')];
+        expect(
+            planSets('T', cards, partTitle, {
+                details: {
+                    labels: [],
+                    description: 'x'.repeat(MAX_STUDYSET_BYTES),
+                },
+            })
+        ).toEqual({ sets: [], tooLarge: cards });
+    });
+
     it('plans nothing when there are no cards', () => {
         expect(planSets('T', [], partTitle)).toEqual({
             sets: [],
@@ -155,6 +198,32 @@ describe('planDeckSets', () => {
         ]);
         expect(sets[0]?.cards).toEqual([small]);
         expect(tooLarge).toEqual([huge]);
+        expect(sets[0]).not.toHaveProperty('source');
+        expect(sets[0]).not.toHaveProperty('details');
+    });
+
+    it('carries what a restored set keeps to each of its parts', () => {
+        const details = { labels: ['School'] };
+        const { sets } = planDeckSets(
+            [
+                {
+                    title: 'A',
+                    cards: Array.from({ length: 600 }, () => sized(1_000)),
+                    categories: ['Bio'],
+                    details,
+                    source: 3,
+                },
+            ],
+            (title, part, total) => `${title} (${part} of ${total})`
+        );
+        expect(sets).toHaveLength(2);
+        for (const set of sets) {
+            expect(set).toMatchObject({
+                categories: ['Bio'],
+                details,
+                source: 3,
+            });
+        }
     });
 });
 

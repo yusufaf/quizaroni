@@ -1,9 +1,23 @@
 import { MAX_STUDYSET_BYTES } from '@quizaroni/shared-types';
 import { DEFAULT_CATEGORIES } from 'shared/constants';
-import type { Card } from 'shared/types';
+import type { Card, StudysetMetadata } from 'shared/types';
 import { findImportDuplicates } from './duplicateCards';
 
-export type PlannedSet = { title: string; cards: Card[]; categories: string[] };
+/** What a restored set keeps besides its title, cards and categories. */
+export type SetDetails = {
+    labels: string[];
+    description?: string;
+    favorited?: boolean;
+    metadata?: Partial<StudysetMetadata>;
+};
+
+export type PlannedSet = {
+    title: string;
+    cards: Card[];
+    categories: string[];
+    details?: SetDetails;
+    source?: number;
+};
 
 export const IMPORT_TITLE_MAX = 200;
 
@@ -120,29 +134,47 @@ export const splitCards = (
     return { parts, tooLarge };
 };
 
-/** Plans the sets an import makes: one, or numbered parts if it is too big. */
+/**
+ * Plans the sets an import makes: one, or numbered parts if it is too big.
+ * Every part gets all the stored categories and details, so they come out of
+ * each part's budget.
+ */
 export const planSets = (
     title: string,
     cards: Card[],
-    partTitle: (part: number, total: number) => string
+    partTitle: (part: number, total: number) => string,
+    { categories = [], details }: Pick<DeckGroup, 'categories' | 'details'> = {}
 ): { sets: PlannedSet[]; tooLarge: Card[] } => {
+    const keptBytes =
+        categories.length > 0 || details
+            ? jsonBytes({ categories, details })
+            : 0;
     const { parts, tooLarge } = splitCards(
         cards,
-        MAX_STUDYSET_BYTES - SET_OVERHEAD_BYTES - jsonBytes(title)
+        MAX_STUDYSET_BYTES - SET_OVERHEAD_BYTES - jsonBytes(title) - keptBytes
     );
     return {
         sets: parts.map((part, index) => ({
             title:
                 parts.length === 1 ? title : partTitle(index + 1, parts.length),
             cards: part,
-            categories: setCategories(part),
+            categories: [...new Set([...categories, ...setCategories(part)])],
+            ...(details && { details }),
         })),
         tooLarge,
     };
 };
 
-/** The cards one Anki deck turns into, under the deck's name. */
-export type DeckGroup = { title: string; cards: Card[] };
+/** The cards one Anki deck or restored set turns into, under its name. */
+export type DeckGroup = {
+    title: string;
+    cards: Card[];
+    categories?: string[];
+    details?: SetDetails;
+    // A restored set's place in the download, which tells apart sets that
+    // share a title.
+    source?: number;
+};
 
 /** Plans each deck as its own set, or numbered parts if it is too big. */
 export const planDeckSets = (
@@ -152,10 +184,18 @@ export const planDeckSets = (
     const sets: PlannedSet[] = [];
     const tooLarge: Card[] = [];
     for (const group of groups) {
-        const planned = planSets(group.title, group.cards, (part, total) =>
-            partTitle(group.title, part, total)
+        const { title, cards, source } = group;
+        const planned = planSets(
+            title,
+            cards,
+            (part, total) => partTitle(title, part, total),
+            group
         );
-        sets.push(...planned.sets);
+        sets.push(
+            ...planned.sets.map((set) =>
+                source === undefined ? set : { ...set, source }
+            )
+        );
         tooLarge.push(...planned.tooLarge);
     }
     return { sets, tooLarge };

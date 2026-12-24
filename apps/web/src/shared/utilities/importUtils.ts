@@ -49,6 +49,33 @@ export const normalizeToCardArray = (
     return { rawCards: [], error: 'Invalid data structure' };
 };
 
+/** Builds a card with new IDs from a raw one, whose sides are already read. */
+export const normalizeCard = (
+    rawCard: any,
+    term: string,
+    definition: string
+): Card => ({
+    term,
+    definition,
+    // Review progress is keyed by cardUUID alone, so an imported card must
+    // never keep the one from the file.
+    cardUUID: randomUUID(),
+    categories: Array.isArray(rawCard.categories)
+        ? rawCard.categories.filter((cat: any) => typeof cat === 'string')
+        : [],
+    files: Array.isArray(rawCard.files) ? rawCard.files : [],
+    // The notes drawer tracks the note being edited by noteUUID alone, so
+    // the file's IDs can't be reused here either.
+    notes: Array.isArray(rawCard.notes)
+        ? rawCard.notes
+              .filter((note: any) => typeof note?.text === 'string')
+              .map((note: any) => ({ ...note, noteUUID: randomUUID() }))
+        : [],
+    important: rawCard.important === true,
+    backgroundColor: rawCard.backgroundColor || undefined,
+    textColor: rawCard.textColor || undefined,
+});
+
 /**
  * Validates and normalizes a single raw card object
  * Returns normalized Card object or null if invalid
@@ -76,30 +103,11 @@ export const validateAndNormalizeCard = (rawCard: any): Card | null => {
         return null;
     }
 
-    // Normalize with EMPTY_CARD defaults
-    const normalized: Card = {
-        term: rawCard.term.trim(),
-        definition: rawCard.definition.trim(),
-        // Review progress is keyed by cardUUID alone, so an imported card must
-        // never keep the one from the file.
-        cardUUID: randomUUID(),
-        categories: Array.isArray(rawCard.categories)
-            ? rawCard.categories.filter((cat: any) => typeof cat === 'string')
-            : [],
-        files: Array.isArray(rawCard.files) ? rawCard.files : [],
-        // The notes drawer tracks the note being edited by noteUUID alone, so
-        // the file's IDs can't be reused here either.
-        notes: Array.isArray(rawCard.notes)
-            ? rawCard.notes
-                  .filter((note: any) => typeof note?.text === 'string')
-                  .map((note: any) => ({ ...note, noteUUID: randomUUID() }))
-            : [],
-        important: rawCard.important === true,
-        backgroundColor: rawCard.backgroundColor || undefined,
-        textColor: rawCard.textColor || undefined,
-    };
-
-    return normalized;
+    return normalizeCard(
+        rawCard,
+        rawCard.term.trim(),
+        rawCard.definition.trim()
+    );
 };
 
 /* ============================================================================
