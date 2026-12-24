@@ -139,6 +139,12 @@
             "issue": "#514"
         }
     },
+    "import-page-restore": {
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        }
+    },
     "import-page": {
         "label-content-name-mismatch": {
             "max": 1,

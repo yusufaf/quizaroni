@@ -1,13 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import { zipSync } from 'fflate';
+import { randomUUID } from 'node:crypto';
 import * as zlib from 'node:zlib';
 import initSqlJs from 'sql.js';
 import { post, signInOrSignUp } from './account';
 
 // The import page (#573): every kind of file becomes a new set without the
 // editor, a deck over the size limit becomes numbered sets, an Anki
-// collection with several decks becomes one set per deck (#576), and leaving
-// the page doesn't stop the sets still being made.
+// collection with several decks becomes one set per deck (#576), an account
+// download restores its sets (#575), and leaving the page doesn't stop the sets
+// still being made.
 
 // Its own address, for its own sign-up and session checks (see
 // signInOrSignUp).
@@ -285,4 +287,93 @@ test('an Anki collection with two decks becomes two sets', async ({ page }) => {
     expect(sets.map((set) => set.title).sort()).toEqual(
         expect.arrayContaining(['Languages › French', 'Languages › German'])
     );
+});
+
+test('an account download restores the chosen sets', async ({ page }) => {
+    type DownloadedSet = {
+        studysetUUID: string;
+        title: string;
+        cards: { cardUUID: string; files: unknown[] }[];
+    };
+    const suffix = randomUUID();
+    const card = (term: string) => ({
+        cardUUID: randomUUID(),
+        term,
+        definition: `${term} definition`,
+        categories: ['Organelles'],
+        files: [],
+        important: true,
+        notes: [],
+    });
+    const add = async (set: Record<string, unknown>) => {
+        const studysetUUID = randomUUID();
+        await post(page, 'studysets/create-studyset', {
+            studyset: { studysetUUID, ...set },
+        });
+        return studysetUUID;
+    };
+    const chosen = await add({
+        title: 'Original cells',
+        labels: ['Biology'],
+        categories: ['Unused', 'Organelles'],
+        cards: [card('nucleus'), card('ribosome')],
+    });
+    const other = await add({ title: 'Original verbs', cards: [card('ir')] });
+
+    const download = await post(page, 'users/download-user-data', {
+        includeStudysets: true,
+    });
+    const sets = (download.studysets as DownloadedSet[]).filter((set) =>
+        [chosen, other].some((id) => id === set.studysetUUID)
+    );
+    expect(sets).toHaveLength(2);
+    const cells = sets.find((set) => set.studysetUUID === chosen)!;
+    const verbs = sets.find((set) => set.studysetUUID === other)!;
+    cells.title = `Cells ${suffix}`;
+    verbs.title = `Verbs ${suffix}`;
+    // Stands in for another account's image: the server refuses a set whose
+    // files it doesn't know.
+    cells.cards[0]!.files = [
+        {
+            association: 'term',
+            key: `${randomUUID()}/nucleus.png`,
+            name: 'nucleus.png',
+            signedURL: '/api/files/nucleus.png',
+            size: 1,
+        },
+    ];
+
+    await page.goto('/import');
+    await chooseFile(
+        page,
+        'quizaroni-data.json',
+        Buffer.from(JSON.stringify({ ...download, studysets: sets }))
+    );
+    await expect(
+        page.getByRole('heading', { name: 'Study sets', exact: true })
+    ).toBeVisible();
+    await page
+        .getByRole('checkbox', { name: `Verbs ${suffix} (1 Card)` })
+        .uncheck();
+    await expect(page.locator('.MuiAlert-message')).toHaveText(
+        "1 image or audio file won't be restored"
+    );
+    await page.getByRole('button', { name: 'Create set' }).click();
+    await expect(page).toHaveURL(/\/view\/[0-9a-f-]{36}$/);
+
+    const [restored, ...rest] = await setsTitled(page, `Cells ${suffix}`);
+    expect(rest).toEqual([]);
+    expect(restored).toMatchObject({
+        labels: ['Biology'],
+        categories: ['Unused', 'Organelles'],
+        cards: [
+            { term: 'nucleus', files: [], important: true },
+            { term: 'ribosome', files: [], important: true },
+        ],
+    });
+    const oldIds = cells.cards.map((c) => c.cardUUID);
+    for (const { cardUUID } of restored!.cards as { cardUUID: string }[]) {
+        expect(oldIds).not.toContain(cardUUID);
+    }
+    expect(await setsTitled(page, `Verbs ${suffix}`)).toEqual([]);
 });

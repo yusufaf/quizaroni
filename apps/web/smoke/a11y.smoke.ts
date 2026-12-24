@@ -297,6 +297,41 @@ async function scanImportPage(
     await scan(page, testInfo, `import-page-preview${suffix}`, options);
 }
 
+const RESTORE_DOWNLOAD = JSON.stringify({
+    format: 'quizaroni-user-data',
+    version: 1,
+    studysets: [
+        {
+            // Nowhere to break.
+            title: 'x'.repeat(100),
+            cards: [{ term: 'Osmosis', definition: 'Diffusion', files: [{}] }],
+        },
+        { title: 'Verbs', cards: [{ term: 'ir', definition: 'to go' }] },
+        { title: 'Empty', cards: [] },
+    ],
+});
+
+// Scans the import page's preview of an account download.
+async function scanRestorePreview(
+    page: Page,
+    testInfo: TestInfo,
+    suffix: string,
+    options?: { rules: string[] }
+) {
+    await page.goto('/import');
+    await page.locator('input[type="file"]').setInputFiles({
+        name: 'quizaroni-data.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(RESTORE_DOWNLOAD),
+    });
+    await expect(
+        page.getByRole('checkbox', { name: 'Select all sets' })
+    ).toBeVisible();
+    // Shows the half-ticked state too.
+    await page.getByRole('checkbox', { name: 'Verbs (1 Card)' }).uncheck();
+    await scan(page, testInfo, `import-page-restore${suffix}`, options);
+}
+
 test.describe('signed in', () => {
     test.beforeEach(async ({ context, page }) => {
         await context.addCookies(cookies);
@@ -394,24 +429,28 @@ test.describe('signed in', () => {
 
     test('import-page', async ({ page }, testInfo) => {
         await scanImportPage(page, testInfo, '');
+        await scanRestorePreview(page, testInfo, '');
     });
 
     test('import-page-dark', async ({ page }, testInfo) => {
         await page.emulateMedia({ colorScheme: 'dark' });
-        await scanImportPage(page, testInfo, '-dark', {
-            rules: ['color-contrast'],
-        });
+        const options = { rules: ['color-contrast'] };
+        await scanImportPage(page, testInfo, '-dark', options);
+        await scanRestorePreview(page, testInfo, '-dark', options);
     });
 
     test('import-page-320', async ({ page }, testInfo) => {
         await page.setViewportSize({ width: 320, height: 640 });
+        const overflow = () =>
+            page.evaluate(
+                () =>
+                    document.documentElement.scrollWidth -
+                    document.documentElement.clientWidth
+            );
         await scanImportPage(page, testInfo, '-320');
-        const overflow = await page.evaluate(
-            () =>
-                document.documentElement.scrollWidth -
-                document.documentElement.clientWidth
-        );
-        expect(overflow).toBeLessThanOrEqual(0);
+        expect(await overflow()).toBeLessThanOrEqual(0);
+        await scanRestorePreview(page, testInfo, '-320');
+        expect(await overflow()).toBeLessThanOrEqual(0);
     });
 
     test('flashcards', async ({ page }, testInfo) => {
