@@ -152,46 +152,73 @@ const readDeckNames = (db: Database): Map<number, string[]> => {
     return names;
 };
 
-const NAMED_ENTITIES: Record<string, string> = {
-    '&nbsp;': ' ',
-    '&amp;': '&',
-    '&lt;': '<',
-    '&gt;': '>',
-    '&quot;': '"',
-    '&#39;': "'",
-    '&apos;': "'",
+// Stand in for tags until whitespace is tidied. Unicode noncharacters, so they
+// can't clash with a field's own text.
+const LINE = '\uFDD0';
+const ROW = '\uFDD1';
+const CELL = '\uFDD2';
+
+const decodeEntities = (text: string): string =>
+    text.includes('&')
+        ? (new DOMParser().parseFromString(
+              text.replace(/</g, '&lt;'),
+              'text/html'
+          ).body.textContent ?? '')
+        : text;
+
+/** What a run of whitespace and tag markers becomes. */
+const tidyGap = (gap: string, offset: number, whole: string): string => {
+    if (offset + gap.length === whole.length) return '';
+    if (gap === ' ' && offset > 0) return gap;
+    const start = offset === 0;
+    const row = gap.lastIndexOf(ROW);
+    const cells = gap.slice(row + 1).split(CELL).length - 1;
+    if (cells > 0) {
+        // Empty cells keep their separator, so later text stays in its column.
+        return start || row >= 0
+            ? (start ? '' : '\n') + `${CELL} `.repeat(cells - 1)
+            : `${` ${CELL}`.repeat(cells)} `;
+    }
+    if (start) return '';
+    const lastTag = Math.max(row, gap.lastIndexOf(LINE));
+    if (lastTag < 0) return gap.replace(/\n\s*\n/, '\n');
+    // A newline next to a tag, and the indentation after it, only lay out the
+    // HTML source. Other spaces are the author's.
+    return '\n' + gap.slice(lastTag + 1).replace(/^\s*\n[ \t]*/, '');
 };
 
 /**
  * Converts an Anki note field's HTML into plain text: drops `[sound:…]` /
- * `<img>` media references (reporting that media was present), converts
- * block-level breaks to newlines, strips remaining tags, and decodes the
- * common HTML entities Anki fields use.
+ * `<img>` media references (reporting that media was present), puts blocks,
+ * list items and table rows on their own lines, joins a row's cells with
+ * ` | `, strips the remaining tags, and decodes every HTML entity once.
  */
 export const stripAnkiHtml = (
     field: string
 ): { text: string; hadMedia: boolean } => {
-    let hadMedia = false;
-    let text = field;
+    const hadMedia =
+        /\[sound:[^\]]*\]/i.test(field) || /<img\b[^>]*>/i.test(field);
 
-    if (/\[sound:[^\]]*\]/i.test(text) || /<img\b[^>]*>/i.test(text)) {
-        hadMedia = true;
-    }
+    const stripped = field
+        .replace(/\[sound:[^\]]*\]/gi, '')
+        .replace(/<\/?(?:table|tr)\b[^>]*>/gi, ROW)
+        .replace(/<t[dh]\b[^>]*>/gi, CELL)
+        // Takes the newline after <pre> too, so the first line stays indented.
+        .replace(/<pre\b[^>]*>(?:\s*<code\b[^>]*>)?(?:\s*\n)?/gi, LINE)
+        .replace(
+            /<\/?(?:br|hr|div|p|ul|ol|li|dl|dt|dd|h[1-6]|blockquote|pre|caption)\b[^>]*>/gi,
+            LINE
+        )
+        .replace(/<[^>]+>/g, '');
 
-    text = text.replace(/\[sound:[^\]]*\]/gi, '');
-    text = text.replace(/<img\b[^>]*>/gi, '');
-    text = text.replace(/<br\s*\/?>|<\/?(div|p)\b[^>]*>/gi, '\n');
-    text = text.replace(/<[^>]+>/g, '');
-    text = text.replace(
-        /&nbsp;|&amp;|&lt;|&gt;|&quot;|&#39;|&apos;/gi,
-        (match) => NAMED_ENTITIES[match.toLowerCase()] ?? match
-    );
-    text = text.replace(/&#(\d+);/g, (_match, code) =>
-        String.fromCharCode(Number(code))
-    );
-    text = text.replace(/\n{2,}/g, '\n');
+    const text = decodeEntities(stripped)
+        .replace(/[\s\uFDD0-\uFDD2]+/g, tidyGap)
+        // With a single line there are no columns to line up.
+        .replace(/^(?=.*$)[\uFDD2 ]+/, '')
+        .replaceAll(CELL, '|')
+        .replace(/\u00a0/g, ' ');
 
-    return { text: text.trim(), hadMedia };
+    return { text, hadMedia };
 };
 
 const failure = (error: string, errorKey: ApkgErrorKey): ApkgParseResult => ({

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from 'vite-plus/test';
 import { zipSync, type Zippable } from 'fflate';
 import * as zlib from 'node:zlib';
@@ -8,6 +9,7 @@ import {
     stripAnkiHtml,
     parseApkg,
 } from './ankiApkg';
+import { renderCloze } from './ankiCloze';
 
 // @types/node 20 doesn't declare zstdCompressSync; Node 22.15+ has it.
 const zstd = (bytes: Uint8Array): Uint8Array =>
@@ -279,6 +281,133 @@ describe('stripAnkiHtml', () => {
     it('reports no media for plain text fields', () => {
         const { hadMedia } = stripAnkiHtml('Just plain text');
         expect(hadMedia).toBe(false);
+    });
+
+    it.each([
+        [
+            'list items',
+            '<ul><li>Mitochondria</li><li>Nucleus</li></ul>',
+            'Mitochondria\nNucleus',
+        ],
+        [
+            'nested list items',
+            '<ul>\n  <li>a</li>\n  <li>b<ul><li>c</li></ul></li>\n</ul>',
+            'a\nb\nc',
+        ],
+        [
+            'indented list items',
+            '<ul>\n  <li>\n    Mitochondria\n  </li>\n  <li>\n    Nucleus\n  </li>\n</ul>',
+            'Mitochondria\nNucleus',
+        ],
+        ['a <br> with attributes', 'a<br class="x">b', 'a\nb'],
+        ['a heading', '<h1>T</h1>body', 'T\nbody'],
+        ['a heading before indented text', '<h1>T</h1>\n  body', 'T\nbody'],
+        ['a line holding only a space', 'a<br>&nbsp;<br>b', 'a\nb'],
+        ['indented paragraphs', '<p>x</p>\r\n\r\n    <p>y</p>', 'x\ny'],
+    ])('puts each line of %s on its own line', (_name, html, expected) => {
+        expect(stripAnkiHtml(html).text).toBe(expected);
+    });
+
+    it.each([
+        [
+            'rows and cells',
+            '<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>',
+            'a | b\nc | d',
+        ],
+        [
+            'an indented table between text',
+            'Before\n<table>\n  <tr>\n    <td><p>a</p></td>\n    <td>\n      <div>b</div>\n    </td>\n  </tr>\n</table>\nafter',
+            'Before\na | b\nafter',
+        ],
+        [
+            'empty cells before text',
+            '<table><tr><td></td><td>b</td></tr><tr><td>a</td><td></td><td>c</td></tr></table>',
+            '| b\na | | c',
+        ],
+        [
+            'a blank corner cell',
+            '<table><tr><th>&nbsp;</th><th>sg</th><th>pl</th></tr><tr><td></td><td></td><td>x</td></tr></table>',
+            '| sg | pl\n| | x',
+        ],
+        [
+            'trailing empty cells and empty rows',
+            '<table><tr><td>a</td><td></td></tr><tr><td></td></tr><tr><td>c</td></tr></table>',
+            'a\nc',
+        ],
+        [
+            'a single row with a picture first',
+            '<table><tr><td><img src="x"></td><td>Cat</td></tr></table>',
+            'Cat',
+        ],
+        [
+            'a single row with an empty first cell',
+            '<table><tr><td></td><td>a</td><td>b</td></tr></table>',
+            'a | b',
+        ],
+        ['a cut-off row', 'x</td><td>y', 'x | y'],
+        ['a cut-off empty cell', '</td><td>y', 'y'],
+    ])('separates table cells: %s', (_name, html, expected) => {
+        expect(stripAnkiHtml(html).text).toBe(expected);
+    });
+
+    it('returns no text for a table that only holds a picture', () => {
+        expect(
+            stripAnkiHtml(
+                '<table><tr><td><img src="x"></td><td>&nbsp;</td></tr></table>'
+            )
+        ).toEqual({ text: '', hadMedia: true });
+    });
+
+    it.each([
+        [
+            'Code:<pre>if x:\n    y()\n\n    z()</pre>\n  after',
+            'Code:\nif x:\n    y()\n    z()\nafter',
+        ],
+        ['<p>a\n  b</p>', 'a\n  b'],
+        ['if x:<br>&nbsp;&nbsp;y()', 'if x:\n  y()'],
+        ['<pre>if x:<br>    y()</pre>', 'if x:\n    y()'],
+        ['<pre>if x:\n    y()', 'if x:\n    y()'],
+        [
+            '<div>Code:</div>\n<pre>\n    y()\n  z()</pre>',
+            'Code:\n    y()\n  z()',
+        ],
+        [
+            '<div>Code:</div><pre><code>\n    y()\n  z()</code></pre>',
+            'Code:\n    y()\n  z()',
+        ],
+        ['def f():\n    return 1', 'def f():\n    return 1'],
+        ['def f():\n\treturn 1', 'def f():\n\treturn 1'],
+        [
+            '<code>def f():\n    <b>return</b> 1</code>',
+            'def f():\n    return 1',
+        ],
+        [
+            '<div style="white-space:pre">def f():\n    return 1</div>',
+            'def f():\n    return 1',
+        ],
+    ])('keeps indentation inside text: %j', (html, expected) => {
+        expect(stripAnkiHtml(html).text).toBe(expected);
+    });
+
+    it('keeps the indentation of a cloze answer cut out of a <pre>', () => {
+        const sides = renderCloze(
+            'Write it:<pre>{{c1::def f():\n    return 1}}</pre>',
+            1
+        );
+        expect(
+            sides?.answers.map((answer) => stripAnkiHtml(answer).text)
+        ).toEqual(['def f():\n    return 1']);
+    });
+
+    it.each([
+        ['&#x27; &mdash; &eacute;', "' — é"],
+        ['&#128512; &#x1F600;', '\u{1F600} \u{1F600}'],
+        ['&amp;#39;', '&#39;'],
+        ['&amp;lt;', '&lt;'],
+        ['&lt;div&gt;', '<div>'],
+        ['a < b &amp; c', 'a < b & c'],
+    ])('decodes entities once: %s', (html, expected) => {
+        expect(stripAnkiHtml(html).text).toBe(expected);
     });
 });
 

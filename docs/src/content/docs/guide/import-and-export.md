@@ -60,6 +60,8 @@ There are three ways.
 
 A package is read in your browser, not uploaded. Each note's term is the field on the front of its card, and the definition is the first field on the back: in Anki's **Basic** note type, **Front** and **Back**. Any other field goes into the card's notes, labelled with its field name. The note's tags become categories, with a tab for each on the new set's page.
 
+Formatting such as bold and color is dropped. List items and table rows go on separate lines, with `|` between the cells of a row.
+
 A **Cloze** note becomes one card per cloze number. On each card, that number's deletions show as `[...]`, or as their hint, and the other deletions show their text. The definition is the hidden text, and **Back Extra** goes into the card's notes.
 
 A note that Anki studies both ways, such as **Basic (and reversed card)**, becomes one card, since study can already ask either way when **Answer with** is set to **Mixed**. To also import the other cards Anki makes from each note, such as the back-to-front card, tick **Also make 2 reversed cards** in the preview (the number matches your file). Each one goes to the deck Anki keeps it in. A reversed card in the same deck as its original is flagged as a reversed duplicate.
