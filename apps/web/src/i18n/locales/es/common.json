@@ -397,7 +397,9 @@
         "cardCount_one": "{{count}} Tarjeta",
         "cardCount_other": "{{count}} Tarjetas",
         "viewInNewTab": "Ver en una pestaña nueva",
-        "editInNewTab": "Editar en una pestaña nueva"
+        "editInNewTab": "Editar en una pestaña nueva",
+        "driveBackupStopped": "No se están haciendo copias de tus sets de estudio en Google Drive.",
+        "driveBackupFix": "Ver por qué"
     },
     "categories": {
         "manageCategories": "Administrar Categorías",

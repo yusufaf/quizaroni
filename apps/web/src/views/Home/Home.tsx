@@ -35,6 +35,7 @@ import {
     HOME_LAYOUTS,
     SORT_DIRECTIONS,
 } from 'shared/constants';
+import DriveBackupBanner from './DriveBackupBanner';
 import DueAssignments from './DueAssignments';
 import HomeEmptyState from './HomeEmptyState';
 import HomeFolderView from './HomeFolderView';
@@ -502,6 +503,7 @@ const Home = (props: Props) => {
                     <VisuallyHidden as="h1">
                         {t('pageTitles.home')}
                     </VisuallyHidden>
+                    <DriveBackupBanner />
                     <DueAssignments />
                     <HomeSetsHeading variant="h5" component="h2">
                         {t('home.yourStudySets')}

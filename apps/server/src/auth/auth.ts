@@ -121,6 +121,8 @@ export type AuthConfig = {
     files: FileStore;
     social: SocialConfig;
     onSignUp?: (event: SignupEvent) => void;
+    onPasswordChanged?: (userId: string) => void;
+    onAccountDeleted?: (userId: string) => void;
 };
 
 // What hashPassword produces today (Bun's argon2id defaults).
@@ -219,6 +221,18 @@ export function clearPasswordChange(db: Db, userId: string): void {
     } catch (err) {
         console.error(
             '[auth] Could not clear a password-change flag:',
+            sanitizeLogArg(err)
+        );
+    }
+}
+
+function passwordChanged(cfg: AuthConfig, userId: string): void {
+    clearPasswordChange(cfg.db, userId);
+    try {
+        cfg.onPasswordChanged?.(userId);
+    } catch (err) {
+        console.error(
+            '[auth] Could not finish a password change:',
             sanitizeLogArg(err)
         );
     }
@@ -431,7 +445,7 @@ export function createAuth(cfg: AuthConfig) {
             },
             onPasswordReset: async ({ user: u }) => {
                 cfg.mailer.clearOutbox('password_reset', u.email);
-                clearPasswordChange(cfg.db, u.id);
+                passwordChanged(cfg, u.id);
             },
         },
         verification: { storeIdentifier: 'hashed' },
@@ -460,6 +474,7 @@ export function createAuth(cfg: AuthConfig) {
                             );
                         }
                         cfg.files.deleteAvatars(u.id);
+                        cfg.onAccountDeleted?.(u.id);
                     }
                 },
             },
@@ -548,7 +563,7 @@ export function createAuth(cfg: AuthConfig) {
                 update: {
                     after: async (a) => {
                         if (a?.providerId === 'credential') {
-                            clearPasswordChange(cfg.db, a.userId);
+                            passwordChanged(cfg, a.userId);
                         }
                     },
                 },
