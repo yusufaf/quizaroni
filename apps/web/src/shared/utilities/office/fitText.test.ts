@@ -21,6 +21,7 @@ describe('splitText', () => {
     it('splits text without spaces, and keeps emoji whole', () => {
         expect(splitText('日本語日本語', 6, 1)).toEqual(['日本語', '日本語']);
         expect(splitText('😀😀😀', 5, 1)).toEqual(['😀😀', '😀']);
+        expect(splitText('👩‍🚀👩‍🚀', 6, 1)).toEqual(['👩‍🚀', '👩‍🚀']);
     });
 });
 
@@ -37,6 +38,16 @@ describe('fitText', () => {
         expect(fitText(list, box).fontSize).toBeLessThan(
             fitText(sentence, box).fontSize
         );
+    });
+
+    it('counts long words that each take a line', () => {
+        const { fontSize, parts } = fitText(
+            Array(9).fill('Donaudampfschiff').join(' '),
+            box
+        );
+        expect(parts).toHaveLength(1);
+        // Two words fit on a line at 44 pt, but only one at 54 pt.
+        expect(fontSize).toBeLessThan(54);
     });
 
     it('gives wide characters more room', () => {

@@ -79,6 +79,13 @@ describe('buildPowerPointFile', () => {
         expect(properties).toContain('<dc:creator>Quizaroni</dc:creator>');
     });
 
+    it('shows a long title in full, with no empty box under it', async () => {
+        const title =
+            'AP European History Unit 4: Scientific Revolution and Enlightenment';
+        const { slides } = await build({ ...setOf([]), title });
+        expect(slides).toEqual([[{ type: 'title', lines: [title] }]]);
+    });
+
     it('shortens a long term at the top of its definition slide', async () => {
         const term = 'a long term '.repeat(8).trim();
         const { slides } = await build(setOf([{ term, definition: 'd' }]));

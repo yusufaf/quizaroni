@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { cleanText, cutText, toOfficeSet } from './officeText';
+import { cleanText, cutText, lineCount, toOfficeSet } from './officeText';
 
 describe('cleanText', () => {
     it('drops characters XML forbids and keeps tabs, breaks and emoji', () => {
@@ -14,6 +14,21 @@ describe('cleanText', () => {
 
     it('turns every line break into \\n', () => {
         expect(cleanText('a\r\nb\rc\n')).toBe('a\nb\nc\n');
+    });
+});
+
+describe('lineCount', () => {
+    it.each([
+        ['', 10, 1],
+        ['one two', 7, 1],
+        ['one two', 6, 2],
+        ['a\n\nb', 10, 3],
+        ['sixsix sixsix sixsix', 10, 3],
+        ['abcdefghijkl', 5, 3],
+        ['日本語日本語', 5, 3],
+        ['trailing   ', 8, 1],
+    ])('wraps %j in %i columns to %i lines', (text, columns, lines) => {
+        expect(lineCount(text, columns)).toBe(lines);
     });
 });
 

@@ -2,7 +2,12 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import PptxGenJS from 'pptxgenjs';
 import { MIME_TYPES } from 'shared/constants';
 import { fitText, type TextBox } from './fitText';
-import { type OfficeFileBuilder, textWidth, toOfficeSet } from './officeText';
+import {
+    charactersOf,
+    type OfficeFileBuilder,
+    textWidth,
+    toOfficeSet,
+} from './officeText';
 
 const POINTS_PER_INCH = 72;
 const INSET = 0.1;
@@ -14,6 +19,8 @@ const NO_SPACE = 0.01;
 
 // Positions are in inches, on a 13.33 by 7.5 inch slide.
 const FULL = { x: 0.75, y: 0.75, w: 11.83, h: 6 };
+const COVER_TITLE = { ...FULL, y: 1, h: 2.4 };
+const COVER_BODY = { ...FULL, y: 3.6, h: 3.2 };
 const HEADING = { x: 0.75, y: 0.4, w: 11.83, h: 0.9 };
 const BODY = { x: 0.75, y: 1.5, w: 11.83, h: 5.4 };
 
@@ -27,7 +34,7 @@ const toHeading = (text: string): string => {
     const line = text.replace(/\s+/g, ' ').trim();
     if (textWidth(line) <= HEADING_COLUMNS) return line;
     let heading = '';
-    for (const character of line) {
+    for (const character of charactersOf(line)) {
         if (textWidth(heading + character) >= HEADING_COLUMNS) break;
         heading += character;
     }
@@ -83,19 +90,17 @@ export const buildPowerPointFile: OfficeFileBuilder = async (
             text: '',
         },
     });
+    const coverTitle = placeholder('title', COVER_TITLE, {
+        align: 'center',
+        valign: 'bottom',
+    });
+    // An unfilled placeholder shows as an empty box in PowerPoint's editor.
+    pptx.defineSlideMaster({ title: 'Cover', objects: [coverTitle] });
     pptx.defineSlideMaster({
-        title: 'Cover',
+        title: 'Cover with details',
         objects: [
-            placeholder(
-                'title',
-                { ...FULL, y: 1, h: 2.4 },
-                { align: 'center', valign: 'bottom' }
-            ),
-            placeholder(
-                'body',
-                { ...FULL, y: 3.6, h: 3.2 },
-                { align: 'center', valign: 'top' }
-            ),
+            coverTitle,
+            placeholder('body', COVER_BODY, { align: 'center', valign: 'top' }),
         ],
     });
     pptx.defineSlideMaster({
@@ -113,23 +118,31 @@ export const buildPowerPointFile: OfficeFileBuilder = async (
     });
 
     let truncated = false;
-    const cover = pptx.addSlide({ masterName: 'Cover' });
-    cover.addText(toHeading(title), { placeholder: 'title', fontSize: 44 });
+    const cover = pptx.addSlide({
+        masterName: includeMetadata ? 'Cover with details' : 'Cover',
+    });
+    const addToCover = (
+        name: 'title' | 'body',
+        text: string,
+        box: TextBox,
+        maxFontSize: number
+    ) => {
+        const { fontSize, parts } = fitText(text, box);
+        if (parts.length > 1) truncated = true;
+        cover.addText(parts[0]!, {
+            placeholder: name,
+            fontSize: Math.min(fontSize, maxFontSize),
+            paraSpaceBefore: NO_SPACE,
+        });
+    };
+    addToCover('title', title.trim(), boxOf(COVER_TITLE), 44);
     if (includeMetadata) {
         const details = [
             description.trim(),
             labels.length ? `Labels: ${labels.join(', ')}` : '',
             `Downloaded on: ${downloadedOn}`,
         ].filter(Boolean);
-        const { fontSize, parts } = fitText(
-            details.join('\n'),
-            boxOf({ w: FULL.w, h: 3.2 })
-        );
-        truncated = parts.length > 1;
-        cover.addText(parts[0]!, {
-            placeholder: 'body',
-            fontSize: Math.min(fontSize, 24),
-        });
+        addToCover('body', details.join('\n'), boxOf(COVER_BODY), 24);
     }
 
     for (const card of cards) {

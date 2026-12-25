@@ -1,4 +1,4 @@
-import { lineCount } from './officeText';
+import { charactersOf, lineCount } from './officeText';
 
 /** A text box, in points. */
 export type TextBox = { width: number; height: number };
@@ -17,7 +17,7 @@ const FONT_SIZES = [54, 44, 36, 28, MIN_FONT_SIZE];
 /** Roughly how much text a box holds at a font size. */
 export const capacityOf = (box: TextBox, fontSize: number) => ({
     // A letter is about half as wide as its font size. The rest is slack for
-    // words that wrap whole.
+    // wider ones, such as capitals.
     columns: Math.floor((box.width / (fontSize * 0.5)) * 0.9),
     lines: Math.floor(box.height / (fontSize * 1.2)),
 });
@@ -39,10 +39,9 @@ export const splitText = (
         } else current += piece;
     };
     for (const word of text.match(/\s*\S+/g) ?? []) {
-        // Languages without spaces make one very long "word". Spreading it
-        // keeps each emoji whole.
+        // Languages without spaces make one very long "word".
         if (fits(word.trimStart())) add(word);
-        else for (const character of word) add(character);
+        else for (const character of charactersOf(word)) add(character);
     }
     if (current || !parts.length) parts.push(current);
     return parts;
