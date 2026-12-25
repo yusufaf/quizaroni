@@ -69,6 +69,9 @@ const useStatusMutation = (send: () => Promise<unknown>) => {
             await queryClient.cancelQueries({ queryKey });
             queryClient.setQueryData(queryKey, status);
         },
+        // Refused may mean the connection has ended, such as after a password
+        // change on another device.
+        onError: () => queryClient.invalidateQueries({ queryKey }),
     });
 };
 

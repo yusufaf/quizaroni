@@ -42,6 +42,7 @@ let replies: Record<string, unknown>;
 const fetchMock = vi.fn(async (url: string) => {
     const path = url.split('/').pop()!;
     const reply = replies[path];
+    if (reply instanceof Response) return reply.clone();
     return reply === undefined
         ? new Response('{}', { status: 500 })
         : Response.json(reply);
@@ -154,6 +155,46 @@ describe('DriveBackupSection', () => {
                 ),
             { timeout: 4000 }
         );
+    });
+
+    it('says so when the same problem comes back', async () => {
+        const full = { ...CONNECTED, problem: 'drive_full' };
+        replies = { status: full, run: full };
+        show();
+        fireEvent.click(await button('run'));
+        await waitFor(() =>
+            expect(screen.getByRole('status').textContent).toBe(
+                'driveBackup.runProblem'
+            )
+        );
+    });
+
+    it('says to wait after too many backups', async () => {
+        replies.run = new Response('{}', { status: 429 });
+        show();
+        fireEvent.click(await button('run'));
+        await waitFor(() =>
+            expect(toast.error).toHaveBeenCalledWith('driveBackup.runLimited')
+        );
+    });
+
+    it('shows that the connection ended when a backup is refused', async () => {
+        show();
+        const run = await button('run');
+        replies = {
+            status: { ...CONNECTED, problem: 'reconnect' },
+            run: new Response('{}', { status: 409 }),
+        };
+        fireEvent.click(run);
+        await button('reconnect');
+        expect(toast.error).toHaveBeenCalledWith('driveBackup.runNotStarted');
+    });
+
+    it('reports no backup from an old link once disconnected', async () => {
+        replies.status = NOT_CONNECTED;
+        show('?tab=Account&drive=connected');
+        await button('connect');
+        expect(screen.getByRole('status').textContent).toBe('');
     });
 
     it('offers to connect again when access is gone', async () => {

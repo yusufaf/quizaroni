@@ -6,6 +6,7 @@ import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { DATE_FORMATS, TIME_FORMATS } from 'shared/constants';
 import type { User } from 'shared/types';
+import { isHttpStatus } from 'state/api/apiClient';
 import {
     useConnectDrive,
     useDisconnectDrive,
@@ -89,9 +90,13 @@ const DriveBackupSection = ({ userData }: Props) => {
         setWaiting(true);
         try {
             await run.mutateAsync();
-        } catch {
+        } catch (error) {
             setWaiting(false);
-            toast.error(t('driveBackup.runFailed'));
+            toast.error(
+                isHttpStatus(error, 429)
+                    ? t('driveBackup.runLimited')
+                    : t('driveBackup.runNotStarted')
+            );
         }
     };
 
@@ -111,8 +116,10 @@ const DriveBackupSection = ({ userData }: Props) => {
 
     const progress = () => {
         if (running || run.isPending) return t('driveBackup.running');
-        // A problem has its own alert.
-        if (!waiting || problem) return '';
+        if (!waiting || !connected) return '';
+        // The alert says why, but it doesn't change when the same problem
+        // comes back.
+        if (problem) return t('driveBackup.runProblem');
         return status.retrying
             ? t('driveBackup.runFailed')
             : t('driveBackup.done');
