@@ -3,7 +3,8 @@ name: docs link check
 # Not on pull_request: external links rate-limit and flake, and a host having a
 # bad afternoon mustn't block a PR. Internal links already fail the docs build
 # (starlight-links-validator); this weekly sweep of the built site catches stale
-# outbound links and files one tracking issue.
+# outbound links and files one tracking issue. Quizlet answers bots with a 403,
+# so its links on the comparison page are checked by hand.
 on:
   schedule:
     - cron: '0 7 * * 1'
@@ -39,6 +40,7 @@ jobs:
             --timeout 30
             --accept 200,204,206,429
             --exclude 'github\.com/yusufaf/quizaroni/edit/'
+            --exclude '^https://(help\.)?quizlet\.com/'
             --root-dir ${{ github.workspace }}/docs/dist
             './docs/dist/**/*.html'
           output: lychee-report.md

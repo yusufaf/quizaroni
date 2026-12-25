@@ -13,6 +13,10 @@ modes, real spaced repetition, offline access, and public sharing. Free.
 covers the binaries for Windows, macOS and Linux, Docker Compose, HTTPS,
 backups and upgrades.
 
+**Deciding between apps?** See how it compares with
+[Quizlet](https://docs.quizaroni.com/compare/quizlet/) and
+[Anki](https://docs.quizaroni.com/compare/anki/).
+
 ![Quizaroni landing page](./apps/web/public/og-image.png)
 
 ## Development

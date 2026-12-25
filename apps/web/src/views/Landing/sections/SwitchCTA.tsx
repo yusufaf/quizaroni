@@ -1,8 +1,13 @@
-import { Box, Button, Typography, useTheme } from '@mui/material';
+import { Box, Button, Link, Typography, useTheme } from '@mui/material';
 import { m } from 'framer-motion';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
+import {
+    docsLinkProps,
+    docsUrl,
+    NewTabHint,
+} from 'shared/components/DocsLink/DocsLink';
 
 const SwitchCTA = () => {
     const { t } = useTranslation();
@@ -85,6 +90,36 @@ const SwitchCTA = () => {
                     >
                         {t('landing.switching.button')}
                     </Button>
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            flexDirection: { xs: 'column', sm: 'row' },
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            columnGap: '2rem',
+                            rowGap: '0.5rem',
+                            marginTop: '1.5rem',
+                        }}
+                    >
+                        <Link
+                            href={docsUrl('/compare/quizlet/')}
+                            {...docsLinkProps}
+                            underline="always"
+                            sx={{ paddingY: '0.25rem' }}
+                        >
+                            {t('landing.switching.compareQuizlet')}
+                            <NewTabHint />
+                        </Link>
+                        <Link
+                            href={docsUrl('/compare/anki/')}
+                            {...docsLinkProps}
+                            underline="always"
+                            sx={{ paddingY: '0.25rem' }}
+                        >
+                            {t('landing.switching.compareAnki')}
+                            <NewTabHint />
+                        </Link>
+                    </Box>
                 </Box>
             </m.div>
         </Box>

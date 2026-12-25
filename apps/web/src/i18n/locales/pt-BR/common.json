@@ -315,13 +315,15 @@
             },
             "share": {
                 "title": "Compartilhe ou mantenha só para você",
-                "description": "Publique um conjunto para qualquer pessoa estudar e navegue pela comunidade no Explorar, ou mantenha-o privado. Tudo funciona offline e você pode exportar seus dados quando quiser."
+                "description": "Publique um conjunto para qualquer pessoa estudar e navegue pela comunidade no Explorar, ou mantenha-o privado. Você pode estudar offline e exportar seus dados quando quiser."
             }
         },
         "switching": {
             "heading": "Vindo do Quizlet ou do Anki?",
             "body": "Traga seus cartões. Cadastre-se grátis e importe sua exportação do Quizlet, seu baralho do Anki ou um arquivo CSV.",
-            "button": "Cadastrar e Importar"
+            "button": "Cadastrar e Importar",
+            "compareQuizlet": "Comparar com o Quizlet (em inglês)",
+            "compareAnki": "Comparar com o Anki (em inglês)"
         },
         "howItWorks": {
             "sectionTitle": "Comece em menos de um minuto",

@@ -60,6 +60,18 @@ describe('Landing', () => {
         expect(screen.getByTestId('from').textContent).toBe('/import');
     });
 
+    it('links to the comparison pages in the docs', () => {
+        renderLanding();
+        for (const [name, path] of [
+            [/^Compare with Quizlet/, 'quizlet'],
+            [/^Compare with Anki/, 'anki'],
+        ] as const) {
+            expect(
+                screen.getByRole('link', { name }).getAttribute('href')
+            ).toBe(`https://docs.quizaroni.com/compare/${path}/`);
+        }
+    });
+
     it('links no other feature card', () => {
         renderLanding();
         for (const title of [

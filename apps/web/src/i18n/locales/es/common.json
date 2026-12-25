@@ -317,13 +317,15 @@
             },
             "share": {
                 "title": "Compártelo, o guárdalo para ti",
-                "description": "Publica un set para que cualquiera lo estudie y explora la comunidad en Explorar, o mantenlo privado. Todo funciona sin conexión y puedes exportar tus datos cuando quieras."
+                "description": "Publica un set para que cualquiera lo estudie y explora la comunidad en Explorar, o mantenlo privado. Puedes estudiar sin conexión y exportar tus datos cuando quieras."
             }
         },
         "switching": {
             "heading": "¿Vienes de Quizlet o Anki?",
             "body": "Trae tus tarjetas. Regístrate gratis e importa tu exportación de Quizlet, tu mazo de Anki o un archivo CSV.",
-            "button": "Regístrate e Importa"
+            "button": "Regístrate e Importa",
+            "compareQuizlet": "Comparar con Quizlet (en inglés)",
+            "compareAnki": "Comparar con Anki (en inglés)"
         },
         "howItWorks": {
             "sectionTitle": "Empieza en menos de un minuto",

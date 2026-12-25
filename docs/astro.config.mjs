@@ -75,6 +75,10 @@ export default defineConfig({
                     label: 'Self-hosting',
                     items: [{ autogenerate: { directory: 'self-host' } }],
                 },
+                {
+                    label: 'Compare',
+                    items: [{ autogenerate: { directory: 'compare' } }],
+                },
                 { label: 'Contributing', slug: 'contributing' },
             ],
         }),
