@@ -72,7 +72,7 @@ Being open source isn't a difference: Anki's desktop app and AnkiDroid are open 
 2. In Quizaroni, select **Import** and drop the `.apkg` file there.
 3. Check the preview, then select **Create set**.
 
-Decks, tags, extra fields, cloze cards and reversed cards come across. **These don't:** your review schedule, images, audio, text formatting and Image Occlusion notes. If you have months of reviews in Anki, you'd start those cards again as new.
+Decks, tags, extra fields and cloze cards come across. A note with a reversed card becomes one card, unless you tick the option to make reversed cards in the preview. **These don't:** your review schedule, images, audio, text formatting and Image Occlusion notes. If you have months of reviews in Anki, you'd start those cards again as new.
 
 The [import guide](/guide/import-and-export/#from-anki) has the details. Some cards with unusual formatting [don't import cleanly yet](https://github.com/yusufaf/quizaroni/issues/664), so look through the preview.
 

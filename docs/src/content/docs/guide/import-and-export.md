@@ -46,7 +46,7 @@ Images, audio and study progress don't carry over. For how the two apps differ, 
 
 Drop the `.csv` file on the import page. To import a spreadsheet, save it as CSV first.
 
-- If the first row has columns named **Term** and **Definition**, those columns are used. A CSV that Quizaroni exported works this way.
+- If the first row has columns named **Term** and **Definition**, those columns are used. A CSV that Quizaroni exported has these columns, but [some cards may not survive the trip](#download-a-set).
 - Otherwise the first column is the term and the second is the definition, and the first row counts as a card.
 - Put quotes around a field that contains a comma.
 
