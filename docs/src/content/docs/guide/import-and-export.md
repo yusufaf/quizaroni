@@ -1,6 +1,6 @@
 ---
 title: Import and export cards
-description: Bring cards in from Quizlet, Anki, CSV, Markdown or JSON, and download a set as a file, including an Excel workbook.
+description: Bring cards in from Quizlet, Anki, CSV, Markdown or JSON, and download a set as a file, including Excel and Word files.
 sidebar:
   order: 3
 ---

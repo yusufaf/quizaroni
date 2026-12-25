@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Card, Studyset, PrintConfig } from 'shared/types';
-import { FORMAT_TERMINOLOGIES } from 'shared/constants';
+import { getTerminology } from 'shared/utilities/terminology';
 import {
     FlashcardPage,
     FlashcardContent,
@@ -19,11 +19,7 @@ type Props = {
 
 const FlashcardLayout = ({ studyset, cards, settings }: Props) => {
     const { t } = useTranslation();
-    const { terminology, customTerminology } = studyset.metadata;
-    const [term1, term2] = (terminology === FORMAT_TERMINOLOGIES.CUSTOM
-        ? customTerminology
-        : terminology
-    )?.split('/') ?? ['Term', 'Definition'];
+    const [term1, term2] = getTerminology(studyset);
 
     return (
         <div className="print-content">

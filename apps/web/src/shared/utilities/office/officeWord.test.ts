@@ -57,6 +57,9 @@ describe('buildWordFile', () => {
         expect(
             all(xml, 'w:tblHeader').map((flag) => flag.getAttribute('w:val'))
         ).toEqual([null, 'off', 'off']);
+        expect(
+            all(xml, 'w:cantSplit').map((flag) => flag.getAttribute('w:val'))
+        ).toEqual([null, 'off', 'off']);
         const properties = strFromU8(files['docProps/core.xml']!);
         expect(properties).toContain('>French<');
         expect(properties).toContain('>Quizaroni<');

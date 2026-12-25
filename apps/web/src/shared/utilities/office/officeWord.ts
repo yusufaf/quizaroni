@@ -42,7 +42,8 @@ const detail = (label: string, value: string): Paragraph =>
 const row = (cells: Paragraph[][], isHeader = false): TableRow =>
     new TableRow({
         tableHeader: isHeader,
-        cantSplit: true,
+        // Word can hide the end of an unsplittable row taller than a page.
+        cantSplit: isHeader,
         children: cells.map(
             (children, i) =>
                 new TableCell({
