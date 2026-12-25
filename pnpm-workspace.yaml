@@ -16,6 +16,8 @@ overrides:
     'i18next-cli>minimatch': ^11.0.10
     # Only its Node build uses it, and it brings about 30 packages.
     'write-excel-file>archiver-node': '-'
+    # An empty placeholder package on npm. The library never loads it.
+    'pptxgenjs>https': '-'
     vite@*: 'catalog:'
 catalog:
     vite: npm:@voidzero-dev/vite-plus-core@8.4.4001

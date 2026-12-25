@@ -178,7 +178,8 @@
             "preparing": "Preparing your file…",
             "loadFailed": "Couldn't load the exporter. Check your connection, then reload the page and try again.",
             "buildFailed": "Couldn't create the file. Please try again.",
-            "textCut": "Some text was too long for this format, so it was cut short in the file."
+            "textCut": "Some text was too long for this format, so it was cut short in the file.",
+            "tooManyCards": "PowerPoint downloads can have up to {{limit}} cards, and this set has {{total}}. Choose another format, or split the set."
         }
     },
     "terminology": {

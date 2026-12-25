@@ -22,6 +22,7 @@ import {
     METADATA_CSV_HEADERS,
     DEFAULT_USER_RESPONSE,
     isOfficeFileType,
+    MAX_POWERPOINT_CARDS,
     type OfficeFileType,
 } from 'shared/constants';
 import { DownloadDialogContent } from '../styles';
@@ -42,6 +43,9 @@ const OFFICE_BUILDERS: Record<
         (await import('shared/utilities/office/officeExcel')).buildExcelFile,
     DOCX: async () =>
         (await import('shared/utilities/office/officeWord')).buildWordFile,
+    PPTX: async () =>
+        (await import('shared/utilities/office/officePowerPoint'))
+            .buildPowerPointFile,
 };
 
 type Props = {
@@ -68,6 +72,12 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
     const [customFileName, setCustomFileName] = useState<string | null>(null);
     const [isBuilding, setIsBuilding] = useState<boolean>(false);
     const [error, setError] = useState<'load' | 'build' | null>(null);
+
+    const cardCount = studyset.cards?.length ?? 0;
+    const tooManyCards =
+        downloadFileType === DOWNLOAD_FILE_TYPES.PPTX &&
+        cardCount > MAX_POWERPOINT_CARDS;
+    const isBlocked = isBuilding || tooManyCards;
 
     // Moves on when the dialog closes, so a build still running is dropped.
     const buildId = useRef(0);
@@ -121,7 +131,7 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
     };
 
     const handleDownloadSet = () => {
-        if (isBuilding) return;
+        if (isBlocked) return;
         const { description, labels, title, cards } = studyset;
         const label = labels?.join(', ') ?? '';
         const fileExtension = downloadFileType.toLowerCase();
@@ -353,6 +363,14 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                             : t('dialogs.download.buildFailed')}
                     </Alert>
                 )}
+                {tooManyCards && (
+                    <Alert severity="info">
+                        {t('dialogs.download.tooManyCards', {
+                            limit: MAX_POWERPOINT_CARDS,
+                            total: cardCount,
+                        })}
+                    </Alert>
+                )}
                 <DialogContentText role="status">
                     {isBuilding && t('dialogs.download.preparing')}
                 </DialogContentText>
@@ -365,13 +383,13 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                 <Button
                     onClick={handleDownloadSet}
                     variant="contained"
-                    aria-disabled={isBuilding}
+                    aria-disabled={isBlocked}
                     startIcon={
                         isBuilding && (
                             <CircularProgress size={16} color="inherit" />
                         )
                     }
-                    sx={{ opacity: isBuilding ? 0.6 : 1 }}
+                    sx={{ opacity: isBlocked ? 0.6 : 1 }}
                 >
                     {t('buttons.download')}
                 </Button>

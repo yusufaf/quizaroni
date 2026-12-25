@@ -1,5 +1,10 @@
 import writeExcelFile, { type CellObject } from 'write-excel-file/browser';
-import { cutText, type OfficeFileBuilder, toOfficeSet } from './officeText';
+import {
+    cutText,
+    lineCount,
+    type OfficeFileBuilder,
+    toOfficeSet,
+} from './officeText';
 
 type TextCell = CellObject & { value: string };
 
@@ -7,24 +12,13 @@ const MAX_CELL_LENGTH = 32_767;
 const LINE_HEIGHT = 15;
 const MAX_ROW_HEIGHT = 409;
 
-// Chinese, Japanese and Korean characters and emoji take about two columns.
-const WIDE =
-    /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFF00-\uFF60]/g;
-
-const lineCount = (text: string, columnWidth: number): number =>
-    text.split('\n').reduce((lines, line) => {
-        // An emoji is already two UTF-16 units long.
-        const width = line.length + (line.match(WIDE)?.length ?? 0);
-        // Words wrap whole, so a line rarely fills its column.
-        return lines + Math.max(1, Math.ceil(width / (columnWidth * 0.85)));
-    }, 0);
-
 // Excel on the web shows one line of a wrapped cell unless its row has a
 // height. A row of single lines keeps the default height.
 const fitRow = (cells: (TextCell | null)[], widths: number[]) => {
     const lines = Math.max(
         ...cells.map((cell, i) =>
-            cell ? lineCount(cell.value, widths[i]!) : 1
+            // Words wrap whole, so a line rarely fills its column.
+            cell ? lineCount(cell.value, widths[i]! * 0.85) : 1
         )
     );
     if (lines === 1) return cells;

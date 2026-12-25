@@ -80,18 +80,23 @@ export const DOWNLOAD_FILE_TYPES = {
     ANKI: 'ANKI',
     XLSX: 'XLSX',
     DOCX: 'DOCX',
+    PPTX: 'PPTX',
 } as const;
 
 // Product names, so they aren't translated.
 export const OFFICE_FILE_LABELS = {
     [DOWNLOAD_FILE_TYPES.XLSX]: 'Excel (.xlsx)',
     [DOWNLOAD_FILE_TYPES.DOCX]: 'Word (.docx)',
+    [DOWNLOAD_FILE_TYPES.PPTX]: 'PowerPoint (.pptx)',
 } as const;
 
 export type OfficeFileType = keyof typeof OFFICE_FILE_LABELS;
 
 export const isOfficeFileType = (type: string): type is OfficeFileType =>
     type in OFFICE_FILE_LABELS;
+
+// Each card makes at least two slides.
+export const MAX_POWERPOINT_CARDS = 500;
 
 export const DOWNLOAD_FILE_TITLES = {
     [DOWNLOAD_FILE_TYPES.TXT]: 'Text File',
@@ -101,6 +106,7 @@ export const DOWNLOAD_FILE_TITLES = {
     [DOWNLOAD_FILE_TYPES.ANKI]: 'Anki Flashcard Format (CSV)',
     [DOWNLOAD_FILE_TYPES.XLSX]: 'Excel Workbook',
     [DOWNLOAD_FILE_TYPES.DOCX]: 'Word Document',
+    [DOWNLOAD_FILE_TYPES.PPTX]: 'PowerPoint Presentation',
 };
 
 export const MIME_TYPES: { [key: string]: string } = {
@@ -113,6 +119,8 @@ export const MIME_TYPES: { [key: string]: string } = {
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     [DOWNLOAD_FILE_TYPES.DOCX]:
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    [DOWNLOAD_FILE_TYPES.PPTX]:
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 };
 
 export const DEFAULT_CSV_HEADERS = 'Term, Definition';

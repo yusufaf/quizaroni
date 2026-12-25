@@ -176,7 +176,8 @@
             "preparing": "Preparando seu arquivo…",
             "loadFailed": "Não foi possível carregar o exportador. Verifique sua conexão, recarregue a página e tente novamente.",
             "buildFailed": "Não foi possível criar o arquivo. Tente novamente.",
-            "textCut": "Parte do texto era longa demais para este formato e foi cortada no arquivo."
+            "textCut": "Parte do texto era longa demais para este formato e foi cortada no arquivo.",
+            "tooManyCards": "Downloads em PowerPoint podem ter até {{limit}} cartões, e este conjunto tem {{total}}. Escolha outro formato ou divida o conjunto."
         }
     },
     "terminology": {

@@ -46,6 +46,11 @@ vi.mock('shared/utilities/office/officeWord', () => ({
     buildWordFile: buildWord,
 }));
 
+const buildPowerPoint = vi.hoisted(() => vi.fn());
+vi.mock('shared/utilities/office/officePowerPoint', () => ({
+    buildPowerPointFile: buildPowerPoint,
+}));
+
 const toastWarning = vi.hoisted(() => vi.fn());
 vi.mock('react-toastify', () => ({ toast: { warning: toastWarning } }));
 
@@ -155,6 +160,40 @@ describe('Office formats', () => {
             expect.stringContaining('wordprocessingml')
         );
         expect(excel.build).not.toHaveBeenCalled();
+    });
+
+    it('explains the PowerPoint limit instead of downloading', async () => {
+        buildPowerPoint.mockResolvedValue(file);
+        const choosePowerPoint = () => {
+            fireEvent.mouseDown(screen.getByRole('combobox'));
+            fireEvent.click(
+                screen.getByRole('option', { name: 'PowerPoint (.pptx)' })
+            );
+        };
+        const withCards = (length: number) => ({
+            ...french,
+            cards: Array.from({ length }, () => card),
+        });
+        const { rerender } = render(modal(withCards(501)));
+        choosePowerPoint();
+
+        expect(screen.getByRole('alert').textContent).toBe(
+            'dialogs.download.tooManyCards'
+        );
+        expect(downloadButton().getAttribute('aria-disabled')).toBe('true');
+        fireEvent.click(downloadButton());
+        expect(screen.getByRole('status').textContent).toBe('');
+
+        rerender(modal(withCards(500)));
+        expect(screen.queryByRole('alert')).toBeNull();
+        fireEvent.click(downloadButton());
+        await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+        expect(buildPowerPoint).toHaveBeenCalledTimes(1);
+        expect(downloadFile).toHaveBeenCalledWith(
+            file.blob,
+            'French_Studyset.pptx',
+            expect.stringContaining('presentationml')
+        );
     });
 
     it('ignores more clicks while building, and downloads nothing once closed', async () => {
