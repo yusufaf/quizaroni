@@ -31,6 +31,8 @@ import {
     DataDirLockedError,
 } from './data-dir-lock';
 import { closeDatabase, type Db, openDatabase } from './db';
+import { CALLBACK_PATH, DriveBackups } from './drive-backup/backups';
+import { driveBackupClient } from './drive-backup/config';
 import { embeddedBundle } from './embedded';
 import { FileStore } from './files/store';
 import { runHealthcheck } from './healthcheck';
@@ -148,6 +150,7 @@ process.on('uncaughtException', onStartupCrash);
 let config: ServerConfig;
 let smtp: SmtpConfig | undefined;
 let social: SocialConfig;
+let driveClient: ReturnType<typeof driveBackupClient>;
 let signupNotifyTo: string | undefined;
 let feedbackTo: string | undefined;
 let reportNotifyTo: string | undefined;
@@ -155,6 +158,7 @@ try {
     config = loadConfig(argv, process.env, process.cwd(), defaults);
     smtp = parseSmtpConfig(process.env);
     social = parseSocialConfig(process.env);
+    driveClient = driveBackupClient(config.driveBackup, social);
     signupNotifyTo = parseSignupNotifyEmail(process.env, smtp);
     feedbackTo = parseFeedbackEmail(process.env, smtp);
     reportNotifyTo = parseReportNotifyEmail(process.env, smtp);
@@ -285,6 +289,8 @@ const auth = lazyAuth(() => {
             mailer,
             files,
             social,
+            onPasswordChanged: (userId) => driveBackups.suspend(userId),
+            onAccountDeleted: (userId) => driveBackups.cancel(userId),
             onSignUp: signupNotifyTo
                 ? createSignupNotifier({
                       mailer,
@@ -295,6 +301,13 @@ const auth = lazyAuth(() => {
                 : undefined,
         }),
     };
+});
+
+const driveBackups = new DriveBackups({
+    db,
+    mailer,
+    publicUrl: () => auth().publicUrl,
+    google: driveClient,
 });
 
 const streamHub = new StreamHub();
@@ -315,6 +328,7 @@ const app = createApp({
     social: socialProviderIds(social),
     ai: { enabled: config.aiChat },
     images: { enabled: config.imageSearch },
+    driveBackups,
     feedback: { to: feedbackTo },
     reports: { notifyTo: reportNotifyTo },
     limits: {
@@ -375,6 +389,12 @@ if (config.imageSearch) {
     console.log(
         'Image search is on (QZ_IMAGE_SEARCH): searches go to Wikimedia Commons.'
     );
+}
+if (driveBackups.enabled) {
+    console.log(
+        `Google Drive backup is on (QZ_DRIVE_BACKUP). Redirect URI to register: ${publicUrl}${CALLBACK_PATH}`
+    );
+    driveBackups.start();
 }
 console.log(
     config.publish
@@ -439,7 +459,10 @@ async function shutdown(): Promise<void> {
         // Open streams would otherwise hold server.stop() for the whole grace.
         streamHub.closeAll();
         await Promise.race([
-            Promise.all([server.stop(), mailer.flush()]),
+            Promise.all([
+                server.stop(),
+                driveBackups.stop().then(() => mailer.flush()),
+            ]),
             Bun.sleep(SHUTDOWN_GRACE_MS),
         ]);
         void server.stop(true);

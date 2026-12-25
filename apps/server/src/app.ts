@@ -11,6 +11,8 @@ import { StreamHub } from './classes/stream-hub';
 import type { Db } from './db';
 import { sanitizeLogArg } from './db/errors';
 import { studyset } from './db/schema';
+import { DriveBackups } from './drive-backup/backups';
+import { driveBackupRoutes } from './drive-backup/routes';
 import { type FeedbackDeps, feedbackRoutes } from './feedback/routes';
 import { fileRoutes } from './files/routes';
 import { FileStore } from './files/store';
@@ -66,6 +68,8 @@ export type AppDeps = {
     ai?: AiDeps;
     /** Omitted means image search is off. */
     images?: ImageDeps;
+    /** Omitted means Google Drive backup is off. */
+    driveBackups?: DriveBackups;
     /** Omitted means feedback is off. */
     feedback?: FeedbackDeps;
     reports?: ReportDeps;
@@ -133,6 +137,11 @@ export function createApp({
     social,
     ai = { enabled: false },
     images = { enabled: false },
+    driveBackups = new DriveBackups({
+        db,
+        mailer,
+        publicUrl: () => auth().publicUrl,
+    }),
     feedback = {},
     reports = {},
     publish = false,
@@ -223,6 +232,11 @@ export function createApp({
     app.route(
         '/api/images',
         imageRoutes({ db, auth, files, quota, version, ...images })
+    );
+
+    app.route(
+        '/api/drive-backup',
+        driveBackupRoutes({ db, auth, backups: driveBackups })
     );
 
     app.route(

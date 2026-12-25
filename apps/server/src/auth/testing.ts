@@ -19,6 +19,8 @@ export function testAuth(
         files?: FileStore;
         social?: SocialConfig;
         onSignUp?: AuthConfig['onSignUp'];
+        onPasswordChanged?: AuthConfig['onPasswordChanged'];
+        onAccountDeleted?: AuthConfig['onAccountDeleted'];
     } = {}
 ): AuthHandle {
     const publicUrl = o.publicUrl ?? 'http://localhost';
@@ -37,6 +39,8 @@ export function testAuth(
             files,
             social: o.social ?? {},
             onSignUp: o.onSignUp,
+            onPasswordChanged: o.onPasswordChanged,
+            onAccountDeleted: o.onAccountDeleted,
         }),
     }));
 }

@@ -43,6 +43,7 @@ describe('loadConfig', () => {
             insecureCookies: false,
             aiChat: true,
             imageSearch: false,
+            driveBackup: false,
             publish: true,
             classes: false,
             stream: false,
@@ -76,6 +77,7 @@ describe('loadConfig', () => {
             insecureCookies: false,
             aiChat: true,
             imageSearch: false,
+            driveBackup: false,
             publish: true,
             classes: false,
             stream: false,
@@ -120,6 +122,7 @@ describe('loadConfig', () => {
             insecureCookies: false,
             aiChat: true,
             imageSearch: false,
+            driveBackup: false,
             publish: true,
             classes: false,
             stream: false,
@@ -595,6 +598,18 @@ describe('image search toggle', () => {
         ).toBe(true);
         expect(
             loadConfig(['--image-search', 'true'], {}, CWD).imageSearch
+        ).toBe(true);
+    });
+});
+
+describe('Drive backup toggle', () => {
+    test('is off by default and can be turned on from env or flags', () => {
+        expect(loadConfig([], {}, CWD).driveBackup).toBe(false);
+        expect(
+            loadConfig([], { QZ_DRIVE_BACKUP: 'true' }, CWD).driveBackup
+        ).toBe(true);
+        expect(
+            loadConfig(['--drive-backup', 'true'], {}, CWD).driveBackup
         ).toBe(true);
     });
 });

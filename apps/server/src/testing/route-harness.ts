@@ -2,6 +2,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AiDeps, UpstreamFetch } from '../ai/routes';
+import {
+    DriveBackups,
+    type DriveBackupsConfig,
+} from '../drive-backup/backups';
 import type { FeedbackDeps } from '../feedback/routes';
 import type { ImageDeps } from '../images/routes';
 import type { ReportDeps } from '../reports/routes';
@@ -35,6 +39,7 @@ export type RouteHarness = {
     webDir: string;
     dataDir: string;
     mailer: Mailer;
+    driveBackups: DriveBackups;
     streamHub: StreamHub;
     close(): void;
 };
@@ -47,6 +52,10 @@ export async function createRouteHarness(
     o: {
         ai?: AiDeps;
         images?: ImageDeps;
+        drive?: Pick<
+            DriveBackupsConfig,
+            'google' | 'fetch' | 'now' | 'maxBytes'
+        >;
         feedback?: FeedbackDeps;
         reports?: ReportDeps;
         mailTransport?: MailTransport;
@@ -90,6 +99,13 @@ export async function createRouteHarness(
     files.resetStaging();
     const uploads = new UploadRegistry(files);
     const mailer = new Mailer(opened.db, o.mailTransport);
+    const driveBackups = new DriveBackups({
+        db: opened.db,
+        mailer,
+        publicUrl: () => PUBLIC_URL,
+        fetch: () => Promise.reject(new Error('unexpected upstream call')),
+        ...o.drive,
+    });
     const streamHub = new StreamHub();
     const app = createApp({
         sqlite: opened.sqlite,
@@ -104,11 +120,14 @@ export async function createRouteHarness(
             publicUrl: PUBLIC_URL,
             mailer,
             files,
+            onPasswordChanged: (userId) => driveBackups.suspend(userId),
+            onAccountDeleted: (userId) => driveBackups.cancel(userId),
         }),
         trustProxy: false,
         mailer,
         ai: o.ai ?? { enabled: true, fetch: refuseFetch },
         images: o.images ?? { enabled: true, fetch: refuseFetch },
+        driveBackups,
         feedback: o.feedback,
         reports: o.reports,
         publish: o.publish ?? true,
@@ -128,6 +147,7 @@ export async function createRouteHarness(
         webDir,
         dataDir,
         mailer,
+        driveBackups,
         streamHub,
         close() {
             closeDatabase(opened.sqlite);

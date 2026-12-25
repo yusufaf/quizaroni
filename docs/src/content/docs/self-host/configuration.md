@@ -64,6 +64,10 @@ Flag: `--image-search <bool>`. Default `false`. Let signed-in users search Wikim
 
 Searches go through this server, so Wikimedia sees the server's address and the search terms. Results aren't filtered for age.
 
+### `QZ_DRIVE_BACKUP`
+
+Flag: `--drive-backup <bool>`. Default `false`. Let signed-in users back up their study sets to their own Google Drive every week. Needs `QZ_GOOGLE_CLIENT_ID` and `QZ_GOOGLE_CLIENT_SECRET`, and some setup at Google: see [Google Drive backup](/self-host/sign-in-providers/#google-drive-backup).
+
 ### `QZ_PUBLISH`
 
 Flag: `--publish <bool>`. Default `true`. Let people publish their sets to **Explore**, where anyone can find, open and save them, and share them by public link.

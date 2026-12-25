@@ -547,3 +547,37 @@ export const studysetReport = sqliteTable(
         index('studyset_report_reporter_idx').on(t.reporterId),
     ]
 );
+
+// A user's weekly backup to their own Google Drive (#677). The token is
+// encrypted with a key that isn't in this database; it is null once Google or
+// a password change ended the access, until the user connects again.
+export const driveBackup = sqliteTable(
+    'drive_backup',
+    {
+        userId: text('user_id')
+            .primaryKey()
+            .references(() => user.id, { onDelete: 'cascade' }),
+        // New on every connect, so an older run can't write its result here.
+        connectionId: text('connection_id').notNull(),
+        googleAccountId: text('google_account_id').notNull(),
+        googleEmail: text('google_email'),
+        refreshTokenEnc: text('refresh_token_enc'),
+        folderId: text('folder_id'),
+        // Newest first, one per day.
+        files: text('files', { mode: 'json' })
+            .$type<{ id: string; date: string }[]>()
+            .notNull(),
+        lastHash: text('last_hash'),
+        lastSuccessAt: integer('last_success_at', { mode: 'timestamp_ms' }),
+        nextAttemptAt: integer('next_attempt_at', { mode: 'timestamp_ms' }),
+        failures: integer('failures').notNull().default(0),
+        status: text('status')
+            .$type<
+                'ok' | 'retrying' | 'reconnect' | 'drive_full' | 'too_large'
+            >()
+            .notNull(),
+        notifiedAt: integer('notified_at', { mode: 'timestamp_ms' }),
+        createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    },
+    (t) => [index('drive_backup_next_attempt_idx').on(t.nextAttemptAt)]
+);
