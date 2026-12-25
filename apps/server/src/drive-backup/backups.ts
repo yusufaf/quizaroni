@@ -5,11 +5,12 @@ import type { Db } from '../db';
 import { sanitizeLogArg } from '../db/errors';
 import { driveBackup, user } from '../db/schema';
 import type { Mailer } from '../mail/mailer';
+import type { StudysetView } from '../studysets/store';
 import { isPlaceholderEmail } from '../users/placeholder-email';
 import { buildUserDataExport } from '../users/profile';
 import { DriveError, type DriveFetch, GoogleDrive } from './google';
 import { connectedMessage, problemMessage } from './messages';
-import { DAY_MS, HOUR_MS, nextAttempt, type Outcome } from './retry';
+import { DAY_MS, nextAttempt, type Outcome } from './retry';
 import { TokenBox } from './token-box';
 
 export const CALLBACK_PATH = '/api/drive-backup/callback';
@@ -18,6 +19,7 @@ export const KEEP_FILES = 8;
 // The import page's own limit (MAX_APKG_BYTES): a larger file can't be restored.
 export const MAX_BACKUP_BYTES = 100 * 1024 * 1024;
 export const STALE_MS = 14 * DAY_MS;
+const CHECK_EVERY_MS = 10 * 60 * 1000;
 export const STATE_TTL_MS = 10 * 60 * 1000;
 
 type Row = typeof driveBackup.$inferSelect;
@@ -48,6 +50,18 @@ export type DriveBackupsConfig = {
 
 type PendingConnect = { state: string; expires: number; used: boolean };
 
+// Opening a set changes its lastViewed. That mustn't count as an edit, or
+// weeks of only studying would push out the last good copy of a deleted set.
+function hashOf(sets: StudysetView[]): string {
+    const content = sets.map(
+        ({ lastViewed: _v, updatedAt: _u, revision: _r, ...rest }) => rest
+    );
+    return createHash('sha256').update(JSON.stringify(content)).digest('hex');
+}
+
+const lastGood = (row: Row): number =>
+    Math.max(row.lastSuccessAt?.getTime() ?? 0, row.createdAt.getTime());
+
 export class DriveBackups {
     private readonly db: Db;
     private readonly now: () => Date;
@@ -76,7 +90,7 @@ export class DriveBackups {
     start(): void {
         if (!this.enabled || this.timer) return;
         this.runDue();
-        this.timer = setInterval(() => this.runDue(), HOUR_MS);
+        this.timer = setInterval(() => this.runDue(), CHECK_EVERY_MS);
         this.timer.unref?.();
     }
 
@@ -361,7 +375,15 @@ export class DriveBackups {
     private async upload(row: Row, signal: AbortSignal): Promise<Outcome> {
         const drive = this.drive!;
         const refreshToken = this.box!.open(row.refreshTokenEnc!, row.userId);
-        if (refreshToken === null) return 'reconnect';
+        if (refreshToken === null) {
+            // Perhaps a mistyped secret: keep the token for a while, so that
+            // putting the right one back is enough.
+            if (this.isStale(row)) return 'reconnect';
+            throw new DriveError(
+                'failed',
+                'token does not open; has QZ_GOOGLE_CLIENT_SECRET changed?'
+            );
+        }
         // Before anything else, even with nothing to upload: Google drops a
         // refresh token that goes unused for six months.
         const token = await drive.refresh(refreshToken, signal);
@@ -372,9 +394,7 @@ export class DriveBackups {
             now,
         });
         // Only the sets: the profile changes with every study session.
-        const hash = createHash('sha256')
-            .update(JSON.stringify(exported.studysets))
-            .digest('hex');
+        const hash = hashOf(exported.studysets ?? []);
         const newest = row.files[0];
         if (
             newest &&
@@ -449,10 +469,11 @@ export class DriveBackups {
         ) {
             return row.status;
         }
-        const since = row.lastSuccessAt ?? row.createdAt;
-        return this.now().getTime() - since.getTime() > STALE_MS
-            ? 'stale'
-            : null;
+        return this.isStale(row) ? 'stale' : null;
+    }
+
+    private isStale(row: Row): boolean {
+        return this.now().getTime() - lastGood(row) > STALE_MS;
     }
 
     private reportProblem(userId: string): void {

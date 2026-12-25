@@ -29,7 +29,7 @@ With [`QZ_DRIVE_BACKUP`](/self-host/configuration/#qz_drive_backup) on, people c
 Don't leave the publishing status at **Testing**. Google then ends each connection after 7 days, so weekly backups stop and people have to connect again.
 :::
 
-- The server stores each person's Google token, encrypted with a key made from `QZ_GOOGLE_CLIENT_SECRET`. If you change the secret, everyone has to connect again.
+- The server stores each person's Google token, encrypted with a key made from `QZ_GOOGLE_CLIENT_SECRET`. If you change the secret, backups stop, and after two weeks without one people are asked to connect again. Putting the old secret back before then is enough to go on.
 - Leave `QZ_DRIVE_BACKUP` off on a test copy of your server. A copy with the same data and secret would write to people's Drives too.
 
 ## GitHub

@@ -55,6 +55,16 @@ async function setup(o: { enabled?: boolean; maxBytes?: number } = {}) {
         mail,
         clock,
         userId,
+        view: () =>
+            okJson(
+                studysetPost(harness, '/update-studyset', {
+                    cookie,
+                    body: {
+                        studysetUUID,
+                        updates: { lastViewed: '2026-11-05T10:00:00.000Z' },
+                    },
+                })
+            ),
         async edit(term: string) {
             await okJson(
                 studysetPost(harness, '/update-studyset', {
@@ -226,10 +236,11 @@ describe('backing up', () => {
         expect(saved.studysets).toEqual(download.studysets);
     });
 
-    test('uploads after a card edit, not after a settings change', async () => {
+    test('uploads after a card edit, not after viewing or a settings change', async () => {
         const s = await setup();
         await s.connect();
         updateMetadata(s.h.db, s.userId, { fontSize: 20 });
+        await s.view();
         const refreshes = s.google.bodies.length;
         await s.later(WEEK_MS);
         expect(s.google.uploads()).toBe(1);
@@ -315,12 +326,41 @@ describe('problems', () => {
         expect(s.google.folders()).toHaveLength(1);
     });
 
-    test('asks to reconnect when the client secret has changed', async () => {
+    test('keeps a token it cannot open for two weeks, then asks to reconnect', async () => {
         const s = await setup();
         await s.connect();
-        s.h.db.update(driveBackup).set({ refreshTokenEnc: 'x' }).run();
+        const { refreshTokenEnc } = s.row()!;
+        const setToken = (value: string | null) =>
+            s.h.db.update(driveBackup).set({ refreshTokenEnc: value }).run();
+        setToken('x');
         await s.later(WEEK_MS);
+        expect(s.row()!.refreshTokenEnc).toBe('x');
+        expect(s.problems()).toHaveLength(0);
+        // The operator puts the right secret back.
+        setToken(refreshTokenEnc);
+        await s.later(DAY_MS);
+        expect(s.status()).toMatchObject({ problem: null, retrying: false });
+
+        setToken('x');
+        await s.later(WEEK_MS);
+        for (let day = 0; day < 8; day++) await s.later(DAY_MS);
         expect(s.status().problem).toBe('reconnect');
+        expect(s.row()!.refreshTokenEnc).toBeNull();
+        expect(s.problems()).toHaveLength(1);
+    });
+
+    test('a reconnect after a long break starts with a clean slate', async () => {
+        const s = await setup();
+        await s.connect();
+        s.h.driveBackups.suspend(s.userId);
+        s.clock.at += 5 * WEEK_MS;
+        s.google.intercept = (call) =>
+            call.startsWith('PUT') ? apiError(500, 'backendError') : undefined;
+        await s.edit('merci');
+        const before = s.problems().length;
+        await s.connect();
+        expect(s.status()).toMatchObject({ problem: null, retrying: true });
+        expect(s.problems()).toHaveLength(before);
     });
 
     test('mails once while Drive is full, and again after a success', async () => {
