@@ -16,14 +16,16 @@ export function folderFromParams(params: URLSearchParams): OpenFolder | null {
 }
 
 export function folderHref(label: string | null): string {
-    const param = label === null ? [UNLABELED_PARAM, '1'] : [LABEL_PARAM, label];
+    const param =
+        label === null ? [UNLABELED_PARAM, '1'] : [LABEL_PARAM, label];
     return `/?${new URLSearchParams([param])}`;
 }
 
 /**
  * One folder per label, by name. Labels come from the profile and from the
- * sets, since a label typed in the set editor isn't on the profile. The editor
- * saves labels as typed, so they are trimmed here and blank ones ignored.
+ * sets, since a label typed in the set editor isn't on the profile. Labels
+ * stored before saves trimmed them can be padded or blank, so they are trimmed
+ * here and blank ones ignored.
  */
 export function groupByLabel(
     studysets: Studyset[],

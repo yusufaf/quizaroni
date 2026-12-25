@@ -90,13 +90,19 @@ function pickMetadataPatch(source: JsonObject): JsonObject {
     return patch;
 }
 
+// Labels are matched by name, so a padded copy ("Bio ") must never be stored
+// beside the clean one ("Bio"): trim each label, drop blanks, keep each once.
+export function normalizeLabels(labels: string[]): string[] {
+    return [...new Set(labels.map((label) => label.trim()).filter(Boolean))];
+}
+
 const FIELD_SCHEMAS = {
     title: z.string(),
     description: z.string(),
     favorited: z.boolean(),
     lastViewed: z.iso.datetime().transform((value) => new Date(value)),
     categories: z.array(z.string()),
-    labels: z.array(z.string()),
+    labels: z.array(z.string()).transform(normalizeLabels),
 } as const;
 
 const invalid = (message: string): ParseResult<never> => ({

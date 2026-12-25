@@ -19,7 +19,8 @@ const toastMock = vi.hoisted(() => ({
 }));
 vi.mock('react-toastify', () => ({ toast: toastMock }));
 
-const { mutations, mutation } = vi.hoisted(() => ({
+const { data, mutations, mutation } = vi.hoisted(() => ({
+    data: { profileLabels: [] as string[], setLabels: [] as string[] },
     mutations: {
         create: vi.fn(),
         edit: vi.fn(),
@@ -42,7 +43,11 @@ vi.mock('state/api/studysetsAPI', () => ({
     useGetAllStudysets: () => ({
         data: {
             studysets: [
-                { studysetUUID: 's1', title: 'Bio set', labels: ['Old'] },
+                {
+                    studysetUUID: 's1',
+                    title: 'Bio set',
+                    labels: data.setLabels,
+                },
             ],
         },
     }),
@@ -51,12 +56,14 @@ vi.mock('state/api/studysetsAPI', () => ({
 
 vi.mock('state/api/usersAPI', () => ({
     useGetUser: () => ({
-        data: { user: { labels: ['Old', 'Unused'], userUUID: 'u' } },
+        data: { user: { labels: data.profileLabels, userUUID: 'u' } },
     }),
 }));
 
 beforeEach(() => {
     vi.clearAllMocks();
+    data.profileLabels = ['Old', 'Unused'];
+    data.setLabels = ['Old'];
     useGlobalStore.getState().setLabelsDialogProps({ open: true });
 });
 
@@ -160,5 +167,55 @@ describe('useLabelsDialog rename', () => {
         act(() => result.current.handleConfirmCascade());
 
         expect(mutations.edit).not.toHaveBeenCalled();
+    });
+});
+
+describe('useLabelsDialog padded labels', () => {
+    it('previews a rename for a set carrying a padded copy', () => {
+        data.setLabels = ['Old '];
+        const { result } = renderHook(() => useLabelsDialog());
+
+        act(() => result.current.handleEdit(0, 'New'));
+
+        expect(result.current.showCascadePreview).toBe(true);
+        expect(mutations.edit).not.toHaveBeenCalled();
+    });
+
+    it('leaves sets with the clean label out of a padded rename', () => {
+        data.profileLabels = ['Old', 'Old '];
+        const { result } = renderHook(() => useLabelsDialog());
+
+        act(() => result.current.handleEdit(1, 'New'));
+
+        expect(result.current.showCascadePreview).toBe(false);
+        expect(mutations.edit).toHaveBeenCalledExactlyOnceWith({
+            index: 1,
+            oldLabel: 'Old ',
+            newLabel: 'New',
+        });
+    });
+
+    it('previews a delete for a set carrying a padded copy', () => {
+        data.setLabels = ['Old '];
+        const { result } = renderHook(() => useLabelsDialog());
+
+        act(() => result.current.handleDeleteToggle(0));
+        act(() => result.current.handleDelete());
+
+        expect(result.current.showCascadePreview).toBe(true);
+        expect(mutations.delete).not.toHaveBeenCalled();
+    });
+
+    it('deletes a padded duplicate straight away, as no set loses it', () => {
+        data.profileLabels = ['Old', 'Old '];
+        const { result } = renderHook(() => useLabelsDialog());
+
+        act(() => result.current.handleDeleteToggle(1));
+        act(() => result.current.handleDelete());
+
+        expect(result.current.showCascadePreview).toBe(false);
+        expect(mutations.delete).toHaveBeenCalledExactlyOnceWith({
+            labelsToDelete: ['Old '],
+        });
     });
 });

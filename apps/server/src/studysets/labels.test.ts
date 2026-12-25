@@ -69,6 +69,14 @@ function setup() {
 }
 
 describe('createLabel', () => {
+    test('replaces a padded copy in the profile', () => {
+        const { db, a } = setup();
+        setProfileLabels(db, a, ['bio ']);
+        expect(createLabel(db, a, 'bio', A1, T1)).toEqual({ status: 'ok' });
+        expect(profileOf(db, a)).toEqual(['bio']);
+        expect(rowOf(db, A1)?.labels).toEqual(['bio']);
+    });
+
     test('adds to the profile once, and to the target set', () => {
         const { db, a } = setup();
         expect(createLabel(db, a, 'bio', undefined, T1)).toEqual({
@@ -133,6 +141,56 @@ describe('renameLabel', () => {
         expect(rowOf(db, B1)?.labels).toEqual(['x']);
     });
 
+    test('renames padded copies saved before labels were trimmed', () => {
+        const { db, a } = setup();
+        setProfileLabels(db, a, ['bio']);
+        setLabelsDirectly(db, A1, ['bio ']);
+        setLabelsDirectly(db, A2, [' bio', 'bio', 'chem ']);
+        expect(renameLabel(db, a, 'bio', 'biology', T1)).toEqual({
+            status: 'ok',
+        });
+        expect(profileOf(db, a)).toEqual(['biology']);
+        expect(rowOf(db, A1)?.labels).toEqual(['biology']);
+        expect(rowOf(db, A2)?.labels).toEqual(['biology', 'chem']);
+    });
+
+    test('renames a label that is padded in the profile', () => {
+        const { db, a } = setup();
+        setProfileLabels(db, a, ['bio ']);
+        setLabelsDirectly(db, A1, ['bio ']);
+        setLabelsDirectly(db, A2, ['bio']);
+        expect(renameLabel(db, a, 'bio ', 'biology', T1)).toEqual({
+            status: 'ok',
+        });
+        expect(profileOf(db, a)).toEqual(['biology']);
+        expect(rowOf(db, A1)?.labels).toEqual(['biology']);
+        expect(rowOf(db, A2)?.labels).toEqual(['biology']);
+    });
+
+    test('renaming a padded duplicate leaves the clean label alone', () => {
+        const { db, a } = setup();
+        setProfileLabels(db, a, ['bio', 'bio ']);
+        setLabelsDirectly(db, A1, ['bio']);
+        setLabelsDirectly(db, A2, ['bio ']);
+        expect(renameLabel(db, a, 'bio ', 'biology', T1)).toEqual({
+            status: 'ok',
+        });
+        expect(profileOf(db, a)).toEqual(['bio', 'biology']);
+        expect(rowOf(db, A1)).toMatchObject({ labels: ['bio'], updatedAt: T0 });
+        expect(rowOf(db, A2)?.labels).toEqual(['biology']);
+    });
+
+    test('renaming a padded label to its trimmed name cleans every copy', () => {
+        const { db, a } = setup();
+        setProfileLabels(db, a, ['bio ', 'bio']);
+        setLabelsDirectly(db, A1, ['bio ']);
+        expect(renameLabel(db, a, 'bio ', 'bio', T1)).toEqual({
+            status: 'ok',
+        });
+        expect(profileOf(db, a)).toEqual(['bio']);
+        expect(rowOf(db, A1)?.labels).toEqual(['bio']);
+    });
+
     test('refuses an unknown name or one that exists', () => {
         const { db, a } = setup();
         setProfileLabels(db, a, ['bio', 'chem']);
@@ -157,6 +215,44 @@ describe('deleteLabels', () => {
         expect(rowOf(db, A1)?.labels).toEqual(['chem']);
         expect(rowOf(db, B1)?.labels).toEqual(['bio']);
         expect(profileOf(db, b) ?? []).toEqual([]);
+    });
+
+    test('deletes padded copies saved before labels were trimmed', () => {
+        const { db, a } = setup();
+        setProfileLabels(db, a, ['bio', 'chem ']);
+        setLabelsDirectly(db, A1, ['bio ', 'chem']);
+        deleteLabels(db, a, ['bio']);
+        expect(profileOf(db, a)).toEqual(['chem']);
+        expect(rowOf(db, A1)?.labels).toEqual(['chem']);
+    });
+
+    test('deleting only a padded copy merges it into the clean label', () => {
+        const { db, a } = setup();
+        setProfileLabels(db, a, ['bio', 'bio ']);
+        setLabelsDirectly(db, A1, ['bio']);
+        setLabelsDirectly(db, A2, ['bio ']);
+        deleteLabels(db, a, ['bio ']);
+        expect(profileOf(db, a)).toEqual(['bio']);
+        expect(rowOf(db, A1)?.labels).toEqual(['bio']);
+        expect(rowOf(db, A2)?.labels).toEqual(['bio']);
+    });
+
+    test('deletes a padded label that has no clean copy, or with it', () => {
+        const { db, a } = setup();
+        setProfileLabels(db, a, ['bio ', 'chem', 'chem ']);
+        setLabelsDirectly(db, A1, ['bio ', 'chem']);
+        deleteLabels(db, a, ['bio ', 'chem', 'chem ']);
+        expect(profileOf(db, a)).toEqual([]);
+        expect(rowOf(db, A1)?.labels).toEqual([]);
+    });
+
+    test('leaves a set without the deleted label alone', () => {
+        const { db, a } = setup();
+        setProfileLabels(db, a, ['bio']);
+        setLabelsDirectly(db, A1, ['chem ']);
+        deleteLabels(db, a, ['bio'], T1);
+        expect(rowOf(db, A1)?.labels).toEqual(['chem ']);
+        expect(rowOf(db, A1)?.updatedAt).toEqual(T0);
     });
 
     test('works for a user with no sets', () => {
@@ -217,6 +313,12 @@ describe('setStudysetLabels duplicates', () => {
         setStudysetLabels(db, a, [[A1, ['b', 'a', 'b', 'a']]]);
         expect(rowOf(db, A1)?.labels).toEqual(['b', 'a']);
     });
+
+    test('trims labels and drops blank ones', () => {
+        const { db, a } = setup();
+        setStudysetLabels(db, a, [[A1, [' bio ', 'bio', ' ', '']]]);
+        expect(rowOf(db, A1)?.labels).toEqual(['bio']);
+    });
 });
 
 describe('parseLabelAssignments', () => {
@@ -245,6 +347,13 @@ describe('parseLabelAssignments', () => {
 
     test('accepts an empty list', () => {
         expect(parseLabelAssignments([])).toEqual({ ok: true, value: [] });
+    });
+
+    test('trims labels and drops blank and repeated ones', () => {
+        expect(parseLabelAssignments([[A1, [' bio ', 'bio', ' ']]])).toEqual({
+            ok: true,
+            value: [[A1, ['bio']]],
+        });
     });
 });
 
