@@ -489,7 +489,10 @@
         "noCardsInSet": "No cards in this study set",
         "editNote": "Edit note",
         "saveNote": "Save note",
-        "deleteNote": "Delete note"
+        "deleteNote": "Delete note",
+        "addFailed": "Couldn't add the note. Please try again.",
+        "editFailed": "Couldn't save your note. Please try again.",
+        "deleteFailed": "Couldn't delete the note. Please try again."
     },
     "profile": {
         "customization": "Customization",

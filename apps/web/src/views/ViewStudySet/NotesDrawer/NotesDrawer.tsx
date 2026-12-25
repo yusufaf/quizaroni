@@ -103,7 +103,7 @@ const NotesDrawer = (props: Props) => {
   } = useCustomMutation({
     mutation: useCreateNote,
     successMessage: "Successfully created note",
-    errorMessage: "Error creating note",
+    errorMessage: false,
   });
 
   const {
@@ -114,7 +114,7 @@ const NotesDrawer = (props: Props) => {
   } = useCustomMutation({
     mutation: useEditNote,
     successMessage: "Successfully edited note",
-    errorMessage: "Error editing note",
+    errorMessage: false,
   });
 
   const { mutate: updateStudyset } = useUpdateStudyset();

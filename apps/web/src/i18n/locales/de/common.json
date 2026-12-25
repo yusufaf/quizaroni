@@ -482,7 +482,10 @@
         "noCardsInSet": "Keine Karten in diesem Lernset",
         "editNote": "Notiz bearbeiten",
         "saveNote": "Notiz speichern",
-        "deleteNote": "Notiz löschen"
+        "deleteNote": "Notiz löschen",
+        "addFailed": "Notiz konnte nicht hinzugefügt werden. Bitte versuche es erneut.",
+        "editFailed": "Notiz konnte nicht gespeichert werden. Bitte versuche es erneut.",
+        "deleteFailed": "Notiz konnte nicht gelöscht werden. Bitte versuche es erneut."
     },
     "profile": {
         "customization": "Anpassung",

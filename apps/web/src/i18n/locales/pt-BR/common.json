@@ -482,7 +482,10 @@
         "noCardsInSet": "Não há cartões neste conjunto de estudo",
         "editNote": "Editar nota",
         "saveNote": "Salvar nota",
-        "deleteNote": "Excluir nota"
+        "deleteNote": "Excluir nota",
+        "addFailed": "Não foi possível adicionar a nota. Tente novamente.",
+        "editFailed": "Não foi possível salvar a nota. Tente novamente.",
+        "deleteFailed": "Não foi possível excluir a nota. Tente novamente."
     },
     "profile": {
         "customization": "Personalização",

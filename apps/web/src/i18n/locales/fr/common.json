@@ -482,7 +482,10 @@
         "noCardsInSet": "Aucune carte dans cette liste d'étude",
         "editNote": "Modifier la note",
         "saveNote": "Enregistrer la note",
-        "deleteNote": "Supprimer la note"
+        "deleteNote": "Supprimer la note",
+        "addFailed": "Impossible d'ajouter la note. Veuillez réessayer.",
+        "editFailed": "Impossible d'enregistrer la note. Veuillez réessayer.",
+        "deleteFailed": "Impossible de supprimer la note. Veuillez réessayer."
     },
     "profile": {
         "customization": "Personnalisation",

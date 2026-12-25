@@ -861,12 +861,14 @@ const useNoteMutation = <
     T extends SaveResult,
 >(
     send: (request: TRequest) => Promise<T>,
+    errorToast: ParseKeys<'common'>,
     optimistic?: (
         studyset: Studyset,
         request: TRequest
     ) => { changed: Studyset; undo: (studyset: Studyset) => Studyset }
 ) => {
     const queryClient = useQueryClient();
+    const { t } = useTranslation();
     return useMutation({
         mutationFn: (request: TRequest) =>
             queueSave(queryClient, request.studysetUUID, () => send(request)),
@@ -889,6 +891,13 @@ const useNoteMutation = <
                 studyset: changed,
             });
         },
+        // Hook-level for the same reason as in useUpdateStudyset. No toastId:
+        // it would hide a second failure while the first toast is showing.
+        onError: () => {
+            toast.error(t(errorToast), {
+                position: toast.POSITION.BOTTOM_LEFT,
+            });
+        },
         onSettled: (data, error, { studysetUUID }) =>
             settleSave(queryClient, studysetUUID, data, error),
     });
@@ -906,7 +915,7 @@ export const useCreateNote = () =>
             type: 'response',
             context: 'CreateNote',
         });
-    });
+    }, 'notesDrawer.addFailed');
 
 export const useDeleteNote = () =>
     useNoteMutation(
@@ -924,7 +933,8 @@ export const useDeleteNote = () =>
                 type: 'response',
                 context: 'DeleteNote',
             });
-        }
+        },
+        'notesDrawer.deleteFailed'
     );
 
 const mapNoteText = (
@@ -989,6 +999,7 @@ export const useEditNote = () =>
                 context: 'EditNote',
             });
         },
+        'notesDrawer.editFailed',
         editNoteText
     );
 

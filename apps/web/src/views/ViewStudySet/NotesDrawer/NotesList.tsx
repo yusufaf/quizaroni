@@ -40,7 +40,7 @@ const NoteList = ({
     } = useCustomMutation({
         mutation: useDeleteNote,
         successMessage: 'Successfully deleted note',
-        errorMessage: 'Error deleting note',
+        errorMessage: false,
         onSuccess: () => {
             setNoteBeingDeleted('');
         },

@@ -10,7 +10,8 @@ type UseCustomMutationProps<
 > = {
     mutation: () => UseMutationResult<TData, TError, TVariables, TContext>;
     successMessage: string;
-    errorMessage: string | ((error: TError | null) => string);
+    /** false when the mutation reports failures itself. */
+    errorMessage: string | ((error: TError | null) => string) | false;
     onSuccess?: () => void;
     onError?: () => void;
 };
@@ -47,12 +48,14 @@ export default function useCustomMutation<
 
         if (isError && !prevErrorRef.current) {
             onError?.();
-            toast.error(
-                typeof errorMessage === 'function'
-                    ? errorMessage(error)
-                    : errorMessage,
-                { position: toast.POSITION.BOTTOM_LEFT }
-            );
+            if (errorMessage !== false) {
+                toast.error(
+                    typeof errorMessage === 'function'
+                        ? errorMessage(error)
+                        : errorMessage,
+                    { position: toast.POSITION.BOTTOM_LEFT }
+                );
+            }
             prevErrorRef.current = true;
         } else if (!isError) {
             prevErrorRef.current = false;

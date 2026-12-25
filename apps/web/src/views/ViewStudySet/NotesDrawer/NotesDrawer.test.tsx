@@ -1,12 +1,19 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { settleOfflineSetWrites, useGetStudyset } from 'state/api/studysetsAPI';
 import NotesDrawer from './NotesDrawer';
 
+const toastMock = vi.hoisted(() => ({
+    success: vi.fn(),
+    error: vi.fn(),
+    warning: vi.fn(),
+    POSITION: { BOTTOM_LEFT: 'bottom-left' },
+}));
+vi.mock('react-toastify', () => ({ toast: toastMock }));
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k }),
 }));
@@ -70,13 +77,23 @@ const shown = () =>
         .getAllByText(/^(middle|undated|newest|oldest)$/)
         .map((el) => el.textContent);
 
-const renderWith = (ui: React.ReactNode) =>
+const renderWith = (ui: React.ReactNode, client = new QueryClient()) =>
     render(
         <ThemeProvider theme={muiTheme}>
-            <QueryClientProvider client={new QueryClient()}>
-                {ui}
-            </QueryClientProvider>
+            <QueryClientProvider client={client}>{ui}</QueryClientProvider>
         </ThemeProvider>
+    );
+
+const editNote = (index: number, text: string) => {
+    fireEvent.click(screen.getAllByLabelText('Edit note')[index]!);
+    const field = document.activeElement!;
+    fireEvent.change(field, { target: { value: text } });
+    fireEvent.blur(field);
+};
+
+const deleteNote = (index: number) =>
+    fireEvent.click(
+        screen.getAllByLabelText('notesDrawer.deleteNote')[index]!
     );
 
 afterEach(async () => {
@@ -145,18 +162,11 @@ describe('NotesDrawer note edits', () => {
                 );
             })
         );
-        const editFirstNote = (text: string) => {
-            fireEvent.click(screen.getAllByLabelText('Edit note')[0]!);
-            const field = document.activeElement!;
-            fireEvent.change(field, { target: { value: text } });
-            fireEvent.blur(field);
-        };
-
         renderWith(<LoadedDrawer />);
         fireEvent.click(await screen.findByText('cell'));
-        editFirstNote('B');
+        editNote(0, 'B');
         await screen.findByText('B');
-        editFirstNote('middle');
+        editNote(0, 'middle');
 
         await waitFor(() => expect(pending).toHaveLength(1));
         pending[0]!();
@@ -165,5 +175,106 @@ describe('NotesDrawer note edits', () => {
 
         expect(sent).toEqual(['B', 'middle']);
         await screen.findByText('middle');
+    });
+});
+
+describe('NotesDrawer failed note saves', () => {
+    const ok = () =>
+        new Response(JSON.stringify({ message: 'ok', studyset }));
+    const fail = () => new Response('{}', { status: 500 });
+    let pending: ((response: Response) => void)[] = [];
+
+    beforeEach(() => {
+        pending = [];
+        vi.clearAllMocks();
+        vi.stubGlobal(
+            'fetch',
+            vi.fn((url: string) =>
+                /\/(create|edit|delete)-note$/.test(url)
+                    ? new Promise<Response>((resolve) => pending.push(resolve))
+                    : Promise.resolve(ok())
+            )
+        );
+    });
+
+    const openCard = async () => {
+        const client = new QueryClient();
+        renderWith(<LoadedDrawer />, client);
+        fireEvent.click(await screen.findByText('cell'));
+        return client;
+    };
+
+    // Saves are queued, so request n is only sent once the one before it ends.
+    const answer = async (n: number, response: Response) => {
+        await waitFor(() => expect(pending).toHaveLength(n));
+        pending[n - 1]!(response);
+    };
+
+    // useCustomMutation toasts from an effect, one timer after the mutation ends.
+    const settled = async (client: QueryClient) => {
+        await waitFor(() => expect(client.isMutating()).toBe(0));
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve)));
+    };
+
+    const expectOneError = (message: string) => {
+        expect(toastMock.error).toHaveBeenCalledTimes(1);
+        expect(toastMock.error).toHaveBeenCalledWith(
+            message,
+            expect.anything()
+        );
+    };
+
+    it.each([
+        [
+            'add',
+            () => fireEvent.click(screen.getByText('notesDrawer.addNote')),
+            'notesDrawer.addFailed',
+        ],
+        ['edit', () => editNote(0, 'A'), 'notesDrawer.editFailed'],
+        ['delete', () => deleteNote(0), 'notesDrawer.deleteFailed'],
+    ])('reports a failed %s once', async (_, change, message) => {
+        const client = await openCard();
+        change();
+        await answer(1, fail());
+        await settled(client);
+        expectOneError(message);
+    });
+
+    it('reports a failed edit when another note was edited meanwhile', async () => {
+        const client = await openCard();
+        editNote(0, 'A');
+        await screen.findByText('A');
+        editNote(1, 'B');
+        await answer(1, fail());
+        await answer(2, ok());
+        await settled(client);
+        expect(toastMock.success).toHaveBeenCalledTimes(1);
+        expectOneError('notesDrawer.editFailed');
+    });
+
+    it('reports a failed delete when another note was deleted meanwhile', async () => {
+        const client = await openCard();
+        deleteNote(0);
+        deleteNote(1);
+        await answer(1, fail());
+        await answer(2, ok());
+        await settled(client);
+        expect(toastMock.success).toHaveBeenCalledTimes(1);
+        expectOneError('notesDrawer.deleteFailed');
+    });
+
+    it('reports a failed delete after its card is collapsed', async () => {
+        const client = await openCard();
+        deleteNote(0);
+        await waitFor(() => expect(pending).toHaveLength(1));
+        fireEvent.click(screen.getByText('cell'));
+        await waitFor(() =>
+            expect(
+                screen.queryAllByLabelText('notesDrawer.deleteNote')
+            ).toHaveLength(0)
+        );
+        await answer(1, fail());
+        await settled(client);
+        expectOneError('notesDrawer.deleteFailed');
     });
 });
