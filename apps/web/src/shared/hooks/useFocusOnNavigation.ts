@@ -5,6 +5,12 @@ import { focusElement } from 'shared/utilities/focusElement';
 // Once the user does any of these, moving focus would interrupt them.
 const USER_INPUT = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
 
+// Pressing Ctrl alone silences a screen reader, Alt starts a window switch, and
+// a repeat can be the key that opened the page.
+const isPassiveKey = (event: Event) =>
+    event instanceof KeyboardEvent &&
+    (event.repeat || ['Control', 'Shift', 'Alt', 'Meta'].includes(event.key));
+
 const findHeading = (main: HTMLElement) =>
     [...main.querySelectorAll('h1')].find((h1) => h1.textContent?.trim());
 
@@ -52,11 +58,14 @@ const useFocusOnNavigation = (mainRef: RefObject<HTMLElement>) => {
         const stopWaiting = () => {
             observer.disconnect();
             USER_INPUT.forEach((type) =>
-                window.removeEventListener(type, stopWaiting, true)
+                window.removeEventListener(type, handleInput, true)
             );
         };
+        const handleInput = (event: Event) => {
+            if (!isPassiveKey(event)) stopWaiting();
+        };
         USER_INPUT.forEach((type) =>
-            window.addEventListener(type, stopWaiting, {
+            window.addEventListener(type, handleInput, {
                 capture: true,
                 passive: true,
             })

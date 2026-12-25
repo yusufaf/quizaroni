@@ -129,6 +129,19 @@ describe('AppMain', () => {
         }
     );
 
+    it.each([{ key: 'Control' }, { key: 'Enter', repeat: true }])(
+        'keeps waiting for the h1 after %o',
+        async (init) => {
+            renderApp();
+            await follow('Slow');
+            fireEvent.keyDown(screen.getByRole('main'), init);
+            showHeading('Loaded page');
+            await waitFor(() =>
+                expect(document.activeElement).toBe(heading('Loaded page'))
+            );
+        }
+    );
+
     it('keeps the h1 focusable while another window is in front', async () => {
         renderApp();
         await follow('Second');
