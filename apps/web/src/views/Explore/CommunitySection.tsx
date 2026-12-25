@@ -136,13 +136,16 @@ const CommunitySection = () => {
         Object.keys(emptyFilters).length > 0
             ? t(emptyKey, emptyFilters)
             : t(emptyKey);
-    // The empty message on screen names the search it answered until the next
-    // one is answered, so it never claims a result that isn't in yet.
-    const answeredEmptyTextRef = useRef(emptyText);
+    // The visible count and empty message name the search they answered until
+    // the next one is answered, so they never claim a result that isn't in yet.
+    const answeredTextRef = useRef({ showingText, emptyText });
     useEffect(() => {
         if (data !== undefined && !isPlaceholderData)
-            answeredEmptyTextRef.current = emptyText;
-    }, [data, isPlaceholderData, emptyText]);
+            answeredTextRef.current = { showingText, emptyText };
+    }, [data, isPlaceholderData, showingText, emptyText]);
+    const visibleText = isPlaceholderData
+        ? answeredTextRef.current
+        : { showingText, emptyText };
 
     let status = '';
     if (isPlaceholderData) status = t('community.loading');
@@ -190,9 +193,7 @@ const CommunitySection = () => {
             // The status region already announces this line.
             return (
                 <Typography color="text.secondary" aria-hidden="true">
-                    {isPlaceholderData
-                        ? answeredEmptyTextRef.current
-                        : emptyText}
+                    {visibleText.emptyText}
                 </Typography>
             );
         }
@@ -230,7 +231,7 @@ const CommunitySection = () => {
                         </Button>
                         {/* The status region already announces this line. */}
                         <Typography color="text.secondary" aria-hidden="true">
-                            {showingText}
+                            {visibleText.showingText}
                         </Typography>
                     </Box>
                 )}

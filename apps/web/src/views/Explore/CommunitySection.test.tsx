@@ -600,6 +600,10 @@ describe('CommunitySection', () => {
             expect(skeletons()).toBeNull();
             expect(titles()).toHaveLength(24);
             expect(loadMore()?.getAttribute('aria-disabled')).toBe('true');
+            // The count still describes the cards on screen, not the new search.
+            expect(
+                visibleText('community.showingOf {"shown":24,"total":30}')
+            ).toBeTruthy();
             const requests = fetchedUrls().length;
             fireEvent.click(loadMore()!);
             expect(fetchedUrls()).toHaveLength(requests);
