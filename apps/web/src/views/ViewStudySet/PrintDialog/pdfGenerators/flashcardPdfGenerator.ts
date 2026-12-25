@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import { Studyset, Card, PrintConfig } from 'shared/types';
 import { BasePdfGenerator } from './basePdfGenerator';
+import { getTerminology } from 'shared/utilities/terminology';
 
 /**
  * FlashcardPdfGenerator - Generates 2 full pages per card
@@ -14,7 +15,7 @@ export class FlashcardPdfGenerator extends BasePdfGenerator {
         settings: PrintConfig
     ): Promise<jsPDF> {
         const doc = new jsPDF('portrait', 'pt', 'letter');
-        const [term1Label, term2Label] = this.getTerminology(studyset);
+        const [term1Label, term2Label] = getTerminology(studyset);
 
         // Remove the first blank page
         let isFirstPage = true;

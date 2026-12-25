@@ -338,27 +338,6 @@ export abstract class BasePdfGenerator {
     // #region Terminology Utilities
 
     /**
-     * Get custom terminology for term/definition labels
-     * Returns [term1, term2] e.g., ["Question", "Answer"]
-     */
-    protected getTerminology(studyset: Studyset): [string, string] {
-        const terminology = studyset.metadata?.customTerminology;
-
-        if (!terminology || terminology === 'default') {
-            return ['Term', 'Definition'];
-        }
-
-        // Parse custom terminology (format: "Term1/Term2")
-        const parts = terminology.split('/');
-        if (parts.length === 2) {
-            const [first = '', second = ''] = parts;
-            return [first.trim(), second.trim()];
-        }
-
-        return ['Term', 'Definition'];
-    }
-
-    /**
      * Get label terminology for card numbering
      * e.g., "Card", "Question", "Item"
      */
