@@ -96,6 +96,9 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
         let failure: 'load' | 'build' = 'load';
         try {
             const build = await OFFICE_BUILDERS[fileType]();
+            // Building blocks the page, so let the progress message show and a
+            // waiting Cancel click land first.
+            await new Promise((resolve) => setTimeout(resolve, 50));
             if (!isCurrent()) return;
             failure = 'build';
             const { blob, truncated } = await build(studyset, {
