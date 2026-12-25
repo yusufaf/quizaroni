@@ -22,14 +22,12 @@ const COLUMN_WIDTHS = [3120, 6240];
 
 // One paragraph per line, so each line can be edited or styled by itself.
 const paragraphs = (text: string, run: IRunOptions = {}): Paragraph[] =>
-    text
-        .split('\n')
-        .map(
-            (line) =>
-                new Paragraph({
-                    children: [new TextRun({ ...run, text: line })],
-                })
-        );
+    text.split('\n').map(
+        (line) =>
+            new Paragraph({
+                children: [new TextRun({ ...run, text: line })],
+            })
+    );
 
 const detail = (label: string, value: string): Paragraph =>
     new Paragraph({

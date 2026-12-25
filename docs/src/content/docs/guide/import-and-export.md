@@ -1,6 +1,6 @@
 ---
 title: Import and export cards
-description: Bring cards in from Quizlet, Anki, CSV, Markdown or JSON, and download a set as a file, including Excel and Word files.
+description: Bring cards in from Quizlet, Anki, CSV, Markdown or JSON, and download a set as a file, including Excel, Word and PowerPoint files.
 sidebar:
   order: 3
 ---
@@ -128,7 +128,7 @@ If the import page says the download doesn't include study sets, download it aga
 ## Download a set
 
 1. On the set's page, select **Download**.
-2. Choose a format: **TXT** (plain text), **JSON**, **CSV**, **MD** (Markdown), **ANKI** (a CSV file for Anki), **Excel (.xlsx)** or **Word (.docx)**.
+2. Choose a format: **TXT** (plain text), **JSON**, **CSV**, **MD** (Markdown), **ANKI** (a CSV file for Anki), **Excel (.xlsx)**, **Word (.docx)** or **PowerPoint (.pptx)**.
 3. Tick **Include metadata?** or **Include notes?** if you want them.
 4. Select **Download**.
 
@@ -147,6 +147,12 @@ Making the file can need an internet connection, even in the installed app.
 The document has the set's title, then a two-column table with a row for each card, ready to edit or print. The columns use the names you chose under **Terminology** in **Studyset Settings**, such as Question and Answer. **Include notes?** adds each card's notes under its definition, and **Include metadata?** adds the set's description and labels under the title. Categories and **Important** marks aren't included.
 
 Quizaroni can't import a Word file. As with Excel, making it can need an internet connection.
+
+### PowerPoint
+
+The presentation has a title slide, then two slides for each card: the term, then its definition. Long text gets smaller to fit, and carries on over more slides when it would be too small to read. **Include notes?** puts each card's notes in the speaker notes of its definition slide, and **Include metadata?** adds the set's description and labels to the title slide. Categories and **Important** marks aren't included.
+
+A PowerPoint download can have up to 500 cards. For a bigger set, choose another format or split the set. Quizaroni can't import a PowerPoint file. As with Excel, making it can need an internet connection.
 
 ## Print a set
 

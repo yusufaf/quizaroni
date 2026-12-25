@@ -176,7 +176,8 @@
             "preparing": "Deine Datei wird vorbereitet …",
             "loadFailed": "Der Export konnte nicht geladen werden. Prüfe deine Verbindung, lade die Seite neu und versuche es erneut.",
             "buildFailed": "Die Datei konnte nicht erstellt werden. Bitte versuche es erneut.",
-            "textCut": "Ein Teil des Textes war für dieses Format zu lang und wurde in der Datei gekürzt."
+            "textCut": "Ein Teil des Textes war für dieses Format zu lang und wurde in der Datei gekürzt.",
+            "tooManyCards": "PowerPoint-Downloads können bis zu {{limit}} Karten enthalten, dieses Lernset hat {{total}}. Wähle ein anderes Format oder teile das Lernset auf."
         }
     },
     "terminology": {

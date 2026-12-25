@@ -6,7 +6,7 @@ import { post, signInOrSignUp } from './account';
 
 // The Office libraries load on demand and stay out of the service worker's
 // precache, so only a real build shows that they load and run.
-test('a set downloads as an Excel workbook and a Word document', async ({
+test('a set downloads as Excel, Word and PowerPoint files', async ({
     page,
 }) => {
     // card-text's account: sign-ups are capped (see signInOrSignUp).
@@ -65,9 +65,24 @@ test('a set downloads as an Excel workbook and a Word document', async ({
         dialog.getByRole('button', { name: 'Download' }).click(),
     ]);
     expect(word.suggestedFilename()).toBe('Café_Studyset.docx');
+    await expect(dialog).toHaveCount(0);
     const wordFiles = unzipSync(await readFile(await word.path()));
     const documentXml = strFromU8(wordFiles['word/document.xml']!);
     for (const text of ['Café', '=1+1', '二 😀']) {
         expect(documentXml).toContain(text);
+    }
+
+    await page.getByRole('button', { name: 'Download', exact: true }).click();
+    await dialog.getByRole('combobox').click();
+    await page.getByRole('option', { name: 'PowerPoint (.pptx)' }).click();
+    const [slides] = await Promise.all([
+        page.waitForEvent('download'),
+        dialog.getByRole('button', { name: 'Download' }).click(),
+    ]);
+    expect(slides.suggestedFilename()).toBe('Café_Studyset.pptx');
+    const slideFiles = unzipSync(await readFile(await slides.path()));
+    const definitionXml = strFromU8(slideFiles['ppt/slides/slide3.xml']!);
+    for (const text of ['=1+1', '二 😀']) {
+        expect(definitionXml).toContain(text);
     }
 });

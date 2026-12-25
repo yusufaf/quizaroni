@@ -47,6 +47,25 @@ export const cutText = (text: string, max: number): string =>
         ? text
         : text.slice(0, max).replace(/[\uD800-\uDBFF]$/, '');
 
+// Chinese, Japanese and Korean characters and emoji take about two columns.
+const WIDE =
+    /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFF00-\uFF60]/g;
+
+/** Roughly how many columns the text takes on one line. */
+export const textWidth = (text: string): number =>
+    // An emoji is already two UTF-16 units long.
+    text.length + (text.match(WIDE)?.length ?? 0);
+
+/** Roughly how many lines the text wraps to in this many columns. */
+export const lineCount = (text: string, columns: number): number =>
+    text
+        .split('\n')
+        .reduce(
+            (lines, line) =>
+                lines + Math.max(1, Math.ceil(textWidth(line) / columns)),
+            0
+        );
+
 const toOfficeCard = (card: Partial<Card>): OfficeCard => ({
     term: cleanText(card.term),
     definition: cleanText(card.definition),

@@ -176,7 +176,8 @@
             "preparing": "Préparation de votre fichier…",
             "loadFailed": "Impossible de charger l'export. Vérifiez votre connexion, puis rechargez la page et réessayez.",
             "buildFailed": "Impossible de créer le fichier. Veuillez réessayer.",
-            "textCut": "Une partie du texte était trop longue pour ce format et a été raccourcie dans le fichier."
+            "textCut": "Une partie du texte était trop longue pour ce format et a été raccourcie dans le fichier.",
+            "tooManyCards": "Les téléchargements PowerPoint sont limités à {{limit}} cartes et cette liste d'étude en contient {{total}}. Choisissez un autre format ou divisez la liste."
         }
     },
     "terminology": {
