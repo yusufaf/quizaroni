@@ -118,6 +118,13 @@ describe('parseStudysetUpdates', () => {
         expect(({} as { x?: number }).x).toBeUndefined();
     });
 
+    test('trims labels and drops blank and repeated ones', () => {
+        expect(ok({ labels: [' bio ', 'bio', ' ', ''] })).toEqual({
+            fields: { labels: ['bio'] },
+            metadata: {},
+        });
+    });
+
     test('drops a metadata value that is not an object', () => {
         expect(ok({ title: 'T', metadata: null }).metadata).toEqual({});
         expect(ok({ title: 'T', metadata: [1] }).metadata).toEqual({});

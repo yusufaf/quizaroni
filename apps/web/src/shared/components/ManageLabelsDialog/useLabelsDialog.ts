@@ -134,22 +134,33 @@ export const useLabelsDialog = () => {
 
     const getAffectedStudysetsForLabel = useCallback(
         (labelName: string): AffectedItem[] => {
+            // Match like the server: a set carrying "Bio " changes along with
+            // "Bio", but renaming the padded one of both leaves "Bio" alone.
+            const name = labelName.trim();
+            const exact = labelName !== name && labels.includes(name);
             return studysets
-                .filter((ss) => ss.labels?.includes(labelName))
+                .filter((ss) =>
+                    ss.labels?.some((l) =>
+                        exact ? l === labelName : l.trim() === name
+                    )
+                )
                 .map((ss) => ({
                     name: ss.title,
                     detail: `Labels: ${ss.labels?.join(', ') || 'None'}`,
                 }));
         },
-        [studysets]
+        [labels, studysets]
     );
 
     const getAffectedStudysetsForDelete = useCallback((): AffectedItem[] => {
-        const labelsToDelete = deleteIndices.map((i) => labels[i]);
+        const labelsToDelete = deleteIndices.flatMap((i) => labels[i] ?? []);
+        // Deleting only a padded copy merges it into the clean label, so no
+        // set loses that name.
+        const names = labelsToDelete
+            .map((l) => l.trim())
+            .filter((n) => labelsToDelete.includes(n) || !labels.includes(n));
         return studysets
-            .filter((ss) =>
-                ss.labels?.some((l: string) => labelsToDelete.includes(l))
-            )
+            .filter((ss) => ss.labels?.some((l) => names.includes(l.trim())))
             .map((ss) => ({
                 name: ss.title,
                 detail: `Labels: ${ss.labels?.join(', ') || 'None'}`,
