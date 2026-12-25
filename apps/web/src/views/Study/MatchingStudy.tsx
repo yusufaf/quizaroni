@@ -429,6 +429,7 @@ const MatchingStudy = ({
 
     return (
         <BasePage
+            data-study-page
             sx={{
                 mt: 0,
                 display: 'flex',

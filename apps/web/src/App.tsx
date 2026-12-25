@@ -11,13 +11,15 @@ import { useGlobalStore } from 'state/stores/global';
 import LoadingIndicator from 'shared/components/LoadingIndicator/LoadingIndicator';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from 'state/queryClient';
-import { AppWrapper, MainContent } from 'styles/AppStyles';
+import { AppWrapper } from 'styles/AppStyles';
 import { useLocation } from 'react-router-dom';
 import { ShortcutProvider } from 'shared/keyboard/ShortcutRegistry';
 import { useGlobalKeyListener } from 'shared/keyboard/useGlobalKeyListener';
 import { ShortcutHelpModal } from 'shared/keyboard/ShortcutHelpModal';
 import { NavShortcuts } from 'shared/keyboard/NavShortcuts';
 import { isStudyRoute } from 'shared/utilities/routes';
+import AppMain from 'shared/components/AppMain/AppMain';
+import SkipLink from 'shared/components/SkipLink/SkipLink';
 import PwaUpdateToast from 'shared/components/PwaUpdateToast/PwaUpdateToast';
 import InstallAppPrompt from 'shared/components/InstallAppPrompt/InstallAppPrompt';
 import MountOnFirstOpen from 'shared/components/MountOnFirstOpen/MountOnFirstOpen';
@@ -81,13 +83,14 @@ const App = () => {
                     <GamificationSyncInitializer />
                 </Suspense>
                 <AppWrapper>
+                    <SkipLink />
                     <NavBar />
                     {loadingActions.length > 0 && <LoadingIndicator />}
-                    <MainContent>
+                    <AppMain>
                         <RouteErrorBoundary>
                             <AppRoutes />
                         </RouteErrorBoundary>
-                    </MainContent>
+                    </AppMain>
                     <Footer />
                     <MobileBottomNav />
                 </AppWrapper>

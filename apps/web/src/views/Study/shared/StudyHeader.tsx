@@ -44,12 +44,12 @@ const StudyHeader = ({
     const progress = totalCards > 0 ? (currentCard / totalCards) * 100 : 0;
     const barRef = useRef<HTMLElement>(null);
 
-    // The header sticks inside the study page's <main>, which scrolls on its
-    // own. Focus scrolling there stops below the header's live height, which
+    // The header sticks inside the study page ([data-study-page]), which
+    // scrolls on its own. Focus scrolling there stops below the header's live height, which
     // grows when its text wraps (WCAG 2.4.11).
     useEffect(() => {
         const bar = barRef.current;
-        const scroller = bar?.closest('main');
+        const scroller = bar?.closest<HTMLElement>('[data-study-page]');
         if (!bar || !scroller || typeof ResizeObserver === 'undefined') return;
         const update = () => {
             scroller.style.scrollPaddingTop = `${Math.ceil(bar.getBoundingClientRect().height) + 8}px`;

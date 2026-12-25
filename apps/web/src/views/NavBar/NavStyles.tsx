@@ -97,7 +97,7 @@ export const NavItemsContainer = styled('div')(({ theme }) => ({
     },
 }));
 
-export const NavLinksContainer = styled('div')(({ theme }) => ({
+export const NavLinksContainer = styled('nav')(({ theme }) => ({
     display: 'flex',
     flexDirection: 'row',
     alignItems: 'center',

@@ -741,6 +741,7 @@ const FlashcardsStudy = ({
     return (
         <BasePage
             ref={pageRef}
+            data-study-page
             sx={{
                 mt: 0,
                 display: 'flex',

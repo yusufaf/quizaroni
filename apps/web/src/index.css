@@ -48,6 +48,12 @@ html {
     flex-direction: column;
 }
 
+/* These only ever get focus from code, after a navigation or the skip link. */
+main:focus,
+h1:focus {
+    outline: none;
+}
+
 /* TODO: Global Scrollbar Styling */
 /* ::-webkit-scrollbar {
   width: 0.5rem;

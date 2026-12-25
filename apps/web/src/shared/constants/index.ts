@@ -9,6 +9,9 @@ import type {
 } from 'shared/types';
 import { randomUUID } from '../utilities/uuid';
 
+// The id of the app's one <main>, where the skip link goes.
+export const MAIN_ID = 'main';
+
 export const LIGHT = 'light';
 export const DARK = 'dark';
 

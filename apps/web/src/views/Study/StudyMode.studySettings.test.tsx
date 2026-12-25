@@ -715,7 +715,7 @@ describe('StudyMode page scroll (#413)', () => {
         async (mode) => {
             open(mode);
             await act(async () => {});
-            const page = screen.getByRole('main');
+            const page = document.querySelector('[data-study-page]')!;
             page.scrollTop = 100;
 
             await answerFirstCard[mode]!();

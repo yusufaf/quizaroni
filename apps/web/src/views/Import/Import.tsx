@@ -101,7 +101,7 @@ const Import = () => {
     }
 
     return (
-        <Container component="main" maxWidth="md" sx={{ py: 4 }}>
+        <Container maxWidth="md" sx={{ py: 4 }}>
             <Typography variant="h4" component="h1">
                 {t('import.title')}
             </Typography>

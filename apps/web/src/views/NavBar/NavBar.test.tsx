@@ -71,6 +71,16 @@ describe('NavBar', () => {
         );
     });
 
+    it('puts the header links in a labelled navigation landmark', () => {
+        renderNavBar();
+        const nav = screen.getByRole('navigation', {
+            name: 'nav.primaryNavigation',
+        });
+        expect(nav.contains(screen.getByRole('link', { name: 'nav.home' }))).toBe(
+            true
+        );
+    });
+
     it('has no import link when signed out', () => {
         isAuthenticated = false;
         renderNavBar();

@@ -244,7 +244,7 @@ test.describe('signed in', () => {
     test('focus scrolling on a study page stops below the sticky header', async ({
         page,
     }) => {
-        // The study page scrolls inside its own <main>, under a sticky header
+        // The study page scrolls inside its own [data-study-page], under a sticky header
         // whose text wraps on narrow screens (WCAG 2.4.11). German at the
         // largest font size makes it tallest.
         const cases = [
@@ -269,21 +269,21 @@ test.describe('signed in', () => {
             await page.waitForLoadState('networkidle');
 
             const scrolls = await page.evaluate(() => {
-                const main = document.querySelector('main')!;
-                return main.scrollHeight > main.clientHeight;
+                const scroller = document.querySelector('[data-study-page]')!;
+                return scroller.scrollHeight > scroller.clientHeight;
             });
-            expect(scrolls, `${where}: <main> scrolls`).toBe(true);
+            expect(scrolls, `${where}: the study page scrolls`).toBe(true);
             await expect
                 .poll(
                     () =>
                         page.evaluate(() => {
-                            const main = document.querySelector('main')!;
+                            const scroller = document.querySelector('[data-study-page]')!;
                             const bar = document.querySelector(
                                 '.MuiAppBar-positionSticky'
                             )!;
                             return (
                                 parseFloat(
-                                    getComputedStyle(main).scrollPaddingTop
+                                    getComputedStyle(scroller).scrollPaddingTop
                                 ) - bar.getBoundingClientRect().height
                             );
                         }),
@@ -292,12 +292,12 @@ test.describe('signed in', () => {
                 .toBeGreaterThanOrEqual(0);
 
             // Shift+Tab from nowhere starts at the page's last stop and walks
-            // up to the header. Each stop in <main> must end up below it.
+            // up to the header. Each stop on the page must end up below it.
             await page.evaluate(() =>
                 (document.activeElement as HTMLElement | null)?.blur()
             );
             const covered: string[] = [];
-            let inMain = 0;
+            let onPage = 0;
             let reachedHeader = false;
             for (let i = 0; i < 60 && !reachedHeader; i++) {
                 await page.keyboard.press('Shift+Tab');
@@ -306,7 +306,7 @@ test.describe('signed in', () => {
                     const bar = document.querySelector(
                         '.MuiAppBar-positionSticky'
                     )!;
-                    if (!el || !el.closest('main')) return null;
+                    if (!el || !el.closest('[data-study-page]')) return null;
                     if (bar.contains(el))
                         return { inHeader: true, label: '', overlap: 0 };
                     return {
@@ -324,14 +324,14 @@ test.describe('signed in', () => {
                     reachedHeader = true;
                     continue;
                 }
-                inMain++;
+                onPage++;
                 if (stop.overlap > 0.5)
                     covered.push(`${stop.label} ${Math.round(stop.overlap)}px`);
             }
             expect(reachedHeader, `${where}: walk reaches the header`).toBe(
                 true
             );
-            expect(inMain, `${where}: stops in <main>`).toBeGreaterThan(0);
+            expect(onPage, `${where}: stops on the page`).toBeGreaterThan(0);
             expect(covered, `${where}: stops under the header`).toEqual([]);
         }
     });

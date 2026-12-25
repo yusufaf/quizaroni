@@ -111,7 +111,9 @@ const NavBar = (props: Props) => {
                 {isMobile && <NavDrawer />}
                 {!isMobile && (
                     <NavItemsContainer>
-                        <NavLinksContainer>
+                        <NavLinksContainer
+                            aria-label={t('nav.primaryNavigation')}
+                        >
                             <StyledNavLink to="/">
                                 {t('nav.home')}
                             </StyledNavLink>
