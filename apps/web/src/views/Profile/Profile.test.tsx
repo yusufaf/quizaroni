@@ -46,6 +46,13 @@ const tree = () => (
 
 const search = () => screen.getByTestId('search').textContent;
 
+it('Profile has one h1', () => {
+    ai.enabled.mockReturnValue(false);
+    render(tree());
+    const h1s = screen.getAllByRole('heading', { level: 1 });
+    expect(h1s.map((h) => h.textContent)).toEqual(['pageTitles.profile']);
+});
+
 describe('Profile AI tab', () => {
     it('is shown and selectable when AI chat is on', () => {
         ai.enabled.mockReturnValue(true);

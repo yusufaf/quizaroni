@@ -13,9 +13,10 @@ const StyledSkipLink = styled('a')(({ theme }) => ({
     borderRadius: '0.25rem',
     color: theme.palette.text.primary,
     backgroundColor: theme.palette.background.paper,
-    outline: `0.125rem solid ${theme.palette.primary.main}`,
-    '&:not(:focus)': {
-        transform: 'translateY(-200%)',
+    transform: 'translateY(-200%)',
+    '&:focus': {
+        transform: 'none',
+        outline: `0.125rem solid ${theme.palette.primary.main}`,
     },
 }));
 

@@ -370,7 +370,7 @@ const NewCardInput = ({
                                 marginBottom: '0.25rem',
                             }}
                         >
-                            <NewCardLabel variant="subtitle1">
+                            <NewCardLabel variant="subtitle1" component="p">
                                 {t('create.term')}
                             </NewCardLabel>
                             <AddImageButton
@@ -445,7 +445,7 @@ const NewCardInput = ({
                                 marginBottom: '0.25rem',
                             }}
                         >
-                            <NewCardLabel variant="subtitle1">
+                            <NewCardLabel variant="subtitle1" component="p">
                                 {t('create.definition')}
                             </NewCardLabel>
                             <AddImageButton

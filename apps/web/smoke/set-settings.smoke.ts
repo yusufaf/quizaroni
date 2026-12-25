@@ -48,8 +48,8 @@ test('a set keeps its layout, card index and print options', async ({
     const list = layout.getByRole('button', { name: 'List View' });
     const cardIndex = page.getByRole('group', { name: 'Show Card Index' });
     const printLayout = page.getByRole('group', { name: 'Layout Style' });
-    // Level 5: the notes panel names the card too.
-    const cardLabel = page.getByRole('heading', { name: 'Card 1', level: 5 });
+    // Level 2: the notes panel names the card too.
+    const cardLabel = page.getByRole('heading', { name: 'Card 1', level: 2 });
     const openDialog = (name: string) =>
         page.getByRole('button', { name, exact: true }).click();
     const closeDialog = async () => {

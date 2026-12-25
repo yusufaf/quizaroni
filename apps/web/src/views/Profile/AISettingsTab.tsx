@@ -164,7 +164,7 @@ const AISettingsTab = ({ userData }: Props) => {
     return (
         <AccountViewContainer>
             <Box sx={{ mb: 4 }}>
-                <Typography variant="h5" fontWeight="bold" gutterBottom>
+                <Typography variant="h5" component="h2" fontWeight="bold" gutterBottom>
                     {t('aiSettings.title')}
                 </Typography>
                 <Typography variant="body1" color="text.secondary">
@@ -174,7 +174,7 @@ const AISettingsTab = ({ userData }: Props) => {
 
             <ActionColumn>
                 <ActionHeader>
-                    <Typography variant="h6">
+                    <Typography variant="h6" component="h3">
                         {t('aiSettings.provider')}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
@@ -201,7 +201,7 @@ const AISettingsTab = ({ userData }: Props) => {
                 <>
                     <ActionColumn>
                         <ActionHeader>
-                            <Typography variant="h6">
+                            <Typography variant="h6" component="h3">
                                 {t('aiSettings.model')}
                             </Typography>
                             <Typography variant="body2" color="text.secondary">
@@ -241,7 +241,7 @@ const AISettingsTab = ({ userData }: Props) => {
 
                     <ActionColumn>
                         <ActionHeader>
-                            <Typography variant="h6">
+                            <Typography variant="h6" component="h3">
                                 {t('aiSettings.apiKey')}
                             </Typography>
                             <Typography variant="body2" color="text.secondary">

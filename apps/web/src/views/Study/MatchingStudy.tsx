@@ -510,6 +510,7 @@ const MatchingStudy = ({
                 >
                     <Typography
                         variant="h6"
+                        component="h2"
                         sx={{
                             fontWeight: 600,
                             textAlign: 'center',
@@ -618,6 +619,7 @@ const MatchingStudy = ({
                 >
                     <Typography
                         variant="h6"
+                        component="h2"
                         sx={{
                             fontWeight: 600,
                             textAlign: 'center',

@@ -3,24 +3,12 @@
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
-        },
-        "landmark-one-main": {
-            "max": 1,
-            "issue": "#499"
-        },
-        "region": {
-            "max": 2,
-            "issue": "#499"
         }
     },
     "create": {
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
-        },
-        "page-has-heading-one": {
-            "max": 1,
-            "issue": "#500"
         }
     },
     "explore": {
@@ -37,14 +25,6 @@
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
-        },
-        "page-has-heading-one": {
-            "max": 1,
-            "issue": "#500"
-        },
-        "region": {
-            "max": 1,
-            "issue": "#499"
         }
     },
     "flashcards": {
@@ -55,10 +35,6 @@
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
-        },
-        "page-has-heading-one": {
-            "max": 1,
-            "issue": "#500"
         }
     },
     "home": {
@@ -69,68 +45,30 @@
         "label-content-name-mismatch": {
             "max": 3,
             "issue": "#514"
-        },
-        "page-has-heading-one": {
-            "max": 1,
-            "issue": "#500"
         }
     },
     "home-empty": {
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
-        },
-        "page-has-heading-one": {
-            "max": 1,
-            "issue": "#500"
-        }
-    },
-    "home-empty-320": {
-        "page-has-heading-one": {
-            "max": 1,
-            "issue": "#500"
         }
     },
     "home-folder-open": {
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
-        },
-        "page-has-heading-one": {
-            "max": 1,
-            "issue": "#500"
-        }
-    },
-    "home-folder-open-320": {
-        "page-has-heading-one": {
-            "max": 1,
-            "issue": "#500"
         }
     },
     "home-folders": {
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
-        },
-        "page-has-heading-one": {
-            "max": 1,
-            "issue": "#500"
-        }
-    },
-    "home-folders-320": {
-        "page-has-heading-one": {
-            "max": 1,
-            "issue": "#500"
         }
     },
     "home-no-results": {
         "label-content-name-mismatch": {
             "max": 3,
             "issue": "#514"
-        },
-        "page-has-heading-one": {
-            "max": 1,
-            "issue": "#500"
         }
     },
     "import-page-preview": {
@@ -151,42 +89,16 @@
             "issue": "#514"
         }
     },
-    "landing-320": {
-        "landmark-one-main": {
-            "max": 1,
-            "issue": "#499"
-        },
-        "region": {
-            "max": 16,
-            "issue": "#499"
-        }
-    },
     "landing": {
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
-        },
-        "landmark-one-main": {
-            "max": 1,
-            "issue": "#499"
-        },
-        "region": {
-            "max": 16,
-            "issue": "#499"
         }
     },
     "login": {
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
-        },
-        "landmark-one-main": {
-            "max": 1,
-            "issue": "#499"
-        },
-        "region": {
-            "max": 8,
-            "issue": "#499"
         }
     },
     "matching": {
@@ -197,10 +109,6 @@
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
-        },
-        "page-has-heading-one": {
-            "max": 1,
-            "issue": "#500"
         }
     },
     "multiple-choice": {
@@ -211,31 +119,15 @@
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
-        },
-        "page-has-heading-one": {
-            "max": 1,
-            "issue": "#500"
         }
     },
     "not-found": {
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
-        },
-        "landmark-one-main": {
-            "max": 1,
-            "issue": "#499"
-        },
-        "region": {
-            "max": 1,
-            "issue": "#499"
         }
     },
     "profile-accessibility": {
-        "heading-order": {
-            "max": 1,
-            "issue": "#500"
-        },
         "label": {
             "max": 1,
             "issue": "#502"
@@ -243,76 +135,24 @@
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
-        },
-        "page-has-heading-one": {
-            "max": 1,
-            "issue": "#500"
-        }
-    },
-    "public-set-320": {
-        "heading-order": {
-            "max": 1,
-            "issue": "#500"
-        },
-        "landmark-one-main": {
-            "max": 1,
-            "issue": "#499"
-        },
-        "region": {
-            "max": 5,
-            "issue": "#499"
         }
     },
     "public-set": {
-        "heading-order": {
-            "max": 1,
-            "issue": "#500"
-        },
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
-        },
-        "landmark-one-main": {
-            "max": 1,
-            "issue": "#499"
-        },
-        "region": {
-            "max": 5,
-            "issue": "#499"
         }
     },
     "set": {
-        "heading-order": {
-            "max": 1,
-            "issue": "#500"
-        },
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
-        },
-        "page-has-heading-one": {
-            "max": 1,
-            "issue": "#500"
-        }
-    },
-    "shortcut-help": {
-        "heading-order": {
-            "max": 1,
-            "issue": "#500"
         }
     },
     "signup": {
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
-        },
-        "landmark-one-main": {
-            "max": 1,
-            "issue": "#499"
-        },
-        "region": {
-            "max": 12,
-            "issue": "#499"
         }
     }
 }

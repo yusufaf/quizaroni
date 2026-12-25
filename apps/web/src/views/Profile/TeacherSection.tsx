@@ -41,7 +41,7 @@ const TeacherSection = () => {
         <ActionSection>
             <ActionHeader>
                 <School />
-                <Typography variant="h6">{t('teacher.title')}</Typography>
+                <Typography variant="h6" component="h2">{t('teacher.title')}</Typography>
             </ActionHeader>
             {data.status === 'approved' && (
                 <Typography>{t('teacher.approved')}</Typography>

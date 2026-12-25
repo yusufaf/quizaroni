@@ -31,6 +31,8 @@ The **Customization** tab also has date and time formats, **Confirm Destructive 
 
 Change **Font Size** to make text bigger or smaller everywhere in the app.
 
+If you use a keyboard, press Tab on a page that has just loaded to reach **Skip to content**, then Enter to jump past the top bar. When you open another page, keyboard and screen reader focus moves to its heading.
+
 ## Streaks and achievements
 
 Study on consecutive days to build a streak. One finished study session a day counts; studying more that day doesn't add to it. Miss a day and the streak starts again.

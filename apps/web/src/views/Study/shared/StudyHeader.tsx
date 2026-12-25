@@ -38,7 +38,7 @@ const StudyHeader = ({
     onSettings,
 }: Props) => {
     const navigate = useNavigate();
-    const { t } = useTranslation('study');
+    const { t } = useTranslation(['study', 'common']);
     // An assignment can hide the score from students (#280).
     const hideResults = useAssignmentSession()?.settings.hideResults ?? false;
     const progress = totalCards > 0 ? (currentCard / totalCards) * 100 : 0;
@@ -99,6 +99,7 @@ const StudyHeader = ({
                     </Tooltip>
                     <Typography
                         variant="h6"
+                        component="h1"
                         sx={{
                             fontWeight: 600,
                             maxWidth: '20rem',
@@ -107,7 +108,7 @@ const StudyHeader = ({
                             whiteSpace: 'nowrap',
                         }}
                     >
-                        {studysetTitle}
+                        {studysetTitle.trim() || t('common:home.untitledSet')}
                     </Typography>
                 </Box>
 

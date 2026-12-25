@@ -460,6 +460,12 @@ test.describe('signed in', () => {
         ).toBeVisible();
         await scan(page, testInfo, 'flashcards');
         await page.getByRole('button', { name: 'Flip Card' }).first().click();
+        // MUI renders the button's tooltip in body, outside every landmark.
+        await page.mouse.move(0, 0);
+        await page.evaluate(() =>
+            (document.activeElement as HTMLElement | null)?.blur()
+        );
+        await expect(page.getByRole('tooltip')).toHaveCount(0);
         await scan(page, testInfo, 'flashcards-flipped');
     });
 

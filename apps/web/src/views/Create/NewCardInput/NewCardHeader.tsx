@@ -143,7 +143,7 @@ const NewCardHeader = ({
     return (
         <SpacedFlexContainer>
             <div>
-                <BoldTypography variant="h6" color="primary">
+                <BoldTypography variant="h6" component="h3" color="primary">
                     {t('create.cardNumber', { number: index + 1 })}
                 </BoldTypography>
                 {duplicateKind && duplicateOfNumber !== undefined && (

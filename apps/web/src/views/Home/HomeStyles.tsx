@@ -48,7 +48,7 @@ export const HomeContainer = styled(Box)(({ theme }) => ({
 export const HomeSetsHeading = styled(BoldTypography)({
     letterSpacing: '0.5px',
     fontWeight: 700,
-});
+}) as typeof Typography;
 
 export const HomeSetsContainer = styled('div')({
     display: 'flex',
@@ -148,7 +148,7 @@ export const CardTitle = styled(Typography)({
     overflow: 'hidden',
     whiteSpace: 'nowrap',
     textOverflow: 'ellipsis',
-});
+}) as typeof Typography;
 
 export const CardDescription = styled(Typography)(({ theme }) => ({
     overflow: 'hidden',

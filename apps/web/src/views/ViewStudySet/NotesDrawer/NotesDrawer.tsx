@@ -279,7 +279,7 @@ const NotesDrawer = (props: Props) => {
           }}
         >
           <NoteIcon sx={{ color: "primary.main" }} />
-          <BoldTypography variant="h5">{t("notesDrawer.title")}</BoldTypography>
+          <BoldTypography variant="h5" component="h2">{t("notesDrawer.title")}</BoldTypography>
         </Box>
         <Box
           sx={{
@@ -424,6 +424,7 @@ const NotesDrawer = (props: Props) => {
                   >
                     <BoldTypography
                       variant="subtitle1"
+                      component="h3"
                       sx={{
                         fontSize: "0.875rem",
                         whiteSpace: "nowrap",
@@ -515,7 +516,7 @@ const NotesDrawer = (props: Props) => {
       ) : searchQuery ? (
         <EmptyStateBox sx={{ mt: "2rem" }}>
           <SearchIcon sx={{ fontSize: "3rem", opacity: 0.2, mb: "1rem" }} />
-          <Typography variant="h6" color="text.secondary">
+          <Typography variant="h6" component="p" color="text.secondary">
             No notes found
           </Typography>
           <Typography
@@ -529,7 +530,7 @@ const NotesDrawer = (props: Props) => {
       ) : (
         <EmptyStateBox sx={{ mt: "2rem" }}>
           <NoteIcon sx={{ fontSize: "3rem", opacity: 0.2, mb: "1rem" }} />
-          <Typography variant="h6" color="text.secondary">
+          <Typography variant="h6" component="p" color="text.secondary">
             {t("notesDrawer.noCardsInSet")}
           </Typography>
         </EmptyStateBox>

@@ -41,7 +41,7 @@ const AIChatHeader = ({
             >
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <AutoAwesome color="primary" />
-                    <Typography variant="h6" fontWeight="bold">
+                    <Typography variant="h6" component="h2" fontWeight="bold">
                         {t('aiChat.title')}
                     </Typography>
                 </Box>

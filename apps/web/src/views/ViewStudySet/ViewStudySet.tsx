@@ -424,24 +424,27 @@ const OwnedStudySet = (props: Props) => {
                 >
                   {t("viewStudySet.backToStudySets")}
                 </Button>
-                <BoldTypography 
-                  variant="h5" 
-                  sx={{
-                    display: '-webkit-box',
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: 'vertical',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
-                  {isStudySetLoading ? (
-                    <Skeleton />
-                  ) : (
-                    <>{selectedStudyset?.title}</>
-                  )}
-                </BoldTypography>
+                {(isStudySetLoading || studysetResponse) && (
+                  <BoldTypography
+                    variant="h5"
+                    component="h1"
+                    sx={{
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {isStudySetLoading ? (
+                      <Skeleton />
+                    ) : (
+                      selectedStudyset.title?.trim() || t("home.untitledSet")
+                    )}
+                  </BoldTypography>
+                )}
                 {(isStudySetLoading || selectedStudyset?.username) && (
-                  <Typography variant="subtitle1">
+                  <Typography variant="subtitle1" component="p">
                     {isStudySetLoading ? (
                       <Skeleton />
                     ) : (

@@ -74,7 +74,7 @@ const SuggestedCards = ({ cards, studyset }: Props) => {
                 bgcolor: 'background.paper',
             }}
         >
-            <Typography variant="subtitle2" fontWeight="bold" sx={{ mb: 1 }}>
+            <Typography variant="subtitle2" component="h3" fontWeight="bold" sx={{ mb: 1 }}>
                 {t('aiChat.suggestedCards.title')}
             </Typography>
 

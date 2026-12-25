@@ -127,7 +127,7 @@ const AccessibilityTab = ({ userData }: Props) => {
             <ActionColumn>
                 <ActionHeader>
                     <Accessibility />
-                    <Typography variant="h6">
+                    <Typography variant="h6" component="h2">
                         {t('profile.fontSize')}
                     </Typography>
                 </ActionHeader>

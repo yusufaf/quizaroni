@@ -642,7 +642,7 @@ const CreateSet = (props: Props) => {
                 <CreateSetHeader {...headerProps} />
                 <SpacedFlexContainer>
                     <SimpleFlexContainer style={{ gap: '0.5rem' }}>
-                        <Typography variant="h6">
+                        <Typography variant="h6" component="h2">
                             {t('create.cardCount', {
                                 count: createdSetCards.length ?? 0,
                             })}

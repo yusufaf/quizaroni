@@ -18,7 +18,7 @@ const HomeEmptyState = () => {
             }}
         >
             <Style sx={{ fontSize: '4rem', opacity: 0.3 }} />
-            <Typography component="h2" variant="h6" color="text.secondary">
+            <Typography component="h3" variant="h6" color="text.secondary">
                 {t('home.noStudySetsTitle')}
             </Typography>
             <Typography

@@ -89,7 +89,7 @@ const AccountTab = ({ userData }: Props) => {
             <ActionSection>
                 <ActionHeader>
                     <Person />
-                    <Typography variant="h6">
+                    <Typography variant="h6" component="h2">
                         {t('account.changeUsername')}
                     </Typography>
                 </ActionHeader>
@@ -125,7 +125,7 @@ const AccountTab = ({ userData }: Props) => {
             <ActionSection>
                 <ActionHeader>
                     <RemoveCircleOutline />
-                    <Typography variant="h6">
+                    <Typography variant="h6" component="h2">
                         {t('account.deleteAccount')}
                     </Typography>
                 </ActionHeader>
@@ -146,7 +146,7 @@ const AccountTab = ({ userData }: Props) => {
             <ActionSection>
                 <ActionHeader>
                     <DataUsageRounded />
-                    <Typography variant="h6">
+                    <Typography variant="h6" component="h2">
                         {t('account.downloadData')}
                     </Typography>
                 </ActionHeader>

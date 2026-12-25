@@ -81,7 +81,7 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
     if (isError || !studyset) {
         return (
             <Container maxWidth="sm" sx={{ py: 8, textAlign: 'center' }}>
-                <Typography variant="h5" gutterBottom>
+                <Typography variant="h5" component="h1" gutterBottom>
                     {t('publicView.unavailableTitle')}
                 </Typography>
                 <Typography color="text.secondary" sx={{ mb: 3 }}>
@@ -100,11 +100,12 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
         <Container maxWidth="md" sx={{ py: 4 }}>
             <Paper elevation={3} sx={{ p: { xs: 2, sm: 4 }, mb: 3 }}>
                 <Typography variant="h4" component="h1" fontWeight={700}>
-                    {studyset.title}
+                    {displayTitle}
                 </Typography>
                 {studyset.username && (
                     <Typography
                         variant="subtitle1"
+                        component="p"
                         color="text.secondary"
                         sx={{ mt: 0.5 }}
                     >
@@ -157,6 +158,7 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                         </Typography>
                         <Typography
                             variant="h6"
+                            component="h2"
                             sx={{ mb: 1.5, ...cardTextSx }}
                         >
                             {card.term}
@@ -201,7 +203,7 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                     }}
                 >
                     <SchoolIcon color="primary" sx={{ fontSize: 40, mb: 1 }} />
-                    <Typography variant="h6" fontWeight={700}>
+                    <Typography variant="h6" component="h2" fontWeight={700}>
                         {t('publicView.ctaTitle')}
                     </Typography>
                     <Typography

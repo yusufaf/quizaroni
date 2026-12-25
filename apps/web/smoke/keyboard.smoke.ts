@@ -175,6 +175,47 @@ async function openSet(page: Page, id: string) {
     await page.waitForLoadState('networkidle');
 }
 
+async function expectLandmarks(page: Page, paths: string[]) {
+    for (const path of paths) {
+        await page.goto(path);
+        await page.waitForLoadState('networkidle');
+        await expect(page.locator('main'), `<main> on ${path}`).toHaveCount(1);
+        await expect(
+            page.getByRole('main'),
+            `main landmarks on ${path}`
+        ).toHaveCount(1);
+    }
+}
+
+async function expectHeaderNav(page: Page) {
+    const nav = page.getByRole('navigation', { name: 'Primary navigation' });
+    await expect(nav).toHaveCount(1);
+    await expect(
+        page
+            .getByRole('banner')
+            .getByRole('navigation', { name: 'Primary navigation' })
+            .getByRole('link', { name: 'Home', exact: true })
+    ).toBeVisible();
+}
+
+async function expectSkipLink(page: Page, path: string) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    await page.keyboard.press('Tab');
+    const skipLink = page.getByRole('link', { name: 'Skip to content' });
+    await expect(skipLink, `first Tab on ${path}`).toBeFocused();
+    await expect(skipLink).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('main'), `Enter on ${path}`).toBeFocused();
+    await page.keyboard.press('Tab');
+    const inMain = await page.evaluate(
+        () =>
+            document.activeElement !== document.body &&
+            !!document.activeElement?.closest('main')
+    );
+    expect(inMain, `Tab after skipping on ${path}`).toBe(true);
+}
+
 const ariaOf = (stops: Stop[]) => stops.map((s) => s.aria);
 
 // Its own address, so this file's many page loads don't use up the auth rate
@@ -199,6 +240,81 @@ test.describe('signed in', () => {
     });
 
     test.beforeEach(({ context }) => context.addCookies(cookies));
+
+    test('every page has one main landmark', async ({ page }) => {
+        await expectLandmarks(page, [
+            '/',
+            '/explore',
+            `/view/${setId}`,
+            `/edit/${setId}`,
+            `/combine/${setId}`,
+            '/import',
+            '/profile',
+            '/classes',
+            '/admin',
+            `/study/${setId}/flashcards`,
+        ]);
+    });
+
+    test('Home, the set page and Profile each have one h1', async ({
+        page,
+    }) => {
+        for (const [path, name] of [
+            ['/', 'Home'],
+            [`/view/${setId}`, SET_TITLE],
+            ['/profile', 'Profile'],
+        ] as const) {
+            await page.goto(path);
+            const h1 = page.getByRole('heading', { level: 1 });
+            await expect(h1, path).toHaveText(name);
+        }
+    });
+
+    test('the header has a labelled navigation landmark', async ({ page }) => {
+        await openHome(page);
+        await expectHeaderNav(page);
+    });
+
+    test('the first Tab reaches a link that skips to the content', async ({
+        page,
+    }) => {
+        for (const path of [
+            '/',
+            '/explore',
+            `/view/${setId}`,
+            `/study/${setId}/flashcards`,
+        ]) {
+            await expectSkipLink(page, path);
+        }
+    });
+
+    test('opening a page moves focus to its h1', async ({ page }) => {
+        const h1 = page.getByRole('heading', { level: 1 });
+        await openHome(page);
+        await expect(page.locator('body')).toBeFocused();
+
+        await page.getByRole('link', { name: 'Explore', exact: true }).focus();
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL('/explore');
+        await expect(h1).toBeFocused();
+
+        await openHome(page);
+        await page
+            .getByRole('main')
+            .getByRole('link', { name: SET_TITLE })
+            .focus();
+        await page.keyboard.press('Enter');
+        await expect(h1).toHaveText(SET_TITLE);
+        await expect(h1).toBeFocused();
+
+        await page
+            .getByRole('button', { name: 'Flashcards', exact: true })
+            .focus();
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL(new RegExp(`/study/${setId}/flashcards`));
+        await expect(h1).toHaveText(SET_TITLE);
+        await expect(h1).toBeFocused();
+    });
 
     test('every Tab stop on Home has a name', async ({ page }) => {
         await openHome(page);
@@ -466,6 +582,32 @@ test.describe('signed in', () => {
             );
         });
     }
+});
+
+test.describe('signed out', () => {
+    test('every page has one main landmark', async ({ page }) => {
+        await expectLandmarks(page, [
+            '/',
+            '/login',
+            '/signUp',
+            '/forgot-password',
+            '/reset-password',
+            '/explore',
+            '/no-such-page',
+            '/join/ABCDEF',
+        ]);
+    });
+
+    test('the header has a labelled navigation landmark', async ({ page }) => {
+        await page.goto('/');
+        await expectHeaderNav(page);
+    });
+
+    test('the first Tab reaches a link that skips to the content', async ({
+        page,
+    }) => {
+        await expectSkipLink(page, '/');
+    });
 });
 
 // WCAG 3.3.8: a password manager can fill the fields, and pasting works.

@@ -202,6 +202,16 @@ describe('Home', () => {
         }
     );
 
+    it('has one h1, above the sets heading', async () => {
+        renderHome();
+        await screen.findByText('Biology Basics');
+        const h1s = screen.getAllByRole('heading', { level: 1 });
+        expect(h1s.map((h) => h.textContent)).toEqual(['Home']);
+        expect(
+            screen.getByRole('heading', { level: 2, name: 'Your Study Sets' })
+        ).toBeTruthy();
+    });
+
     it('credits the creator on a grid card', async () => {
         localStorage.setItem('homeView', 'grid');
         renderHome();

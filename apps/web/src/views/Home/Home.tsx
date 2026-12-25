@@ -17,6 +17,7 @@ import {
     GridToolbarFilterButton,
 } from '@mui/x-data-grid';
 import { GhostLink, SimpleFlexContainer } from 'styles/AppStyles';
+import { VisuallyHidden } from 'components/VisuallyHidden/VisuallyHidden';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import useFilterStudysets from 'hooks/useFilterStudysets';
 import useSortStudysets from 'hooks/useSortStudysets';
@@ -498,8 +499,11 @@ const Home = (props: Props) => {
         <HomePage>
             <HomePaper elevation={6}>
                 <HomeContainer>
+                    <VisuallyHidden as="h1">
+                        {t('pageTitles.home')}
+                    </VisuallyHidden>
                     <DueAssignments />
-                    <HomeSetsHeading variant="h5">
+                    <HomeSetsHeading variant="h5" component="h2">
                         {t('home.yourStudySets')}
                     </HomeSetsHeading>
                     <HomeToolbar

@@ -193,7 +193,7 @@ const CustomizationTab = ({ userData }: Props) => {
             <ActionColumn>
                 <ActionHeader>
                     <LanguageIcon />
-                    <Typography variant="h6">
+                    <Typography variant="h6" component="h2">
                         {t('profile.interfaceLanguage')}
                     </Typography>
                 </ActionHeader>
@@ -235,7 +235,7 @@ const CustomizationTab = ({ userData }: Props) => {
             <ActionColumn>
                 <ActionHeader>
                     <Label />
-                    <Typography variant="h6">{t('profile.labels')}</Typography>
+                    <Typography variant="h6" component="h2">{t('profile.labels')}</Typography>
                 </ActionHeader>
                 <Button
                     variant="outlined"
@@ -248,7 +248,7 @@ const CustomizationTab = ({ userData }: Props) => {
             <ActionColumn>
                 <ActionHeader>
                     <Palette />
-                    <Typography variant="h6">
+                    <Typography variant="h6" component="h2">
                         {t('profile.namedColors')}
                     </Typography>
                 </ActionHeader>
@@ -264,7 +264,7 @@ const CustomizationTab = ({ userData }: Props) => {
             <ActionColumn>
                 <ActionHeader>
                     <NotificationsIcon />
-                    <Typography variant="h6">
+                    <Typography variant="h6" component="h2">
                         {t('profile.notifications')}
                     </Typography>
                 </ActionHeader>
@@ -283,7 +283,7 @@ const CustomizationTab = ({ userData }: Props) => {
             <ActionColumn>
                 <ActionHeader>
                     <DateRangeIcon />
-                    <Typography variant="h6">
+                    <Typography variant="h6" component="h2">
                         {t('profile.dateFormat')}
                     </Typography>
                 </ActionHeader>
@@ -310,7 +310,7 @@ const CustomizationTab = ({ userData }: Props) => {
             <ActionColumn>
                 <ActionHeader>
                     <AccessTimeIcon />
-                    <Typography variant="h6">
+                    <Typography variant="h6" component="h2">
                         {t('profile.timeFormat')}
                     </Typography>
                 </ActionHeader>
@@ -338,7 +338,7 @@ const CustomizationTab = ({ userData }: Props) => {
             <ActionColumn>
                 <ActionHeader>
                     <AccessTimeIcon />
-                    <Typography variant="h6">
+                    <Typography variant="h6" component="h2">
                         {t('profile.showSecondsInTimestamps')}
                     </Typography>
                 </ActionHeader>
@@ -359,7 +359,7 @@ const CustomizationTab = ({ userData }: Props) => {
             <ActionColumn>
                 <ActionHeader>
                     <WarningIcon />
-                    <Typography variant="h6">
+                    <Typography variant="h6" component="h2">
                         {t('profile.confirmDestructiveActions')}
                     </Typography>
                 </ActionHeader>
@@ -391,7 +391,7 @@ const CustomizationTab = ({ userData }: Props) => {
             <ActionColumn>
                 <ActionHeader>
                     <DownloadIcon />
-                    <Typography variant="h6">
+                    <Typography variant="h6" component="h2">
                         {t('profile.defaultDownloadFormat')}
                     </Typography>
                 </ActionHeader>
@@ -416,7 +416,7 @@ const CustomizationTab = ({ userData }: Props) => {
             <ActionColumn>
                 <ActionHeader>
                     <RecordVoiceOver />
-                    <Typography variant="h6">
+                    <Typography variant="h6" component="h2">
                         {t('profile.ttsVoice')}
                     </Typography>
                 </ActionHeader>
@@ -450,7 +450,7 @@ const CustomizationTab = ({ userData }: Props) => {
             <ActionColumn>
                 <ActionHeader>
                     <Vibration />
-                    <Typography variant="h6">
+                    <Typography variant="h6" component="h2">
                         {t('profile.hapticFeedback')}
                     </Typography>
                 </ActionHeader>

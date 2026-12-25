@@ -696,6 +696,26 @@ describe('StudyMode card subsets (#424)', () => {
     });
 });
 
+describe('StudyMode headings (#500)', () => {
+    beforeEach(() => {
+        cleanup();
+        useStudySessionStore.setState({ activeSession: null });
+        useStudySettingsStore.setState({ byMode: {} });
+        dueByStudyset = {};
+        routeSearch = new URLSearchParams();
+    });
+
+    it.each(['flashcards', 'multiple-choice', 'matching', 'type-write'])(
+        '%s: the set title is the only h1',
+        async (mode) => {
+            open(mode);
+            await act(async () => {});
+            const h1s = screen.getAllByRole('heading', { level: 1 });
+            expect(h1s.map((h) => h.textContent)).toEqual(['Set A']);
+        }
+    );
+});
+
 describe('StudyMode page scroll (#413)', () => {
     beforeEach(() => {
         cleanup();

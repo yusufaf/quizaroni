@@ -390,6 +390,7 @@ const TypeWriteStudy = ({
                             {/* Term Display */}
                             <Typography
                                 variant="h5"
+                                component="p"
                                 sx={{
                                     fontWeight: 600,
                                     mb: '2rem',

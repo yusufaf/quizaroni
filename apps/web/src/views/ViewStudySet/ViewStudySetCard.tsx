@@ -190,7 +190,7 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
             {!contentOnly && (
                 <SimpleFlexContainer>
                     {selectedStudyset?.metadata?.cardIndexVisible !== false && (
-                        <BoldTypography variant="h5">
+                        <BoldTypography variant="h5" component="h2">
                             {currentLabelTerminology} {index + 1}
                         </BoldTypography>
                     )}
@@ -276,7 +276,7 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
             <ViewCardContainer>
                 <ViewCardInfo>
                     {!contentOnly && (
-                        <Typography variant="h6" color="primary">
+                        <Typography variant="h6" component="p" color="primary">
                             {terminology1 ?? t('common:create.term')}
                         </Typography>
                     )}
@@ -308,7 +308,7 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
                 </ViewCardInfo>
                 <ViewCardInfo>
                     {!contentOnly && (
-                        <Typography variant="h6" color="primary">
+                        <Typography variant="h6" component="p" color="primary">
                             {terminology2 ?? t('common:create.definition')}
                         </Typography>
                     )}

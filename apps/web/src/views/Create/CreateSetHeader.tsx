@@ -78,13 +78,14 @@ const CreateSetHeader = ({
                     >
                         {t('create.backToViewing')}
                     </BackToViewButton>
-                    <BoldTypography variant="h5">
+                    <BoldTypography variant="h5" component="h1">
                         {t('create.editYourStudySet')}
                     </BoldTypography>
                     <CreateSetInputsContainer>
                         <div>
                             <BoldTypography
                                 variant="subtitle1"
+                                component="p"
                                 id="create-set-title-label"
                             >
                                 {t('create.title')}
@@ -117,6 +118,7 @@ const CreateSetHeader = ({
                         <div>
                             <BoldTypography
                                 variant="subtitle1"
+                                component="p"
                                 id="create-set-description-label"
                             >
                                 {t('create.description')}
@@ -138,6 +140,7 @@ const CreateSetHeader = ({
                         <div>
                             <BoldTypography
                                 variant="subtitle1"
+                                component="p"
                                 id="create-set-labels-label"
                             >
                                 {t('create.labels')}

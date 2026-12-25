@@ -19,6 +19,7 @@ import {
     DEFAULT_USER_RESPONSE,
     QUERY_PARAMS,
 } from 'shared/constants';
+import { VisuallyHidden } from 'components/VisuallyHidden/VisuallyHidden';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { useTranslation } from 'react-i18next';
 import { useAIChatEnabled } from 'state/api/aiAPI';
@@ -88,6 +89,7 @@ const Profile = (props: Props) => {
     return (
         <>
             <ProfilePage>
+                <VisuallyHidden as="h1">{t('pageTitles.profile')}</VisuallyHidden>
                 <ProfileCard userData={userData} />
                 <ProfilePaper elevation={6}>
                     <ProfileContainer>

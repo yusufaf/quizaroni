@@ -142,6 +142,7 @@ const ViewStudysetFilters = ({
                         />
                         <Typography
                             variant="subtitle1"
+                            component="p"
                             sx={{
                                 fontWeight: 600,
                                 color: 'text.primary',

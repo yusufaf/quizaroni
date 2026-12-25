@@ -48,7 +48,7 @@ export const FlexColumn = styled('div')({
 
 export const BoldTypography = styled(Typography)({
     fontWeight: 'bold',
-});
+}) as typeof Typography;
 
 export const BasePage = styled('div')({
     marginTop: '2rem',

@@ -180,11 +180,12 @@ const CombineSets = () => {
                             <ArrowBack />
                         </IconButton>
                         <Box>
-                            <BoldTypography variant="h4">
+                            <BoldTypography variant="h4" component="h1">
                                 {t('combineSets.title')}
                             </BoldTypography>
                             <Typography
                                 variant="subtitle1"
+                                component="p"
                                 color="text.secondary"
                             >
                                 {t('combineSets.summary', {
@@ -225,7 +226,7 @@ const CombineSets = () => {
                 }}
             >
                 <ColumnContainer>
-                    <BoldTypography variant="h6" sx={{ mb: 2 }}>
+                    <BoldTypography variant="h6" component="h2" sx={{ mb: 2 }}>
                         {t('combineSets.currentlyCombining')}
                     </BoldTypography>
                     <ScrollableList>
@@ -260,7 +261,7 @@ const CombineSets = () => {
                         ))}
                     </ScrollableList>
 
-                    <BoldTypography variant="h6" sx={{ mb: 1, mt: 2 }}>
+                    <BoldTypography variant="h6" component="h2" sx={{ mb: 1, mt: 2 }}>
                         {t('combineSets.combineOptions')}
                     </BoldTypography>
                     <Paper
@@ -353,7 +354,7 @@ const CombineSets = () => {
 
                 <ColumnContainer>
                     <SpacedFlexContainer sx={{ mb: 2 }}>
-                        <BoldTypography variant="h6">
+                        <BoldTypography variant="h6" component="h2">
                             {t('combineSets.yourSets')}
                         </BoldTypography>
                         <Typography variant="body2" color="text.secondary">

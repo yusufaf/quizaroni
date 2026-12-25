@@ -94,6 +94,7 @@ const ViewStudySetCardGrid = ({ card, index, selectedStudyset }: Props) => {
                     {!contentOnly && (
                         <Typography
                             variant="subtitle2"
+                            component="p"
                             color="primary"
                             fontWeight={600}
                         >
@@ -130,6 +131,7 @@ const ViewStudySetCardGrid = ({ card, index, selectedStudyset }: Props) => {
                     {!contentOnly && (
                         <Typography
                             variant="subtitle2"
+                            component="p"
                             color="primary"
                             fontWeight={600}
                         >

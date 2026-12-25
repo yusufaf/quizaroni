@@ -203,7 +203,7 @@ export const AddCardBelowButton = styled(IconButton)(({ theme }) => ({
 
 export const NewCardLabel = styled(Typography)(({ theme }) => ({
     color: theme.palette.primary.main,
-}));
+})) as typeof Typography;
 
 export const NewCardTerm = styled(FlexColumn)({
     flex: '1 1 0',

@@ -25,7 +25,7 @@ const ThemeModeControl = () => {
 
     return (
         <ActionColumn sx={{ gap: '0.5rem' }}>
-            <Typography variant="subtitle1" fontWeight={600}>
+            <Typography variant="subtitle1" component="h3" fontWeight={600}>
                 {t('profile.themeMode')}
             </Typography>
             <Typography variant="body2" color="text.secondary">

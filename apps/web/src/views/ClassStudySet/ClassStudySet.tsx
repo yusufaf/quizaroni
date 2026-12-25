@@ -143,7 +143,7 @@ const ClassStudySet = ({ studyset }: Props) => {
                         fontWeight={700}
                         sx={{ flex: 1 }}
                     >
-                        {studyset.title}
+                        {studyset.title?.trim() || t('home.untitledSet')}
                     </Typography>
                     <Tooltip
                         title={
@@ -170,6 +170,7 @@ const ClassStudySet = ({ studyset }: Props) => {
                 {studyset.username && (
                     <Typography
                         variant="subtitle1"
+                        component="p"
                         color="text.secondary"
                         sx={{ mt: 0.5 }}
                     >
@@ -256,6 +257,7 @@ const ClassStudySet = ({ studyset }: Props) => {
                         </Typography>
                         <Typography
                             variant="h6"
+                            component="h2"
                             sx={{ mb: 1.5, ...cardTextSx }}
                         >
                             {card.term}

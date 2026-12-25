@@ -509,6 +509,25 @@ describe('ViewStudySet for your own set', () => {
         expect(publicCalls()).toHaveLength(0);
     });
 
+    it('has the title as its only h1, at its usual size', async () => {
+        getStudyset = () => json(200, { studyset: ownedSet(ID1) });
+        renderView();
+        const h1 = await screen.findByRole('heading', { level: 1 });
+        await waitFor(() => expect(h1.textContent).toBe('Owned set'));
+        expect(h1.classList.contains('MuiTypography-h5')).toBe(true);
+        expect(screen.getAllByRole('heading')).toEqual([h1]);
+    });
+
+    it('calls a set with a blank title untitled', async () => {
+        getStudyset = () =>
+            json(200, { studyset: ownedSet(ID1, { title: ' ' }) });
+        renderView();
+        await screen.findByRole('heading', {
+            level: 1,
+            name: 'home.untitledSet',
+        });
+    });
+
     it('opens the labels dialog from a named button (#400)', async () => {
         getStudyset = () => json(200, { studyset: ownedSet(ID1) });
         renderView();
@@ -534,6 +553,7 @@ describe('ViewStudySet for your own set', () => {
             expect(container.querySelector('.MuiSkeleton-root')).toBeNull()
         );
         expect(screen.getByText('viewStudySet.backToStudySets')).toBeTruthy();
+        expect(screen.queryByRole('heading')).toBeNull();
         expect(publicCalls()).toHaveLength(0);
     });
 

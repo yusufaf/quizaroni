@@ -300,7 +300,7 @@ const JsonSettingsTab = ({ userData }: Props) => {
                             gap: '0.75rem',
                         }}
                     >
-                        <Typography variant="h6">
+                        <Typography variant="h6" component="h2">
                             {t('profile.jsonSettingsTitle')}
                         </Typography>
                         {isDirty && (
