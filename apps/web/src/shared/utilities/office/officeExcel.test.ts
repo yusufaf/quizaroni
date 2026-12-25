@@ -115,6 +115,24 @@ describe('buildExcelFile', () => {
         expect(strings).toContain('x'.repeat(32_766));
     });
 
+    it('makes a row tall enough for its longest cell', async () => {
+        const { read } = await build(
+            setOf([
+                card({}),
+                card({ definition: 'one\ntwo\nthree' }),
+                card({ definition: 'word '.repeat(40) }),
+                card({ term: '語'.repeat(30) }),
+                card({ definition: 'x\n'.repeat(100) }),
+            ])
+        );
+        const heights = [
+            ...read('xl/worksheets/sheet1.xml').matchAll(/<row ([^>]*)>/g),
+        ].map(([, attributes]) =>
+            Number(/ht="([\d.]+)"/.exec(attributes!)?.[1] ?? 0)
+        );
+        expect(heights).toEqual([0, 0, 45, 60, 45, 409]);
+    });
+
     it('survives a card with missing fields', async () => {
         const { strings } = await build(
             setOf([{ term: 'only' } as unknown as Card]),
