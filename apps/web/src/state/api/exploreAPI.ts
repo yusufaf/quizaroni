@@ -1,5 +1,6 @@
 import {
     infiniteQueryOptions,
+    keepPreviousData,
     useInfiniteQuery,
     useQuery,
 } from '@tanstack/react-query';
@@ -73,10 +74,13 @@ export const exploreFeedOptions = ({
         staleTime: EXPLORE_STALE_TIME_MS,
     });
 
-// With no placeholderData, a subject or query not yet cached shows the
-// skeleton rather than the previous results.
+// The previous results stay up while a new subject or query loads. Most answers
+// arrive in well under 100ms, so a skeleton in between is only a flash (#675).
 export const useExploreFeed = (filters: ExploreFeedFilters = {}) =>
-    useInfiniteQuery(exploreFeedOptions(filters));
+    useInfiniteQuery({
+        ...exploreFeedOptions(filters),
+        placeholderData: keepPreviousData,
+    });
 
 export const featuredSetsUrl = (): string =>
     `${BASE_API_URL}/public/explore?featured=1`;

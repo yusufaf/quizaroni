@@ -53,12 +53,20 @@ const CommunitySection = () => {
         isError,
         refetch,
         fetchNextPage,
-        hasNextPage,
+        hasNextPage: queryHasNextPage,
         isFetchingNextPage,
         isFetchNextPageError,
+        isPlaceholderData,
     } = useExploreFeed({ subject, q: query });
     const items = useMemo(() => dedupeFeedItems(data?.pages), [data]);
     const shown = items.length;
+    // While the previous results stand in, the new query has no pages yet, so
+    // React Query reports no next page. Reading it off the results on screen
+    // keeps Load more from vanishing and coming back.
+    const hasNextPage = isPlaceholderData
+        ? !!data?.pages.at(-1)?.nextCursor
+        : queryHasNextPage;
+    const isBusy = isFetchingNextPage || isPlaceholderData;
     // No `total` means the server's read was capped and has no true count.
     // Otherwise the count is the newest page's cache size, which can drift
     // from what keyset paging serves. On the last page everything reachable
@@ -94,7 +102,7 @@ const CommunitySection = () => {
     }, [shown, isFetchingNextPage, hasNextPage, isFetchNextPageError, filters]);
 
     const onLoadMore = () => {
-        if (isFetchingNextPage) return;
+        if (isBusy) return;
         pendingFocusRef.current = { index: shown, filters };
         void fetchNextPage();
     };
@@ -128,9 +136,17 @@ const CommunitySection = () => {
         Object.keys(emptyFilters).length > 0
             ? t(emptyKey, emptyFilters)
             : t(emptyKey);
+    // The empty message on screen names the search it answered until the next
+    // one is answered, so it never claims a result that isn't in yet.
+    const answeredEmptyTextRef = useRef(emptyText);
+    useEffect(() => {
+        if (data !== undefined && !isPlaceholderData)
+            answeredEmptyTextRef.current = emptyText;
+    }, [data, isPlaceholderData, emptyText]);
 
     let status = '';
-    if (data === undefined) status = isError ? '' : t('community.loading');
+    if (isPlaceholderData) status = t('community.loading');
+    else if (data === undefined) status = isError ? '' : t('community.loading');
     else if (isFetchNextPageError) status = t('community.loadMoreError');
     else if (shown > 0 || hasNextPage) status = showingText;
     else status = emptyText;
@@ -174,7 +190,9 @@ const CommunitySection = () => {
             // The status region already announces this line.
             return (
                 <Typography color="text.secondary" aria-hidden="true">
-                    {emptyText}
+                    {isPlaceholderData
+                        ? answeredEmptyTextRef.current
+                        : emptyText}
                 </Typography>
             );
         }
@@ -187,7 +205,7 @@ const CommunitySection = () => {
                         items={items}
                         getKey={(item) => item.studysetUUID}
                         renderItem={(item) => <ExploreSetCard item={item} />}
-                        busy={isFetchingNextPage}
+                        busy={isBusy}
                         aria-labelledby={headingId}
                         listRef={listRef}
                     />
@@ -206,7 +224,7 @@ const CommunitySection = () => {
                         <Button
                             variant="contained"
                             onClick={onLoadMore}
-                            aria-disabled={isFetchingNextPage}
+                            aria-disabled={isBusy}
                         >
                             {t('community.loadMore')}
                         </Button>
@@ -237,7 +255,17 @@ const CommunitySection = () => {
             {/* Mounted for the section's whole life so screen readers notice
                 the text change. */}
             <VisuallyHidden role="status">{status}</VisuallyHidden>
-            {renderBody()}
+            {/* Dims results that are being replaced, but only once the wait is
+                long enough to notice, so a quick answer doesn't flicker. */}
+            <Box
+                sx={
+                    isPlaceholderData
+                        ? { opacity: 0.6, transition: 'opacity 0.2s 0.3s' }
+                        : undefined
+                }
+            >
+                {renderBody()}
+            </Box>
         </section>
     );
 };

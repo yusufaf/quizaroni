@@ -108,6 +108,9 @@ const LocationProbe = () => {
             <button type="button" onClick={() => void navigate(-1)}>
                 probe-back
             </button>
+            <button type="button" onClick={() => void navigate('?q=lll')}>
+                probe-lll
+            </button>
         </>
     );
 };
@@ -552,6 +555,72 @@ describe('CommunitySection', () => {
             expect(status()).toBe(
                 'community.showingOf {"shown":24,"total":30}'
             );
+        });
+    });
+
+    describe('while a new search loads (#675)', () => {
+        const type = (q: string) =>
+            fireEvent.click(screen.getByRole('button', { name: `probe-${q}` }));
+        const skeletons = () => document.querySelector('.MuiSkeleton-root');
+        const visibleText = (text: string) =>
+            screen
+                .queryAllByText(text)
+                .find((el) => el.getAttribute('role') !== 'status');
+        const emptyFor = (q: string) => `community.emptyQuery {"query":"${q}"}`;
+
+        it('keeps the empty message, naming the search it answers', async () => {
+            const next = deferred<ExploreFeedResponse>();
+            replies['q=ll|'] = { items: [], nextCursor: null, total: 0 };
+            replies['q=lll|'] = next.promise;
+            renderSection('/explore?q=ll');
+            await waitFor(() => expect(status()).toBe(emptyFor('ll')));
+
+            type('lll');
+            await waitFor(() => expect(status()).toBe('community.loading'));
+            expect(skeletons()).toBeNull();
+            expect(visibleText(emptyFor('ll'))).toBeTruthy();
+            expect(visibleText(emptyFor('lll'))).toBeUndefined();
+
+            next.resolve({ items: [], nextCursor: null, total: 0 });
+            await waitFor(() => expect(status()).toBe(emptyFor('lll')));
+            expect(visibleText(emptyFor('lll'))).toBeTruthy();
+        });
+
+        it('keeps the cards, busy, with Load more inactive', async () => {
+            const next = deferred<ExploreFeedResponse>();
+            replies['q=lll|'] = next.promise;
+            renderSection();
+            await waitFor(() => expect(titles()).toHaveLength(24));
+
+            type('lll');
+            await waitFor(() =>
+                expect(feed().getAttribute('aria-busy')).toBe('true')
+            );
+            expect(status()).toBe('community.loading');
+            expect(skeletons()).toBeNull();
+            expect(titles()).toHaveLength(24);
+            expect(loadMore()?.getAttribute('aria-disabled')).toBe('true');
+            const requests = fetchedUrls().length;
+            fireEvent.click(loadMore()!);
+            expect(fetchedUrls()).toHaveLength(requests);
+
+            next.resolve({
+                items: subjectItems('Found', 100, 1),
+                nextCursor: null,
+                total: 1,
+            });
+            await waitFor(() => expect(titles()).toEqual(['Found 1']));
+            expect(feed().getAttribute('aria-busy')).toBe('false');
+        });
+
+        it('replaces the old results with the error when it fails', async () => {
+            replies['q=lll|'] = { status: 500 };
+            renderSection();
+            await waitFor(() => expect(titles()).toHaveLength(24));
+
+            type('lll');
+            await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+            expect(titles()).toHaveLength(0);
         });
     });
 });
