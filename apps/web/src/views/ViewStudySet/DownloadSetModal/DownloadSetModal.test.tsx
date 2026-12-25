@@ -151,6 +151,9 @@ describe('Excel', () => {
             'dialogs.download.preparing'
         );
         expect(downloadButton().getAttribute('aria-disabled')).toBe('true');
+        for (const checkbox of screen.getAllByRole('checkbox')) {
+            expect((checkbox as HTMLInputElement).disabled).toBe(true);
+        }
         fireEvent.click(downloadButton());
         fireEvent.click(screen.getByRole('button', { name: 'buttons.cancel' }));
         await act(async () => finish(file));

@@ -304,6 +304,7 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                             setError(null);
                         }}
                         value={downloadFileType}
+                        disabled={isBuilding}
                     >
                         {downloadTypeItems}
                     </Select>
@@ -314,6 +315,7 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                     })}
                     value={customFileName ?? `${studyset.title ?? ''}_Studyset`}
                     onChange={(e) => setCustomFileName(e.target.value)}
+                    disabled={isBuilding}
                     fullWidth
                     margin="normal"
                 />
@@ -322,6 +324,7 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                     control={
                         <Checkbox
                             checked={includeMetadata}
+                            disabled={isBuilding}
                             onChange={(e) =>
                                 setIncludeMetadata(e.target.checked)
                             }
@@ -333,6 +336,7 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                     control={
                         <Checkbox
                             checked={includeNotes}
+                            disabled={isBuilding}
                             onChange={(e) => setIncludeNotes(e.target.checked)}
                         />
                     }

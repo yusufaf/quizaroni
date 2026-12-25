@@ -176,7 +176,7 @@
             "includeMetadata": "¿Incluir metadatos?",
             "includeNotes": "¿Incluir notas?",
             "preparing": "Preparando tu archivo…",
-            "loadFailed": "No se pudo cargar el exportador. Revisa tu conexión o recarga la página para obtener la última versión.",
+            "loadFailed": "No se pudo cargar el exportador. Revisa tu conexión, recarga la página e inténtalo de nuevo.",
             "buildFailed": "No se pudo crear el archivo. Inténtalo de nuevo.",
             "textCut": "Parte del texto era demasiado largo para este formato y se recortó en el archivo."
         }

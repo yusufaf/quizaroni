@@ -176,7 +176,7 @@
             "includeMetadata": "Include metadata?",
             "includeNotes": "Include notes?",
             "preparing": "Preparing your file…",
-            "loadFailed": "Couldn't load the exporter. Check your connection, or reload the page to get the latest version.",
+            "loadFailed": "Couldn't load the exporter. Check your connection, then reload the page and try again.",
             "buildFailed": "Couldn't create the file. Please try again.",
             "textCut": "Some text was too long for this format, so it was cut short in the file."
         }

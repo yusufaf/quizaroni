@@ -174,7 +174,7 @@
             "includeMetadata": "Inclure les métadonnées ?",
             "includeNotes": "Inclure les notes ?",
             "preparing": "Préparation de votre fichier…",
-            "loadFailed": "Impossible de charger l'export. Vérifiez votre connexion ou rechargez la page pour obtenir la dernière version.",
+            "loadFailed": "Impossible de charger l'export. Vérifiez votre connexion, puis rechargez la page et réessayez.",
             "buildFailed": "Impossible de créer le fichier. Veuillez réessayer.",
             "textCut": "Une partie du texte était trop longue pour ce format et a été raccourcie dans le fichier."
         }
