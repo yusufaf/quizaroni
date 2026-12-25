@@ -20,6 +20,7 @@ import { User } from 'shared/types';
 import { isHttpStatus } from 'state/api/apiClient';
 import { useUpdateUsername } from 'state/api/usersAPI';
 import DownloadDataDialog from './DownloadDataDialog';
+import DriveBackupSection from './DriveBackupSection';
 import TeacherSection from './TeacherSection';
 import { useTranslation } from 'react-i18next';
 
@@ -162,6 +163,7 @@ const AccountTab = ({ userData }: Props) => {
                     handleClose={toggleDownloadDataDialog}
                 />
             </ActionSection>
+            <DriveBackupSection userData={userData} />
         </AccountViewContainer>
     );
 };

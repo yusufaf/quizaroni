@@ -972,6 +972,29 @@ export const PublishStatusResponseSchema = z.object({ enabled: z.boolean() });
 
 export const FeedbackStatusResponseSchema = z.object({ enabled: z.boolean() });
 
+export const DriveBackupStatusSchema = z.discriminatedUnion('enabled', [
+    z.object({ enabled: z.literal(false) }),
+    z.object({
+        enabled: z.literal(true),
+        connected: z.boolean(),
+        /** Null when Google doesn't share it. */
+        email: z.string().nullable(),
+        lastSuccessAt: z.string().nullable(),
+        nextAttemptAt: z.string().nullable(),
+        running: z.boolean(),
+        /** The last try failed, and the server will try again. */
+        retrying: z.boolean(),
+        problem: z
+            .enum(['reconnect', 'drive_full', 'too_large', 'stale'])
+            .nullable(),
+    }),
+]);
+
+// The browser is sent to this address.
+export const DriveConnectResponseSchema = z.object({
+    url: z.string().startsWith('https://accounts.google.com/'),
+});
+
 export const ImageStatusResponseSchema = z.object({ enabled: z.boolean() });
 
 export const ImageSearchPageSchema = z.object({

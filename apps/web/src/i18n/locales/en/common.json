@@ -395,7 +395,9 @@
         "cardCount_one": "{{count}} Card",
         "cardCount_other": "{{count}} Cards",
         "viewInNewTab": "View in new tab",
-        "editInNewTab": "Edit in new tab"
+        "editInNewTab": "Edit in new tab",
+        "driveBackupStopped": "Your study sets aren't being backed up to Google Drive.",
+        "driveBackupFix": "See why"
     },
     "categories": {
         "manageCategories": "Manage Categories",

@@ -53,6 +53,10 @@ Sign out, select **Forgot password?** on the sign-in page and follow the link yo
 
 Select **Download Data** to get a JSON file with your profile and settings. Tick **Include studysets in the download** to add your sets. You can [restore them into another account](/guide/import-and-export/#from-a-quizaroni-account-download).
 
+### Google Drive backup
+
+If your server offers it, connect your Google Drive to get a weekly copy of your study sets there. See [Back up to Google Drive](/guide/import-and-export/#back-up-to-google-drive). Changing your password disconnects it, so connect it again afterwards.
+
 ### Delete your account
 
 1. Select **Delete Account**.

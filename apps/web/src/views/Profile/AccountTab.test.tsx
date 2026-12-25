@@ -54,6 +54,9 @@ vi.mock('state/api/teacherAPI', () => ({
     useRequestTeacher: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
+// Off: the backup section renders nothing (see DriveBackupSection.test).
+vi.mock('./DriveBackupSection', () => ({ default: () => null }));
+
 vi.mock('state/api/authProvidersAPI', () => ({
     useAuthProviders: () => undefined,
 }));
