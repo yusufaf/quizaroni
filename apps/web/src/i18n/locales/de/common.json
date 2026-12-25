@@ -311,13 +311,15 @@
             },
             "share": {
                 "title": "Teilen oder für dich behalten",
-                "description": "Veröffentliche ein Lernset für alle und stöbere in Entdecken durch die Community, oder halte es privat. Alles funktioniert offline und deine Daten lassen sich jederzeit exportieren."
+                "description": "Veröffentliche ein Lernset für alle und stöbere in Entdecken durch die Community, oder halte es privat. Lernen kannst du auch offline, und deine Daten lassen sich jederzeit exportieren."
             }
         },
         "switching": {
             "heading": "Wechselst du von Quizlet oder Anki?",
             "body": "Nimm deine Karten mit. Registriere dich kostenlos und importiere deinen Quizlet-Export, dein Anki-Deck oder eine CSV-Datei.",
-            "button": "Registrieren und importieren"
+            "button": "Registrieren und importieren",
+            "compareQuizlet": "Vergleich mit Quizlet (Englisch)",
+            "compareAnki": "Vergleich mit Anki (Englisch)"
         },
         "howItWorks": {
             "sectionTitle": "In unter einer Minute startklar",

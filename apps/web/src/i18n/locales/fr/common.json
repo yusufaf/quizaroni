@@ -311,13 +311,15 @@
             },
             "share": {
                 "title": "Partagez-la ou gardez-la pour vous",
-                "description": "Publiez une liste pour que tout le monde puisse l'étudier et parcourez les créations de la communauté dans Explorer, ou gardez-la privée. Tout fonctionne hors ligne et vos données sont exportables à tout moment."
+                "description": "Publiez une liste pour que tout le monde puisse l'étudier et parcourez les créations de la communauté dans Explorer, ou gardez-la privée. Vous pouvez étudier hors ligne et exporter vos données à tout moment."
             }
         },
         "switching": {
             "heading": "Vous venez de Quizlet ou d'Anki ?",
             "body": "Emportez vos cartes. Inscrivez-vous gratuitement, puis importez votre export Quizlet, votre paquet Anki ou un fichier CSV.",
-            "button": "S'inscrire et importer"
+            "button": "S'inscrire et importer",
+            "compareQuizlet": "Comparer avec Quizlet (en anglais)",
+            "compareAnki": "Comparer avec Anki (en anglais)"
         },
         "howItWorks": {
             "sectionTitle": "Lancez-vous en moins d'une minute",

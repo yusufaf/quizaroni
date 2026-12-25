@@ -40,7 +40,7 @@ On the Quizlet website, open a set you made. Open the **More** menu (three dots)
 
 Quizlet separates term and definition with a tab and cards with a new line, which are the defaults. If you chose other separators in Quizlet, pick the same ones under **Between term and definition** and **Between cards**, or choose **Custom…** and type your own. Each line is split at the first separator, so a definition can contain it.
 
-Images, audio and study progress don't carry over.
+Images, audio and study progress don't carry over. For how the two apps differ, see [Quizaroni vs Quizlet](/compare/quizlet/).
 
 ### From a CSV file
 
@@ -69,6 +69,8 @@ A note that Anki studies both ways, such as **Basic (and reversed card)**, becom
 When a package holds more than one deck, **Decks** lists each deck with its card count. Untick a deck to leave it out, and choose one under **Deck to preview** to see its cards. Each deck becomes its own set, named with its full path, such as "Spanish › Verbs". Tick **Merge into one set** to make a single set instead; it leaves out an exact copy of a card from an earlier deck. Cards in a filtered deck go to their home deck.
 
 Images, audio and your review schedule don't carry over, and **Image Occlusion** notes are skipped. For a package, Quizaroni tells you how many cards had images or audio and how many Image Occlusion notes it skipped. If the file is over 100 MB, export it again with **Include media** unticked. Anki's own backups have no images or audio, so they are usually small enough.
+
+For how the two apps differ, see [Quizaroni vs Anki](/compare/anki/).
 
 ### From Obsidian and other Markdown
 
@@ -130,7 +132,7 @@ If the import page says the download doesn't include study sets, download it aga
 3. Tick **Include metadata?** or **Include notes?** if you want them.
 4. Select **Download**.
 
-The JSON, CSV and Markdown downloads can be imported again, into Quizaroni or elsewhere.
+The JSON and Markdown downloads can be imported into Quizaroni again. Use JSON for the most complete copy. Don't use CSV as a backup: a card with a comma, quotation mark or line break in it can be damaged or lost when the file is imported again.
 
 ## Print a set
 

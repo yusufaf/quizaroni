@@ -313,13 +313,15 @@
             },
             "share": {
                 "title": "Share it, or keep it yours",
-                "description": "Publish a set for anyone to study and browse the community in Explore, or keep it private. It all works offline, and your data exports anytime."
+                "description": "Publish a set for anyone to study and browse the community in Explore, or keep it private. You can study offline, and your data exports anytime."
             }
         },
         "switching": {
             "heading": "Switching from Quizlet or Anki?",
             "body": "Bring your cards with you. Sign up free, then import your Quizlet export, Anki deck or CSV file.",
-            "button": "Sign Up and Import"
+            "button": "Sign Up and Import",
+            "compareQuizlet": "Compare with Quizlet",
+            "compareAnki": "Compare with Anki"
         },
         "howItWorks": {
             "sectionTitle": "Get started in under a minute",

@@ -113,6 +113,14 @@ async function scan(
     ).toEqual([]);
 }
 
+// The landing page's switching section fades in once it's scrolled to, and axe
+// skips what is still transparent.
+async function showSwitchingLinks(page: Page) {
+    const link = page.getByRole('link', { name: /^Compare with Anki/ });
+    await link.scrollIntoViewIfNeeded();
+    await expect(link).toBeInViewport();
+}
+
 // Four cards of the same length, enough to publish and for multiple choice.
 // Published, so the signed-out states can view it too.
 async function seedSet(page: Page): Promise<string> {
@@ -190,6 +198,7 @@ test.describe('signed out', () => {
         test(state, async ({ page }, testInfo) => {
             await page.goto(path());
             await expect(page.locator('h1, h2').first()).toBeVisible();
+            if (state === 'landing') await showSwitchingLinks(page);
             await scan(page, testInfo, state);
         });
     }
@@ -205,6 +214,7 @@ test.describe('signed out', () => {
             test(state, async ({ page }, testInfo) => {
                 await page.goto(path());
                 await expect(page.locator('h1, h2').first()).toBeVisible();
+                if (state === 'landing-320') await showSwitchingLinks(page);
                 await scan(page, testInfo, state);
             });
         }
@@ -219,6 +229,7 @@ test.describe('signed out', () => {
             test(state, async ({ page }, testInfo) => {
                 await page.goto(path());
                 await expect(page.locator('h1, h2').first()).toBeVisible();
+                if (state === 'landing-dark') await showSwitchingLinks(page);
                 await scan(page, testInfo, state, {
                     rules: ['color-contrast'],
                 });
