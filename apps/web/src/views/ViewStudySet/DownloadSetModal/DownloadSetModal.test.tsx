@@ -41,6 +41,11 @@ vi.mock('shared/utilities/office/officeExcel', () => ({
     },
 }));
 
+const buildWord = vi.hoisted(() => vi.fn());
+vi.mock('shared/utilities/office/officeWord', () => ({
+    buildWordFile: buildWord,
+}));
+
 const toastWarning = vi.hoisted(() => vi.fn());
 vi.mock('react-toastify', () => ({ toast: { warning: toastWarning } }));
 
@@ -92,7 +97,7 @@ it('downloads a JSON set that imports back with its card data', () => {
     ]);
 });
 
-describe('Excel', () => {
+describe('Office formats', () => {
     const french = {
         title: 'French',
         description: '',
@@ -134,6 +139,22 @@ describe('Excel', () => {
             expect.stringContaining('spreadsheetml')
         );
         expect(toastWarning).toHaveBeenCalledWith('dialogs.download.textCut');
+    });
+
+    it('builds a Word file when Word is chosen', async () => {
+        buildWord.mockResolvedValue(file);
+        render(modal(french));
+        fireEvent.mouseDown(screen.getByRole('combobox'));
+        fireEvent.click(screen.getByRole('option', { name: 'Word (.docx)' }));
+        fireEvent.click(downloadButton());
+
+        await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+        expect(downloadFile).toHaveBeenCalledWith(
+            file.blob,
+            'French_Studyset.docx',
+            expect.stringContaining('wordprocessingml')
+        );
+        expect(excel.build).not.toHaveBeenCalled();
     });
 
     it('ignores more clicks while building, and downloads nothing once closed', async () => {

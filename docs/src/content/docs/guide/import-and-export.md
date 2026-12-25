@@ -128,7 +128,7 @@ If the import page says the download doesn't include study sets, download it aga
 ## Download a set
 
 1. On the set's page, select **Download**.
-2. Choose a format: **TXT** (plain text), **JSON**, **CSV**, **MD** (Markdown), **ANKI** (a CSV file for Anki) or **Excel (.xlsx)**.
+2. Choose a format: **TXT** (plain text), **JSON**, **CSV**, **MD** (Markdown), **ANKI** (a CSV file for Anki), **Excel (.xlsx)** or **Word (.docx)**.
 3. Tick **Include metadata?** or **Include notes?** if you want them.
 4. Select **Download**.
 
@@ -141,6 +141,12 @@ The workbook has a **Cards** sheet with a row for each card: its term, definitio
 Quizaroni can't import an Excel file directly. To bring an edited **Cards** sheet back, save it in Excel as **CSV UTF-8 (Comma delimited)** and [import that](#from-a-csv-file). Excel's plain **CSV (Comma delimited)** can lose accents and non-Latin letters. Terms and definitions come back, but the other columns don't.
 
 Making the file can need an internet connection, even in the installed app.
+
+### Word
+
+The document has the set's title, then a two-column table with a row for each card, ready to edit or print. The columns use the names you chose under **Terminology** in **Studyset Settings**, such as Question and Answer. **Include notes?** adds each card's notes under its definition, and **Include metadata?** adds the set's description and labels under the title. Categories and **Important** marks aren't included.
+
+Quizaroni can't import a Word file. As with Excel, making it can need an internet connection.
 
 ## Print a set
 

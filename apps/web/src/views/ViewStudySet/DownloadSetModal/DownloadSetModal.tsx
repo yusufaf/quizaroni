@@ -40,6 +40,8 @@ const OFFICE_BUILDERS: Record<
 > = {
     XLSX: async () =>
         (await import('shared/utilities/office/officeExcel')).buildExcelFile,
+    DOCX: async () =>
+        (await import('shared/utilities/office/officeWord')).buildWordFile,
 };
 
 type Props = {
