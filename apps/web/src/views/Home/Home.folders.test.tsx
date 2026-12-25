@@ -36,6 +36,7 @@ const NOW = '2026-10-01T12:00:00.000Z';
 
 // It reads the session, which this test doesn't provide.
 vi.mock('./DueAssignments', () => ({ default: () => null }));
+vi.mock('./DriveBackupBanner', () => ({ default: () => null }));
 
 vi.mock('theme/useTheme', () => ({
     useTheme: () => ({ muiTheme }),

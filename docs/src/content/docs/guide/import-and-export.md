@@ -139,3 +139,37 @@ On the set's page, select **Print**. Pick a layout and what to include, then sel
 ## Download all your data
 
 To get a copy of everything in your account, go to **Profile**, open the **Account** tab and select **Download Data**. Tick **Include studysets in the download** to add your sets. You get one JSON file. The import page can [restore the sets from it](#from-a-quizaroni-account-download).
+
+## Back up to Google Drive
+
+:::note
+Available when your server has Google Drive backup turned on. It's off by default. Admins: see [`QZ_DRIVE_BACKUP`](/self-host/configuration/#qz_drive_backup).
+:::
+
+Quizaroni can save a copy of your study sets to your own Google Drive every week, so you still have them if you lose access to your account.
+
+1. Go to **Profile** and open the **Account** tab.
+2. Under **Google Drive backup**, select **Connect Google Drive**.
+3. Choose a Google account and allow access. Quizaroni can only reach the files it saves there, not the rest of your Drive.
+
+The first backup starts right away. After that there's one a week, if a set has changed. To make one yourself, select **Back up now**.
+
+The files are in a folder named **Quizaroni backups** in your Drive. The 8 newest are kept, at most one a day. Each is the same file as [Download Data](#download-all-your-data) with your sets, so images, audio and study progress aren't in it.
+
+### Restore from a backup
+
+1. In Google Drive, open **Quizaroni backups** and download the file with the date you want.
+2. [Import it](#from-a-quizaroni-account-download) like an account download.
+
+### If backups stop
+
+**Home** shows a message when backups have stopped, and **Google Drive backup** in the **Account** tab says why:
+
+- **Quizaroni no longer has access.** This happens after you change or reset your Quizaroni password, or remove the access at Google. Select **Connect again**.
+- **Your Google Drive is full.** Free up some space, then select **Back up now**.
+- **Your study sets are over 100 MB.** The import page couldn't restore a file that large. Delete sets you no longer need, then select **Back up now**.
+- **No successful backup for two weeks.** Quizaroni keeps trying. If it goes on, ask whoever runs your server.
+
+### Disconnect
+
+Select **Disconnect**. Quizaroni forgets its access, and the files stay in your Drive. To also remove Quizaroni from your Google account, select **Manage access at Google**. That ends Google sign-in to Quizaroni too, until you allow it again.
