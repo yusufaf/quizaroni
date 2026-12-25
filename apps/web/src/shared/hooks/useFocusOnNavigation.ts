@@ -2,13 +2,16 @@ import { type RefObject, useEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import { focusElement } from 'shared/utilities/focusElement';
 
+// Once the user does any of these, moving focus would interrupt them.
+const USER_INPUT = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+
 const findHeading = (main: HTMLElement) =>
     [...main.querySelectorAll('h1')].find((h1) => h1.textContent?.trim());
 
 /**
  * Moves focus to the new page's h1 when the path changes, so keyboard and
  * screen reader users start at the new page (WCAG 2.4.3). While the page is
- * still loading, focus waits on `main`.
+ * still loading, focus waits on `main`, until the user does something.
  */
 const useFocusOnNavigation = (mainRef: RefObject<HTMLElement>) => {
     const { pathname } = useLocation();
@@ -38,20 +41,32 @@ const useFocusOnNavigation = (mainRef: RefObject<HTMLElement>) => {
         const observer = new MutationObserver(() => {
             const current = document.activeElement;
             if (current !== main && current !== document.body) {
-                observer.disconnect();
+                stopWaiting();
                 return;
             }
             const loadedHeading = findHeading(main);
             if (!loadedHeading) return;
-            observer.disconnect();
+            stopWaiting();
             focusElement(loadedHeading, options);
         });
+        const stopWaiting = () => {
+            observer.disconnect();
+            USER_INPUT.forEach((type) =>
+                window.removeEventListener(type, stopWaiting, true)
+            );
+        };
+        USER_INPUT.forEach((type) =>
+            window.addEventListener(type, stopWaiting, {
+                capture: true,
+                passive: true,
+            })
+        );
         observer.observe(main, {
             childList: true,
             subtree: true,
             characterData: true,
         });
-        return () => observer.disconnect();
+        return stopWaiting;
         // Only a new path counts as a new page.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pathname]);

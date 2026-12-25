@@ -17,7 +17,9 @@ describe('SkipLink', () => {
     it('moves focus to main without navigating', () => {
         render(
             <MemoryRouter
-                initialEntries={[{ pathname: '/view/1', state: { saved: true } }]}
+                initialEntries={[
+                    { pathname: '/view/1', state: { saved: true } },
+                ]}
             >
                 <SkipLink />
                 <AppMain>
@@ -26,7 +28,9 @@ describe('SkipLink', () => {
             </MemoryRouter>
         );
         const before = screen.getByRole('status').textContent;
-        fireEvent.click(screen.getByRole('link', { name: 'nav.skipToContent' }));
+        fireEvent.click(
+            screen.getByRole('link', { name: 'nav.skipToContent' })
+        );
         expect(document.activeElement).toBe(screen.getByRole('main'));
         expect(screen.getByRole('status').textContent).toBe(before);
         expect(window.location.hash).toBe('');

@@ -235,7 +235,9 @@ const CustomizationTab = ({ userData }: Props) => {
             <ActionColumn>
                 <ActionHeader>
                     <Label />
-                    <Typography variant="h6" component="h2">{t('profile.labels')}</Typography>
+                    <Typography variant="h6" component="h2">
+                        {t('profile.labels')}
+                    </Typography>
                 </ActionHeader>
                 <Button
                     variant="outlined"

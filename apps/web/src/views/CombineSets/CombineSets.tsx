@@ -261,7 +261,11 @@ const CombineSets = () => {
                         ))}
                     </ScrollableList>
 
-                    <BoldTypography variant="h6" component="h2" sx={{ mb: 1, mt: 2 }}>
+                    <BoldTypography
+                        variant="h6"
+                        component="h2"
+                        sx={{ mb: 1, mt: 2 }}
+                    >
                         {t('combineSets.combineOptions')}
                     </BoldTypography>
                     <Paper

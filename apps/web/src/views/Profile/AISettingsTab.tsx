@@ -164,7 +164,12 @@ const AISettingsTab = ({ userData }: Props) => {
     return (
         <AccountViewContainer>
             <Box sx={{ mb: 4 }}>
-                <Typography variant="h5" component="h2" fontWeight="bold" gutterBottom>
+                <Typography
+                    variant="h5"
+                    component="h2"
+                    fontWeight="bold"
+                    gutterBottom
+                >
                     {t('aiSettings.title')}
                 </Typography>
                 <Typography variant="body1" color="text.secondary">

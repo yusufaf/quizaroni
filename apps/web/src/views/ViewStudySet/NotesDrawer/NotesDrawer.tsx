@@ -279,7 +279,9 @@ const NotesDrawer = (props: Props) => {
           }}
         >
           <NoteIcon sx={{ color: "primary.main" }} />
-          <BoldTypography variant="h5" component="h2">{t("notesDrawer.title")}</BoldTypography>
+          <BoldTypography variant="h5" component="h2">
+            {t("notesDrawer.title")}
+          </BoldTypography>
         </Box>
         <Box
           sx={{

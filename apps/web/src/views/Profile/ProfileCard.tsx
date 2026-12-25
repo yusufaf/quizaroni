@@ -64,7 +64,11 @@ const ProfileCard = ({ userData }: Props) => {
                                     alt="Profile"
                                 />
                             ) : (
-                                <Typography variant="h3" component="span" sx={{ color: '#fff' }}>
+                                <Typography
+                                    variant="h3"
+                                    component="span"
+                                    sx={{ color: '#fff' }}
+                                >
                                     {initial}
                                 </Typography>
                             )}

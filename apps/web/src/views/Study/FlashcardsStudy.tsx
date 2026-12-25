@@ -508,7 +508,11 @@ const FlashcardsStudy = ({
                     gap: '1rem',
                 }}
             >
-                <Typography variant="h4" component="h1" sx={{ fontWeight: 600 }}>
+                <Typography
+                    variant="h4"
+                    component="h1"
+                    sx={{ fontWeight: 600 }}
+                >
                     {t('review.caughtUp')}
                 </Typography>
                 <Typography variant="body1" color="text.secondary">

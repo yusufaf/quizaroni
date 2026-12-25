@@ -92,7 +92,11 @@ export function ShortcutHelpModal() {
                 <Stack spacing={2}>
                     {byScope.map((group) => (
                         <Box key={group.scope}>
-                            <Typography variant="subtitle2" component="h3" gutterBottom>
+                            <Typography
+                                variant="subtitle2"
+                                component="h3"
+                                gutterBottom
+                            >
                                 {t(`shortcuts.scopes.${group.scope}`)}
                             </Typography>
                             {group.items.map((s: Shortcut) => (

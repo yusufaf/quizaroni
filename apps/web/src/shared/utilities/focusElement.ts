@@ -6,9 +6,13 @@
 export const focusElement = (el: HTMLElement, options?: FocusOptions) => {
     if (!el.hasAttribute('tabindex')) {
         el.tabIndex = -1;
-        el.addEventListener('blur', () => el.removeAttribute('tabindex'), {
-            once: true,
-        });
+        const handleBlur = () => {
+            // Switching windows blurs too, but leaves the element active.
+            if (document.activeElement === el) return;
+            el.removeAttribute('tabindex');
+            el.removeEventListener('blur', handleBlur);
+        };
+        el.addEventListener('blur', handleBlur);
     }
     el.focus(options);
 };

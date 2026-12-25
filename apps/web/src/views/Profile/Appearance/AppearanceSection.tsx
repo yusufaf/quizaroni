@@ -16,7 +16,9 @@ const AppearanceSection = () => {
         <ActionColumn sx={{ alignSelf: 'stretch' }}>
             <ActionHeader>
                 <ColorLens />
-                <Typography variant="h6" component="h2">{t('profile.appearance')}</Typography>
+                <Typography variant="h6" component="h2">
+                    {t('profile.appearance')}
+                </Typography>
             </ActionHeader>
             <ThemeModeControl />
             <ThemePicker

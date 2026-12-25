@@ -76,9 +76,9 @@ describe('NavBar', () => {
         const nav = screen.getByRole('navigation', {
             name: 'nav.primaryNavigation',
         });
-        expect(nav.contains(screen.getByRole('link', { name: 'nav.home' }))).toBe(
-            true
-        );
+        expect(
+            nav.contains(screen.getByRole('link', { name: 'nav.home' }))
+        ).toBe(true);
     });
 
     it('has no import link when signed out', () => {

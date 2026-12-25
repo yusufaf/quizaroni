@@ -89,7 +89,9 @@ const Profile = (props: Props) => {
     return (
         <>
             <ProfilePage>
-                <VisuallyHidden as="h1">{t('pageTitles.profile')}</VisuallyHidden>
+                <VisuallyHidden as="h1">
+                    {t('pageTitles.profile')}
+                </VisuallyHidden>
                 <ProfileCard userData={userData} />
                 <ProfilePaper elevation={6}>
                     <ProfileContainer>

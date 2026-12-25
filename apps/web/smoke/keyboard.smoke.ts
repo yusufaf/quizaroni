@@ -393,7 +393,8 @@ test.describe('signed in', () => {
                 .poll(
                     () =>
                         page.evaluate(() => {
-                            const scroller = document.querySelector('[data-study-page]')!;
+                            const scroller =
+                                document.querySelector('[data-study-page]')!;
                             const bar = document.querySelector(
                                 '.MuiAppBar-positionSticky'
                             )!;

@@ -31,7 +31,7 @@ The **Customization** tab also has date and time formats, **Confirm Destructive 
 
 Change **Font Size** to make text bigger or smaller everywhere in the app.
 
-If you use a keyboard, press Tab on a page that has just loaded to reach **Skip to content**, then Enter to jump past the top bar. When you open another page, keyboard and screen reader focus moves to its heading.
+If you use a keyboard, press Tab on a page that has just loaded to reach **Skip to content**, then Enter to jump past the top bar. Pages such as sign-in start in their first field instead. When you open another page, keyboard and screen reader focus moves to its heading.
 
 ## Streaks and achievements
 

@@ -116,6 +116,31 @@ describe('AppMain', () => {
         expect(document.activeElement).toBe(button);
     });
 
+    it.each(['pointerDown', 'keyDown', 'wheel', 'touchStart'] as const)(
+        'stops waiting for the h1 after a %s',
+        async (input) => {
+            renderApp();
+            await follow('Slow');
+            const main = screen.getByRole('main');
+            fireEvent[input](main);
+            showHeading('Loaded page');
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            expect(document.activeElement).toBe(main);
+        }
+    );
+
+    it('keeps the h1 focusable while another window is in front', async () => {
+        renderApp();
+        await follow('Second');
+        const h1 = heading('Second page');
+        // The browser's window blur: the element stays active.
+        fireEvent.blur(h1);
+        expect(h1.getAttribute('tabindex')).toBe('-1');
+
+        screen.getByRole('link', { name: 'Slow' }).focus();
+        expect(h1.hasAttribute('tabindex')).toBe(false);
+    });
+
     it('leaves focus in a field the new page focused itself', async () => {
         renderApp();
         await follow('Form');
