@@ -353,14 +353,16 @@ describe('problems', () => {
         const s = await setup();
         await s.connect();
         s.h.driveBackups.suspend(s.userId);
+        // The mail about the break itself goes out in the background.
+        await s.h.mailer.flush();
+        expect(s.problems()).toHaveLength(1);
         s.clock.at += 5 * WEEK_MS;
         s.google.intercept = (call) =>
             call.startsWith('PUT') ? apiError(500, 'backendError') : undefined;
         await s.edit('merci');
-        const before = s.problems().length;
         await s.connect();
         expect(s.status()).toMatchObject({ problem: null, retrying: true });
-        expect(s.problems()).toHaveLength(before);
+        expect(s.problems()).toHaveLength(1);
     });
 
     test('mails once while Drive is full, and again after a success', async () => {
