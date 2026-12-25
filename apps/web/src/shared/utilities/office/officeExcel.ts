@@ -36,6 +36,7 @@ const header = (value: string): TextCell => ({
     value,
     type: String,
     fontWeight: 'bold',
+    alignVertical: 'top',
 });
 
 export const buildExcelFile: OfficeFileBuilder = async (studyset, options) => {
