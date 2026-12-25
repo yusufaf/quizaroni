@@ -146,11 +146,22 @@ const NewCardInput = ({
         setImageSearch(undefined);
     };
 
+    // Images are stored under a set, so a new one has to be saved first.
+    const askToSaveFirst = useCallback(() => {
+        if (studysetUUID) return false;
+        toast.info(t('create.saveSetForImages'), {
+            toastId: 'images:saveFirst',
+        });
+        return true;
+    }, [studysetUUID, t]);
+
     const handleTermFileClick = () => {
+        if (askToSaveFirst()) return;
         termFileInputRef.current?.click();
     };
 
     const handleDefinitionFileClick = () => {
+        if (askToSaveFirst()) return;
         definitionFileInputRef.current?.click();
     };
 
@@ -222,12 +233,12 @@ const NewCardInput = ({
                     const imageFiles = [...e.dataTransfer.files].filter((f) =>
                         f.type.startsWith('image/')
                     );
-                    if (imageFiles.length > 0) {
+                    if (imageFiles.length > 0 && !askToSaveFirst()) {
                         handleFileUpload(imageFiles, association);
                     }
                 }
             },
-        [handleFileUpload]
+        [askToSaveFirst, handleFileUpload]
     );
 
     const [localTextColor, setLocalTextColor] = useState(textColor);
