@@ -242,7 +242,6 @@
         "notFound": "Not found",
         "unauthorized": "Unauthorized",
         "saveFailed": "Couldn't save your changes. Please try again.",
-        "createFailed": "Couldn't create a study set. Please try again.",
         "storageFull": "There isn't enough storage left on your account. Delete some images or study sets, then try again.",
         "tooManySets": "You've reached the limit of study sets on your account. Delete some, then try again."
     },

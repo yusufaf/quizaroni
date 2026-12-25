@@ -36,9 +36,6 @@ vi.mock('shared/auth/useAuth', () => ({
 vi.mock('state/api/teacherAPI', () => ({ useClassesEnabled: () => false }));
 vi.mock('state/api/feedbackAPI', () => ({ useFeedbackEnabled: () => false }));
 vi.mock('hooks/useLogout', () => ({ useLogout: () => vi.fn() }));
-vi.mock('hooks/useCreateStudysetAction', () => ({
-    useCreateStudysetAction: () => ({ createAndOpen: vi.fn() }),
-}));
 vi.mock('theme/useTheme', () => ({
     useTheme: () => ({ isDarkMode: false, toggleDarkMode: vi.fn(), muiTheme }),
 }));
@@ -66,9 +63,9 @@ describe('NavBar', () => {
         renderNavBar();
         const link = screen.getByRole('link', { name: 'nav.import' });
         expect(link.getAttribute('href')).toBe('/import');
-        expect(link.previousElementSibling).toBe(
-            screen.getByRole('button', { name: 'nav.createStudySet' })
-        );
+        const create = screen.getByRole('link', { name: 'nav.createStudySet' });
+        expect(create.getAttribute('href')).toBe('/create');
+        expect(link.previousElementSibling).toBe(create);
     });
 
     it('puts the header links in a labelled navigation landmark', () => {

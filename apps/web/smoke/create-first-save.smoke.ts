@@ -11,7 +11,9 @@ test('the first save at /create creates the set', async ({ page }) => {
         email: 'card-text@example.com',
         name: 'Card Text',
     });
-    await page.goto('/create');
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Create Study Set' }).click();
+    await expect(page).toHaveURL(/\/create$/);
 
     await page
         .getByPlaceholder('Enter a title for your study set')

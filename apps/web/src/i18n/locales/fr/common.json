@@ -240,7 +240,6 @@
         "notFound": "Introuvable",
         "unauthorized": "Non autorisé",
         "saveFailed": "Impossible d'enregistrer vos modifications. Veuillez réessayer.",
-        "createFailed": "Impossible de créer la liste d'étude. Veuillez réessayer.",
         "storageFull": "Il n'y a plus assez d'espace de stockage sur votre compte. Supprimez des images ou des listes d'étude, puis réessayez.",
         "tooManySets": "Vous avez atteint le nombre maximal de listes d'étude pour votre compte. Supprimez-en, puis réessayez."
     },

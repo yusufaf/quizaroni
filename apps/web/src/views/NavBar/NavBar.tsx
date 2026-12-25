@@ -9,7 +9,7 @@ import {
 } from '@mui/material/';
 import { lazy, Suspense, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import ProfileDropdown from 'views/Profile/ProfileDropdown';
 import { useTheme } from 'theme/useTheme';
 import { ROUTES } from 'shared/constants';
@@ -30,7 +30,6 @@ import DarkModeToggleButton from './DarkModeToggleButton';
 import { useAuth } from 'shared/auth/useAuth';
 import { useClassesEnabled } from 'state/api/teacherAPI';
 import { QUERY_PARAMS } from 'shared/constants';
-import { useCreateStudysetAction } from 'hooks/useCreateStudysetAction';
 import { useLogout } from 'hooks/useLogout';
 
 // Lazy: both read the local database (Dexie), which the landing page doesn't need.
@@ -59,7 +58,6 @@ const NavBar = (props: Props) => {
 
     const [showDropdown, setShowDropdown] = useState(false);
     const dropdownRef = useRef(null);
-    const { createAndOpen: handleCreateStudyset } = useCreateStudysetAction();
     const handleLogout = useLogout();
 
     const displayDropdown = () => {
@@ -127,7 +125,8 @@ const NavBar = (props: Props) => {
                             )}
                             <CreateStudySetButton
                                 variant="contained"
-                                onClick={handleCreateStudyset}
+                                component={RouterLink}
+                                to={ROUTES.CREATE}
                                 startIcon={<Add />}
                             >
                                 {t('nav.createStudySet')}

@@ -78,6 +78,9 @@ test('a new account gets from the landing page to importing', async ({
         const header = page.locator('header');
         await expect(header.locator('a[href="/classes"]')).toBeVisible();
         await expect(header.locator('a[href="/import"]')).toHaveText(label);
+        const createLink = header.locator('a[href="/create"]');
+        await expect(createLink).toBeVisible();
+        await expect(createLink.locator('.MuiButton-startIcon')).toBeHidden();
         await expect(header.getByText('123')).toBeVisible();
         const overflow = await page.evaluate(
             () =>

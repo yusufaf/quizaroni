@@ -107,8 +107,8 @@ export const NavLinksContainer = styled('nav')(({ theme }) => ({
     [theme.breakpoints.down('lg')]: {
         gap: '0.25rem',
         '& > a': { paddingLeft: '0.5rem', paddingRight: '0.5rem' },
-        '& > button': { padding: '0.5rem 0.75rem' },
-        '& > button .MuiButton-startIcon': { display: 'none' },
+        '& > .MuiButton-root': { padding: '0.5rem 0.75rem' },
+        '& > .MuiButton-root .MuiButton-startIcon': { display: 'none' },
     },
 }));
 
@@ -147,7 +147,7 @@ export const CreateStudySetButton = styled(Button)(({ theme }) => ({
                 : `0 0.25rem 0.75rem ${alpha(theme.palette.other.accentFill.main, 0.4)}`,
         transform: 'translateY(-0.0625rem)',
     },
-}));
+})) as typeof Button;
 
 export const LogoutIconButton = styled(IconButton)(({ theme }) => ({
     color: theme.palette.text.secondary,

@@ -9,10 +9,9 @@ import {
 import { BottomNavigation, BottomNavigationAction } from '@mui/material';
 import { useAuth } from 'shared/auth/useAuth';
 import { useTranslation } from 'react-i18next';
-import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { ROUTES } from 'shared/constants';
 import { isStudyRoute } from 'shared/utilities/routes';
-import { useCreateStudysetAction } from 'hooks/useCreateStudysetAction';
 import { BOTTOM_NAV_VALUES, getBottomNavValue } from './bottomNavRoutes';
 import { BottomNavPaper } from './NavStyles';
 
@@ -28,9 +27,7 @@ import { BottomNavPaper } from './NavStyles';
 const MobileBottomNav = () => {
     const { t } = useTranslation();
     const { pathname } = useLocation();
-    const navigate = useNavigate();
     const { isAuthenticated: authenticated } = useAuth();
-    const { createAndOpen } = useCreateStudysetAction();
     const hiddenForStudy = isStudyRoute(pathname);
 
     // --bottom-nav-height only tracks viewport width (index.css), so
@@ -59,14 +56,6 @@ const MobileBottomNav = () => {
     const value = getBottomNavValue(pathname);
     const ariaCurrent = (tab: string) =>
         value === tab ? ('page' as const) : undefined;
-
-    const handleCreate = () => {
-        if (!authenticated) {
-            void navigate(ROUTES.LOGIN, { state: { from: ROUTES.CREATE } });
-            return;
-        }
-        void createAndOpen();
-    };
 
     const actionSx = {
         minWidth: 0,
@@ -115,10 +104,10 @@ const MobileBottomNav = () => {
                     aria-current={ariaCurrent(BOTTOM_NAV_VALUES.EXPLORE)}
                     sx={actionSx}
                 />
-                {/* An action, not a destination: stays a real <button>. */}
                 <BottomNavigationAction
                     value={BOTTOM_NAV_VALUES.CREATE}
-                    onClick={handleCreate}
+                    component={RouterLink}
+                    to={ROUTES.CREATE}
                     label={t('nav.create')}
                     icon={<AddCircleOutline />}
                     aria-current={ariaCurrent(BOTTOM_NAV_VALUES.CREATE)}
