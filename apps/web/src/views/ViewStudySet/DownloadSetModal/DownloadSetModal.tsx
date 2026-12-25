@@ -1,6 +1,8 @@
 import {
+    Alert,
     Button,
     Checkbox,
+    CircularProgress,
     Dialog,
     DialogActions,
     DialogContent,
@@ -11,13 +13,16 @@ import {
     TextField,
 } from '@mui/material/';
 import { Card, Studyset } from 'shared/types';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { toast } from 'react-toastify';
 import {
     DOWNLOAD_FILE_TYPES,
     MIME_TYPES,
     DEFAULT_CSV_HEADERS,
     METADATA_CSV_HEADERS,
     DEFAULT_USER_RESPONSE,
+    isOfficeFileType,
+    type OfficeFileType,
 } from 'shared/constants';
 import { DownloadDialogContent } from '../styles';
 import StandardDialogTitle from 'components/StandardDialogTitle/StandardDialogTitle';
@@ -26,6 +31,16 @@ import { useTranslation } from 'react-i18next';
 import { downloadTypeItems } from 'shared/components/downloadTypeItems';
 import { downloadFile } from 'shared/utilities/general';
 import { buildStudysetJSON } from 'shared/utilities/exportUtils';
+import type { OfficeFileBuilder } from 'shared/utilities/office/officeText';
+
+// Each builder brings a large library, so it loads when it's first used.
+const OFFICE_BUILDERS: Record<
+    OfficeFileType,
+    () => Promise<OfficeFileBuilder>
+> = {
+    XLSX: async () =>
+        (await import('shared/utilities/office/officeExcel')).buildExcelFile,
+};
 
 type Props = {
     onClose: () => void;
@@ -41,21 +56,81 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
         } = DEFAULT_USER_RESPONSE,
     } = useGetUser();
 
-    const [downloadFileType, setDownloadFileType] = useState<string>(
-        defaultDownloadFormat ?? DOWNLOAD_FILE_TYPES.JSON
-    );
+    // The dialog mounts before the set and the user have loaded, so both
+    // defaults are worked out on every render instead of kept in state.
+    const [chosenFileType, setChosenFileType] = useState<string | null>(null);
+    const downloadFileType =
+        chosenFileType ?? defaultDownloadFormat ?? DOWNLOAD_FILE_TYPES.JSON;
     const [includeMetadata, setIncludeMetadata] = useState<boolean>(false);
     const [includeNotes, setIncludeNotes] = useState<boolean>(false);
-    const [customFileName, setCustomFileName] = useState<string>(
-        `${studyset.title}_Studyset`
+    const [customFileName, setCustomFileName] = useState<string | null>(null);
+    const [isBuilding, setIsBuilding] = useState<boolean>(false);
+    const [error, setError] = useState<'load' | 'build' | null>(null);
+
+    // Moves on when the dialog closes, so a build still running is dropped.
+    const buildId = useRef(0);
+    useEffect(
+        () => () => {
+            buildId.current++;
+        },
+        []
     );
 
+    const handleClose = () => {
+        buildId.current++;
+        setIsBuilding(false);
+        setError(null);
+        onClose();
+    };
+
+    const downloadOfficeFile = async (
+        fileType: OfficeFileType,
+        fileName: string,
+        downloadedOn: string
+    ) => {
+        const id = ++buildId.current;
+        const isCurrent = () => id === buildId.current;
+        setIsBuilding(true);
+        setError(null);
+
+        let failure: 'load' | 'build' = 'load';
+        try {
+            const build = await OFFICE_BUILDERS[fileType]();
+            if (!isCurrent()) return;
+            failure = 'build';
+            const { blob, truncated } = await build(studyset, {
+                includeMetadata,
+                includeNotes,
+                downloadedOn,
+            });
+            if (!isCurrent()) return;
+            downloadFile(blob, fileName, MIME_TYPES[fileType]!);
+            if (truncated) toast.warning(t('dialogs.download.textCut'));
+            handleClose();
+        } catch (cause) {
+            if (!isCurrent()) return;
+            console.error('Office export failed:', cause);
+            setError(failure);
+            setIsBuilding(false);
+        }
+    };
+
     const handleDownloadSet = () => {
+        if (isBuilding) return;
         const { description, labels, title, cards } = studyset;
         const label = labels?.join(', ') ?? '';
         const fileExtension = downloadFileType.toLowerCase();
         const fileName = `${customFileName || title + '_Studyset'}.${fileExtension}`;
         const downloadTimestamp = new Date().toLocaleString().replace(',', '');
+
+        if (isOfficeFileType(downloadFileType)) {
+            void downloadOfficeFile(
+                downloadFileType,
+                fileName,
+                downloadTimestamp
+            );
+            return;
+        }
 
         let blobData: string;
 
@@ -205,14 +280,14 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
             fileName,
             MIME_TYPES[downloadFileType] ?? 'application/json'
         );
-        onClose();
+        handleClose();
     };
 
     return (
-        <Dialog open={open} onClose={onClose}>
+        <Dialog open={open} onClose={handleClose}>
             <StandardDialogTitle
                 title={t('dialogs.download.title')}
-                onClose={onClose}
+                onClose={handleClose}
             />
             <DownloadDialogContent>
                 <DialogContentText>
@@ -224,7 +299,10 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                     }}
                 >
                     <Select
-                        onChange={(e) => setDownloadFileType(e.target.value)}
+                        onChange={(e) => {
+                            setChosenFileType(e.target.value);
+                            setError(null);
+                        }}
                         value={downloadFileType}
                     >
                         {downloadTypeItems}
@@ -234,7 +312,7 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                     label={t('dialogs.download.fileName', {
                         defaultValue: 'File Name',
                     })}
-                    value={customFileName}
+                    value={customFileName ?? `${studyset.title ?? ''}_Studyset`}
                     onChange={(e) => setCustomFileName(e.target.value)}
                     fullWidth
                     margin="normal"
@@ -259,12 +337,33 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                         />
                     }
                 />
+                {error && (
+                    <Alert severity="error">
+                        {error === 'load'
+                            ? t('dialogs.download.loadFailed')
+                            : t('dialogs.download.buildFailed')}
+                    </Alert>
+                )}
+                <DialogContentText role="status">
+                    {isBuilding && t('dialogs.download.preparing')}
+                </DialogContentText>
             </DownloadDialogContent>
             <DialogActions>
-                <Button onClick={onClose} variant="outlined">
+                <Button onClick={handleClose} variant="outlined">
                     {t('buttons.cancel')}
                 </Button>
-                <Button onClick={handleDownloadSet} variant="contained">
+                {/* aria-disabled, because disabling it would drop focus. */}
+                <Button
+                    onClick={handleDownloadSet}
+                    variant="contained"
+                    aria-disabled={isBuilding}
+                    startIcon={
+                        isBuilding && (
+                            <CircularProgress size={16} color="inherit" />
+                        )
+                    }
+                    sx={{ opacity: isBuilding ? 0.6 : 1 }}
+                >
                     {t('buttons.download')}
                 </Button>
             </DialogActions>

@@ -42,7 +42,7 @@ export const getRandomNumber = (min: number, max: number): number => {
  * This is the only place that should build a download link.
  */
 export const downloadFile = (
-    content: string,
+    content: string | Blob,
     fileName: string,
     mimeType: string
 ) => {

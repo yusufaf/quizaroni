@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
-import { expect, it, vi } from 'vite-plus/test';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    act,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
 import { createLightTheme } from 'shared/theme/themes';
@@ -26,6 +32,22 @@ vi.mock('shared/utilities/general', async (importOriginal) => ({
     ...(await importOriginal<typeof import('shared/utilities/general')>()),
     downloadFile,
 }));
+
+const excel = vi.hoisted(() => ({ build: vi.fn(), fail: false }));
+vi.mock('shared/utilities/office/officeExcel', () => ({
+    get buildExcelFile() {
+        if (excel.fail) throw new Error('chunk is gone');
+        return excel.build;
+    },
+}));
+
+const toastWarning = vi.hoisted(() => vi.fn());
+vi.mock('react-toastify', () => ({ toast: { warning: toastWarning } }));
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    excel.fail = false;
+});
 
 const card: Card = {
     term: 'bonjour',
@@ -68,4 +90,88 @@ it('downloads a JSON set that imports back with its card data', () => {
             ],
         },
     ]);
+});
+
+describe('Excel', () => {
+    const french = {
+        title: 'French',
+        description: '',
+        labels: [],
+        cards: [card],
+    } as unknown as Studyset;
+    const onClose = vi.fn();
+    const modal = (studyset: Studyset) => (
+        <ThemeProvider theme={createLightTheme()}>
+            <DownloadSetModal open onClose={onClose} studyset={studyset} />
+        </ThemeProvider>
+    );
+    const downloadButton = () =>
+        screen.getByRole('button', { name: 'buttons.download' });
+    const startExcel = () => {
+        fireEvent.mouseDown(screen.getByRole('combobox'));
+        fireEvent.click(screen.getByRole('option', { name: 'Excel (.xlsx)' }));
+        fireEvent.click(downloadButton());
+    };
+    const file = { blob: new Blob(['x']), truncated: false };
+
+    it('builds the file, names it after a set that loaded late, and closes', async () => {
+        excel.build.mockResolvedValue({ ...file, truncated: true });
+        const { rerender } = render(modal({} as Studyset));
+        rerender(modal(french));
+        startExcel();
+
+        await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+        expect(excel.build).toHaveBeenCalledWith(
+            french,
+            expect.objectContaining({
+                includeMetadata: false,
+                includeNotes: false,
+            })
+        );
+        expect(downloadFile).toHaveBeenCalledWith(
+            file.blob,
+            'French_Studyset.xlsx',
+            expect.stringContaining('spreadsheetml')
+        );
+        expect(toastWarning).toHaveBeenCalledWith('dialogs.download.textCut');
+    });
+
+    it('ignores more clicks while building, and downloads nothing once closed', async () => {
+        let finish: (value: typeof file) => void = () => {};
+        excel.build.mockReturnValue(
+            new Promise<typeof file>((resolve) => {
+                finish = resolve;
+            })
+        );
+        render(modal(french));
+        startExcel();
+        await waitFor(() => expect(excel.build).toHaveBeenCalled());
+
+        expect(screen.getByRole('status').textContent).toBe(
+            'dialogs.download.preparing'
+        );
+        expect(downloadButton().getAttribute('aria-disabled')).toBe('true');
+        fireEvent.click(downloadButton());
+        fireEvent.click(screen.getByRole('button', { name: 'buttons.cancel' }));
+        await act(async () => finish(file));
+
+        expect(excel.build).toHaveBeenCalledTimes(1);
+        expect(downloadFile).not.toHaveBeenCalled();
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ['load', 'dialogs.download.loadFailed'],
+        ['build', 'dialogs.download.buildFailed'],
+    ])('stays open and says so when the %s fails', async (stage, message) => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        excel.fail = stage === 'load';
+        excel.build.mockRejectedValue(new Error('no'));
+        render(modal(french));
+        startExcel();
+
+        expect((await screen.findByRole('alert')).textContent).toBe(message);
+        expect(onClose).not.toHaveBeenCalled();
+        expect(downloadButton().getAttribute('aria-disabled')).toBe('false');
+    });
 });

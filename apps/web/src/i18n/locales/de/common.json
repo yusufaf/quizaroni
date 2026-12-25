@@ -172,7 +172,11 @@
             "title": "Lernset herunterladen",
             "chooseFormat": "Wähle das Format, in dem du das Lernset herunterladen möchtest:",
             "includeMetadata": "Metadaten einschließen?",
-            "includeNotes": "Notizen einschließen?"
+            "includeNotes": "Notizen einschließen?",
+            "preparing": "Deine Datei wird vorbereitet …",
+            "loadFailed": "Der Export konnte nicht geladen werden. Prüfe deine Verbindung oder lade die Seite neu, um die neueste Version zu erhalten.",
+            "buildFailed": "Die Datei konnte nicht erstellt werden. Bitte versuche es erneut.",
+            "textCut": "Ein Teil des Textes war für dieses Format zu lang und wurde in der Datei gekürzt."
         }
     },
     "terminology": {

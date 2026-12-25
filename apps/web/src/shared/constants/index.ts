@@ -78,7 +78,18 @@ export const DOWNLOAD_FILE_TYPES = {
     CSV: 'CSV',
     MD: 'MD',
     ANKI: 'ANKI',
+    XLSX: 'XLSX',
 } as const;
+
+// Product names, so they aren't translated.
+export const OFFICE_FILE_LABELS = {
+    [DOWNLOAD_FILE_TYPES.XLSX]: 'Excel (.xlsx)',
+} as const;
+
+export type OfficeFileType = keyof typeof OFFICE_FILE_LABELS;
+
+export const isOfficeFileType = (type: string): type is OfficeFileType =>
+    type in OFFICE_FILE_LABELS;
 
 export const DOWNLOAD_FILE_TITLES = {
     [DOWNLOAD_FILE_TYPES.TXT]: 'Text File',
@@ -86,6 +97,7 @@ export const DOWNLOAD_FILE_TITLES = {
     [DOWNLOAD_FILE_TYPES.CSV]: 'Comma Separated Values',
     [DOWNLOAD_FILE_TYPES.MD]: 'Markdown File',
     [DOWNLOAD_FILE_TYPES.ANKI]: 'Anki Flashcard Format (CSV)',
+    [DOWNLOAD_FILE_TYPES.XLSX]: 'Excel Workbook',
 };
 
 export const MIME_TYPES: { [key: string]: string } = {
@@ -94,6 +106,8 @@ export const MIME_TYPES: { [key: string]: string } = {
     [DOWNLOAD_FILE_TYPES.CSV]: 'text/csv',
     [DOWNLOAD_FILE_TYPES.MD]: 'text/markdown',
     [DOWNLOAD_FILE_TYPES.ANKI]: 'text/csv',
+    [DOWNLOAD_FILE_TYPES.XLSX]:
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 };
 
 export const DEFAULT_CSV_HEADERS = 'Term, Definition';

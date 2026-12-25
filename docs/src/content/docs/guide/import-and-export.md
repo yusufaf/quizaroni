@@ -1,6 +1,6 @@
 ---
 title: Import and export cards
-description: Bring cards in from Quizlet, Anki, CSV, Markdown or JSON, and download a set in five formats.
+description: Bring cards in from Quizlet, Anki, CSV, Markdown or JSON, and download a set as a file, including an Excel workbook.
 sidebar:
   order: 3
 ---
@@ -126,11 +126,19 @@ If the import page says the download doesn't include study sets, download it aga
 ## Download a set
 
 1. On the set's page, select **Download**.
-2. Choose a format: **Text File**, **JavaScript Object Notation** (JSON), **Comma Separated Values** (CSV), **Markdown File**, or **Anki Flashcard Format (CSV)**.
+2. Choose a format: **Text File**, **JavaScript Object Notation** (JSON), **Comma Separated Values** (CSV), **Markdown File**, **Anki Flashcard Format (CSV)**, or **Excel (.xlsx)**.
 3. Tick **Include metadata?** or **Include notes?** if you want them.
 4. Select **Download**.
 
-The JSON, CSV and Markdown downloads can be imported again, into Quizaroni or elsewhere.
+The JSON, CSV and Markdown downloads can be imported again, into Quizaroni or elsewhere. Images aren't in any of the files.
+
+### Excel
+
+The workbook has a **Cards** sheet with a row for each card: its term, definition, categories and whether it's marked **Important**. **Include notes?** adds a column for notes, and **Include metadata?** adds a second sheet with the set's title, description and labels. Excel allows 32,767 characters in a cell, so longer text is cut short, and Quizaroni tells you when that happens.
+
+Quizaroni can't import an Excel file directly. To bring an edited **Cards** sheet back, save it as CSV in Excel and [import that](#from-a-csv-file). Terms and definitions come back, but the other columns don't.
+
+Making the file needs an internet connection the first time.
 
 ## Print a set
 
