@@ -14,6 +14,8 @@ overrides:
     '@esbuild-kit/core-utils>esbuild': ^0.25.4
     # i18next-cli pins 11.0.9 exactly. Drop once it ships a patched pin.
     'i18next-cli>minimatch': ^11.0.10
+    # Only its Node build uses it, and it brings about 30 packages.
+    'write-excel-file>archiver-node': '-'
     vite@*: 'catalog:'
 catalog:
     vite: npm:@voidzero-dev/vite-plus-core@8.4.4001

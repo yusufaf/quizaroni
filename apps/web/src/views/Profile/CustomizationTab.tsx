@@ -51,7 +51,7 @@ import {
 } from './ProfileStyles';
 import { useGlobalStore } from 'state/stores/global';
 import NotificationsDialog from 'views/ViewStudySet/NotificationsDialog/NotificationsDialog';
-import { downloadTypeItems } from 'shared/components/downloadTypeItems';
+import { defaultDownloadTypeItems } from 'shared/components/downloadTypeItems';
 import AppearanceSection from './Appearance/AppearanceSection';
 
 const LOADING_IDS = {
@@ -408,7 +408,7 @@ const CustomizationTab = ({ userData }: Props) => {
                             width: '10rem',
                         }}
                     >
-                        {downloadTypeItems}
+                        {defaultDownloadTypeItems}
                     </SimpleSelect>
                     {downloadFormatLoading && (
                         <CircularProgress size={24} />

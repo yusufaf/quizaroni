@@ -28,6 +28,7 @@ overrides:
   postcss: ^8.5.18
   '@esbuild-kit/core-utils>esbuild': ^0.25.4
   i18next-cli>minimatch: ^11.0.10
+  write-excel-file>archiver-node: '-'
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.4001
 
 importers:
@@ -209,6 +210,9 @@ importers:
       ts-fsrs:
         specifier: ^5.4.2
         version: 5.4.2
+      write-excel-file:
+        specifier: ^4.1.21
+        version: 4.1.21
       zod:
         specifier: ^4.6.6
         version: 4.6.7
@@ -3669,6 +3673,9 @@ packages:
   fflate@0.8.3:
     resolution: {integrity: sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==}
 
+  fflate@0.8.4:
+    resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
+
   filelist@1.0.6:
     resolution: {integrity: sha512-5giy2PkLYY1cP39p17Ech+2xlpTRL9HLspOfEgm0L6CwBXBTgsK5ou0JtzYuepxkaQ/tvhCFIJ5uXo0OrM2DxA==}
 
@@ -5119,6 +5126,10 @@ packages:
   wrap-ansi@7.0.0:
     resolution: {integrity: sha512-YVGIj2kamLSTxw6NsZjoBxfSwsn0ycdesmc4p+Q21c5zPuZ1pl+NfxVdxPtdHvmNVOQ6XSYG4AUtyt/Fi7D16Q==}
     engines: {node: '>=10'}
+
+  write-excel-file@4.1.21:
+    resolution: {integrity: sha512-EEuv771yMAMnYAXlxwvD4iZQCStahLnyYc7cu2KG/r8iY8Vd6G8zSRmNK1Mmv00h9QP4bBtsHZZ8Sv0bQw6+ww==}
+    engines: {node: '>=18'}
 
   ws@8.23.1:
     resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
@@ -8284,6 +8295,8 @@ snapshots:
 
   fflate@0.8.3: {}
 
+  fflate@0.8.4: {}
+
   filelist@1.0.6:
     dependencies:
       minimatch: 5.1.9
@@ -10060,6 +10073,10 @@ snapshots:
       ansi-styles: 4.3.0
       string-width: 4.2.3
       strip-ansi: 6.0.1
+
+  write-excel-file@4.1.21:
+    dependencies:
+      fflate: 0.8.4
 
   ws@8.23.1: {}
 

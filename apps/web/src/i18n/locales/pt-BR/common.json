@@ -172,7 +172,11 @@
             "title": "Baixar Conjunto de Estudo",
             "chooseFormat": "Escolha o formato em que você gostaria de baixar o conjunto de estudo:",
             "includeMetadata": "Incluir metadados?",
-            "includeNotes": "Incluir notas?"
+            "includeNotes": "Incluir notas?",
+            "preparing": "Preparando seu arquivo…",
+            "loadFailed": "Não foi possível carregar o exportador. Verifique sua conexão, recarregue a página e tente novamente.",
+            "buildFailed": "Não foi possível criar o arquivo. Tente novamente.",
+            "textCut": "Parte do texto era longa demais para este formato e foi cortada no arquivo."
         }
     },
     "terminology": {

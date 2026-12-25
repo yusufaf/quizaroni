@@ -1,0 +1,57 @@
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+import { strFromU8, unzipSync } from 'fflate';
+import { post, signInOrSignUp } from './account';
+
+// The Office libraries load on demand and stay out of the service worker's
+// precache, so only a real build shows that they load and run.
+test('a set downloads as an Excel workbook', async ({ page }) => {
+    // card-text's account: sign-ups are capped (see signInOrSignUp).
+    await signInOrSignUp(page, {
+        email: 'card-text@example.com',
+        name: 'Card Text',
+    });
+    const { studyset } = await post(page, 'studysets/create-studyset', {});
+    await post(page, 'studysets/update-studyset', {
+        studysetUUID: studyset.studysetUUID,
+        updates: {
+            title: 'Café',
+            cards: [
+                {
+                    cardUUID: randomUUID(),
+                    term: '=1+1',
+                    definition: 'deux, "2"\n二 😀',
+                    categories: ['maths'],
+                    files: [],
+                    important: true,
+                    notes: [{ text: 'a note', noteUUID: randomUUID() }],
+                },
+            ],
+        },
+    });
+
+    await page.goto(`/view/${studyset.studysetUUID}`);
+    await page.getByRole('button', { name: 'Download', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('combobox').click();
+    await page.getByRole('option', { name: 'Excel (.xlsx)' }).click();
+    await dialog.getByLabel('Include notes?').check();
+    await dialog.getByLabel('Include metadata?').check();
+    const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        dialog.getByRole('button', { name: 'Download' }).click(),
+    ]);
+
+    expect(download.suggestedFilename()).toBe('Café_Studyset.xlsx');
+    await expect(dialog).toHaveCount(0);
+    const files = unzipSync(await readFile(await download.path()));
+    const strings = strFromU8(files['xl/sharedStrings.xml']!);
+    for (const text of ['=1+1', '二 😀', 'maths', 'a note', 'Set details']) {
+        const source =
+            text === 'Set details'
+                ? strFromU8(files['xl/workbook.xml']!)
+                : strings;
+        expect(source).toContain(text);
+    }
+});

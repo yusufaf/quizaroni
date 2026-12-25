@@ -115,6 +115,8 @@ export default defineConfig({
                     '**/splash/**',
                     '**/screenshot-*.png',
                     '**/og-image.png',
+                    // Large libraries that only an Office export needs.
+                    '**/office*-*.js',
                 ],
                 navigateFallback: '/index.html',
                 navigateFallbackDenylist: [
