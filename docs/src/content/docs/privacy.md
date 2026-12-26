@@ -26,6 +26,8 @@ If the person who runs quizaroni.com learns that a child under 13 has an account
 - **Invites:** if someone invited you by email, the invite keeps the address it was sent to.
 - **Reports:** if you report a public set, your account, the reason and anything you write.
 
+Classes are turned off on quizaroni.com, so this policy doesn't cover them.
+
 Quizaroni also keeps a copy of your sets and progress in your browser, so you can study offline.
 
 ## What other people can see
@@ -43,7 +45,7 @@ If you sign in with Google or GitHub, Quizaroni receives your name, email addres
 Google Drive backup is optional and off until you connect a Google account. When you do:
 
 - Quizaroni asks only for access to the files it creates itself (the `drive.file` permission). It can't see the rest of your Drive.
-- Every week, if your sets have changed, or when you ask for one, it saves a file to a folder in your Drive. The file has your study sets, name, email address, username, settings, streaks and achievements. It keeps the 8 newest files and deletes its older ones.
+- Every week, or when you select **Back up now**, it saves a file to a folder in your Drive if your sets have changed since the last one. The file has your study sets, name, email address, username, settings, streaks and achievements. It keeps the 8 newest files and deletes its older ones.
 - It stores the Google account's ID and email address, the IDs of its folder and files, and a token that lets it keep making backups. The token is encrypted.
 - If you select **Disconnect**, Quizaroni deletes all of this from its database. The files stay in your Drive. You can also remove Quizaroni's access in your [Google account](https://myaccount.google.com/connections).
 
@@ -53,7 +55,7 @@ Quizaroni uses data from Google to create your account, sign you in, make these 
 
 ## AI assistant
 
-The AI assistant is optional and uses your own API key from OpenAI, Anthropic or Google. When you use it, your message, the recent chat and up to 50 cards of the study set you have open go through the Quizaroni server to the provider you chose. That provider's privacy policy then applies.
+The AI assistant is optional and uses your own API key from OpenAI, Anthropic or Google. When you use it, your message, the recent chat, and the title, description and up to 50 cards of the study set you have open go through the Quizaroni server to the provider you chose. That provider's privacy policy then applies.
 
 Your key and your chats are saved in your browser. The Quizaroni server doesn't store them.
 
@@ -66,7 +68,7 @@ Quizaroni counts visits with [Umami](https://umami.is), a statistics tool that u
 - how fast pages load
 - a few actions, such as signing up, creating a set, importing or starting a study mode
 
-It isn't sent the titles or cards of your study sets, your name or your email address. What you search for in Explore, the names of your labels and categories, invite codes and password reset codes are removed from addresses first. Statistics recorded before December 26, 2026 can include set titles, searches, and label and category names.
+It isn't sent the titles or cards of your study sets, your name or your email address. What you search for in Explore, the names of your labels and categories, invite codes and password reset codes are removed from addresses first. Versions of the app from before December 26, 2026 did send set titles, searches, and label and category names, so older statistics can include them. A browser still running an old version sends them until it updates.
 
 ## Cookies
 
@@ -85,8 +87,8 @@ Your data may also be shared if the law requires it.
 
 ## Download or delete your data
 
-- **Download:** go to **Profile**, open the **Account** tab and select **Download Data**. Tick **Include studysets in the download** to add your sets.
-- **Delete:** in the same tab, select **Delete Account**. This deletes your account, study sets, progress and any Drive backup connection. If one of your sets is assigned in another teacher's class, that set goes to the class owner, without your notes and labels, so students keep their results.
+- **Download:** go to **Profile**, open the **Account** tab and select **Download Data**. Tick **Include studysets in the download** to add your sets. The file has your profile, settings, streaks and achievements, but not everything listed above: images, audio, your review schedule and your sign-ins are left out. To get a copy of those, email [privacy@quizaroni.com](mailto:privacy@quizaroni.com).
+- **Delete:** in the same tab, select **Delete Account**. This deletes your account, study sets, progress and any Drive backup connection.
 
 Your data is kept until you delete it. Deleted data can remain in server backups until those are replaced or removed. Copies that other people made of your published sets, emails already sent, files in your Google Drive and the address on an invite you received aren't deleted.
 
