@@ -337,6 +337,7 @@ const app = createApp({
     social: socialProviderIds(social),
     ai: { enabled: config.aiChat },
     images: { enabled: config.imageSearch },
+    textbooks: { enabled: config.textbooks },
     driveBackups,
     feedback: { to: feedbackTo },
     reports: { notifyTo: reportNotifyTo },
@@ -403,6 +404,11 @@ console.log(
 if (config.imageSearch) {
     console.log(
         'Image search is on (QZ_IMAGE_SEARCH): searches go to Wikimedia Commons.'
+    );
+}
+if (config.textbooks) {
+    console.log(
+        'Open textbooks are on (QZ_TEXTBOOKS): book data comes from textbooks.quizaroni.com.'
     );
 }
 if (driveBackups.enabled) {
