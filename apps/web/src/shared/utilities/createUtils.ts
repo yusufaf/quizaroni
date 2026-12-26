@@ -7,6 +7,7 @@ import type {
 } from 'shared/types';
 import { EMPTY_CARD } from '../constants';
 import { Dispatch, SetStateAction } from 'react';
+import { swapSides } from './cardSides';
 import { same } from './mergeStudyset';
 import { randomUUID } from './uuid';
 
@@ -132,17 +133,6 @@ export const handleReverse = ({
 }: CommonCardUtility) => {
     setStateCallback([...createdSetCards].reverse());
 };
-
-/** The card with its two sides exchanged, files included. */
-export const swapSides = (card: Card): Card => ({
-    ...card,
-    term: card.definition,
-    definition: card.term,
-    files: (card.files ?? []).map((file) => ({
-        ...file,
-        association: file.association === 'term' ? 'definition' : 'term',
-    })),
-});
 
 /** No text on either side and no files. */
 export const isEmptyCard = (card: Card): boolean =>

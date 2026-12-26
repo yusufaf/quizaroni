@@ -54,6 +54,9 @@ import { DEFAULT_USER_RESPONSE } from 'shared/constants';
 // What the server stores as an image (apps/server/src/files/sniff.ts).
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 const IMAGE_ACCEPT = IMAGE_TYPES.join(',');
+// Browsers report old names for JPEG, and nothing for a type the system
+// doesn't know; the server then goes by the bytes.
+const UPLOADABLE_TYPES = [...IMAGE_TYPES, 'image/jpg', 'image/pjpeg', ''];
 
 const ImagePreviewGrid = styled('div')({
     display: 'flex',
@@ -188,7 +191,9 @@ const NewCardInput = ({
     // `accept` is only a hint and a drop ignores it, so files are checked here.
     const addImages = useCallback(
         (files: File[], association: 'term' | 'definition') => {
-            const images = files.filter((f) => IMAGE_TYPES.includes(f.type));
+            const images = files.filter((f) =>
+                UPLOADABLE_TYPES.includes(f.type)
+            );
             if (images.length < files.length) {
                 toast.error(t('create.imageTypeUnsupported'));
             }
@@ -196,9 +201,11 @@ const NewCardInput = ({
             if (filled.length < images.length) {
                 toast.error(t('create.imageEmpty'));
             }
-            if (filled.length > 0) handleFileUpload(filled, association);
+            if (filled.length > 0 && !askToSaveFirst()) {
+                handleFileUpload(filled, association);
+            }
         },
-        [handleFileUpload, t]
+        [askToSaveFirst, handleFileUpload, t]
     );
 
     const handleTermFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -249,12 +256,9 @@ const NewCardInput = ({
                         ? setTermDragActive
                         : setDefinitionDragActive;
                 setter(false);
-                const files = [...e.dataTransfer.files];
-                if (files.length > 0 && !askToSaveFirst()) {
-                    addImages(files, association);
-                }
+                addImages([...e.dataTransfer.files], association);
             },
-        [addImages, askToSaveFirst]
+        [addImages]
     );
 
     const [localTextColor, setLocalTextColor] = useState(textColor);

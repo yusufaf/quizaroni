@@ -40,8 +40,8 @@ import {
     generateEmptyCards,
     isEmptyCard,
     sameIds,
-    swapSides,
 } from 'shared/utilities/createUtils';
+import { swapSides } from 'shared/utilities/cardSides';
 import { findEditorDuplicates } from 'shared/utilities/duplicateCards';
 import { Create } from '@mui/icons-material';
 import NamedColorsDialog from 'components/NamedColorsDialog/NamedColorsDialog';
