@@ -15,6 +15,7 @@ import {
 } from '../db';
 import { isClaimCurrent } from '../owner';
 import { studysetRepository, userRepository } from '../repositories';
+import { flushActivity } from './activitySync';
 import { syncPendingAnswers } from './answerSync';
 import {
     isCardProgressPullDue,
@@ -159,6 +160,9 @@ export class SyncEngine {
             this.setState({ status: 'idle' });
             return;
         }
+
+        // On its own, so it can't hold up or fail the rest.
+        void flushActivity();
 
         const hasPending = await hasPendingSync();
         // Another call may have started a pass during the check above. Two

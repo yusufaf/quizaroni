@@ -9,7 +9,11 @@ import {
     classSetOverlayRepository,
     classSetRepository,
 } from '../repositories/ClassSetRepository';
+import { refreshActivityScope } from '../sync/activitySync';
 import { canUseOfflineCopy, useOfflineSet } from './useOfflineSet';
+
+// A set shared a moment ago should count on a joined leaderboard right away.
+const SCOPE_MAX_AGE_ON_OPEN_MS = 60_000;
 
 // Every query here reads or writes Dexie, or must fall back to it, so all of
 // them use networkMode 'always': the default pauses after an offline event.
@@ -68,6 +72,9 @@ export function useClassStudyset(studysetUUID: string, enabled: boolean) {
                 console.error('Could not update the class set cache', error);
             }
             refreshCached();
+            void refreshActivityScope({
+                maxAgeMs: SCOPE_MAX_AGE_ON_OPEN_MS,
+            }).catch(() => {});
             return set;
         },
         enabled: enabled && !!userId,

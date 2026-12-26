@@ -395,7 +395,9 @@ export const AssignedStudysetsErrorSchema = z.object({
             z.object({
                 studysetUUID: z.string(),
                 title: z.string(),
-                classes: z.array(z.object({ id: z.string(), name: z.string() })),
+                classes: z.array(
+                    z.object({ id: z.string(), name: z.string() })
+                ),
             })
         )
         .min(1),
@@ -597,6 +599,7 @@ export const TeacherStatusResponseSchema = z.discriminatedUnion('enabled', [
         enabled: z.literal(true),
         // Optional so a newer web app tolerates an older server.
         stream: z.boolean().optional(),
+        leaderboards: z.boolean().optional(),
         policy: z.enum(['admin_approved', 'self_declared']),
         status: TeacherStatusSchema,
     }),
@@ -853,6 +856,18 @@ const AnswerRowResultsSchema = z.object({
 export const AnswerBatchResultSchema = z.object({
     sessions: AnswerRowResultsSchema,
     attempts: AnswerRowResultsSchema,
+});
+
+// Study that counts on class leaderboards.
+export const ActivityScopeSchema = z.object({
+    sets: z.array(
+        z.object({ studysetUUID: z.string(), joinedAt: TimestampSchema })
+    ),
+    now: TimestampSchema,
+});
+
+export const ActivityBatchResultSchema = z.object({
+    results: z.array(z.enum(['stored', 'ignored', 'invalid'])),
 });
 
 // Card review history sync (#289).

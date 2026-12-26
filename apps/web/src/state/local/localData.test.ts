@@ -50,6 +50,7 @@ import { leaveWithoutAsking } from 'shared/utilities/guardUnload';
 import { cardProgressRepository } from './repositories';
 import { gamificationRepository } from './repositories/GamificationRepository';
 import { pushGamificationToServer } from './sync/gamificationSync';
+import { flushActivity } from './sync/activitySync';
 import { syncPendingAnswers } from './sync/answerSync';
 import {
     ensureCardProgressPulled,
@@ -65,6 +66,9 @@ vi.mock('shared/utilities/guardUnload', async (importOriginal) => ({
     leaveWithoutAsking: vi.fn(),
 }));
 
+vi.mock('./sync/activitySync', () => ({
+    flushActivity: vi.fn(() => Promise.resolve()),
+}));
 vi.mock('./sync/answerSync', () => ({
     syncPendingAnswers: vi.fn(() => Promise.resolve()),
     flushPendingAnswers: vi.fn(() => Promise.resolve()),
@@ -516,6 +520,14 @@ describe('local data ownership', () => {
         } finally {
             vi.mocked(pushPendingCardProgress).mockResolvedValue(undefined);
         }
+    });
+
+    it('a hung leaderboard upload neither blocks nor questions sign-out', async () => {
+        await claimLocalData('user-A');
+        vi.mocked(flushActivity).mockReturnValueOnce(
+            new Promise<void>(() => {})
+        );
+        expect(await hasUnsyncedLocalChanges({ timeoutMs: 2000 })).toBe(false);
     });
 
     const storeGrade = () =>

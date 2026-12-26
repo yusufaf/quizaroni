@@ -39,6 +39,11 @@ const ownerIdOf = (value: string | null): string | null =>
 
 export const storedOwnerId = (): string | null => ownerIdOf(readStoredOwner());
 
+// Whose study this is. The claim is null on an offline reload, so
+// fall back to the account the device's data belongs to (#247).
+export const answerOwner = (): string | null =>
+    getClaimedOwner() ?? storedOwnerId();
+
 export const markStoredOwnerSignedOut = (): void => {
     const stored = readStoredOwner();
     if (stored !== null && !stored.endsWith(SIGNED_OUT_SUFFIX)) {

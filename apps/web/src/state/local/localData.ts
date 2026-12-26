@@ -10,6 +10,7 @@ import {
 import { getDatabase, hasFailedSync, hasPendingSync } from './db';
 import { FILES_CACHE_NAME } from './pwa/cacheNames';
 import { cardProgressRepository } from './repositories';
+import { flushActivity } from './sync/activitySync';
 import { syncPendingAnswers } from './sync/answerSync';
 import { pushPendingCardProgress } from './sync/cardProgressSync';
 import { leaveWithoutAsking } from 'shared/utilities/guardUnload';
@@ -63,6 +64,9 @@ export async function resetLocalGamification(): Promise<void> {
     useGamificationStore.setState(useGamificationStore.getInitialState(), true);
 }
 
+// How long signing out waits for leaderboard activity after the rest is done.
+const ACTIVITY_SIGN_OUT_MS = 1000;
+
 let storageListenerInstalled = false;
 
 /**
@@ -107,6 +111,9 @@ export async function claimLocalData(userUUID: string): Promise<boolean> {
 export async function hasUnsyncedLocalChanges({
     timeoutMs = 3000,
 }: { timeoutMs?: number } = {}): Promise<boolean> {
+    // Sent if there's time, but never a reason to hold or question the
+    // sign-out.
+    const activity = flushActivity();
     // Side by side, so one failing doesn't skip the other.
     const flush = Promise.allSettled([
         (async () => {
@@ -143,6 +150,11 @@ export async function hasUnsyncedLocalChanges({
     clearTimeout(timer);
 
     if (!settled) return true;
+
+    await Promise.race([
+        activity,
+        new Promise((resolve) => setTimeout(resolve, ACTIVITY_SIGN_OUT_MS)),
+    ]);
 
     return (
         useGamificationStore.getState().syncPending ||
