@@ -3,12 +3,14 @@
 
 	# Umami, proxied same-origin so ad blockers see first-party requests,
 	# under /q since the server owns /api (#270). Referer is dropped because
-	# the page URL in it can carry invite, join and reset tokens (#484).
+	# the page URL in it can carry invite, join and reset tokens (#484), and
+	# Cookie because it holds the app's session.
 	@umami path /q/s.js /q/api/e
 	handle @umami {
 		uri strip_prefix /q
 		reverse_proxy https://analytics.yusufaf.dev {
 			header_up -Referer
+			header_up -Cookie
 		}
 	}
 
