@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.12.0](https://github.com/yusufaf/quizaroni/compare/v0.11.0...v0.12.0) (2026-12-26)
+
+
+### Features
+
+* keep textbook credits with study sets ([#710](https://github.com/yusufaf/quizaroni/issues/710)) ([@yusufaf](https://github.com/yusufaf)) ([cfd28a1](https://github.com/yusufaf/quizaroni/commit/cfd28a1cc55795f920653af898a52a93595a4f40))
+* **server:** add class leaderboards behind QZ_LEADERBOARDS ([#703](https://github.com/yusufaf/quizaroni/issues/703)) ([@yusufaf](https://github.com/yusufaf)) ([b335435](https://github.com/yusufaf/quizaroni/commit/b335435af889323bf7faf176a301c463675452f2))
+* **server:** record each card file's type ([#709](https://github.com/yusufaf/quizaroni/issues/709)) ([@yusufaf](https://github.com/yusufaf)) ([58f2d04](https://github.com/yusufaf/quizaroni/commit/58f2d04089fd11570ccfa402ebfe1e8a31cfbf06))
+* **server:** serve open textbook key terms ([#718](https://github.com/yusufaf/quizaroni/issues/718)) ([@yusufaf](https://github.com/yusufaf)) ([00328b2](https://github.com/yusufaf/quizaroni/commit/00328b296dac16d441ef06292c86aa5f31f91147))
+* show textbook credits and turn AI off on their sets ([#715](https://github.com/yusufaf/quizaroni/issues/715)) ([@yusufaf](https://github.com/yusufaf)) ([8ca7962](https://github.com/yusufaf/quizaroni/commit/8ca79621236033ce5af605511e7a885c398803c4))
+* **web:** add a leaderboard tab to class pages ([#706](https://github.com/yusufaf/quizaroni/issues/706)) ([@yusufaf](https://github.com/yusufaf)) ([ad0ee01](https://github.com/yusufaf/quizaroni/commit/ad0ee01d09ddff3ef5c6f862ca0b588790a50bf9))
+* **web:** keep textbook credits in downloads and PDFs ([#716](https://github.com/yusufaf/quizaroni/issues/716)) ([@yusufaf](https://github.com/yusufaf)) ([773a424](https://github.com/yusufaf/quizaroni/commit/773a4244ce5a2cbdb0314a68b2ad9a018c5ff0dd))
+* **web:** link to the privacy policy in quizaroni.com's footer ([#702](https://github.com/yusufaf/quizaroni/issues/702)) ([@yusufaf](https://github.com/yusufaf)) ([937bd39](https://github.com/yusufaf/quizaroni/commit/937bd399a2a5d85f975ec9d07f42d90aabf5aacd))
+* **web:** open a class set's leaderboard from its page ([#707](https://github.com/yusufaf/quizaroni/issues/707)) ([@yusufaf](https://github.com/yusufaf)) ([f190bb9](https://github.com/yusufaf/quizaroni/commit/f190bb9e5abcb6a66843e975de204ec7e3d2efc0))
+* **web:** record and upload study for class leaderboards ([#704](https://github.com/yusufaf/quizaroni/issues/704)) ([@yusufaf](https://github.com/yusufaf)) ([b4dcf4d](https://github.com/yusufaf/quizaroni/commit/b4dcf4dc1314b1908bbe9c060e486400d1d312c1))
+
+
+### Bug Fixes
+
+* **web:** keep card images on the right side when cards are swapped ([#708](https://github.com/yusufaf/quizaroni/issues/708)) ([@yusufaf](https://github.com/yusufaf)) ([30ac149](https://github.com/yusufaf/quizaroni/commit/30ac1498968586765fb89c59ed8c4428b7b62638))
+* **web:** keep every card when a CSV download is imported again ([#615](https://github.com/yusufaf/quizaroni/issues/615)) ([#694](https://github.com/yusufaf/quizaroni/issues/694)) ([@yusufaf](https://github.com/yusufaf)) ([b38f605](https://github.com/yusufaf/quizaroni/commit/b38f6057a851b5e9fafa7fe6ca0558fd49ada98d))
+* **web:** print every character in PDF downloads ([#695](https://github.com/yusufaf/quizaroni/issues/695)) ([@yusufaf](https://github.com/yusufaf)) ([7e49d63](https://github.com/yusufaf/quizaroni/commit/7e49d637defddd3932106a4941e455a338aa9655))
+* **web:** show the card fields on phones in the set editor ([#717](https://github.com/yusufaf/quizaroni/issues/717)) ([@yusufaf](https://github.com/yusufaf)) ([c9d02c6](https://github.com/yusufaf/quizaroni/commit/c9d02c69127102f10d1bc2d3ab85104f8a74db7f))
+
 ## [0.11.0](https://github.com/yusufaf/quizaroni/compare/v0.10.0...v0.11.0) (2026-12-26)
 
 
