@@ -15,6 +15,7 @@ import type { ImportPreview } from 'components/ImportFlow/ImportFlow';
 import en from 'i18n/locales/en/common.json';
 import type { Card } from 'shared/types';
 import type { PlannedSet } from 'shared/utilities/importSets';
+import { bookCredits } from '../../testing/textbookCredits';
 import NewSetsPanel from './NewSetsPanel';
 
 const library = vi.hoisted(() => ({
@@ -97,6 +98,15 @@ afterEach(() => {
 });
 
 describe('NewSetsPanel', () => {
+    it('gives every part of a split set the textbook credits', () => {
+        const credits = bookCredits(1);
+        const { onCreate } = setup({ cards: bigDeck(), credits });
+        click('Create 2 sets');
+        expect(
+            onCreate.mock.calls[0]?.[0].map((set) => set.details?.credits)
+        ).toEqual([credits, credits]);
+    });
+
     it('creates one set with the suggested title and the ticked cards', () => {
         const ticked = [card('a', { categories: ['Cells'] })];
         const { onCreate } = setup({ cards: ticked });

@@ -75,6 +75,10 @@ import {
     sortableKeyboardCoordinates,
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
+import {
+    mergeTextbookCredits,
+    type TextbookCredit,
+} from '@quizaroni/shared-types';
 import SetCredit from 'components/SetCredit/SetCredit';
 import { useTranslation } from 'react-i18next';
 import {
@@ -163,6 +167,10 @@ const CreateSet = (props: Props) => {
     }));
     const [createdSetCards, setCreatedSetCards] = useState<Card[]>(
         savedForm.cards
+    );
+    // Of imported cards, until they're saved. The server only ever adds these.
+    const [importedCredits, setImportedCredits] = useState<TextbookCredit[]>(
+        []
     );
     const [actionsStack, setActionsStack] = useState<any[]>([]);
 
@@ -340,6 +348,9 @@ const CreateSet = (props: Props) => {
      * Update studyset with new changes
      */
     const saveChanges = () => {
+        const newCredits = importedCredits.length > 0 && {
+            credits: importedCredits,
+        };
         // /create has no set yet: the first save creates it (#554). The id is
         // fixed for this editor, so a retry after a failure writes the same
         // set instead of making a second one.
@@ -351,6 +362,7 @@ const CreateSet = (props: Props) => {
                     title,
                     description,
                     labels: selectedLabels,
+                    ...newCredits,
                 },
                 {
                     onSuccess: () => openSaved(newStudysetUUID),
@@ -390,6 +402,7 @@ const CreateSet = (props: Props) => {
                 title,
                 description,
                 labels: selectedLabels,
+                ...newCredits,
             },
             baseRef.current
         );
@@ -518,8 +531,12 @@ const CreateSet = (props: Props) => {
         });
     };
 
-    const handleImportCards = (importedCards: Card[]) => {
+    const handleImportCards = (
+        importedCards: Card[],
+        credits?: TextbookCredit[]
+    ) => {
         setCreatedSetCards([...createdSetCards, ...importedCards]);
+        setImportedCredits((earlier) => mergeTextbookCredits(earlier, credits));
     };
 
     /* Advanced Section Functions */
@@ -641,7 +658,12 @@ const CreateSet = (props: Props) => {
                     </Alert>
                 )}
                 <CreateSetHeader {...headerProps} />
-                <SetCredit credits={selectedStudyset.credits} />
+                <SetCredit
+                    credits={mergeTextbookCredits(
+                        selectedStudyset.credits,
+                        importedCredits
+                    )}
+                />
                 <SpacedFlexContainer>
                     <SimpleFlexContainer style={{ gap: '0.5rem' }}>
                         <Typography variant="h6" component="h2">

@@ -33,6 +33,7 @@ import {
     buildStudysetCSV,
     buildStudysetJSON,
 } from 'shared/utilities/exportUtils';
+import { sourceLines } from 'shared/utilities/textbookSources';
 import type { OfficeFileBuilder } from 'shared/utilities/office/officeText';
 
 // Each builder brings a large library, so it loads when it's first used.
@@ -133,7 +134,7 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
 
     const handleDownloadSet = () => {
         if (isBlocked) return;
-        const { description, labels, title, cards } = studyset;
+        const { description, labels, title, cards, credits } = studyset;
         const label = labels?.join(', ') ?? '';
         const fileExtension = downloadFileType.toLowerCase();
         const fileName = `${customFileName || title + '_Studyset'}.${fileExtension}`;
@@ -149,6 +150,7 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
         }
 
         let blobData: string;
+        const sources = sourceLines(credits);
 
         const metadata = {
             title,
@@ -162,6 +164,7 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                 blobData = buildStudysetCSV(cards, {
                     includeNotes,
                     metadata: includeMetadata ? metadata : undefined,
+                    credits,
                 });
                 break;
             }
@@ -186,10 +189,13 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                 });
 
                 const newLineSeparatedCardText = `${cardText.join('\n')}`;
-                let textData: string = `${newLineSeparatedCardText}`;
+                const sourceText = sources.length
+                    ? `${sources.map((line) => `Source: ${line}`).join('\n')}\n\n`
+                    : '';
+                let textData: string = `${sourceText}${newLineSeparatedCardText}`;
                 if (includeMetadata) {
                     const metadataText = `Title: ${title}\nDescription: ${description}\nLabel: ${label}\nDownloaded on: ${downloadTimestamp} \n\n`;
-                    textData = `${metadataText}${newLineSeparatedCardText}`;
+                    textData = `${metadataText}${textData}`;
                 }
                 blobData = textData;
                 break;
@@ -198,6 +204,7 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                 blobData = buildStudysetJSON(cards, {
                     includeNotes,
                     metadata: includeMetadata ? metadata : undefined,
+                    credits,
                 });
                 break;
             }
@@ -219,7 +226,12 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                     return cardMarkdown + '\n\n';
                 });
                 const cardsMarkdownText = `${cardText.join('\n')}`;
-                let mdData = cardsMarkdownText;
+                // Before the cards: after them, it would be read back as part
+                // of the last definition.
+                const sourceText = sources.length
+                    ? `## Source\n${sources.join('\n\n')}\n\n`
+                    : '';
+                let mdData = `${sourceText}${cardsMarkdownText}`;
                 if (includeMetadata) {
                     const metadataText = `# ${title}\n\n## Description\n${description}\n\n## Label\n${label}\n\n## Downloaded on\n${downloadTimestamp}\n\n`;
                     mdData = `${metadataText}${mdData}`;
@@ -243,7 +255,11 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                     return `"${front}","${back}","${tags}"`;
                 });
 
-                let ankiData = [ankiHeaders, ...ankiCards].join('\n');
+                let ankiData = [
+                    ...sources.map((line) => `# ${line}`),
+                    ankiHeaders,
+                    ...ankiCards,
+                ].join('\n');
 
                 if (includeMetadata) {
                     const metadataComment = `# Anki Deck: ${title}\n# Description: ${description.replace(/\n/g, ' ')}\n# Created from Quizaroni on ${downloadTimestamp}\n`;

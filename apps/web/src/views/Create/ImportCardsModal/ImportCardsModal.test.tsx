@@ -15,6 +15,7 @@ import {
     within,
 } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
+import { bookCredits } from '../../../testing/textbookCredits';
 import ImportCardsModal from './ImportCardsModal';
 import { Card } from 'shared/types';
 import { createLightTheme } from 'shared/theme/themes';
@@ -402,5 +403,24 @@ describe('ImportCardsModal preview step', () => {
         fireEvent.click(screen.getByRole('button', { name: 'create.preview' }));
         await screen.findByRole('table');
         expect(screen.getByText('Hello, world')).toBeTruthy();
+    });
+
+    it('passes on the textbook credits of a downloaded set', async () => {
+        const credits = bookCredits(1);
+        const { onImportCards } = renderModal();
+        fireEvent.change(screen.getByRole('textbox'), {
+            target: {
+                value: JSON.stringify({
+                    cards: [{ term: 'a', definition: 'b' }],
+                    credits,
+                }),
+            },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'create.preview' }));
+        await screen.findByRole('table');
+        fireEvent.click(
+            screen.getByRole('button', { name: /create\.previewImportCount/ })
+        );
+        expect(onImportCards).toHaveBeenCalledWith(expect.anything(), credits);
     });
 });

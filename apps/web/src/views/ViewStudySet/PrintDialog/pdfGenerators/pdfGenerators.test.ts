@@ -1,7 +1,9 @@
 import jsPDF from 'jspdf';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { Card, PrintConfig, Studyset } from 'shared/types';
+import type { TextbookCredit } from '@quizaroni/shared-types';
 import { randomUUID } from 'shared/utilities/uuid';
+import { bookCredits } from '../../../../testing/textbookCredits';
 import { drawCanvasText } from './canvasText';
 import { getPdfGenerator } from '.';
 
@@ -27,11 +29,16 @@ const card = (term: string, definition: string): Card => ({
     important: false,
 });
 
-const print = async (layout: PrintConfig['layout'], cards: Card[]) => {
+const print = async (
+    layout: PrintConfig['layout'],
+    cards: Card[],
+    credits?: TextbookCredit[]
+) => {
     const studyset = {
         title: 'Test',
         description: '',
         cards,
+        credits,
         metadata: {},
     } as unknown as Studyset;
     const doc: jsPDF = await getPdfGenerator(layout).generate(studyset, cards, {
@@ -84,3 +91,56 @@ describe.each(['list', 'grid', 'flashcard'] as const)('%s PDF', (layout) => {
         expect(pdf).toContain('(plain line)');
     });
 });
+
+describe.each(['list', 'grid', 'flashcard'] as const)(
+    'textbook credits in a %s PDF',
+    (layout) => {
+        const PAGE_HEIGHT = 792;
+        const cards = Array.from({ length: 24 }, (_, i) =>
+            card(`term${i}`, 'lorem ipsum '.repeat(30))
+        );
+        // The text of each page, with its distance from the top.
+        const pagesOf = (pdf: string) =>
+            [...pdf.matchAll(/stream\n([\s\S]*?)endstream/g)]
+                .map(([, content]) =>
+                    [
+                        ...content!.matchAll(
+                            /\n[\d.]+ ([\d.]+) Td\n\((.*)\) Tj/g
+                        ),
+                    ].map(([, y, text]) => ({
+                        top: PAGE_HEIGHT - Number(y),
+                        text: text!,
+                    }))
+                )
+                .filter((lines) => lines.length > 0);
+
+        it.each([1, 4])('names %i on every page, below the cards', async (n) => {
+            const pages = pagesOf(await print(layout, cards, bookCredits(n)));
+            expect(pages.length).toBeGreaterThan(3);
+            for (const lines of pages) {
+                const footer = lines.findIndex(({ text }) =>
+                    text.startsWith('From Book b1')
+                );
+                expect(footer).toBeGreaterThan(0);
+                expect(
+                    lines.filter(({ text }) => text.startsWith('From Book'))
+                ).toHaveLength(n);
+                const cardBottom = Math.max(
+                    ...lines.slice(0, footer).map(({ top }) => top)
+                );
+                expect(cardBottom).toBeLessThan(lines[footer]!.top - 8);
+                expect(lines.at(-1)!.top).toBeLessThan(PAGE_HEIGHT - 18);
+            }
+        });
+
+        it('lists many at the end', async () => {
+            const pages = pagesOf(await print(layout, cards, bookCredits(5)));
+            for (const lines of pages) {
+                expect(lines.at(-1)!.text).toContain('5 OpenStax books');
+            }
+            const last = pages.at(-1)!.map(({ text }) => text);
+            expect(last[0]).toBe('Sources');
+            expect(last.join(' ')).toContain('/books/b5/');
+        });
+    }
+);

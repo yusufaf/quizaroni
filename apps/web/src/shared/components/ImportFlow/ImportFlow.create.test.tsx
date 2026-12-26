@@ -17,6 +17,7 @@ import {
     waitFor,
 } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
+import { bookCredits } from '../../../testing/textbookCredits';
 import ImportFlow, { type ImportPreview } from './ImportFlow';
 import type { Card } from 'shared/types';
 import { createLightTheme } from 'shared/theme/themes';
@@ -123,6 +124,22 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('ImportFlow create mode files', () => {
+    it('hands on the textbook credits of a downloaded set', async () => {
+        const credits = bookCredits(1);
+        renderFlow();
+        drop(
+            file(
+                'set.json',
+                JSON.stringify({
+                    cards: [{ term: 'a', definition: 'b' }],
+                    credits,
+                })
+            )
+        );
+        await previewed();
+        expect(preview!.credits).toEqual(credits);
+    });
+
     const json = JSON.stringify({
         cards: { 'Card 1': { term: 'DNA', definition: 'acid' } },
         metadata: { title: 'Biology' },

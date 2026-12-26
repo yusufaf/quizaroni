@@ -16,6 +16,7 @@ import type { Card, CardFileMetadata, Studyset } from 'shared/types';
 import type { StudysetConflict } from 'shared/utilities/mergeStudyset';
 import { HttpError } from 'state/api/apiClient';
 import { StudysetConflictError } from 'state/api/studysetsAPI';
+import { bookCredits } from '../../testing/textbookCredits';
 import CreateSet from './CreateSet';
 
 const muiTheme = createLightTheme();
@@ -86,7 +87,9 @@ const captured = vi.hoisted(() => ({
         | undefined,
     setShowImportModal: undefined as ((open: boolean) => void) | undefined,
     setCards: undefined as ((cards: unknown[]) => void) | undefined,
-    onImportCards: undefined as ((cards: unknown[]) => void) | undefined,
+    onImportCards: undefined as
+        | ((cards: unknown[], credits?: unknown[]) => void)
+        | undefined,
     queryOptions: undefined as unknown,
 }));
 vi.mock('./CreateSetHeader', () => ({
@@ -106,7 +109,9 @@ vi.mock('./SetModificationButtons', () => ({
     },
 }));
 vi.mock('./ImportCardsModal/ImportCardsModal', () => ({
-    default: (props: { onImportCards: (cards: unknown[]) => void }) => {
+    default: (props: {
+        onImportCards: (cards: unknown[], credits?: unknown[]) => void;
+    }) => {
         captured.onImportCards = props.onImportCards;
         return null;
     },
@@ -337,6 +342,31 @@ describe('CreateSet save', () => {
         router.params = { id: 'set-1' };
         studysetResult.data = loaded;
         studysetResult.isSuccess = true;
+    });
+
+    it.each([
+        ['a new set', {}, mutations.create.mutate],
+        ['a saved set', { id: 'set-1' }, mutations.update.mutate],
+    ])('saves the credits of imported cards with %s', (_n, params, mutate) => {
+        const credits = bookCredits(1);
+        router.params = params;
+        renderCreateSet();
+        act(() => captured.header!.onTitleChange({ target: { value: 'New' } }));
+        act(() => captured.setShowImportModal!(true));
+        act(() => captured.onImportCards!([cards[0]], credits));
+        expect(screen.getByText('Access for free at')).toBeTruthy();
+
+        save();
+        const [payload] = lastCall(mutate);
+        expect(payload.updates ?? payload).toMatchObject({ credits });
+    });
+
+    it('sends no credits when nothing credited was imported', () => {
+        renderCreateSet();
+        act(() => captured.header!.onTitleChange({ target: { value: 'New' } }));
+        save();
+        const [{ updates }] = lastCall(mutations.update.mutate);
+        expect(updates).not.toHaveProperty('credits');
     });
 
     it('creates the set on the first save at /create (#554)', () => {

@@ -132,13 +132,15 @@ If the import page says the download doesn't include study sets, download it aga
 3. Tick **Include metadata?** or **Include notes?** if you want them.
 4. Select **Download**.
 
-The JSON, Markdown and CSV downloads can be imported into Quizaroni again. Use JSON for the most complete copy: CSV brings back only terms and definitions. Images aren't in any of the files.
+The JSON, Markdown and CSV downloads can be imported into Quizaroni again. Use JSON for the most complete copy: CSV brings back only terms, definitions and any textbook credit. Images aren't in any of the files.
+
+If the set has key terms from an OpenStax textbook, every download credits the book, whether or not you tick **Include metadata?**. Importing the JSON, CSV or Markdown file again keeps the credit. A set from more than four books names them all in the file, but a Word or PowerPoint file lists them at the end instead of on each page or slide.
 
 ### Excel
 
 The workbook has a **Cards** sheet with a row for each card: its term, definition, categories and whether it's marked **Important**. **Include notes?** adds a column for notes, and **Include metadata?** adds a second sheet with the set's title, description and labels. Excel allows 32,767 characters in a cell, so longer text is cut short, and Quizaroni tells you when that happens.
 
-Quizaroni can't import an Excel file directly. To bring an edited **Cards** sheet back, save it in Excel as **CSV UTF-8 (Comma delimited)** and [import that](#from-a-csv-file). Excel's plain **CSV (Comma delimited)** can lose accents and non-Latin letters. Terms and definitions come back, but the other columns don't.
+Quizaroni can't import an Excel file directly. To bring an edited **Cards** sheet back, save it in Excel as **CSV UTF-8 (Comma delimited)** and [import that](#from-a-csv-file). Excel's plain **CSV (Comma delimited)** can lose accents and non-Latin letters. Terms, definitions and any textbook credit come back, but the other columns don't.
 
 Making the file can need an internet connection, even in the installed app.
 
@@ -157,6 +159,8 @@ A PowerPoint download can have up to 500 cards. For a bigger set, choose another
 ## Print a set
 
 On the set's page, select **Print**. Pick a layout and what to include, then select **Download PDF**. Choose **Important Only** under **Cards to Print** to print only your starred cards.
+
+If the set has key terms from an OpenStax textbook, the credit is at the bottom of every page. With more than four books, each page says how many, and the last pages list them.
 
 ## Download all your data
 

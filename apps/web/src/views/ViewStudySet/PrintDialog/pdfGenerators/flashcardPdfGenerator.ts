@@ -9,7 +9,7 @@ import { getTerminology } from 'shared/utilities/terminology';
  * Page 2: Definition with optional definition images and notes
  */
 export class FlashcardPdfGenerator extends BasePdfGenerator {
-    async generate(
+    protected async render(
         studyset: Studyset,
         cards: Card[],
         settings: PrintConfig
