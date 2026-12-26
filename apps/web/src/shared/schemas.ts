@@ -48,6 +48,9 @@ export const NoteSchema = z.object({
 // A credit that can't be read is dropped; the image is still shown.
 const ImageCreditSchema = z.unknown().transform(readImageCredit).optional();
 
+// Any string: a type this version doesn't know must not fail the whole set.
+const ContentTypeSchema = z.string().optional().catch(undefined);
+
 const TextbookCreditsSchema = z
     .unknown()
     .transform(readTextbookCredits)
@@ -55,6 +58,7 @@ const TextbookCreditsSchema = z
 
 export const CardFileMetadataSchema = z.object({
     association: z.enum(['term', 'definition']),
+    contentType: ContentTypeSchema,
     credit: ImageCreditSchema,
     key: z.string(),
     name: z.string(),
@@ -294,6 +298,7 @@ export const CreateStudysetResponseSchema = z.object({
 // owner's private fields and storage keys are never sent.
 export const PublicCardFileSchema = z.object({
     association: z.enum(['term', 'definition']),
+    contentType: ContentTypeSchema,
     credit: ImageCreditSchema,
     signedURL: SignedURLSchema,
 });

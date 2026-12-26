@@ -2,7 +2,7 @@ import { MAX_STUDYSET_BYTES } from '@quizaroni/shared-types';
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { studyset, userProfile } from '../db/schema';
-import { creditOf } from '../files/credit';
+import { fileInfoOf, sharedFileName } from '../files/file-info';
 import { publicCardFiles } from '../public/views';
 import { isPlainObject } from '../users/metadata';
 import { readAccess, type ReadRules } from './access';
@@ -55,11 +55,8 @@ export function buildPublicCopy(
                 association: file.association,
                 size: typeof file.size === 'number' ? file.size : 0,
                 signedURL: '',
-                name:
-                    file.association === 'term'
-                        ? 'Term image'
-                        : 'Definition image',
-                ...creditOf(file),
+                name: sharedFileName(file),
+                ...fileInfoOf(file),
             })),
         })),
         categories: [],

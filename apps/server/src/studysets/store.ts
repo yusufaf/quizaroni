@@ -9,7 +9,7 @@ import {
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { type AssignedSet, findAssignedSets } from '../classes/assigned-sets';
 import type { Db } from '../db';
-import { creditsByKey, restoreCredits } from '../files/credit';
+import { infoByKey, restoreFileInfo } from '../files/file-info';
 import { isCardFileKey, withFileURLs } from '../files/keys';
 import { studyset, userProfile } from '../db/schema';
 import type { JsonObject } from '../users/metadata';
@@ -144,11 +144,11 @@ const CONTENT_FIELDS = [
 ] as const;
 
 function changesContent(row: Row, fields: StudysetFields): boolean {
-    // What a save would store: a credit the client dropped isn't a change.
+    // What a save would store: a type or credit the client dropped isn't a change.
     const next = fields.cards
         ? {
               ...fields,
-              cards: restoreCredits(fields.cards, creditsByKey(row.cards)),
+              cards: restoreFileInfo(fields.cards, infoByKey(row.cards)),
           }
         : fields;
     return CONTENT_FIELDS.some(
@@ -219,7 +219,7 @@ type ResolvedCards =
 
 // Card file keys the set can't hold as they are must come from the caller's
 // own sets (Combine): those are re-keyed under this set, and the copies are
-// handed back for the file store (#259) to perform. Credits the client dropped
+// handed back for the file store (#259) to perform. Types and credits the client dropped
 // come back from the sets that hold the files.
 function resolveCardFiles(
     tx: Conn,
@@ -229,20 +229,20 @@ function resolveCardFiles(
     cards: JsonObject[] | undefined
 ): ResolvedCards {
     if (cards === undefined) return { status: 'ok', copies: [] };
-    const credits = creditsByKey(storedCards);
+    const infos = infoByKey(storedCards);
     const foreign = disallowedCardFileKeys(cards, studysetUUID, storedCards);
     if (foreign.length === 0) {
         return {
             status: 'ok',
-            cards: restoreCredits(cards, credits),
+            cards: restoreFileInfo(cards, infos),
             copies: [],
         };
     }
-    const addCredits = (rows: { cards: JsonObject[] }[]) => {
-        for (const [key, credit] of creditsByKey(
+    const addInfos = (rows: { cards: JsonObject[] }[]) => {
+        for (const [key, info] of infoByKey(
             rows.flatMap((r) => r.cards)
         )) {
-            credits.set(key, credit);
+            infos.set(key, info);
         }
     };
 
@@ -262,7 +262,7 @@ function resolveCardFiles(
             )
         )
         .all();
-    addCredits(sources);
+    addInfos(sources);
     const owned = new Set(sources.map((r) => r.id));
     const unowned = foreign.filter((key) => !owned.has(studysetUUIDOfKey(key)!));
     if (unowned.length > 0) {
@@ -271,16 +271,16 @@ function resolveCardFiles(
         const holders = ownedRows(tx, ownerId).filter(
             (r) => r.studysetUUID !== studysetUUID
         );
-        addCredits(holders);
+        addInfos(holders);
         const held = collectCardFileKeys(holders.flatMap((r) => r.cards)).keys;
         if (unowned.some((key) => !held.has(key))) {
             return { status: 'forbidden' };
         }
     }
     const foreignSet = new Set(foreign);
-    // Credits go by the original key, so before the files get new ones.
+    // Types and credits go by the original key, so before the files get new ones.
     const planned = planCardFileCopies(
-        restoreCredits(cards, credits),
+        restoreFileInfo(cards, infos),
         studysetUUID,
         (key) => foreignSet.has(key)
     );
