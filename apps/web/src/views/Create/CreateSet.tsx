@@ -38,8 +38,10 @@ import {
     type EditorForm,
     formChanged,
     generateEmptyCards,
+    isEmptyCard,
     sameIds,
 } from 'shared/utilities/createUtils';
+import { swapSides } from 'shared/utilities/cardSides';
 import { findEditorDuplicates } from 'shared/utilities/duplicateCards';
 import { Create } from '@mui/icons-material';
 import NamedColorsDialog from 'components/NamedColorsDialog/NamedColorsDialog';
@@ -537,7 +539,7 @@ const CreateSet = (props: Props) => {
 
     const handleClearEmptyCards = () => {
         const nonEmptyCards = createdSetCards.filter(
-            (card) => card.term?.trim() || card.definition?.trim()
+            (card) => !isEmptyCard(card)
         );
         if (nonEmptyCards.length === createdSetCards.length) {
             toast.info(t('create.noEmptyCards'), {
@@ -557,12 +559,7 @@ const CreateSet = (props: Props) => {
     };
 
     const handleReverseAllCards = () => {
-        const reversedCards = createdSetCards.map((card) => ({
-            ...card,
-            term: card.definition,
-            definition: card.term,
-        }));
-        setCreatedSetCards(reversedCards);
+        setCreatedSetCards(createdSetCards.map(swapSides));
         toast.success(t('create.reversedAllCards'), {
             position: toast.POSITION.BOTTOM_LEFT,
         });

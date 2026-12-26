@@ -812,6 +812,8 @@
         "imageUploaded_one": "{{count}} image uploaded successfully",
         "imageUploaded_other": "{{count}} images uploaded successfully",
         "imageUploadFailed": "Failed to upload image",
+        "imageTypeUnsupported": "Images must be PNG, JPEG, GIF or WebP files",
+        "imageEmpty": "This image file is empty",
         "deleteImageTitle": "Delete Image",
         "deleteImageMessage": "Are you sure you want to delete \"{{name}}\"? This cannot be undone.",
         "cardNumber": "Card {{number}}",
