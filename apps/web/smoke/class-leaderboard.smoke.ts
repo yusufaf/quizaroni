@@ -170,6 +170,15 @@ test('students join, study and see the class leaderboard', async ({
         )
     ).toBeVisible();
 
+    // A set opened from the class links to its own leaderboard.
+    await orion.getByRole('tab', { name: 'Sets' }).click();
+    await orion.getByRole('link', { name: 'Smoke planets' }).click();
+    await orion.getByRole('link', { name: 'Leaderboard' }).click();
+    await expect(orion.getByRole('combobox', { name: 'Set' })).toHaveText(
+        'Smoke planets'
+    );
+    await expect(row(orion, 'Nova')).toContainText('1 day');
+
     // The teacher turns it off. Whoever joined can still leave.
     await openBoard(page);
     await expect(row(page, 'Nova')).toBeVisible();
