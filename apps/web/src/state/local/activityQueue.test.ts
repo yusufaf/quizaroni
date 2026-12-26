@@ -79,6 +79,14 @@ describe('latestActivity', () => {
         });
     });
 
+    it('does not round each gap', () => {
+        const start = at(1, 12).getTime();
+        const quick = Array.from({ length: 100 }, (_, i) =>
+            answer(`c${i}`, new Date(start + (i + 1) * 1400))
+        );
+        expect(latest(session(quick))?.activeSeconds).toBe(140);
+    });
+
     it('gives a session resumed the next day a row of its own', () => {
         const monday = answer('c1', at(1, 23, 59));
         const tuesday = [answer('c2', at(2, 9)), answer('c3', at(2, 9, 0, 30))];

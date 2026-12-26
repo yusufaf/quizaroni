@@ -26,34 +26,35 @@ export function latestActivity(
     const localDay = getDateKey(new Date(last));
 
     const cards = new Set<string>();
-    let first: number | null = null;
-    let seconds = 0;
+    const today: Date[] = [];
+    // The answer before today's first, or the start.
     let previous = Math.max(Date.parse(session.startTime), since);
     for (const answer of session.answers) {
         if (!answer.answeredAt) continue;
         const at = Date.parse(answer.answeredAt);
         if (at < since) continue;
         if (getDateKey(new Date(at)) === localDay) {
-            first ??= at;
+            today.push(new Date(at));
             cards.add(answer.cardUUID);
-            seconds += activeSeconds(
-                new Date(previous),
-                [new Date(at)],
-                null,
-                ACTIVITY_GAP_CAP_MS
-            );
+        } else {
+            previous = at;
         }
-        previous = at;
     }
-    if (first === null) return null;
+    const [first] = today;
+    if (!first) return null;
     return {
         sessionId: session.sessionId,
         userId,
         studysetUUID: session.studysetUUID,
         localDay,
-        startedAt: new Date(first).toISOString(),
+        startedAt: first.toISOString(),
         endedAt: new Date(last).toISOString(),
-        activeSeconds: seconds,
+        activeSeconds: activeSeconds(
+            new Date(previous),
+            today,
+            null,
+            ACTIVITY_GAP_CAP_MS
+        ),
         cards: cards.size,
         completed,
     };

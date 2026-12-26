@@ -146,6 +146,28 @@ describe('uploading', () => {
     });
 });
 
+describe('a flush during another', () => {
+    it('sends a row queued after the first one uploaded', async () => {
+        const upload = vi.fn(accept);
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        const scope = vi.fn(async () => {
+            await held;
+            return emptyScope();
+        });
+        const first = flushActivity({ scope, upload });
+        await vi.waitFor(() => expect(scope).toHaveBeenCalled());
+        await db.activityQueue.put(row());
+        const second = flushActivity({ scope, upload });
+        release();
+        await Promise.all([first, second]);
+        expect(upload).toHaveBeenCalledOnce();
+        expect(await db.activityQueue.count()).toBe(0);
+    });
+});
+
 describe('which sets count', () => {
     it('stores join times on this device’s clock', async () => {
         const hour = 3_600_000;
