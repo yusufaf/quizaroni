@@ -154,5 +154,11 @@
             "max": 1,
             "issue": "#514"
         }
+    },
+    "signup-birth-date": {
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        }
     }
 }
