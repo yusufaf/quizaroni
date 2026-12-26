@@ -8,6 +8,7 @@ import {
 } from '../drive-backup/backups';
 import type { FeedbackDeps } from '../feedback/routes';
 import type { ImageDeps } from '../images/routes';
+import type { TextbookDeps } from '../textbooks/routes';
 import type { ReportDeps } from '../reports/routes';
 import { createApp } from '../app';
 import type { JoinLimits } from '../classes/routes';
@@ -53,6 +54,7 @@ export async function createRouteHarness(
     o: {
         ai?: AiDeps;
         images?: ImageDeps;
+        textbooks?: TextbookDeps;
         drive?: Pick<
             DriveBackupsConfig,
             'google' | 'fetch' | 'now' | 'maxBytes'
@@ -131,6 +133,7 @@ export async function createRouteHarness(
         mailer,
         ai: o.ai ?? { enabled: true, fetch: refuseFetch },
         images: o.images ?? { enabled: true, fetch: refuseFetch },
+        textbooks: o.textbooks ?? { enabled: true, fetch: refuseFetch },
         driveBackups,
         feedback: o.feedback,
         reports: o.reports,

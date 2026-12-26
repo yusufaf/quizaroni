@@ -43,6 +43,7 @@ describe('loadConfig', () => {
             insecureCookies: false,
             aiChat: true,
             imageSearch: false,
+            textbooks: false,
             driveBackup: false,
             publish: true,
             minAge: 0,
@@ -79,6 +80,7 @@ describe('loadConfig', () => {
             insecureCookies: false,
             aiChat: true,
             imageSearch: false,
+            textbooks: false,
             driveBackup: false,
             publish: true,
             minAge: 0,
@@ -126,6 +128,7 @@ describe('loadConfig', () => {
             insecureCookies: false,
             aiChat: true,
             imageSearch: false,
+            textbooks: false,
             driveBackup: false,
             publish: true,
             minAge: 0,
@@ -605,6 +608,18 @@ describe('image search toggle', () => {
         expect(
             loadConfig(['--image-search', 'true'], {}, CWD).imageSearch
         ).toBe(true);
+    });
+});
+
+describe('textbooks toggle', () => {
+    test('is off by default and can be turned on from env or flags', () => {
+        expect(loadConfig([], {}, CWD).textbooks).toBe(false);
+        expect(loadConfig([], { QZ_TEXTBOOKS: 'true' }, CWD).textbooks).toBe(
+            true
+        );
+        expect(loadConfig(['--textbooks', 'true'], {}, CWD).textbooks).toBe(
+            true
+        );
     });
 });
 
