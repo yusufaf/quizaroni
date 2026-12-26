@@ -26,6 +26,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import ImageGallery from 'components/ImageGallery/ImageGallery';
+import SetCredit from 'components/SetCredit/SetCredit';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
 import type { Card, CardFileMetadata, Note, Studyset } from 'shared/types';
@@ -214,6 +215,7 @@ const ClassStudySet = ({ studyset }: Props) => {
                         {studyset.description}
                     </Typography>
                 )}
+                <SetCredit credits={studyset.credits} sx={{ mt: 2 }} />
                 <Alert severity="info" sx={{ mt: 2 }}>
                     {t('classSet.readOnly')}
                 </Alert>

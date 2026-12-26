@@ -245,6 +245,13 @@
         "storageFull": "No queda suficiente espacio en tu cuenta. Elimina algunas imágenes o sets de estudio e inténtalo de nuevo.",
         "tooManySets": "Alcanzaste el límite de sets de estudio de tu cuenta. Elimina algunos e inténtalo de nuevo."
     },
+    "setCredit": {
+        "from": "Incluye términos clave de {{title}}, de OpenStax, adaptados como tarjetas.",
+        "short": "De {{title}}, OpenStax.",
+        "books": "De {{number}} libros de OpenStax",
+        "sources": "Fuentes ({{number}})",
+        "aiOff": "El asistente de IA está desactivado en este set porque OpenStax no permite usar sus libros en herramientas de IA."
+    },
     "imageCredit": {
         "author": "Por {{author}}",
         "source": "Fuente",
@@ -1026,6 +1033,7 @@
         "subjectLabel": "Tema",
         "subjectPlaceholder": "Elige un tema",
         "disclosure": "Cualquiera puede encontrar este set en Explorar y en los buscadores. Las notas y etiquetas siguen siendo privadas.",
+        "licenseNote": "Este set tiene términos clave de OpenStax. Todo el set, incluidas las tarjetas que añadiste, se comparte bajo {{license}}.",
         "publish": "Publicar",
         "update": "Guardar tema",
         "unpublish": "Despublicar",

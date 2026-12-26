@@ -9,7 +9,7 @@ import { getTerminology } from 'shared/utilities/terminology';
  * Each card is a row with Term | Definition columns
  */
 export class ListPdfGenerator extends BasePdfGenerator {
-    async generate(
+    protected async render(
         studyset: Studyset,
         cards: Card[],
         settings: PrintConfig
@@ -81,7 +81,7 @@ export class ListPdfGenerator extends BasePdfGenerator {
         // Generate table
         autoTable(doc, {
             startY: startY,
-            margin: { left: startX },
+            margin: { left: startX, bottom: this.bottomMargin() },
             tableWidth: tableWidth,
             head: [
                 [
@@ -174,6 +174,7 @@ export class ListPdfGenerator extends BasePdfGenerator {
                 tableWidth - 20
             );
             categoryLines.forEach((line) => {
+                finalY = this.clearOfFooter(doc, finalY, 12);
                 this.drawText(doc, line, startX + 10, finalY);
                 finalY += 12;
             });
@@ -189,6 +190,7 @@ export class ListPdfGenerator extends BasePdfGenerator {
                 'Notes: ' + card.notes.map((n) => n.text).join('; ');
             const noteLines = this.wrapText(doc, notesText, tableWidth - 20);
             noteLines.forEach((line) => {
+                finalY = this.clearOfFooter(doc, finalY, 12);
                 this.drawText(doc, line, startX + 10, finalY);
                 finalY += 12;
             });
@@ -214,7 +216,7 @@ export class ListPdfGenerator extends BasePdfGenerator {
                     finalY,
                     columnWidth - 20
                 );
-                finalY = Math.max(finalY, imageY);
+                finalY = imageY;
             }
 
             // Render definition images on right
@@ -226,7 +228,7 @@ export class ListPdfGenerator extends BasePdfGenerator {
                     finalY,
                     columnWidth - 20
                 );
-                finalY = Math.max(finalY, imageY);
+                finalY = imageY;
             }
 
             if (termFiles.length > 0 || defFiles.length > 0) {
@@ -252,6 +254,7 @@ export class ListPdfGenerator extends BasePdfGenerator {
 
         for (const file of files) {
             try {
+                y = this.clearOfFooter(doc, y, maxHeight);
                 const height = await this.embedImageAt(
                     doc,
                     file.signedURL,

@@ -29,6 +29,7 @@ import {
 } from 'shared/types';
 import { STUDY_MODES, SCORING } from 'shared/constants';
 import StudyHeader from './shared/StudyHeader';
+import StudyCredit from './shared/StudyCredit';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
@@ -352,6 +353,7 @@ const TypeWriteStudy = ({
                 onToggleAudio={handleAudioToggle}
                 onSettings={() => setShowSettings(true)}
             />
+            <StudyCredit credits={studyset.credits} />
 
             {/* Top Spacer */}
             <Box sx={{ pt: '4rem' }} />
@@ -589,6 +591,7 @@ const TypeWriteStudy = ({
             <StudyResults
                 open={showResults}
                 result={sessionResult}
+                credits={studyset.credits}
                 onClose={() => setShowResults(false)}
                 onStudyAgain={handleStudyAgain}
                 // Assignment accuracy is per session, so no partial retries.

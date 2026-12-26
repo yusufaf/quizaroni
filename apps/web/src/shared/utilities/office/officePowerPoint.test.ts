@@ -2,6 +2,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vite-plus/test';
 import type { Card, Studyset } from 'shared/types';
+import { bookCredits } from '../../../testing/textbookCredits';
 import { buildPowerPointFile } from './officePowerPoint';
 
 const setOf = (cards: Partial<Card>[]) =>
@@ -120,5 +121,35 @@ describe('buildPowerPointFile', () => {
         ]);
         const plain = await build(setOf([]));
         expect(JSON.stringify(plain.slides)).not.toContain('Labels');
+    });
+});
+
+describe('textbook credits in PowerPoint', () => {
+    const textOf = (slide: { lines: string[] }[]) =>
+        slide.flatMap(({ lines }) => lines).join('\n');
+    const cards = [{ term: 'a', definition: 'b' }];
+
+    it('are on every slide', async () => {
+        const { slides } = await build({
+            ...setOf(cards),
+            credits: bookCredits(2),
+        });
+        expect(slides).toHaveLength(3);
+        for (const slide of slides) {
+            expect(textOf(slide)).toContain('/books/b1/');
+            expect(textOf(slide)).toContain('/books/b2/');
+        }
+    });
+
+    it('are listed at the end when there are many', async () => {
+        const { slides } = await build({
+            ...setOf(cards),
+            credits: bookCredits(5),
+        });
+        for (const slide of slides) {
+            expect(textOf(slide)).toContain('5 OpenStax books');
+        }
+        const list = slides.slice(3).map(textOf).join('\n');
+        for (const { url } of bookCredits(5)) expect(list).toContain(url);
     });
 });

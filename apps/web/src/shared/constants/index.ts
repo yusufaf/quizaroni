@@ -124,6 +124,7 @@ export const MIME_TYPES: { [key: string]: string } = {
 };
 
 export const DEFAULT_CSV_HEADERS = 'Term, Definition';
+export const SOURCE_CSV_HEADER = 'Source';
 export const METADATA_CSV_HEADERS = 'Title, Description, Label, Downloaded on';
 
 export const HOME_LAYOUTS = {

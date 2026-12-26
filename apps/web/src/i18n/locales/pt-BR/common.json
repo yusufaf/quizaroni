@@ -243,6 +243,13 @@
         "storageFull": "Não há espaço suficiente na sua conta. Exclua algumas imagens ou conjuntos de estudo e tente novamente.",
         "tooManySets": "Você atingiu o limite de conjuntos de estudo da sua conta. Exclua alguns e tente novamente."
     },
+    "setCredit": {
+        "from": "Inclui termos-chave de {{title}}, da OpenStax, adaptados em cartões.",
+        "short": "De {{title}}, OpenStax.",
+        "books": "De {{number}} livros da OpenStax",
+        "sources": "Fontes ({{number}})",
+        "aiOff": "O assistente de IA está desativado neste conjunto porque a OpenStax não permite usar seus livros em ferramentas de IA."
+    },
     "imageCredit": {
         "author": "Por {{author}}",
         "source": "Fonte",
@@ -991,6 +998,7 @@
         "subjectLabel": "Assunto",
         "subjectPlaceholder": "Escolha um assunto",
         "disclosure": "Qualquer pessoa pode encontrar este conjunto no Explorar e em mecanismos de busca. Notas e etiquetas continuam privadas.",
+        "licenseNote": "Este conjunto tem termos-chave da OpenStax. Ele é compartilhado por inteiro, incluindo os cartões que você adicionou, sob {{license}}.",
         "publish": "Publicar",
         "update": "Salvar assunto",
         "unpublish": "Despublicar",

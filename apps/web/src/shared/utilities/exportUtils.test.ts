@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { Card } from 'shared/types';
+import { bookCredits } from '../../testing/textbookCredits';
 import { buildStudysetCSV, buildStudysetJSON } from './exportUtils';
 import { parseCsvCards, processImportedCards } from './importUtils';
 
@@ -128,5 +129,33 @@ describe('buildStudysetCSV', () => {
         expect(buildStudysetCSV(cards, { includeNotes: false })).toBe(
             'Term, Definition\nbonjour,hello\nmerci,thank you'
         );
+    });
+});
+
+describe('textbook credits', () => {
+    const credits = bookCredits(2);
+
+    it.each([undefined, metadata])(
+        'come back through the importers with metadata %o',
+        (details) => {
+            const options = { includeNotes: true, metadata: details, credits };
+            const json = processImportedCards(buildStudysetJSON(cards, options));
+            expect(json.credits).toEqual(credits);
+            const csv = parseCsvCards(buildStudysetCSV(cards, options));
+            expect(csv.credits).toEqual(credits);
+            expect(csv.rowErrors).toEqual([]);
+            expect(csv.cards.map((card) => card.definition)).toEqual([
+                'hello',
+                'thank you',
+            ]);
+        }
+    );
+
+    it('are not read from another spreadsheet’s Source column', () => {
+        const { cards: imported, credits: read } = parseCsvCards(
+            'Term,Definition,Source\na,b,Wikipedia'
+        );
+        expect(imported).toHaveLength(1);
+        expect(read).toBeUndefined();
     });
 });

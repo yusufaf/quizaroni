@@ -14,10 +14,10 @@ vi.mock('react-i18next', () => ({
 vi.mock('state/api/aiAPI', () => ({ useAIChatEnabled: ai.enabled }));
 vi.mock('./AIChatDrawer', () => ({ default: () => <div>drawer</div> }));
 
-const renderPanel = () =>
+const renderPanel = (studyset = {} as Studyset) =>
     render(
         <AIChatPanel
-            selectedStudyset={{} as Studyset}
+            selectedStudyset={studyset}
             notesDrawerPosition="right"
         />
     );
@@ -29,6 +29,15 @@ describe('AIChatPanel', () => {
         expect(
             screen.getByRole('button', { name: 'aiChat.openPanel' })
         ).toBeTruthy();
+    });
+
+    it('renders nothing for a set with textbook credits', () => {
+        ai.enabled.mockReturnValue(true);
+        renderPanel({ credits: [{}] } as Studyset);
+        expect(
+            screen.queryByRole('button', { name: 'aiChat.openPanel' })
+        ).toBeNull();
+        expect(screen.queryByText('drawer')).toBeNull();
     });
 
     it.each([false, undefined])(

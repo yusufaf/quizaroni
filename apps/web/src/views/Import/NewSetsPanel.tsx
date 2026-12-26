@@ -40,7 +40,7 @@ const choiceKey = ({ source, title }: PlannedSet) => `${source ?? ''}:${title}`;
 
 /** The last step before creating: names the new sets and says what they'll be. */
 const NewSetsPanel = ({ preview, onCreate }: Props) => {
-    const { cards, suggestedTitle, onBack, decks } = preview;
+    const { cards, suggestedTitle, onBack, decks, credits } = preview;
     const { t } = useTranslation();
     const listHeadingId = useId();
     const library = useGetAllStudysets();
@@ -61,14 +61,18 @@ const NewSetsPanel = ({ preview, onCreate }: Props) => {
                 ? planDeckSets(decks, (deckTitle, part, total) =>
                       t('import.partTitle', { title: deckTitle, part, total })
                   )
-                : planSets(trimmedTitle, cards, (part, total) =>
-                      t('import.partTitle', {
-                          title: trimmedTitle,
-                          part,
-                          total,
-                      })
+                : planSets(
+                      trimmedTitle,
+                      cards,
+                      (part, total) =>
+                          t('import.partTitle', {
+                              title: trimmedTitle,
+                              part,
+                              total,
+                          }),
+                      credits && { details: { labels: [], credits } }
                   ),
-        [decks, trimmedTitle, cards, t]
+        [decks, trimmedTitle, cards, credits, t]
     );
 
     const studysets = library.data?.studysets;

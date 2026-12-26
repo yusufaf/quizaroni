@@ -1,5 +1,7 @@
 import {
     Document,
+    ExternalHyperlink,
+    Footer,
     HeadingLevel,
     type IRunOptions,
     Packer,
@@ -13,6 +15,7 @@ import {
     WidthType,
 } from 'docx';
 import { getTerminology } from '../terminology';
+import { pageSources, type SourceLine } from '../textbookSources';
 import { cleanText, type OfficeFileBuilder, toOfficeSet } from './officeText';
 
 // US Letter, like the PDFs, in twentieths of a point. The columns fill the
@@ -37,6 +40,15 @@ const detail = (label: string, value: string): Paragraph =>
         ],
     });
 
+const source = ({ text, url }: SourceLine, size?: number): Paragraph => {
+    const run = new TextRun({ text: cleanText(text), size });
+    return new Paragraph({
+        children: [
+            url ? new ExternalHyperlink({ link: url, children: [run] }) : run,
+        ],
+    });
+};
+
 const row = (cells: Paragraph[][], isHeader = false): TableRow =>
     new TableRow({
         tableHeader: isHeader,
@@ -57,6 +69,8 @@ const row = (cells: Paragraph[][], isHeader = false): TableRow =>
 export const buildWordFile: OfficeFileBuilder = async (studyset, options) => {
     const { includeMetadata, includeNotes, downloadedOn } = options;
     const { title, description, labels, cards } = toOfficeSet(studyset);
+
+    const sources = pageSources(studyset.credits);
 
     const details = includeMetadata
         ? [
@@ -103,6 +117,15 @@ export const buildWordFile: OfficeFileBuilder = async (studyset, options) => {
         sections: [
             {
                 properties: { page: { size: PAGE_SIZE } },
+                ...(sources.page.length > 0 && {
+                    footers: {
+                        default: new Footer({
+                            children: sources.page.map((line) =>
+                                source(line, 14)
+                            ),
+                        }),
+                    },
+                }),
                 children: [
                     new Paragraph({
                         text: title,
@@ -111,6 +134,16 @@ export const buildWordFile: OfficeFileBuilder = async (studyset, options) => {
                     }),
                     ...details,
                     table,
+                    ...(sources.end.length > 0
+                        ? [
+                              new Paragraph({
+                                  text: 'Sources',
+                                  heading: HeadingLevel.HEADING_2,
+                                  spacing: { before: 200, after: 100 },
+                              }),
+                              ...sources.end.map((line) => source(line)),
+                          ]
+                        : []),
                 ],
             },
         ],

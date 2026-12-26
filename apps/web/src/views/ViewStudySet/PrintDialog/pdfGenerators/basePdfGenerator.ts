@@ -1,5 +1,6 @@
 import jsPDF from 'jspdf';
 import { Studyset, Card, PrintConfig, CardFileMetadata } from 'shared/types';
+import { pageSources, type SourceLine } from 'shared/utilities/textbookSources';
 import { creditsOf, creditText } from '../creditList';
 import {
     drawCanvasText,
@@ -16,6 +17,9 @@ export type CreditLabels = {
     card: (cardNumber: number) => string;
 };
 
+const MARGIN = 40;
+const FOOTER = { fontSize: 8, lineHeight: 10, above: 8, below: 20 };
+
 /**
  * BasePdfGenerator - Abstract base class for PDF generation
  * Provides shared utilities for color conversion, text handling, and image embedding
@@ -23,16 +27,120 @@ export type CreditLabels = {
 export abstract class BasePdfGenerator {
     protected imageLoader = new ImageLoader();
     private readonly printedURLs = new Set<string>();
+    // Already wrapped, so its height is known before any card is placed.
+    private footer: SourceLine[] = [];
 
-    /**
-     * Generate PDF document from studyset data
-     * Must be implemented by subclasses
-     */
-    abstract generate(
+    /** Print the cards. Must be implemented by subclasses. */
+    protected abstract render(
         studyset: Studyset,
         cards: Card[],
         settings: PrintConfig
     ): Promise<jsPDF>;
+
+    /** Generate PDF document from studyset data */
+    async generate(
+        studyset: Studyset,
+        cards: Card[],
+        settings: PrintConfig
+    ): Promise<jsPDF> {
+        const { page, end } = pageSources(studyset.credits);
+        this.footer = this.wrapFooter(page);
+        const doc = await this.render(studyset, cards, settings);
+        if (end.length > 0) {
+            this.addListPage(doc, 'Sources', end);
+        }
+        this.drawFooters(doc, 1);
+        return doc;
+    }
+
+    // #region Textbook Sources
+
+    private wrapFooter(lines: SourceLine[]): SourceLine[] {
+        if (lines.length === 0) return [];
+        const doc = new jsPDF('portrait', 'pt', 'letter');
+        this.setFooterFont(doc);
+        const width = doc.internal.pageSize.getWidth() - MARGIN * 2;
+        return lines.flatMap(({ text, url }) =>
+            this.wrapText(doc, text, width).map((line) => ({ text: line, url }))
+        );
+    }
+
+    private setFooterFont(doc: jsPDF): void {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(FOOTER.fontSize);
+        doc.setTextColor(80, 80, 80);
+    }
+
+    private get footerHeight(): number {
+        const { lineHeight, above, below } = FOOTER;
+        return this.footer.length > 0
+            ? above + this.footer.length * lineHeight + below
+            : 0;
+    }
+
+    /** The space to leave empty at the bottom of each page. */
+    protected bottomMargin(margin: number = MARGIN): number {
+        return Math.max(margin, this.footerHeight);
+    }
+
+    protected get hasFooter(): boolean {
+        return this.footer.length > 0;
+    }
+
+    /**
+     * Where to print something `height` tall, on a new page if the footer
+     * would cover it here. Without a footer, always where it was going to be.
+     */
+    protected clearOfFooter(doc: jsPDF, y: number, height: number): number {
+        const bottom = doc.internal.pageSize.getHeight() - this.bottomMargin();
+        if (!this.hasFooter || y + height <= bottom) return y;
+        doc.addPage();
+        this.startExtraPage(doc);
+        return MARGIN + 20;
+    }
+
+    /** Prepare a page that `clearOfFooter` added. */
+    protected startExtraPage(_doc: jsPDF): void {}
+
+    /** Credit the textbooks at the bottom of every page from this one on. */
+    private drawFooters(doc: jsPDF, fromPage: number): void {
+        if (!this.hasFooter) return;
+        const { fontSize, lineHeight, above } = FOOTER;
+        const top = doc.internal.pageSize.getHeight() - this.footerHeight;
+        for (let page = fromPage; page <= doc.getNumberOfPages(); page++) {
+            doc.setPage(page);
+            // Readable on a card's own page color.
+            doc.setFillColor(255, 255, 255);
+            doc.rect(
+                0,
+                top,
+                doc.internal.pageSize.getWidth(),
+                this.footerHeight,
+                'F'
+            );
+            this.setFooterFont(doc);
+            this.footer.forEach(({ text, url }, i) =>
+                this.drawText(
+                    doc,
+                    text,
+                    MARGIN,
+                    top + above + fontSize + i * lineHeight,
+                    url
+                )
+            );
+        }
+    }
+
+    private addListPage(doc: jsPDF, title: string, lines: SourceLine[]): void {
+        const width = doc.internal.pageSize.getWidth() - MARGIN * 2;
+        doc.addPage();
+        let y = this.renderAnyText(doc, title, MARGIN, MARGIN + 10, width, 16);
+        for (const { text, url } of lines) {
+            y = this.renderAnyText(doc, text, MARGIN, y + 8, width, 10, url);
+        }
+    }
+
+    // #endregion
 
     // #region Color Utilities
 
@@ -167,6 +275,9 @@ export abstract class BasePdfGenerator {
             undefined,
             'FAST'
         );
+        if (link) {
+            doc.link(x, y - style.fontSize, width, height, { url: link });
+        }
     }
 
     /**
@@ -194,6 +305,7 @@ export abstract class BasePdfGenerator {
         lines.forEach((line) => {
             const textWidth = this.textWidth(doc, line);
             const x = (pageWidth - textWidth) / 2;
+            y = this.clearOfFooter(doc, y, doc.getFontSize() / 2);
             this.drawText(doc, line, x, y);
             y += lineHeight;
         });
@@ -264,6 +376,8 @@ export abstract class BasePdfGenerator {
                     maxWidth,
                     maxHeight
                 );
+
+                currentY = this.clearOfFooter(doc, currentY, scaled.height);
 
                 // Center image horizontally
                 const x = (pageWidth - scaled.width) / 2;
@@ -337,12 +451,12 @@ export abstract class BasePdfGenerator {
         );
         if (credits.length === 0) return;
 
-        const margin = 40;
-        const width = doc.internal.pageSize.getWidth() - margin * 2;
+        const width = doc.internal.pageSize.getWidth() - MARGIN * 2;
+        const firstPage = doc.getNumberOfPages() + 1;
         doc.addPage();
-        let y = margin + 10;
+        let y = MARGIN + 10;
         const addText = (text: string, fontSize: number, link?: string) => {
-            y = this.renderAnyText(doc, text, margin, y, width, fontSize, link);
+            y = this.renderAnyText(doc, text, MARGIN, y, width, fontSize, link);
         };
 
         addText(labels.title, 16);
@@ -355,6 +469,7 @@ export abstract class BasePdfGenerator {
                 if (url) addText(new URL(url).href, 9, url);
             }
         }
+        this.drawFooters(doc, firstPage);
     }
 
     /** Render wrapped text, adding pages as needed. */
@@ -468,11 +583,11 @@ export abstract class BasePdfGenerator {
         doc: jsPDF,
         currentY: number,
         requiredHeight: number,
-        margin: number = 40
+        margin: number = MARGIN
     ): number {
         const pageHeight = doc.internal.pageSize.getHeight();
 
-        if (currentY + requiredHeight > pageHeight - margin) {
+        if (currentY + requiredHeight > pageHeight - this.bottomMargin(margin)) {
             doc.addPage();
             return margin; // Return top margin for new page
         }
