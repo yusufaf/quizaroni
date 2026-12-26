@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { post, signInOrSignUp } from './account';
 
+// Its own address, so other smoke files don't use up its sign-up limit.
+test.use({ extraHTTPHeaders: { 'x-forwarded-for': '192.0.2.22' } });
+
 // Only a real browser decodes audio, drags cards and has a service worker.
 
 /** Half a second of a quiet 440 Hz tone, as base64. */

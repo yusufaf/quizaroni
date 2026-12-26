@@ -5,6 +5,8 @@ import { post, signInOrSignUp } from './account';
 
 // Only a real browser records and decodes. Chromium's fake microphone beeps.
 test.use({
+    // Its own address, so other smoke files don't use up its sign-up limit.
+    extraHTTPHeaders: { 'x-forwarded-for': '192.0.2.23' },
     launchOptions: {
         args: [
             '--use-fake-device-for-media-stream',
