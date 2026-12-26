@@ -3,7 +3,11 @@ import { Tooltip, Typography } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { playSounds, useClipState } from 'shared/audio/cardAudio';
+import {
+    playSounds,
+    stopCardAudio,
+    useClipState,
+} from 'shared/audio/cardAudio';
 import type { CardFileMetadata } from 'shared/types';
 
 const Row = styled('div')({
@@ -69,7 +73,8 @@ const ClipButton = ({ clip, number }: ClipButtonProps) => {
                     type="button"
                     aria-label={label}
                     onClick={() => {
-                        if (playing) stop.current?.();
+                        // Something else may have started it, such as Audio.
+                        if (playing) stopCardAudio();
                         else
                             stop.current = playSounds([{ kind: 'clip', clip }]);
                     }}

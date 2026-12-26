@@ -54,6 +54,19 @@ afterEach(() => {
     player.stopCardAudio();
 });
 
+// First, while nothing has played yet.
+it('gets permission inside the tap when a clip still has to load', async () => {
+    player.playSounds([{ kind: 'clip', clip: clip('a') }]);
+    expect(audio.unlocks.count).toBe(1);
+    expect(audio.played).toEqual([]);
+    await settle();
+    expect(audio.played).toEqual([`blob:${url('a')}`]);
+
+    player.playSounds([{ kind: 'clip', clip: clip('b') }]);
+    await settle();
+    expect(audio.unlocks.count).toBe(1);
+});
+
 describe('playSounds', () => {
     it('waits for a clip to end before the next sound', async () => {
         player.playSounds([
@@ -165,6 +178,19 @@ describe('ClipButtons', () => {
             screen.getByRole('button', { name: 'cardAudio.stopTerm 2' })
         );
         screen.getByRole('button', { name: 'cardAudio.playTerm 2' });
+        expect(audio.elements[0]!.paused).toBe(true);
+    });
+
+    it('stops a clip that something else started', async () => {
+        render(<ClipButtons clips={[clip('a')]} />);
+        act(() => {
+            player.playSounds([{ kind: 'clip', clip: clip('a') }]);
+        });
+        await settle();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'cardAudio.stopTerm' })
+        );
+        screen.getByRole('button', { name: 'cardAudio.playTerm' });
         expect(audio.elements[0]!.paused).toBe(true);
     });
 

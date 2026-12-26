@@ -434,12 +434,12 @@ describe('StudyMode Answer with (#426)', () => {
     });
 
     describe('with a clip on both sides of the first card', () => {
-        const clip = (association: string) => ({
+        const clip = (association: string, key = association) => ({
             association,
             contentType: 'audio/wav',
-            key: association,
+            key,
             name: 'clip.wav',
-            signedURL: `/api/files/${association}`,
+            signedURL: `/api/files/${key}`,
             // Unknown, so it streams.
             size: 0,
         });
@@ -458,11 +458,12 @@ describe('StudyMode Answer with (#426)', () => {
                     }
                 }
             );
-            const [first, ...rest] = original.cards;
+            const [first, second, ...rest] = original.cards;
             sets[SET_A] = {
                 ...original,
                 cards: [
                     { ...first, files: [clip('term'), clip('definition')] },
+                    { ...second, files: [clip('term', 'second-term')] },
                     ...rest,
                 ],
             };
@@ -480,15 +481,15 @@ describe('StudyMode Answer with (#426)', () => {
             expect(played).toEqual(['/api/files/term', '/api/files/definition']);
             expect(spoken).toEqual([]);
 
-            // Auto-advance moves on from a timer; the next card has no clips
-            // and its answer must not be read before it is flipped.
+            // Auto-advance moves on from a timer; the next card's front
+            // plays, and its answer must not be read before it is flipped.
             fireEvent.click(
                 screen.getByRole('button', { name: /ratings.good/ })
             );
             await act(async () => vi.advanceTimersByTime(1000));
             screen.getByText('Alpha two');
             expect(spoken).toEqual([]);
-            expect(played).toHaveLength(2);
+            expect(played.slice(2)).toEqual(['/api/files/second-term']);
         });
 
         it('flashcards: plays nothing by itself while Audio is off', async () => {
