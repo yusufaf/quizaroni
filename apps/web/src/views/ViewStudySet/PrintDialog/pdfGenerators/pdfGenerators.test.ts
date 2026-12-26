@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { Card, PrintConfig, Studyset } from 'shared/types';
+import { randomUUID } from 'shared/utilities/uuid';
 import { drawCanvasText } from './canvasText';
 import { getPdfGenerator } from '.';
 
@@ -17,7 +18,7 @@ vi.mock('./canvasText', async (importOriginal) => ({
 }));
 
 const card = (term: string, definition: string): Card => ({
-    cardUUID: crypto.randomUUID(),
+    cardUUID: randomUUID(),
     term,
     definition,
     categories: [],
