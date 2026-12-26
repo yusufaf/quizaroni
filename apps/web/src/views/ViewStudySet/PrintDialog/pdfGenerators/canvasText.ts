@@ -50,6 +50,9 @@ export type TextStyle = {
 // Drawn larger than shown, so it stays sharp in print.
 const SCALE = 4;
 
+const RTL_LETTER =
+    /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u;
+
 let canvas: HTMLCanvasElement | undefined;
 
 const contextFor = ({ fontSize, bold, italic }: TextStyle) => {
@@ -79,6 +82,10 @@ export function drawCanvasText(
     canvas.width = width * SCALE;
     canvas.height = height * SCALE;
     const { ctx } = contextFor(style);
+    // The first letter with a direction sets the line's, as in dir="auto".
+    const firstLetter = /\p{L}/u.exec(text)?.[0] ?? '';
+    ctx.direction = RTL_LETTER.test(firstLetter) ? 'rtl' : 'ltr';
+    ctx.textAlign = 'left';
     ctx.fillStyle = style.color;
     ctx.fillText(text, 0, style.fontSize * SCALE);
     return { dataURL: canvas.toDataURL('image/png'), width, height };

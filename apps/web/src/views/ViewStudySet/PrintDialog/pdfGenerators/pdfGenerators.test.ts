@@ -50,6 +50,23 @@ const drawn = () =>
 
 afterEach(() => vi.clearAllMocks());
 
+it('repeats the card header when a list card runs over several pages', async () => {
+    const pdf = await print('list', [card('long', 'lorem ipsum '.repeat(700))]);
+
+    const pages = pdf.match(/\/Type \/Page\b/g)!.length;
+    expect(pages).toBeGreaterThan(2);
+    expect(pdf.match(/\(Card 1\)/g)!.length).toBeGreaterThanOrEqual(pages - 1);
+});
+
+it('centers text the same whether its accents are combined or not', async () => {
+    const combined = await print('flashcard', [card('José', 'b')]);
+    const separate = await print('flashcard', [card('Jose\u0301', 'b')]);
+    const position = (pdf: string) => /\n(.*) Td\n\(José\)/.exec(pdf)?.[1];
+
+    expect(position(combined)).toBeDefined();
+    expect(position(separate)).toBe(position(combined));
+});
+
 describe.each(['list', 'grid', 'flashcard'] as const)('%s PDF', (layout) => {
     it('prints quotes and dashes as text', async () => {
         const pdf = await print(layout, [card('it’s', '“a” – b')]);

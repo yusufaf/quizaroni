@@ -141,6 +141,8 @@ export class ListPdfGenerator extends BasePdfGenerator {
                 cell.text = [''];
             },
             didDrawCell: ({ cell }) => {
+                // A header cell is drawn again on every page the card reaches.
+                cell.text = cellLines;
                 const { x, y } = cell.getTextPos();
                 const { fontSize } = cell.styles;
                 cellLines.forEach((line, i) => {

@@ -116,6 +116,7 @@ export abstract class BasePdfGenerator {
      */
     protected wrapText(doc: jsPDF, text: string, maxWidth: number): string[] {
         return text
+            .normalize('NFC')
             .replaceAll('\t', '    ')
             .split(/\r\n?|\n/)
             .flatMap((line): string[] => {
@@ -132,7 +133,7 @@ export abstract class BasePdfGenerator {
     protected textWidth(doc: jsPDF, text: string): number {
         return toStandardFontText(text) === null
             ? measureCanvasText(text, this.textStyle(doc))
-            : doc.getTextWidth(text);
+            : doc.getTextWidth(text.normalize('NFC'));
     }
 
     /**
