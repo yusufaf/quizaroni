@@ -51,6 +51,16 @@ import { useImageSearchEnabled } from 'state/api/imagesAPI';
 import { useGetUser } from 'state/api/usersAPI';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
 
+// What the server stores as an image (apps/server/src/files/sniff.ts).
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+const IMAGE_ACCEPT = IMAGE_TYPES.join(',');
+const UPLOADABLE_TYPES = [...IMAGE_TYPES, 'image/jpg', 'image/pjpeg'];
+// Browsers report no type for a file the system doesn't know.
+const isImage = ({ type, name }: File) =>
+    type
+        ? UPLOADABLE_TYPES.includes(type)
+        : /\.(png|jpe?g|gif|webp)$/i.test(name);
+
 const ImagePreviewGrid = styled('div')({
     display: 'flex',
     flexWrap: 'wrap',
@@ -181,9 +191,27 @@ const NewCardInput = ({
         [uploadFile, t]
     );
 
+    // `accept` is only a hint and a drop ignores it, so files are checked here.
+    const addImages = useCallback(
+        (files: File[], association: 'term' | 'definition') => {
+            const images = files.filter(isImage);
+            if (images.length < files.length) {
+                toast.error(t('create.imageTypeUnsupported'));
+            }
+            const filled = images.filter((f) => f.size > 0);
+            if (filled.length < images.length) {
+                toast.error(t('create.imageEmpty'));
+            }
+            if (filled.length > 0 && !askToSaveFirst()) {
+                handleFileUpload(filled, association);
+            }
+        },
+        [askToSaveFirst, handleFileUpload, t]
+    );
+
     const handleTermFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files.length > 0) {
-            handleFileUpload([...e.target.files], 'term');
+            addImages([...e.target.files], 'term');
             e.target.value = '';
         }
     };
@@ -192,7 +220,7 @@ const NewCardInput = ({
         e: React.ChangeEvent<HTMLInputElement>
     ) => {
         if (e.target.files && e.target.files.length > 0) {
-            handleFileUpload([...e.target.files], 'definition');
+            addImages([...e.target.files], 'definition');
             e.target.value = '';
         }
     };
@@ -229,16 +257,9 @@ const NewCardInput = ({
                         ? setTermDragActive
                         : setDefinitionDragActive;
                 setter(false);
-                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                    const imageFiles = [...e.dataTransfer.files].filter((f) =>
-                        f.type.startsWith('image/')
-                    );
-                    if (imageFiles.length > 0 && !askToSaveFirst()) {
-                        handleFileUpload(imageFiles, association);
-                    }
-                }
+                addImages([...e.dataTransfer.files], association);
             },
-        [askToSaveFirst, handleFileUpload]
+        [addImages]
     );
 
     const [localTextColor, setLocalTextColor] = useState(textColor);
@@ -397,7 +418,7 @@ const NewCardInput = ({
                                 type="file"
                                 ref={termFileInputRef}
                                 onChange={handleTermFileChange}
-                                accept="image/*"
+                                accept={IMAGE_ACCEPT}
                                 style={{ display: 'none' }}
                             />
                         </SimpleFlexContainer>
@@ -472,7 +493,7 @@ const NewCardInput = ({
                                 type="file"
                                 ref={definitionFileInputRef}
                                 onChange={handleDefinitionFileChange}
-                                accept="image/*"
+                                accept={IMAGE_ACCEPT}
                                 style={{ display: 'none' }}
                             />
                         </SimpleFlexContainer>

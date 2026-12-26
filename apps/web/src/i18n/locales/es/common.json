@@ -819,6 +819,8 @@
         "imageUploaded_one": "{{count}} imagen subida exitosamente",
         "imageUploaded_other": "{{count}} imágenes subidas exitosamente",
         "imageUploadFailed": "Error al subir la imagen",
+        "imageTypeUnsupported": "Las imágenes deben ser archivos PNG, JPEG, GIF o WebP",
+        "imageEmpty": "Este archivo de imagen está vacío",
         "deleteImageTitle": "Eliminar Imagen",
         "deleteImageMessage": "¿Estás seguro de que quieres eliminar \"{{name}}\"? Esto no se puede deshacer.",
         "cardNumber": "Tarjeta {{number}}",

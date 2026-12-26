@@ -1,4 +1,5 @@
 import type { Card, Studyset, Updates, UUID } from 'shared/types';
+import { isSwapOf, swapFileSides } from './cardSides';
 
 type Side = 'mine' | 'theirs';
 
@@ -122,6 +123,23 @@ function mergeCard(
     );
     const clash = sides.includes(null);
 
+    // Files are compared on the sides they had in the base, then follow the
+    // text that is kept, so a swap on one side can't part them from it. A
+    // card with no base is compared with the other side's copy.
+    const swapped = {
+        mine: isSwapOf(base ?? theirs, mine),
+        theirs: !!base && isSwapOf(base, theirs),
+    };
+    const filesOf = (card: Card, isSwapped: boolean) =>
+        isSwapped ? swapFileSides(card.files ?? []) : card.files;
+    const files = mergeItems(
+        (f) => f.key,
+        base?.files,
+        filesOf(mine, swapped.mine),
+        filesOf(theirs, swapped.theirs)
+    );
+    const keepSwap = clash ? swapped[prefer] : swapped.mine || swapped.theirs;
+
     const rest: Card = {
         ...theirs,
         important:
@@ -133,7 +151,7 @@ function mergeCard(
             mine.categories,
             theirs.categories
         ),
-        files: mergeItems((f) => f.key, base?.files, mine.files, theirs.files),
+        files: keepSwap ? swapFileSides(files) : files,
         notes: mergeItems(
             (n) => n.noteUUID,
             base?.notes,

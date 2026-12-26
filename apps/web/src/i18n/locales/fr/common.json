@@ -784,6 +784,8 @@
         "imageUploaded_one": "{{count}} image importée avec succès",
         "imageUploaded_other": "{{count}} images importées avec succès",
         "imageUploadFailed": "Échec de l'importation de l'image",
+        "imageTypeUnsupported": "Les images doivent être des fichiers PNG, JPEG, GIF ou WebP",
+        "imageEmpty": "Ce fichier image est vide",
         "deleteImageTitle": "Supprimer l'image",
         "deleteImageMessage": "Voulez-vous vraiment supprimer « {{name}} » ? Cette action est irréversible.",
         "cardNumber": "Carte {{number}}",

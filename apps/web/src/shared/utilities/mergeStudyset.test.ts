@@ -169,6 +169,118 @@ describe('mergeStudysetSave: cards', () => {
         ).toMatchObject({ term: 'T', definition: 'D2' });
     });
 
+    describe('a swap here', () => {
+        const on = (key: string, association: 'term' | 'definition') => ({
+            ...file(key),
+            association,
+        });
+        const base = {
+            cards: [card('a', { files: [on('pic', 'term')] })],
+        };
+        const swapped = card('a', {
+            term: 'definition a',
+            definition: 'term a',
+            files: [on('pic', 'definition')],
+        });
+        const sides = (result: ReturnType<typeof merge>) =>
+            cardIn(result, 'a')?.files.map((f) => [f.key, f.association]);
+
+        it('moves a picture added elsewhere though a text was edited since', () => {
+            const result = merge({
+                base: { cards: [card('a')] },
+                mine: {
+                    cards: [{ ...swapped, definition: 'fixed', files: [] }],
+                },
+                theirs: { cards: [card('a', { files: [on('new', 'term')] })] },
+            });
+            expect(sides(result)).toEqual([['new', 'definition']]);
+        });
+
+        it('keeps its pictures though one was added after it', () => {
+            const later = on('later', 'term');
+            const result = merge({
+                base: {
+                    cards: [card('a', { files: [on('pic', 'term'), later] })],
+                },
+                mine: {
+                    cards: [
+                        { ...swapped, files: [on('pic', 'definition'), later] },
+                    ],
+                },
+                theirs: {
+                    cards: [
+                        card('a', { files: [on('pic', 'term'), later] }),
+                        card('b'),
+                    ],
+                },
+            });
+            expect(sides(result)).toEqual([
+                ['pic', 'definition'],
+                ['later', 'term'],
+            ]);
+        });
+
+        it.each([
+            ['mine', 'definition'],
+            ['theirs', 'term'],
+        ] as const)(
+            'keeps pictures with their text on a card with no base: %s',
+            (prefer, side) => {
+                const result = merge({
+                    base: { cards: [] },
+                    mine: { cards: [swapped] },
+                    theirs: base,
+                    prefer,
+                });
+                expect(sides(result)).toEqual([['pic', side]]);
+            }
+        );
+
+        it('moves a picture added to the same card elsewhere', () => {
+            const result = merge({
+                base,
+                mine: { cards: [swapped] },
+                theirs: {
+                    cards: [
+                        card('a', {
+                            files: [on('pic', 'term'), on('new', 'term')],
+                        }),
+                    ],
+                },
+            });
+            expect(result.conflicts).toEqual([]);
+            expect(cardIn(result, 'a')?.term).toBe('definition a');
+            expect(sides(result)).toEqual([
+                ['pic', 'definition'],
+                ['new', 'definition'],
+            ]);
+        });
+
+        it.each([
+            ['mine', 'definition a', 'definition'],
+            ['theirs', 'edited', 'term'],
+        ] as const)(
+            'keeps pictures with the text of the side picked: %s',
+            (prefer, term, side) => {
+                const result = merge({
+                    base,
+                    mine: { cards: [swapped] },
+                    theirs: {
+                        cards: [
+                            card('a', {
+                                term: 'edited',
+                                files: [on('pic', 'term')],
+                            }),
+                        ],
+                    },
+                    prefer,
+                });
+                expect(cardIn(result, 'a')?.term).toBe(term);
+                expect(sides(result)).toEqual([['pic', side]]);
+            }
+        );
+    });
+
     it('sees no overlap in the same edit on both sides', () => {
         const edited = [card('a', { term: 'same' }), card('b'), card('c')];
         const result = merge({

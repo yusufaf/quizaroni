@@ -33,11 +33,11 @@ Each card has buttons for:
 - **Swap term and definition**.
 - **Duplicate**, and **Delete this card**.
 
-Above the list, **Swap All** swaps the term and definition of every card, and **Reverse Cards** reverses their order. Press Ctrl+Alt+Z to undo.
+Above the list, **Swap All** swaps the term and definition of every card, and **Reverse Cards** reverses their order. Images move with their side of the card. To undo either one, select it again.
 
 Quizaroni marks cards that look like copies of another card, such as **Duplicate of card 3**.
 
-Under **Advanced** you can add several blank cards at once, clear all empty cards, or reverse the cards.
+Under **Advanced** you can add several blank cards at once, clear all empty cards, or reverse the cards. A card with an image isn't empty, even without text.
 
 ## Add images
 

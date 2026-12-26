@@ -760,6 +760,8 @@
         "previewNoneSelected": "少なくとも1枚のカードを選択してください",
         "imageUploaded_other": "画像を{{count}}件アップロードしました",
         "imageUploadFailed": "画像のアップロードに失敗しました",
+        "imageTypeUnsupported": "画像は PNG、JPEG、GIF、WebP のいずれかのファイルにしてください",
+        "imageEmpty": "この画像ファイルは空です",
         "deleteImageTitle": "画像の削除",
         "deleteImageMessage": "「{{name}}」を削除してもよろしいですか？この操作は元に戻せません。",
         "cardNumber": "カード {{number}}",

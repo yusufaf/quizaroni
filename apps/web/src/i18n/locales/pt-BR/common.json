@@ -784,6 +784,8 @@
         "imageUploaded_one": "{{count}} imagem enviada com sucesso",
         "imageUploaded_other": "{{count}} imagens enviadas com sucesso",
         "imageUploadFailed": "Falha ao enviar imagem",
+        "imageTypeUnsupported": "As imagens devem ser arquivos PNG, JPEG, GIF ou WebP",
+        "imageEmpty": "Este arquivo de imagem está vazio",
         "deleteImageTitle": "Excluir Imagem",
         "deleteImageMessage": "Tem certeza de que deseja excluir \"{{name}}\"? Esta ação não pode ser desfeita.",
         "cardNumber": "Cartão {{number}}",

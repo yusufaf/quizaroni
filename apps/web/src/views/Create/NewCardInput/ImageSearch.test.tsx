@@ -212,6 +212,32 @@ it('asks to save a new set first when an image is dropped on a card', async () =
     expect(toast.error).not.toHaveBeenCalled();
 });
 
+it.each([
+    [
+        'a sound',
+        new File(['x'], 'hola.mp3', { type: 'audio/mpeg' }),
+        'create.imageTypeUnsupported',
+    ],
+    [
+        'an empty image',
+        new File([], 'leaf.png', { type: 'image/png' }),
+        'create.imageEmpty',
+    ],
+])('refuses %s, picked or dropped', async (_name, bad, message) => {
+    enabled = false;
+    await renderCard();
+    const input = document.querySelector('input[type="file"]')!;
+    fireEvent.change(input, { target: { files: [bad] } });
+    fireEvent.drop(imageButton('Term'), { dataTransfer: { files: [bad] } });
+
+    expect(toast.error.mock.calls).toEqual([[message], [message]]);
+    expect(
+        vi
+            .mocked(fetch)
+            .mock.calls.some(([url]) => String(url).includes('/files/'))
+    ).toBe(false);
+});
+
 it('explains why a set that was never saved takes no images', async () => {
     router.id = undefined;
     await renderCard();
@@ -307,7 +333,8 @@ it('still adds an image when the dialog is closed meanwhile', async () => {
 });
 
 it('says when the account has no storage left', async () => {
-    const full = () => Response.json({ code: 'STORAGE_QUOTA' }, { status: 413 });
+    const full = () =>
+        Response.json({ code: 'STORAGE_QUOTA' }, { status: 413 });
     await openDialog();
     searches = [page([1])];
     imports = [full];
@@ -328,7 +355,9 @@ it('says so for an upload too', async () => {
     );
     await renderCard();
     const input = document.querySelector('input[type="file"]')!;
-    fireEvent.change(input, { target: { files: [new File(['x'], 'x.png')] } });
+    fireEvent.change(input, {
+        target: { files: [new File(['x'], 'x.png', { type: 'image/png' })] },
+    });
     await waitFor(() =>
         expect(toast.error).toHaveBeenCalledWith('errors.storageFull')
     );
