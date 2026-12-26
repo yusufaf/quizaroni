@@ -9,6 +9,14 @@ Quizaroni is open source, and anyone can run their own server. If you use Quizar
 
 In short: Quizaroni stores what it needs to save your study sets and progress. It shows no ads and doesn't sell your data.
 
+## Who can use it
+
+quizaroni.com is for people aged 13 and over. If your country requires a parent's permission at your age, ask them first.
+
+When you create an account, you're asked for your birth month and year. They're used once, to check your age, and aren't stored. Your account keeps only the time you passed the check.
+
+If the person who runs quizaroni.com learns that a child under 13 has an account, they'll delete it. Parents can ask for this by emailing [privacy@quizaroni.com](mailto:privacy@quizaroni.com).
+
 ## What is stored
 
 - **Your account:** your name, email address, username, profile picture and settings. If you use a password, only a hash of it is stored, never the password itself.
@@ -53,22 +61,23 @@ Your key and your chats are saved in your browser. The Quizaroni server doesn't 
 
 Quizaroni counts visits with [Umami](https://umami.is), a statistics tool that uses no cookies. It runs at `analytics.yusufaf.dev`, a separate address run by the same person. It records:
 
-- the addresses and titles of the pages visited, and the site a visitor came from. These can include the title of a study set you open, even a private one, and what you search for in Explore
+- the addresses of the pages visited, and the page or site a visitor came from. The address of a study set has its ID, not its title
 - the browser, operating system, device type, screen size, language and approximate location
 - how fast pages load
 - a few actions, such as signing up, creating a set, importing or starting a study mode
 
-It isn't sent the text of your cards, your name or your email address. Secret parts of addresses, such as invite codes and password reset links, are removed first.
+It isn't sent the titles or cards of your study sets, your name or your email address. What you search for in Explore, the names of your labels and categories, invite codes and password reset codes are removed from addresses first. Statistics recorded before December 26, 2026 can include set titles, searches, and label and category names.
 
 ## Cookies
 
-Quizaroni uses cookies only to sign you in and keep you signed in. Settings such as your theme and language are saved in your browser's storage.
+Quizaroni uses cookies to sign you in, keep you signed in and remember the result of the age check at sign-up. The age check cookie says only whether you passed. It lasts an hour if you did and a day if you didn't. Settings such as your theme and language are saved in your browser's storage.
 
 ## Services that handle your data
 
 - **Amazon Web Services** hosts the server and its backups in the United States, and sends Quizaroni's emails.
 - **Google and GitHub** are involved only if you sign in with them or connect Google Drive.
 - **Your AI provider** is involved only if you use the AI assistant.
+- **Porkbun** forwards emails sent to privacy@quizaroni.com.
 
 When you sign up, the person who runs quizaroni.com gets an email with your name, email address and how you signed up. If you send feedback from the app, they get your message with your name, email address and account ID, so they can reply. If you report a set, they get its title, your reason and anything you wrote.
 
@@ -85,4 +94,4 @@ Your data is kept until you delete it. Deleted data can remain in server backups
 
 If this policy changes, this page and its date are updated. Earlier versions are in the [page's history](https://github.com/yusufaf/quizaroni/commits/main/docs/src/content/docs/privacy.md).
 
-To ask something or make a request about your data, select **Feedback** in the app. If you can't sign in, [open an issue on GitHub](https://github.com/yusufaf/quizaroni/issues). Issues are public, so leave personal details out.
+To ask something or make a request about your data, email [privacy@quizaroni.com](mailto:privacy@quizaroni.com) or select **Feedback** in the app.
