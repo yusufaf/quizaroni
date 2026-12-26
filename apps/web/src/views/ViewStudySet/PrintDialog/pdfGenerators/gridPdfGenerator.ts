@@ -14,7 +14,7 @@ export class GridPdfGenerator extends BasePdfGenerator {
     private readonly MARGIN = 40;
     private readonly GAP = 20;
 
-    async generate(
+    protected async render(
         studyset: Studyset,
         cards: Card[],
         settings: PrintConfig
@@ -28,6 +28,8 @@ export class GridPdfGenerator extends BasePdfGenerator {
         yPos += 20;
 
         let xPos = this.MARGIN;
+        const bottom =
+            doc.internal.pageSize.getHeight() - this.bottomMargin(42);
 
         for (const [i, card] of cards.entries()) {
             // Check if we need to start a new row
@@ -37,7 +39,7 @@ export class GridPdfGenerator extends BasePdfGenerator {
             }
 
             // Check if we need a new page
-            if (yPos + this.CARD_HEIGHT > 750) {
+            if (yPos + this.CARD_HEIGHT > bottom) {
                 doc.addPage();
                 yPos = this.MARGIN;
                 xPos = this.MARGIN;

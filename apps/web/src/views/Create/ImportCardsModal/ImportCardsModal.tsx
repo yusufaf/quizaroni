@@ -1,4 +1,5 @@
 import { Dispatch, SetStateAction } from 'react';
+import type { TextbookCredit } from '@quizaroni/shared-types';
 import { Dialog } from '@mui/material/';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +11,7 @@ import { trackEvent } from '../../../analytics/events';
 
 type Props = {
     setShowImportModal: Dispatch<SetStateAction<boolean>>;
-    onImportCards: (cards: Card[]) => void;
+    onImportCards: (cards: Card[], credits?: TextbookCredit[]) => void;
     existingCards?: Card[];
 };
 
@@ -23,8 +24,12 @@ const ImportCardsModal = ({
 
     const onClose = () => setShowImportModal(false);
 
-    const handleImport = (cards: Card[], format: ImportFormat) => {
-        onImportCards(cards);
+    const handleImport = (
+        cards: Card[],
+        format: ImportFormat,
+        credits?: TextbookCredit[]
+    ) => {
+        onImportCards(cards, credits);
         // This dialog always appends to the set being edited. 'create' is for
         // the import page that makes new sets (#573).
         trackEvent('import-completed', { format, sets: 1, mode: 'append' });

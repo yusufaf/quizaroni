@@ -1,6 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vite-plus/test';
 import type { Card, Studyset } from 'shared/types';
+import { bookCredits } from '../../../testing/textbookCredits';
 import { buildExcelFile } from './officeExcel';
 
 const card = (fields: Partial<Card>): Card => ({
@@ -140,4 +141,13 @@ describe('buildExcelFile', () => {
         );
         expect(strings).toContain('only');
     });
+});
+
+it('credits textbooks in a Source column', async () => {
+    const { strings } = await build({
+        ...setOf([card({})]),
+        credits: bookCredits(1),
+    });
+    expect(strings).toContain('Source');
+    expect(strings.at(-1)).toContain('/books/b1/');
 });

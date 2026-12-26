@@ -1,9 +1,11 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import PptxGenJS from 'pptxgenjs';
 import { MIME_TYPES } from 'shared/constants';
+import { pageSources } from '../textbookSources';
 import { fitText, type TextBox } from './fitText';
 import {
     charactersOf,
+    cleanText,
     type OfficeFileBuilder,
     textWidth,
     toOfficeSet,
@@ -23,6 +25,8 @@ const COVER_TITLE = { ...FULL, y: 1, h: 2.4 };
 const COVER_BODY = { ...FULL, y: 3.6, h: 3.2 };
 const HEADING = { x: 0.75, y: 0.4, w: 11.83, h: 0.9 };
 const BODY = { x: 0.75, y: 1.5, w: 11.83, h: 5.4 };
+// Below every other box, with room for four lines.
+const SOURCES = { x: 0.75, y: 6.93, w: 11.83, h: 0.54 };
 
 const boxOf = ({ w, h }: { w: number; h: number }): TextBox => ({
     width: (w - INSET * 2) * POINTS_PER_INCH,
@@ -117,10 +121,34 @@ export const buildPowerPointFile: OfficeFileBuilder = async (
         ],
     });
 
+    const sources = pageSources(studyset.credits);
+    const addSlide = (masterName: string) => {
+        const slide = pptx.addSlide({ masterName });
+        if (sources.page.length > 0) {
+            slide.addText(
+                sources.page.map(({ text, url }, i) => ({
+                    text: cleanText(text),
+                    options: {
+                        breakLine: i < sources.page.length - 1,
+                        ...(url && { hyperlink: { url } }),
+                    },
+                })),
+                {
+                    ...SOURCES,
+                    margin: 0,
+                    fontSize: 8,
+                    color: '595959',
+                    valign: 'bottom',
+                }
+            );
+        }
+        return slide;
+    };
+
     let truncated = false;
-    const cover = pptx.addSlide({
-        masterName: includeMetadata ? 'Cover with details' : 'Cover',
-    });
+    const cover = addSlide(
+        includeMetadata ? 'Cover with details' : 'Cover'
+    );
     const addToCover = (
         name: 'title' | 'body',
         text: string,
@@ -149,7 +177,7 @@ export const buildPowerPointFile: OfficeFileBuilder = async (
         // A line break at the end stops the library splitting the others.
         const term = fitText(card.term.trim(), boxOf(FULL));
         for (const part of term.parts) {
-            pptx.addSlide({ masterName: 'Term' }).addText(part, {
+            addSlide('Term').addText(part, {
                 placeholder: 'title',
                 fontSize: term.fontSize,
             });
@@ -158,7 +186,7 @@ export const buildPowerPointFile: OfficeFileBuilder = async (
         const definition = fitText(card.definition.trim(), boxOf(BODY));
         const heading = toHeading(card.term);
         definition.parts.forEach((part, i) => {
-            const slide = pptx.addSlide({ masterName: 'Definition' });
+            const slide = addSlide('Definition');
             slide.addText(numbered(heading, i, definition.parts.length), {
                 placeholder: 'title',
                 fontSize: HEADING_SIZE,
@@ -172,6 +200,26 @@ export const buildPowerPointFile: OfficeFileBuilder = async (
             if (i === 0 && includeNotes && card.notes.length) {
                 slide.addNotes(card.notes.join('\n'));
             }
+        });
+    }
+
+    if (sources.end.length > 0) {
+        const list = fitText(
+            sources.end.map(({ text }) => cleanText(text)).join('\n'),
+            boxOf(BODY)
+        );
+        list.parts.forEach((part, i) => {
+            const slide = addSlide('Definition');
+            slide.addText(numbered('Sources', i, list.parts.length), {
+                placeholder: 'title',
+                fontSize: HEADING_SIZE,
+                bold: true,
+            });
+            slide.addText(part, {
+                placeholder: 'body',
+                fontSize: list.fontSize,
+                paraSpaceBefore: NO_SPACE,
+            });
         });
     }
 

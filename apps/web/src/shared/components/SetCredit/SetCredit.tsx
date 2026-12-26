@@ -4,9 +4,7 @@ import type { SxProps, Theme } from '@mui/material/styles';
 import type { TextbookCredit } from '@quizaroni/shared-types';
 import { NewTabHint } from 'components/DocsLink/DocsLink';
 import { useTranslation } from 'react-i18next';
-
-// OpenStax sets this wording, so it isn't translated.
-const FREE_ACCESS_WORDING = 'Access for free at';
+import { FREE_ACCESS_WORDING } from 'shared/utilities/textbookSources';
 
 const CreditLink = ({ href, children }: { href: string; children: string }) => (
     <Link

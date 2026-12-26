@@ -9,7 +9,13 @@ import { getTerminology } from 'shared/utilities/terminology';
  * Page 2: Definition with optional definition images and notes
  */
 export class FlashcardPdfGenerator extends BasePdfGenerator {
-    async generate(
+    private pageColor?: string;
+
+    protected override startExtraPage(doc: jsPDF): void {
+        if (this.pageColor) this.fillPageBackground(doc, this.pageColor);
+    }
+
+    protected async render(
         studyset: Studyset,
         cards: Card[],
         settings: PrintConfig
@@ -26,6 +32,9 @@ export class FlashcardPdfGenerator extends BasePdfGenerator {
                 doc.addPage();
             }
             isFirstPage = false;
+            this.pageColor = settings.showColors
+                ? card.backgroundColor
+                : undefined;
 
             await this.renderTermPage(
                 doc,
@@ -44,6 +53,11 @@ export class FlashcardPdfGenerator extends BasePdfGenerator {
                 settings,
                 studyset
             );
+
+            // Printed on both sides, every term has to start a new sheet.
+            if (this.hasFooter && doc.getNumberOfPages() % 2 === 1) {
+                doc.addPage();
+            }
         }
 
         return doc;

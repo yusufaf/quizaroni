@@ -2,6 +2,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vite-plus/test';
 import type { Card, Studyset } from 'shared/types';
+import { bookCredits } from '../../../testing/textbookCredits';
 import { buildWordFile } from './officeWord';
 
 const setOf = (cards: Partial<Card>[], fields: object = {}) =>
@@ -104,5 +105,29 @@ describe('buildWordFile', () => {
         ]);
         const plain = await build(setOf([]));
         expect(plain.lines(plain.xml)).not.toContain('Labels: a, b');
+    });
+});
+
+describe('textbook credits in Word', () => {
+    const footers = (files: Record<string, Uint8Array>) =>
+        Object.entries(files)
+            .filter(([name]) => /^word\/footer\d+\.xml$/.test(name))
+            .map(([, content]) => strFromU8(content))
+            .join('');
+
+    it('are in the page footer, or listed at the end when there are many', async () => {
+        const cards = [{ term: 'a', definition: 'b' }];
+        const none = await build(setOf(cards));
+        expect(footers(none.files)).toBe('');
+
+        const few = await build(setOf(cards, { credits: bookCredits(2) }));
+        expect(footers(few.files)).toContain('/books/b2/');
+        expect(few.lines(few.xml)).not.toContain('Sources');
+
+        const many = await build(setOf(cards, { credits: bookCredits(5) }));
+        expect(footers(many.files)).toContain('5 OpenStax books');
+        const lines = many.lines(many.xml);
+        expect(lines).toContain('Sources');
+        expect(lines.at(-1)).toContain('/books/b5/');
     });
 });
