@@ -20,6 +20,7 @@ import { FileStore } from './files/store';
 import { UploadRegistry } from './files/uploads';
 import { apiRequestGuard } from './http/api-guard';
 import { type ImageDeps, imageRoutes } from './images/routes';
+import { type TextbookDeps, textbookRoutes } from './textbooks/routes';
 import type { Mailer } from './mail/mailer';
 import { progressRoutes } from './progress/routes';
 import { sitemapSets } from './public/explore';
@@ -69,6 +70,8 @@ export type AppDeps = {
     ai?: AiDeps;
     /** Omitted means image search is off. */
     images?: ImageDeps;
+    /** Omitted means open textbooks are off. */
+    textbooks?: TextbookDeps;
     /** Omitted means Google Drive backup is off. */
     driveBackups?: DriveBackups;
     /** Omitted means feedback is off. */
@@ -140,6 +143,7 @@ export function createApp({
     social,
     ai = { enabled: false },
     images = { enabled: false },
+    textbooks = { enabled: false },
     driveBackups = new DriveBackups({
         db,
         mailer,
@@ -250,6 +254,8 @@ export function createApp({
         '/api/images',
         imageRoutes({ db, auth, files, quota, version, ...images })
     );
+
+    app.route('/api/textbooks', textbookRoutes({ auth, ...textbooks }));
 
     app.route(
         '/api/drive-backup',

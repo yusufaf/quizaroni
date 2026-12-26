@@ -15,6 +15,7 @@ export type ServerConfig = {
     insecureCookies: boolean;
     aiChat: boolean;
     imageSearch: boolean;
+    textbooks: boolean;
     driveBackup: boolean;
     publish: boolean;
     /** Youngest age that can sign up, in years; 0 means nobody is asked. */
@@ -78,6 +79,7 @@ Options (each can also be set with the QZ_* environment variable shown):
   --insecure-cookies <bool>  Allow session cookies over plain HTTP, for a trusted LAN without HTTPS (QZ_INSECURE_COOKIES, default false)
   --ai-chat <bool>     Let signed-in users chat with an AI provider through this server, using their own API key (QZ_AI_CHAT, default true)
   --image-search <bool>  Let signed-in users search Wikimedia Commons for free images and add them to cards, still in development (QZ_IMAGE_SEARCH, default false)
+  --textbooks <bool>   Let signed-in users make study sets from the key terms of free OpenStax textbooks, still in development (QZ_TEXTBOOKS, default false)
   --drive-backup <bool>  Let users back up their study sets to their own Google Drive every week; needs QZ_GOOGLE_CLIENT_ID and QZ_GOOGLE_CLIENT_SECRET (QZ_DRIVE_BACKUP, default false)
   --publish <bool>     Let users publish sets to Explore and share them by public link; off hides published sets until it's on again (QZ_PUBLISH, default true)
   --min-age <number>   Ask for birth month and year at sign-up and refuse anyone younger than this, 0 for off (QZ_MIN_AGE, default 0)
@@ -127,6 +129,7 @@ const ENV_NAMES = {
     'insecure-cookies': 'QZ_INSECURE_COOKIES',
     'ai-chat': 'QZ_AI_CHAT',
     'image-search': 'QZ_IMAGE_SEARCH',
+    textbooks: 'QZ_TEXTBOOKS',
     'drive-backup': 'QZ_DRIVE_BACKUP',
     publish: 'QZ_PUBLISH',
     'min-age': 'QZ_MIN_AGE',
@@ -167,6 +170,7 @@ function parseFlags(argv: string[]): Partial<Record<OptionName, string>> {
                 'insecure-cookies': { type: 'string' },
                 'ai-chat': { type: 'string' },
                 'image-search': { type: 'string' },
+                textbooks: { type: 'string' },
                 'drive-backup': { type: 'string' },
                 publish: { type: 'string' },
                 'min-age': { type: 'string' },
@@ -430,6 +434,7 @@ export function loadConfig(
     const insecureCookies = setting('insecure-cookies');
     const aiChat = setting('ai-chat');
     const imageSearch = setting('image-search');
+    const textbooks = setting('textbooks');
     const driveBackup = setting('drive-backup');
     const publish = setting('publish');
     const minAge = setting('min-age');
@@ -454,6 +459,7 @@ export function loadConfig(
             : false,
         aiChat: aiChat ? parseBoolean(aiChat) : true,
         imageSearch: imageSearch ? parseBoolean(imageSearch) : false,
+        textbooks: textbooks ? parseBoolean(textbooks) : false,
         driveBackup: driveBackup ? parseBoolean(driveBackup) : false,
         publish: publish ? parseBoolean(publish) : true,
         minAge: minAge ? parseMinAge(minAge) : 0,

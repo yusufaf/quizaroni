@@ -64,6 +64,14 @@ Flag: `--image-search <bool>`. Default `false`. Let signed-in users search Wikim
 
 Searches go through this server, so Wikimedia sees the server's address and the search terms. Results aren't filtered for age.
 
+### `QZ_TEXTBOOKS`
+
+Flag: `--textbooks <bool>`. Default `false`. Let signed-in users make study sets from the key terms of free [OpenStax](https://openstax.org/) textbooks. Still in development: the server part is ready, but the app has no pages for it yet.
+
+The server gets the books' key terms from `textbooks.quizaroni.com` and keeps a copy in memory. It sends nothing about your users there.
+
+Most of the books are licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which doesn't allow commercial use. If you charge for your server or run it for a business, check that license before you turn this on.
+
 ### `QZ_DRIVE_BACKUP`
 
 Flag: `--drive-backup <bool>`. Default `false`. Let signed-in users back up their study sets to their own Google Drive every week. Needs `QZ_GOOGLE_CLIENT_ID` and `QZ_GOOGLE_CLIENT_SECRET`, and some setup at Google: see [Google Drive backup](/self-host/sign-in-providers/#google-drive-backup).
