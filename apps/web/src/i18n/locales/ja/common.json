@@ -840,7 +840,8 @@
     },
     "footer": {
         "socials": "SNS",
-        "copyright": "© 2026 Quizaroni"
+        "copyright": "© 2026 Quizaroni",
+        "privacy": "プライバシー（英語）"
     },
     "sync": {
         "allCaughtUp": "すべての変更を同期済み",
