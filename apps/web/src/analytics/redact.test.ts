@@ -32,6 +32,7 @@ describe('redactUrl: private query params', () => {
     test.each([
         ['https://h/?label=Ms%20Khan%20period%203', 'https://h/'],
         ['/?label=Bio&x=1', '/?x=1'],
+        ['https://h/explore?q=my%20search&subject=math', 'https://h/explore?subject=math'],
         ['/?unlabeled=1', '/?unlabeled=1'],
     ])('%s -> %s', (input, expected) => {
         expect(redactUrl(input)).toBe(expected);
@@ -50,7 +51,7 @@ describe('redactUrl: inputs without an origin never gain one', () => {
 
 describe('redactUrl: everything else is returned as is', () => {
     test.each([
-        'https://h/explore?q=a%20b+c',
+        'https://h/explore?subject=a%20b+c',
         'https://h/classes/abc',
         'https://h/',
         '',
@@ -68,7 +69,6 @@ describe('redactUrl: everything else is returned as is', () => {
 describe('umamiBeforeSend', () => {
     const base = {
         website: 'site',
-        title: 'Join a class',
         name: 'click',
         data: { a: 1 },
     };
@@ -86,6 +86,19 @@ describe('umamiBeforeSend', () => {
                 url: 'https://h/join/invite',
                 referrer: '/signUp',
             });
+        }
+    );
+
+    test.each(['event', 'identify', 'performance'])(
+        'drops the page title, which can name a private set, from %s sends',
+        (type) => {
+            const result = umamiBeforeSend(type, {
+                ...base,
+                title: 'My private set',
+                url: 'https://h/view/abc',
+            });
+            expect(result).toEqual({ ...base, url: 'https://h/view/abc' });
+            expect(result && 'title' in result).toBe(false);
         }
     );
 
