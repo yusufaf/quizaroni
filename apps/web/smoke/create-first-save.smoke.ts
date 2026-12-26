@@ -35,3 +35,15 @@ test('the first save at /create creates the set', async ({ page }) => {
     await expect(page.getByText('typed term').first()).toBeVisible();
     await expect(page.getByText('Study set saved')).toHaveCount(0);
 });
+
+test('card fields can be tapped on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signInOrSignUp(page, {
+        email: 'card-text@example.com',
+        name: 'Card Text',
+    });
+    await page.goto('/create');
+    // Clicks, because a field hidden by its container can still be filled.
+    await page.getByPlaceholder('Enter a term').first().click();
+    await page.getByPlaceholder('Enter a definition').first().click();
+});

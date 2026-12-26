@@ -205,50 +205,43 @@ export const NewCardLabel = styled(Typography)(({ theme }) => ({
     color: theme.palette.primary.main,
 })) as typeof Typography;
 
-export const NewCardTerm = styled(FlexColumn)({
-    flex: '1 1 0',
+export const NewCardTerm = styled(FlexColumn)(({ theme }) => ({
+    // Not 0 when stacked: it would then be the height, and hide the fields.
+    flex: '1 1 auto',
     gap: '0.5rem',
     minWidth: '0',
     overflow: 'hidden',
-});
+    [theme.breakpoints.up('sm')]: { flexBasis: 0 },
+}));
 
-export const NewCardDefinition = styled(FlexColumn)({
-    flex: '1 1 0',
-    gap: '0.5rem',
-    minWidth: '0',
-    overflow: 'hidden',
-});
+export const NewCardDefinition = styled(NewCardTerm)(({ theme }) => ({
+    [theme.breakpoints.down('sm')]: {
+        paddingTop: '1.25rem',
+        borderTop: `1px solid ${theme.palette.divider}`,
+    },
+}));
 
 export const NewCardRow = styled('div')(({ theme }) => ({
     display: 'flex',
     // Stack term and definition on narrow screens; side by side once there's
-    // room. The divider follows: horizontal when stacked, vertical when not.
+    // room. Stacked, the definition's top border divides them.
     flexDirection: 'column',
     alignItems: 'stretch',
     gap: '1.25rem',
     padding: '0 1.5rem',
     position: 'relative',
-    '&::after': {
-        content: '""',
-        position: 'absolute',
-        left: '1.5rem',
-        right: '1.5rem',
-        top: '50%',
-        height: '1px',
-        backgroundColor: theme.palette.divider,
-        transform: 'translateY(-50%)',
-    },
     [theme.breakpoints.up('sm')]: {
         flexDirection: 'row',
         alignItems: 'flex-start',
         gap: '2rem',
         '&::after': {
+            content: '""',
+            position: 'absolute',
             left: '50%',
-            right: 'auto',
             top: '0',
             bottom: '0',
             width: '1px',
-            height: 'auto',
+            backgroundColor: theme.palette.divider,
             transform: 'translateX(-50%)',
         },
     },
