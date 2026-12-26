@@ -644,6 +644,40 @@ export const ClassResponseSchema = z.object({
         joinCode: z.string().nullable(),
         joinCodeEnabled: z.boolean().nullable(),
         joinCodeExpiresAt: TimestampSchema.nullable(),
+        // Only while the instance has leaderboards on.
+        leaderboard: z
+            .object({ enabled: z.boolean(), joined: z.boolean() })
+            .optional(),
+    }),
+});
+
+export const LeaderboardResponseSchema = z.object({
+    leaderboard: z.object({
+        enabled: z.boolean(),
+        joined: z.boolean(),
+        participants: z.number().int(),
+        top: z.array(
+            z.object({
+                place: z.number().int(),
+                name: z.string(),
+                value: z.number(),
+                isYou: z.boolean(),
+            })
+        ),
+        tied: z
+            .object({
+                place: z.number().int(),
+                count: z.number().int(),
+                value: z.number(),
+            })
+            .nullable(),
+        you: z
+            .object({
+                place: z.number().int(),
+                value: z.number(),
+                listed: z.boolean(),
+            })
+            .nullable(),
     }),
 });
 

@@ -6,7 +6,7 @@ sidebar:
 ---
 
 :::note
-Available when your server has Classes turned on. Admins: see [`QZ_CLASSES`](/self-host/configuration/#qz_classes), and [`QZ_STREAM`](/self-host/configuration/#qz_stream) for the class stream.
+Available when your server has Classes turned on. Admins: see [`QZ_CLASSES`](/self-host/configuration/#qz_classes), [`QZ_STREAM`](/self-host/configuration/#qz_stream) for the class stream, and [`QZ_LEADERBOARDS`](/self-host/configuration/#qz_leaderboards) for leaderboards.
 :::
 
 ## Turn on teacher features
@@ -103,6 +103,18 @@ On the **People** tab, open a person's menu to **Make co-teacher**, **Make stude
 The **Stream** tab is a feed for the class. Write in **Announce something to your class** and select **Post**. Select **Pin** to keep a post at the top.
 
 Under **Who can post**, choose **Students can post and comment**, **Students can only comment** or **Only teachers can post and comment**.
+
+## Leaderboard
+
+The **Leaderboard** tab ranks students by **Days studied**, **Study time**, **Sessions finished** or **Cards answered**, for **This week** or **All time**. Under **Set**, choose one of the class's sets or **All sets**.
+
+- Students are only on it if they join it themselves. You see the same leaderboard as they do.
+- It names at most five students, and never more than half of those with a score, so it doesn't show who's last. If students are tied and don't all fit, it shows how many there are instead of their names.
+- Only study made after joining counts, and only on sets shared with the class.
+
+To turn it off, switch off **Leaderboard for this class**. Earlier scores are kept in case you turn it on again.
+
+Scores come from each student's device, so use the leaderboard for motivation, not for grades.
 
 ## Rename or delete a class
 

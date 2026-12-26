@@ -44,6 +44,7 @@ export default defineConfig({
             QZ_TRUST_PROXY: 'true',
             QZ_CLASSES: 'true',
             QZ_STREAM: 'true',
+            QZ_LEADERBOARDS: 'true',
             QZ_GOOGLE_CLIENT_ID: 'smoke',
             QZ_GOOGLE_CLIENT_SECRET: 'smoke',
             QZ_GITHUB_CLIENT_ID: 'smoke',
