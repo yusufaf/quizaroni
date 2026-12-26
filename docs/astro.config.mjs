@@ -80,6 +80,7 @@ export default defineConfig({
                     items: [{ autogenerate: { directory: 'compare' } }],
                 },
                 { label: 'Contributing', slug: 'contributing' },
+                { label: 'Privacy policy', slug: 'privacy' },
             ],
         }),
     ],
