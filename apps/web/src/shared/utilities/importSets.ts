@@ -1,4 +1,4 @@
-import { MAX_STUDYSET_BYTES } from '@quizaroni/shared-types';
+import { MAX_STUDYSET_BYTES, type TextbookCredit } from '@quizaroni/shared-types';
 import { DEFAULT_CATEGORIES } from 'shared/constants';
 import type { Card, StudysetMetadata } from 'shared/types';
 import { findImportDuplicates } from './duplicateCards';
@@ -9,6 +9,7 @@ export type SetDetails = {
     description?: string;
     favorited?: boolean;
     metadata?: Partial<StudysetMetadata>;
+    credits?: TextbookCredit[];
 };
 
 export type PlannedSet = {

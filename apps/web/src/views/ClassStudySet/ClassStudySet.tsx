@@ -18,17 +18,19 @@ import {
     ArrowBack,
     ContentCopy,
     DeleteOutline,
+    EmojiEventsOutlined,
     NoteAdd,
     Star,
     StarBorder,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import CardMedia from 'components/CardMedia/CardMedia';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
 import type { Note, Studyset } from 'shared/types';
 import { cardTextSx } from 'styles/cardText';
+import { useClass } from 'state/api/classesAPI';
 import { useGetUser } from 'state/api/usersAPI';
 import {
     useClassSetOverlay,
@@ -36,6 +38,32 @@ import {
 } from 'state/local/hooks/useClassStudyset';
 import StudyModesGrid from 'views/ViewStudySet/StudyModesGrid/StudyModesGrid';
 import CopyClassSetDialog from './CopyClassSetDialog';
+
+// Only for a set opened from a class: several classes can share one set.
+const LeaderboardLink = ({
+    classId,
+    studysetUUID,
+}: {
+    classId: string;
+    studysetUUID: string;
+}) => {
+    const { t } = useTranslation();
+    const { data: cls } = useClass(classId);
+    if (!cls?.leaderboard?.enabled) return null;
+    const params = new URLSearchParams({
+        tab: 'leaderboard',
+        set: studysetUUID,
+    });
+    return (
+        <Button
+            component={RouterLink}
+            to={`/classes/${encodeURIComponent(classId)}?${params}`}
+            startIcon={<EmojiEventsOutlined />}
+        >
+            {t('classes.leaderboard.tab')}
+        </Button>
+    );
+};
 
 type Actions = ReturnType<typeof useClassSetOverlayActions>;
 
@@ -106,6 +134,8 @@ type Props = { studyset: Studyset };
 // overlay on this device; nothing here writes to the teacher's set.
 const ClassStudySet = ({ studyset }: Props) => {
     const { t } = useTranslation();
+    const location = useLocation();
+    const classId = (location.state as { classId?: string } | null)?.classId;
     const navigate = useNavigate();
     const { data: userData = DEFAULT_USER_RESPONSE } = useGetUser();
     const overlay = useClassSetOverlay(studyset.studysetUUID);
@@ -222,6 +252,12 @@ const ClassStudySet = ({ studyset }: Props) => {
                         color="primary"
                         variant="outlined"
                     />
+                    {classId && (
+                        <LeaderboardLink
+                            classId={classId}
+                            studysetUUID={studyset.studysetUUID}
+                        />
+                    )}
                     <Button
                         startIcon={<ContentCopy />}
                         onClick={() => setCopying(true)}

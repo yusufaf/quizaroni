@@ -1,0 +1,1 @@
+ALTER TABLE `studyset` ADD `credits` text;

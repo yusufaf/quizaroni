@@ -110,7 +110,7 @@ export class FlashcardPdfGenerator extends BasePdfGenerator {
         // Important indicator
         if (card.important) {
             doc.setFontSize(30);
-            doc.text('⭐', pageWidth - 50, 50);
+            this.drawText(doc, '⭐', pageWidth - 50, 50);
         }
     }
 
@@ -182,7 +182,7 @@ export class FlashcardPdfGenerator extends BasePdfGenerator {
         // Important indicator
         if (card.important) {
             doc.setFontSize(30);
-            doc.text('⭐', pageWidth - 50, 50);
+            this.drawText(doc, '⭐', pageWidth - 50, 50);
         }
     }
 }

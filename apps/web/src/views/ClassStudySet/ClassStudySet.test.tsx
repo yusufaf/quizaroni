@@ -9,6 +9,7 @@ import {
     vi,
 } from 'vite-plus/test';
 import {
+    cleanup,
     fireEvent,
     render,
     screen,
@@ -29,6 +30,7 @@ const CARD = '55555555-5555-4555-8555-555555555555';
 const mocks = vi.hoisted(() => ({
     copy: vi.fn(),
     user: undefined as unknown,
+    leaderboard: undefined as unknown,
     toast: { success: vi.fn(), error: vi.fn() },
 }));
 
@@ -41,6 +43,9 @@ vi.mock('react-i18next', () => ({
 vi.mock('react-toastify', () => ({ toast: mocks.toast }));
 vi.mock('shared/auth/session/SessionProvider', () => ({
     useSession: () => ({ user: { id: 'student' }, isAuthenticated: true }),
+}));
+vi.mock('state/api/classesAPI', () => ({
+    useClass: () => ({ data: { leaderboard: mocks.leaderboard } }),
 }));
 vi.mock('state/api/usersAPI', () => ({
     useGetUser: () => ({ data: mocks.user }),
@@ -97,9 +102,9 @@ afterEach(async () => {
     await resetDatabase();
 });
 
-const renderSet = (set = studyset) =>
+const renderSet = (set = studyset, state?: { classId: string }) =>
     render(
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[{ pathname: '/view', state }]}>
             <QueryClientProvider
                 client={
                     new QueryClient({
@@ -113,6 +118,33 @@ const renderSet = (set = studyset) =>
     );
 
 const overlay = () => classSetOverlayRepository.get('student', SET);
+
+describe('ClassStudySet leaderboard link', () => {
+    const link = () =>
+        screen.queryByRole('link', { name: 'classes.leaderboard.tab' });
+
+    afterEach(() => {
+        mocks.leaderboard = undefined;
+    });
+
+    it('opens the class it came from, on this set', () => {
+        mocks.leaderboard = { enabled: true, joined: false };
+        renderSet(studyset, { classId: 'c1' });
+        expect(link()?.getAttribute('href')).toBe(
+            `/classes/c1?tab=leaderboard&set=${SET}`
+        );
+    });
+
+    it('is missing without a class or with the leaderboard off', () => {
+        mocks.leaderboard = { enabled: true, joined: false };
+        renderSet();
+        expect(link()).toBeNull();
+        cleanup();
+        mocks.leaderboard = { enabled: false, joined: true };
+        renderSet(studyset, { classId: 'c1' });
+        expect(link()).toBeNull();
+    });
+});
 
 describe('ClassStudySet', () => {
     it('shows the set read-only, with study modes', () => {

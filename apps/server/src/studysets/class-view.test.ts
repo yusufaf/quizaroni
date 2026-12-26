@@ -82,6 +82,7 @@ function row(overrides: Partial<Row> = {}): Row {
         saveCount: 4,
         revision: 7,
         copiedFrom: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+        credits: null,
         ...overrides,
     };
 }

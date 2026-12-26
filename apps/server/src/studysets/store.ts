@@ -1,7 +1,9 @@
 import {
     isSubjectId,
     MAX_STUDYSET_BYTES,
+    mergeTextbookCredits,
     type SubjectId,
+    type TextbookCredit,
     type UnpublishedOnSave,
 } from '@quizaroni/shared-types';
 import { and, asc, eq, inArray } from 'drizzle-orm';
@@ -44,6 +46,7 @@ export type StudysetView = {
     subject?: SubjectId;
     publishedAt?: string;
     copiedFrom?: { studysetUUID: string };
+    credits?: TextbookCredit[];
 };
 
 export class StudysetTooLargeError extends Error {
@@ -78,6 +81,7 @@ function storedView(row: Row): StudysetView {
         ...(row.copiedFrom && {
             copiedFrom: { studysetUUID: row.copiedFrom },
         }),
+        ...(row.credits && { credits: row.credits }),
     };
 }
 
@@ -154,12 +158,22 @@ function changesContent(row: Row, fields: StudysetFields): boolean {
     );
 }
 
+// Adding a credit isn't a content change: any two saves' credits combine, so
+// one can't conflict with another.
+function withAddedCredits(
+    stored: TextbookCredit[] | null,
+    added: TextbookCredit[] | undefined
+): TextbookCredit[] | null {
+    return added?.length ? mergeTextbookCredits(stored, added) : stored;
+}
+
 // Only a write that grows a set past the cap is refused, so a set already
 // over it (say, from an import) can still be viewed, edited and shrunk.
 function applyWrite(row: Row, write: StudysetWrite, now: Date): Row {
     const next: Row = {
         ...row,
         ...write.fields,
+        credits: withAddedCredits(row.credits, write.fields.credits),
         metadata: { ...row.metadata, ...write.metadata },
         updatedAt: now,
         revision: row.revision + (changesContent(row, write.fields) ? 1 : 0),
@@ -333,6 +347,7 @@ export function writeOwned(
             cards: next.cards,
             categories: next.categories,
             labels: next.labels,
+            credits: next.credits,
             metadata: next.metadata,
             lastViewed: next.lastViewed,
             updatedAt: next.updatedAt,
@@ -430,6 +445,7 @@ export function createStudyset(
                 saveCount: 0,
                 revision: 0,
                 copiedFrom: null,
+                credits: null,
             };
             const resolved = resolveCardFiles(
                 tx,
