@@ -20,7 +20,7 @@ import {
 import { alpha } from '@mui/material/styles';
 import { MoreVert } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useSession } from 'shared/auth/session/SessionProvider';
 import { LoadingIndicator } from 'shared/components';
@@ -38,7 +38,16 @@ import InvitePanel from './InvitePanel';
 import People from './People';
 import RenameClassDialog from './RenameClassDialog';
 
-type TabKey = 'stream' | 'sets' | 'assignments' | 'people' | 'leaderboard';
+const TAB_KEYS = [
+    'stream',
+    'sets',
+    'assignments',
+    'people',
+    'leaderboard',
+] as const;
+type TabKey = (typeof TAB_KEYS)[number];
+const isTabKey = (value: string | null): value is TabKey =>
+    (TAB_KEYS as readonly (string | null)[]).includes(value);
 
 // Classrooms, still behind the instance's QZ_CLASSES flag.
 const ClassPage = () => {
@@ -56,7 +65,13 @@ const ClassPage = () => {
     const [manageAnchor, setManageAnchor] = useState<HTMLElement | null>(null);
     const [renaming, setRenaming] = useState(false);
     const [deleting, setDeleting] = useState(false);
-    const [tab, setTab] = useState<TabKey | null>(null);
+    // In the URL, so a set can link to its leaderboard and Back returns to the
+    // same tab. Replaced, so Back leaves the class in one step.
+    const [params, setParams] = useSearchParams();
+    const tabParam = params.get('tab');
+    const tab = isTabKey(tabParam) ? tabParam : null;
+    const setTab = (value: TabKey) =>
+        setParams({ tab: value }, { replace: true });
     useBrowserTitle(detail.data?.name ?? t('pageTitles.class'));
 
     if (status.isPending || (status.data?.enabled && detail.isPending)) {
@@ -95,7 +110,9 @@ const ClassPage = () => {
         (leaderboard.enabled || leaderboard.joined || cls.role !== 'student');
     const fallback: TabKey = streamOn ? 'stream' : 'sets';
     const current: TabKey =
-        tab === null || (tab === 'leaderboard' && !leaderboardOn)
+        tab === null ||
+        (tab === 'stream' && !streamOn) ||
+        (tab === 'leaderboard' && !leaderboardOn)
             ? fallback
             : tab;
     const panel = (key: TabKey) => ({
@@ -226,6 +243,16 @@ const ClassPage = () => {
                                     classId={cls.id}
                                     viewerRole={cls.role}
                                     status={leaderboard}
+                                    setId={params.get('set')}
+                                    onSetChange={(set) =>
+                                        setParams(
+                                            {
+                                                tab: 'leaderboard',
+                                                ...(set ? { set } : {}),
+                                            },
+                                            { replace: true }
+                                        )
+                                    }
                                 />
                             )}
                         </Box>

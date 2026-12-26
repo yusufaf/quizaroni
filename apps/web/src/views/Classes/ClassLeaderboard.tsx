@@ -305,15 +305,23 @@ type Props = {
     classId: string;
     viewerRole: ClassRole;
     status: NonNullable<ClassDetail['leaderboard']>;
+    // The set to rank by; null for all of them.
+    setId: string | null;
+    onSetChange: (setId: string | null) => void;
 };
 
 // Ranks the students who joined. Behind the instance's QZ_LEADERBOARDS flag.
-const ClassLeaderboard = ({ classId, viewerRole, status }: Props) => {
+const ClassLeaderboard = ({
+    classId,
+    viewerRole,
+    status,
+    setId,
+    onSetChange,
+}: Props) => {
     const { t } = useTranslation();
     const sets = useClassSets(classId);
     const [metric, setMetric] = useState<LeaderboardMetric>('days');
     const [period, setPeriod] = useState<LeaderboardPeriod>('week');
-    const [setId, setSetId] = useState<string | null>(null);
     // A set unshared meanwhile has no board of its own any more.
     const studysetUUID =
         sets.data?.find((s) => s.studysetUUID === setId)?.studysetUUID ?? null;
@@ -371,7 +379,7 @@ const ClassLeaderboard = ({ classId, viewerRole, status }: Props) => {
                             label={t('classes.leaderboard.set.label')}
                             value={studysetUUID ?? ALL_SETS}
                             onChange={(e) =>
-                                setSetId(
+                                onSetChange(
                                     e.target.value === ALL_SETS
                                         ? null
                                         : e.target.value
@@ -397,11 +405,16 @@ const ClassLeaderboard = ({ classId, viewerRole, status }: Props) => {
                             min: LEADERBOARD_MIN_CARDS,
                         })}
                     </Typography>
-                    <Board
-                        classId={classId}
-                        filters={{ metric, period, studysetUUID }}
-                        joined={status.joined}
-                    />
+                    {/* Not all sets first and then the linked one. */}
+                    {setId !== null && sets.isPending ? (
+                        <LoadingIndicator />
+                    ) : (
+                        <Board
+                            classId={classId}
+                            filters={{ metric, period, studysetUUID }}
+                            joined={status.joined}
+                        />
+                    )}
                 </Stack>
             )}
             {status.joined && <LeaveButton classId={classId} />}
