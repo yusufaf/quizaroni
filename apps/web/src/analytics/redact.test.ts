@@ -16,6 +16,16 @@ describe('redactUrl: /join paths', () => {
     });
 });
 
+describe('redactUrl: textbooks', () => {
+    test.each([
+        ['https://h/textbooks/algae-2e', 'https://h/textbooks'],
+        ['/textbooks?q=algae&subject=science', '/textbooks?subject=science'],
+        ['/textbooks', '/textbooks'],
+    ])('%s -> %s', (input, expected) => {
+        expect(redactUrl(input)).toBe(expected);
+    });
+});
+
 describe('redactUrl: secret query params', () => {
     test.each([
         ['https://h/signUp?invite=T', 'https://h/signUp'],
@@ -33,7 +43,10 @@ describe('redactUrl: private query params', () => {
         ['https://h/?label=Ms%20Khan%20period%203', 'https://h/'],
         ['/?label=Bio&x=1', '/?x=1'],
         ['/study/abc/flashcards?category=My%20vocab', '/study/abc/flashcards'],
-        ['https://h/explore?q=my%20search&subject=math', 'https://h/explore?subject=math'],
+        [
+            'https://h/explore?q=my%20search&subject=math',
+            'https://h/explore?subject=math',
+        ],
         ['/?unlabeled=1', '/?unlabeled=1'],
     ])('%s -> %s', (input, expected) => {
         expect(redactUrl(input)).toBe(expected);

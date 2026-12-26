@@ -10,6 +10,7 @@ import {
 } from '@playwright/test';
 import baseline from './a11y-baseline.json' with { type: 'json' };
 import { askBirthDate, post, signInOrSignUp } from './account';
+import { stubTextbooks } from './textbookStubs';
 import { compareToBaseline, type BaselineEntry } from './a11yBaseline';
 
 // axe on the rendered pages, against WCAG 2.2 AA plus best practices
@@ -320,6 +321,38 @@ async function scanImportPage(
     await scan(page, testInfo, `import-page-preview${suffix}`, options);
 }
 
+// Scans the list of textbooks, a search for a missing one, a book with
+// a chapter open and ticked, and
+// the check before creating.
+async function scanTextbooks(
+    page: Page,
+    testInfo: TestInfo,
+    suffix: string,
+    options?: { rules: string[] }
+) {
+    await stubTextbooks(page);
+    await page.goto('/textbooks?q=pebble');
+    await expect(page.getByText(/key terms for Pebble Studies/)).toBeVisible();
+    await scan(page, testInfo, `textbooks-missing${suffix}`, options);
+
+    await page.getByLabel('Search books').fill('');
+    const book = page.getByRole('link', { name: 'Pond Life 2e' });
+    await expect(book).toBeVisible();
+    await scan(page, testInfo, `textbooks${suffix}`, options);
+
+    await book.click();
+    await page.getByRole('checkbox', { name: /^1\. Ducks/ }).check();
+    await page.getByRole('button', { name: 'Preview chapter 1,' }).click();
+    await expect(page.getByText('Definition 1a')).toBeVisible();
+    await scan(page, testInfo, `textbook${suffix}`, options);
+
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(
+        page.getByRole('heading', { name: 'Check your new sets' })
+    ).toBeFocused();
+    await scan(page, testInfo, `textbook-check${suffix}`, options);
+}
+
 const RESTORE_DOWNLOAD = JSON.stringify({
     format: 'quizaroni-user-data',
     version: 1,
@@ -460,6 +493,17 @@ test.describe('signed in', () => {
         const options = { rules: ['color-contrast'] };
         await scanImportPage(page, testInfo, '-dark', options);
         await scanRestorePreview(page, testInfo, '-dark', options);
+    });
+
+    test('textbooks', async ({ page }, testInfo) => {
+        await scanTextbooks(page, testInfo, '');
+    });
+
+    test('textbooks-dark', async ({ page }, testInfo) => {
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await scanTextbooks(page, testInfo, '-dark', {
+            rules: ['color-contrast'],
+        });
     });
 
     test('import-page-320', async ({ page }, testInfo) => {
