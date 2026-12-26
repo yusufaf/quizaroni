@@ -94,8 +94,16 @@ describe('readTextbookCredit', () => {
 describe('lists of credits', () => {
     test('merging keeps the first credit for a book', () => {
         const renamed = { ...BIOLOGY, title: 'Renamed' };
+        const otherPage = {
+            ...BIOLOGY,
+            url: 'https://openstax.org/books/biology-2e/pages/4-introduction',
+        };
         expect(
-            mergeTextbookCredits([BIOLOGY], undefined, [renamed, CHEMISTRY])
+            mergeTextbookCredits([BIOLOGY], undefined, [
+                renamed,
+                otherPage,
+                CHEMISTRY,
+            ])
         ).toEqual([BIOLOGY, CHEMISTRY]);
     });
 

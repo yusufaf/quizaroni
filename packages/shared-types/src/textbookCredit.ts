@@ -18,7 +18,7 @@ export type TextbookCredit = {
     title: string;
     license: (typeof LICENSES)[number]['license'];
     licenseUrl: (typeof LICENSES)[number]['licenseUrl'];
-    /** Where the book can be read for free. Tells one book from another. */
+    /** Where the book can be read for free. */
     url: string;
 };
 
@@ -57,6 +57,9 @@ export function readTextbookCredit(value: unknown): TextbookCredit | undefined {
     return { provider, title, ...license, url };
 }
 
+// Any page of a book is the same book.
+const bookOf = ({ url }: TextbookCredit) => url.split('/pages/')[0]!;
+
 /**
  * Every credit in the lists, one per book. The first one for a book stands,
  * so a list put first can be added to but never changed.
@@ -64,11 +67,12 @@ export function readTextbookCredit(value: unknown): TextbookCredit | undefined {
 export function mergeTextbookCredits(
     ...lists: (readonly TextbookCredit[] | null | undefined)[]
 ): TextbookCredit[] {
-    const byUrl = new Map<string, TextbookCredit>();
+    const byBook = new Map<string, TextbookCredit>();
     for (const credit of lists.flatMap((list) => list ?? [])) {
-        if (!byUrl.has(credit.url)) byUrl.set(credit.url, credit);
+        const book = bookOf(credit);
+        if (!byBook.has(book)) byBook.set(book, credit);
     }
-    return [...byUrl.values()].slice(0, MAX_TEXTBOOK_CREDITS);
+    return [...byBook.values()].slice(0, MAX_TEXTBOOK_CREDITS);
 }
 
 /**
