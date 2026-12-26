@@ -96,7 +96,7 @@ export type CreateAssignmentInput = {
 // A prefix: every class query is cached per account.
 const CLASSES_KEY = ['classes'];
 
-const classKey = (userId: string | null, classId: string) => [
+export const classKey = (userId: string | null, classId: string) => [
     ...CLASSES_KEY,
     userId,
     'class',

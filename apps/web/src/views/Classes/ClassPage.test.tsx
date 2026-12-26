@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { HttpError } from 'state/api/apiClient';
 import ClassPage from './ClassPage';
@@ -71,6 +77,12 @@ vi.mock('./ClassAssignments', () => ({
     ),
 }));
 
+vi.mock('./ClassLeaderboard', () => ({
+    default: ({ viewerRole }: { viewerRole: string }) => (
+        <p>leaderboard:{viewerRole}</p>
+    ),
+}));
+
 vi.mock('./People', () => ({
     default: ({ viewerRole }: { viewerRole: string }) => (
         <p>people:{viewerRole}</p>
@@ -134,6 +146,40 @@ const openDelete = () => {
 
 const openPeople = () =>
     fireEvent.click(screen.getByRole('tab', { name: 'classes.people.tab' }));
+
+describe('ClassPage leaderboard tab', () => {
+    const tab = () =>
+        screen.queryByRole('tab', { name: 'classes.leaderboard.tab' });
+    const open = (
+        role: string,
+        leaderboard?: { enabled: boolean; joined: boolean }
+    ) => {
+        mocks.detail = done({ ...CLASS, role, joinCode: null, leaderboard });
+        renderPage();
+    };
+
+    it('is hidden when the server has no leaderboards', () => {
+        open('student');
+        expect(tab()).toBeNull();
+    });
+
+    it('opens the leaderboard', () => {
+        open('student', { enabled: true, joined: false });
+        fireEvent.click(tab()!);
+        expect(screen.getByText('leaderboard:student')).toBeTruthy();
+    });
+
+    it('while off, stays for teachers and for students who joined', () => {
+        open('student', { enabled: false, joined: false });
+        expect(tab()).toBeNull();
+        cleanup();
+        open('student', { enabled: false, joined: true });
+        expect(tab()).not.toBeNull();
+        cleanup();
+        open('co_teacher', { enabled: false, joined: false });
+        expect(tab()).not.toBeNull();
+    });
+});
 
 describe('ClassPage', () => {
     it('is a not-found page for a class the user is not in', () => {

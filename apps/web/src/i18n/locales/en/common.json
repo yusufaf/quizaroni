@@ -1195,6 +1195,74 @@
                 "many_other": "{{count}} new posts"
             }
         },
+        "leaderboard": {
+            "tab": "Leaderboard",
+            "tableLabel": "Leaderboard",
+            "rankBy": "Rank by",
+            "metric": {
+                "days": "Days studied",
+                "time": "Study time",
+                "sessions": "Sessions finished",
+                "cards": "Cards answered"
+            },
+            "help": {
+                "days": "Days with at least {{min}} cards answered.",
+                "time": "Time spent answering cards. Long breaks don't count.",
+                "sessions": "Finished study sessions with at least {{min}} cards answered.",
+                "cards": "Each card counts once per session each day."
+            },
+            "period": {
+                "label": "Period",
+                "week": "This week",
+                "all": "All time"
+            },
+            "set": {
+                "label": "Set",
+                "all": "All sets"
+            },
+            "place": "Place",
+            "student": "Student",
+            "you": "{{name}} (you)",
+            "score": {
+                "days_one": "{{count}} day",
+                "days_other": "{{count}} days",
+                "sessions_one": "{{count}} session",
+                "sessions_other": "{{count}} sessions",
+                "cards_one": "{{count}} card",
+                "cards_other": "{{count}} cards",
+                "minutes": "{{minutes}} min",
+                "hours": "{{hours}} h {{minutes}} min"
+            },
+            "tied_one": "{{count}} student has this place",
+            "tied_other": "{{count}} students share this place",
+            "participants_one": "{{count}} student has a score.",
+            "participants_other": "{{count}} students have a score.",
+            "yourPlace": "Your place: {{place}} of {{total}}, with {{score}}. Only you can see this.",
+            "noScore": "You don't have a score here yet. Study one of the class's sets to get one.",
+            "empty": "Nobody has a score here yet.",
+            "loadFailed": "Couldn't load the leaderboard.",
+            "off": "Your teacher turned off this leaderboard. Your scores are still stored. To delete them, leave the leaderboard.",
+            "join": {
+                "title": "Join this leaderboard?",
+                "seen": "Everyone in this class can see your name and score when you're near the top. Otherwise, only you can see your place.",
+                "stored": "From now on, the server stores which of the class's sets you study, when, for how long and how many cards. If you leave the leaderboard, that's deleted.",
+                "button": "Join leaderboard",
+                "failed": "Couldn't join the leaderboard. Try again."
+            },
+            "leave": {
+                "button": "Leave leaderboard",
+                "title": "Leave this leaderboard?",
+                "body": "Your scores in this class are deleted. If you join again, you start from zero.",
+                "action": "Leave",
+                "failed": "Couldn't leave the leaderboard. Try again."
+            },
+            "teacher": {
+                "switch": "Leaderboard for this class",
+                "on": "Students choose whether to join. You see the same leaderboard as they do.",
+                "off": "Students can't see the leaderboard, and study doesn't count while it's off. Earlier scores are kept.",
+                "failed": "Couldn't change the leaderboard. Try again."
+            }
+        },
         "tabsLabel": "Class sections",
         "sets": {
             "tab": "Sets",

@@ -1195,6 +1195,74 @@
                 "many_other": "{{count}} publicaciones nuevas"
             }
         },
+        "leaderboard": {
+            "tab": "Clasificación",
+            "tableLabel": "Clasificación",
+            "rankBy": "Ordenar por",
+            "metric": {
+                "days": "Días de estudio",
+                "time": "Tiempo de estudio",
+                "sessions": "Sesiones terminadas",
+                "cards": "Tarjetas respondidas"
+            },
+            "help": {
+                "days": "Días con al menos {{min}} tarjetas respondidas.",
+                "time": "Tiempo dedicado a responder tarjetas. Las pausas largas no cuentan.",
+                "sessions": "Sesiones de estudio terminadas con al menos {{min}} tarjetas respondidas.",
+                "cards": "Cada tarjeta cuenta una vez por sesión y día."
+            },
+            "period": {
+                "label": "Periodo",
+                "week": "Esta semana",
+                "all": "Desde el principio"
+            },
+            "set": {
+                "label": "Set",
+                "all": "Todos los sets"
+            },
+            "place": "Puesto",
+            "student": "Estudiante",
+            "you": "{{name}} (tú)",
+            "score": {
+                "days_one": "{{count}} día",
+                "days_other": "{{count}} días",
+                "sessions_one": "{{count}} sesión",
+                "sessions_other": "{{count}} sesiones",
+                "cards_one": "{{count}} tarjeta",
+                "cards_other": "{{count}} tarjetas",
+                "minutes": "{{minutes}} min",
+                "hours": "{{hours}} h {{minutes}} min"
+            },
+            "tied_one": "{{count}} estudiante tiene este puesto",
+            "tied_other": "{{count}} estudiantes comparten este puesto",
+            "participants_one": "{{count}} estudiante tiene puntuación.",
+            "participants_other": "{{count}} estudiantes tienen puntuación.",
+            "yourPlace": "Tu puesto: {{place}} de {{total}}, con {{score}}. Solo tú puedes ver esto.",
+            "noScore": "Aún no tienes puntuación aquí. Estudia uno de los sets de la clase para conseguirla.",
+            "empty": "Aún nadie tiene puntuación aquí.",
+            "loadFailed": "No se pudo cargar la clasificación.",
+            "off": "Tu docente desactivó esta clasificación. Tus puntuaciones siguen guardadas. Para eliminarlas, sal de la clasificación.",
+            "join": {
+                "title": "¿Unirte a esta clasificación?",
+                "seen": "Toda la clase puede ver tu nombre y tu puntuación cuando estás entre los primeros puestos. Si no, solo tú puedes ver tu puesto.",
+                "stored": "A partir de ahora, el servidor guarda qué sets de la clase estudias, cuándo, durante cuánto tiempo y cuántas tarjetas. Si sales de la clasificación, eso se elimina.",
+                "button": "Unirme a la clasificación",
+                "failed": "No se pudo unirte a la clasificación. Inténtalo de nuevo."
+            },
+            "leave": {
+                "button": "Salir de la clasificación",
+                "title": "¿Salir de esta clasificación?",
+                "body": "Se eliminan tus puntuaciones en esta clase. Si vuelves a unirte, empiezas de cero.",
+                "action": "Salir",
+                "failed": "No se pudo salir de la clasificación. Inténtalo de nuevo."
+            },
+            "teacher": {
+                "switch": "Clasificación de esta clase",
+                "on": "Los estudiantes deciden si se unen. Ves la misma clasificación que ellos.",
+                "off": "Los estudiantes no pueden ver la clasificación y el estudio no cuenta mientras está desactivada. Las puntuaciones anteriores se conservan.",
+                "failed": "No se pudo cambiar la clasificación. Inténtalo de nuevo."
+            }
+        },
         "tabsLabel": "Secciones de la clase",
         "sets": {
             "tab": "Sets",

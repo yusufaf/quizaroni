@@ -26,14 +26,11 @@ import { useSession } from 'shared/auth/session/SessionProvider';
 import { LoadingIndicator } from 'shared/components';
 import useBrowserTitle from 'shared/hooks/useBrowserTitle';
 import { isHttpStatus } from 'state/api/apiClient';
-import {
-    useClass,
-    useDeleteClass,
-    useLeaveClass,
-} from 'state/api/classesAPI';
+import { useClass, useDeleteClass, useLeaveClass } from 'state/api/classesAPI';
 import { useTeacherStatus } from 'state/api/teacherAPI';
 import NotFound from 'views/NotFound/NotFound';
 import ClassAssignments from './ClassAssignments';
+import ClassLeaderboard from './ClassLeaderboard';
 import ClassSets from './ClassSets';
 import ClassStream from './ClassStream';
 import ClassInvites from './ClassInvites';
@@ -41,7 +38,7 @@ import InvitePanel from './InvitePanel';
 import People from './People';
 import RenameClassDialog from './RenameClassDialog';
 
-type TabKey = 'stream' | 'sets' | 'assignments' | 'people';
+type TabKey = 'stream' | 'sets' | 'assignments' | 'people' | 'leaderboard';
 
 // Classrooms, still behind the instance's QZ_CLASSES flag.
 const ClassPage = () => {
@@ -56,9 +53,7 @@ const ClassPage = () => {
     const leave = useLeaveClass(classId);
     const remove = useDeleteClass(classId);
     const [leaving, setLeaving] = useState(false);
-    const [manageAnchor, setManageAnchor] = useState<HTMLElement | null>(
-        null
-    );
+    const [manageAnchor, setManageAnchor] = useState<HTMLElement | null>(null);
     const [renaming, setRenaming] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [tab, setTab] = useState<TabKey | null>(null);
@@ -92,7 +87,17 @@ const ClassPage = () => {
     if (!cls) return <LoadingIndicator />;
     // The status has loaded by now, so the default tab never flips.
     const streamOn = status.data.stream === true;
-    const current: TabKey = tab ?? (streamOn ? 'stream' : 'sets');
+    // While a teacher has it off, only students with something to delete still
+    // see the tab.
+    const { leaderboard } = cls;
+    const leaderboardOn =
+        !!leaderboard &&
+        (leaderboard.enabled || leaderboard.joined || cls.role !== 'student');
+    const fallback: TabKey = streamOn ? 'stream' : 'sets';
+    const current: TabKey =
+        tab === null || (tab === 'leaderboard' && !leaderboardOn)
+            ? fallback
+            : tab;
     const panel = (key: TabKey) => ({
         role: 'tabpanel',
         id: `class-tabpanel-${key}`,
@@ -142,6 +147,8 @@ const ClassPage = () => {
                         value={current}
                         onChange={(_, value: TabKey) => setTab(value)}
                         aria-label={t('classes.tabsLabel')}
+                        variant="scrollable"
+                        allowScrollButtonsMobile
                     >
                         {streamOn && (
                             <Tab
@@ -169,6 +176,14 @@ const ClassPage = () => {
                             id="class-tab-people"
                             aria-controls="class-tabpanel-people"
                         />
+                        {leaderboardOn && (
+                            <Tab
+                                value="leaderboard"
+                                label={t('classes.leaderboard.tab')}
+                                id="class-tab-leaderboard"
+                                aria-controls="class-tabpanel-leaderboard"
+                            />
+                        )}
                     </Tabs>
                     {streamOn && (
                         <Box {...panel('stream')}>
@@ -203,6 +218,18 @@ const ClassPage = () => {
                             />
                         )}
                     </Box>
+                    {leaderboardOn && (
+                        <Box {...panel('leaderboard')}>
+                            {current === 'leaderboard' && (
+                                <ClassLeaderboard
+                                    key={cls.id}
+                                    classId={cls.id}
+                                    viewerRole={cls.role}
+                                    status={leaderboard}
+                                />
+                            )}
+                        </Box>
+                    )}
                 </Box>
             </Stack>
             <Menu
