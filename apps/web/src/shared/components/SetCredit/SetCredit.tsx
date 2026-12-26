@@ -5,6 +5,9 @@ import type { TextbookCredit } from '@quizaroni/shared-types';
 import { NewTabHint } from 'components/DocsLink/DocsLink';
 import { useTranslation } from 'react-i18next';
 
+// OpenStax sets this wording, so it isn't translated.
+const FREE_ACCESS_WORDING = 'Access for free at';
+
 const CreditLink = ({ href, children }: { href: string; children: string }) => (
     <Link
         href={href}
@@ -34,8 +37,7 @@ const Credit = ({
                 : t('setCredit.from', { title })}{' '}
             <CreditLink href={licenseUrl}>{license}</CreditLink>
             {'. '}
-            {/* OpenStax sets this wording, so it isn't translated. */}
-            <span lang="en">Access for free at</span>{' '}
+            <span lang="en">{FREE_ACCESS_WORDING}</span>{' '}
             <CreditLink href={url}>{url.replace('https://', '')}</CreditLink>
         </>
     );
