@@ -2,7 +2,13 @@ import jsPDF from 'jspdf';
 import { Studyset, Card, PrintConfig, CardFileMetadata } from 'shared/types';
 import { imagesOn } from 'shared/utilities/cardFiles';
 import { creditsOf, creditText } from '../creditList';
-import { drawTextLines, isStandardFontText } from './canvasText';
+import {
+    drawCanvasText,
+    measureCanvasText,
+    type TextStyle,
+    toStandardFontText,
+    wrapMeasured,
+} from './canvasText';
 import { ImageLoader } from './imageLoader';
 
 export type CreditLabels = {
@@ -95,12 +101,73 @@ export abstract class BasePdfGenerator {
 
     // #region Text Utilities
 
+    private textStyle(doc: jsPDF): TextStyle {
+        const { fontStyle } = doc.getFont();
+        return {
+            fontSize: doc.getFontSize(),
+            bold: fontStyle.includes('bold'),
+            italic: fontStyle.includes('italic'),
+            color: doc.getTextColor(),
+        };
+    }
+
     /**
-     * Wrap text to fit within max width
+     * Wrap text in any script to fit within max width, in the current font.
      * Returns array of lines
      */
     protected wrapText(doc: jsPDF, text: string, maxWidth: number): string[] {
-        return doc.splitTextToSize(text, maxWidth);
+        return text
+            .normalize('NFC')
+            .replaceAll('\t', '    ')
+            .split(/\r\n?|\n/)
+            .flatMap((line): string[] => {
+                if (toStandardFontText(line) !== null) {
+                    return doc.splitTextToSize(line, maxWidth);
+                }
+                const style = this.textStyle(doc);
+                return wrapMeasured(line, maxWidth, (value) =>
+                    measureCanvasText(value, style)
+                );
+            });
+    }
+
+    protected textWidth(doc: jsPDF, text: string): number {
+        return toStandardFontText(text) === null
+            ? measureCanvasText(text, this.textStyle(doc))
+            : doc.getTextWidth(text.normalize('NFC'));
+    }
+
+    /**
+     * Print one line in any script, in the current font and color. The
+     * built-in PDF fonts only cover Western European text, so a line with
+     * anything else is drawn as a picture.
+     */
+    protected drawText(
+        doc: jsPDF,
+        text: string,
+        x: number,
+        y: number,
+        link?: string
+    ): void {
+        const standard = toStandardFontText(text);
+        if (standard !== null) {
+            if (link) doc.textWithLink(standard, x, y, { url: link });
+            else doc.text(standard, x, y);
+            return;
+        }
+        const style = this.textStyle(doc);
+        const { dataURL, width, height } = drawCanvasText(text, style);
+        // Uncompressed, each line would take hundreds of kilobytes.
+        doc.addImage(
+            dataURL,
+            'PNG',
+            x,
+            y - style.fontSize,
+            width,
+            height,
+            undefined,
+            'FAST'
+        );
     }
 
     /**
@@ -108,9 +175,9 @@ export abstract class BasePdfGenerator {
      */
     protected centerText(doc: jsPDF, text: string, y: number): void {
         const pageWidth = doc.internal.pageSize.getWidth();
-        const textWidth = doc.getTextWidth(text);
+        const textWidth = this.textWidth(doc, text);
         const x = (pageWidth - textWidth) / 2;
-        doc.text(text, x, y);
+        this.drawText(doc, text, x, y);
     }
 
     /**
@@ -126,9 +193,9 @@ export abstract class BasePdfGenerator {
         let y = startY;
 
         lines.forEach((line) => {
-            const textWidth = doc.getTextWidth(line);
+            const textWidth = this.textWidth(doc, line);
             const x = (pageWidth - textWidth) / 2;
-            doc.text(line, x, y);
+            this.drawText(doc, line, x, y);
             y += lineHeight;
         });
 
@@ -149,7 +216,7 @@ export abstract class BasePdfGenerator {
         const lineHeight = doc.getLineHeight() / doc.internal.scaleFactor;
 
         lines.forEach((line, index) => {
-            doc.text(line, x, y + index * lineHeight);
+            this.drawText(doc, line, x, y + index * lineHeight);
         });
 
         return y + lines.length * lineHeight;
@@ -289,10 +356,7 @@ export abstract class BasePdfGenerator {
         }
     }
 
-    /**
-     * Render wrapped text in any script, adding pages as needed. The built-in
-     * PDF fonts only cover Western European text, so the rest is drawn.
-     */
+    /** Render wrapped text, adding pages as needed. */
     private renderAnyText(
         doc: jsPDF,
         text: string,
@@ -308,25 +372,9 @@ export abstract class BasePdfGenerator {
         doc.setFontSize(fontSize);
         doc.setTextColor(0, 0, 0);
 
-        if (!isStandardFontText(text)) {
-            for (const line of drawTextLines(text, maxWidth, fontSize)) {
-                y = this.checkPageSpace(doc, y, lineHeight);
-                doc.addImage(
-                    line.dataURL,
-                    'PNG',
-                    x,
-                    y - fontSize,
-                    line.width,
-                    line.height
-                );
-                y += lineHeight;
-            }
-            return y;
-        }
         for (const line of this.wrapText(doc, text, maxWidth)) {
             y = this.checkPageSpace(doc, y, lineHeight);
-            if (link) doc.textWithLink(line, x, y, { url: link });
-            else doc.text(line, x, y);
+            this.drawText(doc, line, x, y, link);
             y += lineHeight;
         }
         return y;
@@ -378,7 +426,7 @@ export abstract class BasePdfGenerator {
         let currentY = y;
 
         categories.forEach((category) => {
-            const textWidth = doc.getTextWidth(category);
+            const textWidth = this.textWidth(doc, category);
             const chipWidth = textWidth + padding * 2;
 
             // Check if chip fits on current line
@@ -400,7 +448,7 @@ export abstract class BasePdfGenerator {
             );
 
             // Draw text
-            doc.text(category, currentX + padding, currentY + fontSize);
+            this.drawText(doc, category, currentX + padding, currentY + fontSize);
 
             currentX += chipWidth + gap;
         });

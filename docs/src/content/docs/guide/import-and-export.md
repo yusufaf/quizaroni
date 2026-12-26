@@ -46,7 +46,7 @@ Images, audio and study progress don't carry over. For how the two apps differ, 
 
 Drop the `.csv` file on the import page. To import a spreadsheet, save it as CSV first.
 
-- If the first row has columns named **Term** and **Definition**, those columns are used. A CSV that Quizaroni exported has these columns, but [some cards may not survive the trip](#download-a-set).
+- If the first row has columns named **Term** and **Definition**, those columns are used. A CSV that Quizaroni exported has these columns.
 - Otherwise the first column is the term and the second is the definition, and the first row counts as a card.
 - Put quotes around a field that contains a comma.
 
@@ -132,7 +132,7 @@ If the import page says the download doesn't include study sets, download it aga
 3. Tick **Include metadata?** or **Include notes?** if you want them.
 4. Select **Download**.
 
-The JSON and Markdown downloads can be imported into Quizaroni again. Use JSON for the most complete copy. Don't use CSV as a backup: a card with a comma, quotation mark or line break in it can be damaged or lost when the file is imported again. Images aren't in any of the files.
+The JSON, Markdown and CSV downloads can be imported into Quizaroni again. Use JSON for the most complete copy: CSV brings back only terms and definitions. Images aren't in any of the files.
 
 ### Excel
 

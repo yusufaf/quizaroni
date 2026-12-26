@@ -7,13 +7,16 @@ export const BOM = '﻿';
 const FORMULA_START = /^[=+\-@\t\r]/;
 const NEEDS_QUOTES = /[",\r\n]|^\s|\s$/;
 
+/** Quotes text that would otherwise break its row, changing nothing else. */
+export const quoteCsvText = (text: string): string =>
+    NEEDS_QUOTES.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+
 export const csvCell = (value: CsvValue): string => {
     if (value === null) return '';
     if (typeof value === 'number') {
         return Number.isFinite(value) ? String(value) : '';
     }
-    const text = FORMULA_START.test(value) ? `'${value}` : value;
-    return NEEDS_QUOTES.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+    return quoteCsvText(FORMULA_START.test(value) ? `'${value}` : value);
 };
 
 // RFC 4180 with CRLF rows, which Excel and Google Sheets both expect.

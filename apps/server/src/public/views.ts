@@ -3,6 +3,7 @@ import {
     type ExploreSetSummary,
     isSubjectId,
     normalizeText,
+    type TextbookCredit,
     truncateText,
 } from '@quizaroni/shared-types';
 import { type FileInfo, fileInfoOf } from '../files/file-info';
@@ -53,6 +54,7 @@ export type PublicStudyset = {
     subject: string | null;
     publishedAt: string | null;
     updatedAt: string | null;
+    credits?: TextbookCredit[];
     cards: {
         term: string;
         definition: string;
@@ -75,6 +77,7 @@ export function toPublicStudyset(row: Row): PublicStudyset {
         subject: row.subject ?? null,
         publishedAt: row.publishedAt?.toISOString() ?? null,
         updatedAt: row.updatedAt.toISOString(),
+        ...(row.credits && { credits: row.credits }),
         cards: row.cards.filter(isPlainObject).map((card) => ({
             term: textOf(card.term),
             definition: textOf(card.definition),
@@ -107,6 +110,7 @@ export function toSummary(
         | 'username'
         | 'publishedAt'
         | 'updatedAt'
+        | 'credits'
     >
 ): ExploreSetSummary {
     return {
@@ -123,5 +127,6 @@ export function toSummary(
         username: row.username || null,
         publishedAt: row.publishedAt?.toISOString() ?? '',
         updatedAt: row.updatedAt.toISOString(),
+        ...(row.credits && { credits: row.credits }),
     };
 }

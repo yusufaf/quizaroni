@@ -1,3 +1,8 @@
+import {
+    MAX_TEXTBOOK_CREDITS,
+    readTextbookCredit,
+    type TextbookCredit,
+} from '@quizaroni/shared-types';
 import { z } from 'zod';
 import {
     isPlainObject,
@@ -25,6 +30,7 @@ export const DEFAULT_STUDYSET_METADATA: Readonly<JsonObject> = Object.freeze({
 export const CLIENT_EDITABLE_STUDYSET_FIELDS = [
     'cards',
     'categories',
+    'credits',
     'description',
     'favorited',
     'labels',
@@ -69,6 +75,8 @@ export type StudysetFields = {
     cards?: JsonObject[];
     categories?: string[];
     labels?: string[];
+    /** Added to the stored credits, never put in their place. */
+    credits?: TextbookCredit[];
 };
 
 // `metadata` is a per-key patch over the stored metadata.
@@ -103,6 +111,17 @@ const FIELD_SCHEMAS = {
     lastViewed: z.iso.datetime().transform((value) => new Date(value)),
     categories: z.array(z.string()),
     labels: z.array(z.string()).transform(normalizeLabels),
+    // Refused when malformed: dropping one would save the cards uncredited.
+    credits: z
+        .array(
+            z.unknown().transform((value, ctx) => {
+                const credit = readTextbookCredit(value);
+                if (credit) return credit;
+                ctx.addIssue({ code: 'custom', message: 'Invalid credit' });
+                return z.NEVER;
+            })
+        )
+        .max(MAX_TEXTBOOK_CREDITS),
 } as const;
 
 const invalid = (message: string): ParseResult<never> => ({
