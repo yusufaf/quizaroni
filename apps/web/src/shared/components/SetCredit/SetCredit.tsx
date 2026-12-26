@@ -77,7 +77,10 @@ const SetCredit = ({ credits = [], compact = false, sx }: Props) => {
                             variant={compact ? 'caption' : 'body2'}
                             component="p"
                             color="text.secondary"
-                            sx={{ overflowWrap: 'anywhere' }}
+                            sx={{
+                                overflowWrap: 'anywhere',
+                                '& + &': { mt: 0.5 },
+                            }}
                         >
                             <Credit credit={credit} compact={compact} />
                         </Typography>

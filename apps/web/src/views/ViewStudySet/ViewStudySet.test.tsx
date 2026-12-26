@@ -180,6 +180,7 @@ type PublicHandler = () => Promise<Response>;
 let getPublicStudyset: PublicHandler;
 type UpdateHandler = (requestedId: string) => Promise<Response>;
 let updateStudyset: UpdateHandler;
+let aiEnabled = false;
 let teacherStatus: () => Promise<Response>;
 let classStudyset: (requestedId: string) => Promise<Response>;
 
@@ -218,6 +219,9 @@ const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     if (url.includes('/public/studyset/')) {
         return getPublicStudyset();
     }
+    if (url.endsWith('/ai/status')) {
+        return json(200, { enabled: aiEnabled });
+    }
     if (url.endsWith('/teacher/status')) {
         return teacherStatus();
     }
@@ -255,12 +259,13 @@ const renderView = (seed?: (qc: QueryClient) => void) => {
         </ThemeProvider>
     );
     const result = render(tree());
-    return { qc, container: result.container, rerender: () => result.rerender(tree()) };
+    return { qc, unmount: result.unmount, container: result.container, rerender: () => result.rerender(tree()) };
 };
 
 beforeEach(() => {
     routeId = ID1;
     routeState = null;
+    aiEnabled = false;
     teacherStatus = () => json(200, { enabled: false });
     classStudyset = () => json(404, { message: 'Not found' });
     authenticated = false;
@@ -499,7 +504,38 @@ describe('ViewStudySet for a set outside your library', () => {
     });
 });
 
+const CREDIT = {
+    provider: 'openstax',
+    title: 'Biology 2e',
+    license: 'CC BY-NC-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+    url: 'https://openstax.org/books/biology-2e/pages/1-introduction',
+};
+
 describe('ViewStudySet for your own set', () => {
+    it('credits the textbook and says why AI is off, if the server has AI', async () => {
+        getStudyset = () =>
+            json(200, { studyset: ownedSet(ID1, { credits: [CREDIT] }) });
+        const first = renderView();
+        await screen.findByText('Access for free at');
+        await waitFor(() => expect(callsTo('/ai/status')).toHaveLength(1));
+        expect(screen.queryByText('setCredit.aiOff')).toBeNull();
+        first.unmount();
+
+        aiEnabled = true;
+        renderView();
+        expect(await screen.findByText('setCredit.aiOff')).toBeTruthy();
+    });
+
+    it('has no AI note on a set without credits', async () => {
+        aiEnabled = true;
+        getStudyset = () => json(200, { studyset: ownedSet(ID1) });
+        renderView();
+        await screen.findByText('Owned set');
+        await waitFor(() => expect(callsTo('/ai/status')).toHaveLength(1));
+        expect(screen.queryByText('setCredit.aiOff')).toBeNull();
+    });
+
     it('renders the owner view and never calls the public endpoint', async () => {
         getStudyset = () => json(200, { studyset: ownedSet(ID1) });
         renderView();
