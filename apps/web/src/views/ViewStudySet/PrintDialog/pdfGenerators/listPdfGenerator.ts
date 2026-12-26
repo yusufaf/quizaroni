@@ -76,8 +76,7 @@ export class ListPdfGenerator extends BasePdfGenerator {
                 ? this.hexToRgb(card.textColor)
                 : { r: 0, g: 0, b: 0 };
 
-        // Prepare table data
-        const tableData = [[card.term, card.definition]];
+        let cellLines: string[] = [];
 
         // Generate table
         autoTable(doc, {
@@ -129,6 +128,31 @@ export class ListPdfGenerator extends BasePdfGenerator {
             styles: {
                 lineColor: [200, 200, 200],
                 lineWidth: 0.5,
+                valign: 'top',
+                overflow: (text, width) =>
+                    [text]
+                        .flat()
+                        .flatMap((line) => this.wrapText(doc, line, width)),
+            },
+            // The table can only print the built-in fonts, so it draws the
+            // cells and the text goes on top.
+            willDrawCell: ({ cell }) => {
+                cellLines = cell.text;
+                cell.text = [''];
+            },
+            didDrawCell: ({ cell }) => {
+                const { x, y } = cell.getTextPos();
+                const { fontSize } = cell.styles;
+                cellLines.forEach((line, i) => {
+                    this.drawText(
+                        doc,
+                        line,
+                        x,
+                        y +
+                            fontSize * 0.85 +
+                            i * fontSize * doc.getLineHeightFactor()
+                    );
+                });
             },
         });
 
@@ -148,7 +172,7 @@ export class ListPdfGenerator extends BasePdfGenerator {
                 tableWidth - 20
             );
             categoryLines.forEach((line) => {
-                doc.text(line, startX + 10, finalY);
+                this.drawText(doc, line, startX + 10, finalY);
                 finalY += 12;
             });
         }
@@ -163,7 +187,7 @@ export class ListPdfGenerator extends BasePdfGenerator {
                 'Notes: ' + card.notes.map((n) => n.text).join('; ');
             const noteLines = this.wrapText(doc, notesText, tableWidth - 20);
             noteLines.forEach((line) => {
-                doc.text(line, startX + 10, finalY);
+                this.drawText(doc, line, startX + 10, finalY);
                 finalY += 12;
             });
         }
