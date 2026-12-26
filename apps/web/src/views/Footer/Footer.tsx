@@ -16,6 +16,9 @@ import {
 
 const Footer = () => {
     const { t } = useTranslation();
+    // Set only in the hosted image's build: the policy covers quizaroni.com,
+    // not other people's servers.
+    const privacyUrl = import.meta.env.VITE_PRIVACY_URL;
 
     return (
         <StyledFooter>
@@ -33,6 +36,17 @@ const Footer = () => {
                         {t('nav.docs')}
                         <NewTabHint />
                     </Link>
+                    {privacyUrl && (
+                        <Link
+                            variant="body2"
+                            color="inherit"
+                            href={privacyUrl}
+                            {...docsLinkProps}
+                        >
+                            {t('footer.privacy')}
+                            <NewTabHint />
+                        </Link>
+                    )}
                 </FooterLeft>
                 <FooterRight>
                     <Typography variant="body2" sx={{ mr: 1 }}>
