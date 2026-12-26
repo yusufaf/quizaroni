@@ -147,6 +147,10 @@ describe('buildChatBody', () => {
         expect(sent.messages[1].content).toHaveLength(32_000);
     });
 
+    it('names the set, which the server needs with cards', () => {
+        expect(build().studysetUUID).toBe(SET_ID);
+    });
+
     it('trims the oldest turns until the body fits', () => {
         const messages = Array.from({ length: 40 }, (_, i) =>
             msg(i % 2 === 0 ? 'user' : 'assistant', 'x'.repeat(30_000), i)

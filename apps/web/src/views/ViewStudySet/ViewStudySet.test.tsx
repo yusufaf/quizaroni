@@ -512,13 +512,20 @@ const CREDIT = {
     url: 'https://openstax.org/books/biology-2e/pages/1-introduction',
 };
 
+const aiStatusLoaded = (qc: QueryClient) =>
+    waitFor(() =>
+        expect(qc.getQueryData(['ai', 'status'])).toEqual({
+            enabled: aiEnabled,
+        })
+    );
+
 describe('ViewStudySet for your own set', () => {
     it('credits the textbook and says why AI is off, if the server has AI', async () => {
         getStudyset = () =>
             json(200, { studyset: ownedSet(ID1, { credits: [CREDIT] }) });
         const first = renderView();
         await screen.findByText('Access for free at');
-        await waitFor(() => expect(callsTo('/ai/status')).toHaveLength(1));
+        await aiStatusLoaded(first.qc);
         expect(screen.queryByText('setCredit.aiOff')).toBeNull();
         first.unmount();
 
@@ -530,9 +537,9 @@ describe('ViewStudySet for your own set', () => {
     it('has no AI note on a set without credits', async () => {
         aiEnabled = true;
         getStudyset = () => json(200, { studyset: ownedSet(ID1) });
-        renderView();
+        const { qc } = renderView();
         await screen.findByText('Owned set');
-        await waitFor(() => expect(callsTo('/ai/status')).toHaveLength(1));
+        await aiStatusLoaded(qc);
         expect(screen.queryByText('setCredit.aiOff')).toBeNull();
     });
 

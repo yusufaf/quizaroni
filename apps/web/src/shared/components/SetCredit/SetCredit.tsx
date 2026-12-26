@@ -57,11 +57,15 @@ const SetCredit = ({ credits = [], compact = false, sx }: Props) => {
 
     const collapsible = credits.length > (compact ? 1 : 2);
     return (
-        <Box sx={sx}>
+        // Positioned, so the links' hidden text can't stretch a dialog's own
+        // scroll area.
+        <Box sx={[{ position: 'relative' }, ...(Array.isArray(sx) ? sx : [sx])]}>
             {collapsible && (
                 <Button
                     size="small"
                     color="inherit"
+                    // A set's page clips an outline drawn outside the button.
+                    sx={{ '&.Mui-focusVisible': { outlineOffset: '-3px' } }}
                     aria-expanded={expanded}
                     aria-controls={expanded ? listId : undefined}
                     onClick={() => setExpanded(!expanded)}
