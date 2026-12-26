@@ -14,7 +14,8 @@ In short: Quizaroni stores what it needs to save your study sets and progress. I
 - **Your account:** your name, email address, username, profile picture and settings. If you use a password, only a hash of it is stored, never the password itself.
 - **Your sign-ins:** for each signed-in browser, the IP address, the browser's identification text (user agent), and when the session started and ends.
 - **Your content:** your study sets, with their cards, notes, labels, images and audio.
-- **Your studying:** your answers, study sessions and review schedule.
+- **Your studying:** your review schedule, streaks, goals, achievements and how often you studied each set. Your individual answers stay in your browser.
+- **Invites:** if someone invited you by email, the invite keeps the address it was sent to.
 - **Reports:** if you report a public set, your account, the reason and anything you write.
 
 Quizaroni also keeps a copy of your sets and progress in your browser, so you can study offline.
@@ -34,15 +35,17 @@ If you sign in with Google or GitHub, Quizaroni receives your name, email addres
 Google Drive backup is optional and off until you connect a Google account. When you do:
 
 - Quizaroni asks only for access to the files it creates itself (the `drive.file` permission). It can't see the rest of your Drive.
-- It saves a copy of your study sets to a folder in your Drive every week, or when you ask for one, and deletes its own older copies.
+- Every week, if your sets have changed, or when you ask for one, it saves a file to a folder in your Drive. The file has your study sets, name, email address, username, settings, streaks and achievements. It keeps the 8 newest files and deletes its older ones.
 - It stores the Google account's ID and email address, the IDs of its folder and files, and a token that lets it keep making backups. The token is encrypted.
 - If you select **Disconnect**, Quizaroni deletes all of this from its database. The files stay in your Drive. You can also remove Quizaroni's access in your [Google account](https://myaccount.google.com/connections).
 
-Quizaroni uses data from Google only to sign you in and to make these backups. It doesn't sell it, use it for ads, or use it to train AI models. Its use of information received from Google APIs follows the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
+## How data from Google is used
+
+Quizaroni uses data from Google to create your account, sign you in, make these backups and email you about your account. The person who runs quizaroni.com also sees your name and email address in the emails described [below](#services-that-handle-your-data). Quizaroni doesn't sell data from Google, use it for ads, or use it to train AI models. Its use and transfer of information received from Google APIs follows the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
 
 ## AI assistant
 
-The AI assistant is optional and uses your own API key from OpenAI, Anthropic or Google. When you use it, your message, the chat so far and the study set you have open go through the Quizaroni server to the provider you chose. That provider's privacy policy then applies.
+The AI assistant is optional and uses your own API key from OpenAI, Anthropic or Google. When you use it, your message, the recent chat and up to 50 cards of the study set you have open go through the Quizaroni server to the provider you chose. That provider's privacy policy then applies.
 
 Your key and your chats are saved in your browser. The Quizaroni server doesn't store them.
 
@@ -50,12 +53,12 @@ Your key and your chats are saved in your browser. The Quizaroni server doesn't 
 
 Quizaroni counts visits with [Umami](https://umami.is), a statistics tool that uses no cookies. It runs at `analytics.yusufaf.dev`, a separate address run by the same person. It records:
 
-- the pages visited and the site a visitor came from
+- the addresses and titles of the pages visited, and the site a visitor came from. These can include the title of a study set you open, even a private one, and what you search for in Explore
 - the browser, operating system, device type, screen size, language and approximate location
 - how fast pages load
-- a few actions, such as signing up, creating a set, importing or starting a study mode, without titles, card text or your account
+- a few actions, such as signing up, creating a set, importing or starting a study mode
 
-Secret parts of addresses, such as invite codes and password reset links, are removed first.
+It isn't sent the text of your cards, your name or your email address. Secret parts of addresses, such as invite codes and password reset links, are removed first.
 
 ## Cookies
 
@@ -67,7 +70,7 @@ Quizaroni uses cookies only to sign you in and keep you signed in. Settings such
 - **Google and GitHub** are involved only if you sign in with them or connect Google Drive.
 - **Your AI provider** is involved only if you use the AI assistant.
 
-When you sign up, the person who runs quizaroni.com gets an email with your name, email address and how you signed up. If you send feedback from the app, they get your message with your name and email address, so they can reply.
+When you sign up, the person who runs quizaroni.com gets an email with your name, email address and how you signed up. If you send feedback from the app, they get your message with your name, email address and account ID, so they can reply. If you report a set, they get its title, your reason and anything you wrote.
 
 Your data may also be shared if the law requires it.
 
@@ -76,7 +79,7 @@ Your data may also be shared if the law requires it.
 - **Download:** go to **Profile**, open the **Account** tab and select **Download Data**. Tick **Include studysets in the download** to add your sets.
 - **Delete:** in the same tab, select **Delete Account**. This deletes your account, study sets, progress and any Drive backup connection. If one of your sets is assigned in another teacher's class, that set goes to the class owner, without your notes and labels, so students keep their results.
 
-Your data is kept until you delete it. Deleted data can remain in server backups until those are replaced or removed. Copies that other people made of your published sets, emails already sent and files in your Google Drive aren't deleted.
+Your data is kept until you delete it. Deleted data can remain in server backups until those are replaced or removed. Copies that other people made of your published sets, emails already sent, files in your Google Drive and the address on an invite you received aren't deleted.
 
 ## Changes and questions
 
