@@ -769,6 +769,8 @@
         "imageUploaded_one": "{{count}} Bild erfolgreich hochgeladen",
         "imageUploaded_other": "{{count}} Bilder erfolgreich hochgeladen",
         "imageUploadFailed": "Bild konnte nicht hochgeladen werden",
+        "imageTypeUnsupported": "Bilder müssen PNG-, JPEG-, GIF- oder WebP-Dateien sein",
+        "imageEmpty": "Diese Bilddatei ist leer",
         "deleteImageTitle": "Bild löschen",
         "deleteImageMessage": "Möchtest du \"{{name}}\" wirklich löschen? Dies kann nicht rückgängig gemacht werden.",
         "cardNumber": "Karte {{number}}",

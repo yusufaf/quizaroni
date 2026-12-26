@@ -133,6 +133,21 @@ export const handleReverse = ({
     setStateCallback([...createdSetCards].reverse());
 };
 
+/** The card with its two sides exchanged, files included. */
+export const swapSides = (card: Card): Card => ({
+    ...card,
+    term: card.definition,
+    definition: card.term,
+    files: (card.files ?? []).map((file) => ({
+        ...file,
+        association: file.association === 'term' ? 'definition' : 'term',
+    })),
+});
+
+/** No text on either side and no files. */
+export const isEmptyCard = (card: Card): boolean =>
+    !card.term?.trim() && !card.definition?.trim() && !card.files?.length;
+
 type SwapCardParams = CardUtilityWithIndex;
 /**
  * Handles the swapping of a card's term and definition
@@ -144,12 +159,7 @@ export const swapCard = ({
     index,
 }: SwapCardParams): void => {
     const newCreatedSetCards = [...createdSetCards];
-    const selectedCard = newCreatedSetCards[index];
-    newCreatedSetCards[index] = {
-        ...selectedCard,
-        term: selectedCard.definition,
-        definition: selectedCard.term,
-    };
+    newCreatedSetCards[index] = swapSides(newCreatedSetCards[index]);
     setStateCallback(newCreatedSetCards);
 };
 
@@ -160,15 +170,7 @@ export const swapAllCards = ({
     createdSetCards,
     setStateCallback,
 }: CommonCardUtility): void => {
-    const swappedCards = createdSetCards.map((card) => {
-        const { definition, term } = card;
-        return {
-            ...card,
-            term: definition,
-            definition: term,
-        };
-    });
-    setStateCallback(swappedCards);
+    setStateCallback(createdSetCards.map(swapSides));
 };
 
 type AddCardParams = ActionsStackBaseProps & {

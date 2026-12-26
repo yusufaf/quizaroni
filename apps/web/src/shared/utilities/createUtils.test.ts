@@ -6,7 +6,10 @@ import {
     formChanged,
     generateEmptyCard,
     generateEmptyCards,
+    isEmptyCard,
     sameIds,
+    swapAllCards,
+    swapCard,
 } from './createUtils';
 
 const card = (cardUUID: string): Card =>
@@ -30,6 +33,59 @@ describe('addFileToCard', () => {
         expect(twice[0]?.files.map((f) => f.key)).toEqual(['k1', 'k2']);
         expect(twice[1]).toBe(cards[1]);
         expect(cards).toEqual(before);
+    });
+});
+
+describe('swapping sides', () => {
+    const withFiles = (cardUUID: string): Card => ({
+        ...card(cardUUID),
+        files: [
+            file('front'),
+            { ...file('back'), association: 'definition' as const },
+        ],
+    });
+    const sides = (c?: Card) => c?.files.map((f) => [f.key, f.association]);
+
+    it('moves a card and its files to the other side', () => {
+        const cards = [withFiles('a'), withFiles('b')];
+        let result: Card[] = [];
+        swapCard({
+            createdSetCards: cards,
+            index: 0,
+            setStateCallback: (next: Card[]) => (result = next),
+        });
+        expect(result[0]).toMatchObject({ term: 'd', definition: 't' });
+        expect(sides(result[0])).toEqual([
+            ['front', 'definition'],
+            ['back', 'term'],
+        ]);
+        expect(result[1]).toBe(cards[1]);
+    });
+
+    it('moves the files of every card, and back again', () => {
+        const cards = [withFiles('a'), withFiles('b')];
+        let result: Card[] = cards;
+        const swap = () =>
+            swapAllCards({
+                createdSetCards: result,
+                setStateCallback: (next: Card[]) => (result = next),
+            });
+        swap();
+        expect(sides(result[1])).toEqual([
+            ['front', 'definition'],
+            ['back', 'term'],
+        ]);
+        swap();
+        expect(result).toEqual(cards);
+    });
+});
+
+describe('isEmptyCard', () => {
+    it('needs both sides blank and no files', () => {
+        const blank = { ...card('a'), term: ' ', definition: '' };
+        expect(isEmptyCard(blank)).toBe(true);
+        expect(isEmptyCard({ ...blank, term: 'x' })).toBe(false);
+        expect(isEmptyCard({ ...blank, files: [file('k')] })).toBe(false);
     });
 });
 
