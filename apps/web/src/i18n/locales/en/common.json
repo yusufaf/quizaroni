@@ -907,7 +907,8 @@
     },
     "footer": {
         "socials": "Socials",
-        "copyright": "© 2026 Quizaroni"
+        "copyright": "© 2026 Quizaroni",
+        "privacy": "Privacy"
     },
     "sync": {
         "allCaughtUp": "All changes synced",

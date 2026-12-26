@@ -872,7 +872,8 @@
     },
     "footer": {
         "socials": "Réseaux sociaux",
-        "copyright": "© 2026 Quizaroni"
+        "copyright": "© 2026 Quizaroni",
+        "privacy": "Confidentialité (en anglais)"
     },
     "sync": {
         "allCaughtUp": "Toutes les modifications sont synchronisées",
