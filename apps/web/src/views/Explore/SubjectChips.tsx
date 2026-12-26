@@ -8,6 +8,7 @@ import { revealScrollLeft, scrollEdges } from './subjectFilter';
 type Props = {
     value: SubjectId | null;
     onChange: (subject: SubjectId | null) => void;
+    subjects?: readonly SubjectId[];
 };
 
 type ChipKey = SubjectId | 'all';
@@ -16,7 +17,7 @@ type ChipKey = SubjectId | 'all';
  * Single-select subject filter: native toggle buttons with aria-pressed, all
  * in the tab order (no roving tabindex), "All" first.
  */
-const SubjectChips = ({ value, onChange }: Props) => {
+const SubjectChips = ({ value, onChange, subjects = SUBJECT_IDS }: Props) => {
     const { t } = useTranslation(['explore', 'common']);
     const groupRef = useRef<HTMLDivElement>(null);
     const chipRefs = useRef(new Map<ChipKey, HTMLButtonElement>());
@@ -64,7 +65,7 @@ const SubjectChips = ({ value, onChange }: Props) => {
 
     const options: { id: SubjectId | null; label: string }[] = [
         { id: null, label: t('community.allSubjects') },
-        ...SUBJECT_IDS.map((id) => ({
+        ...subjects.map((id) => ({
             id,
             label: t(`common:subjects.${id}`),
         })),

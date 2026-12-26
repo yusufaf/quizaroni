@@ -158,7 +158,7 @@ describe('AppRoutes', () => {
         expect(await screen.findByText('import page')).toBeTruthy();
     });
 
-    it.each(['/import', '/create'])(
+    it.each(['/import', '/create', '/textbooks', '/textbooks/algae'])(
         'sends a logged-out visitor to login and remembers %s',
         async (path) => {
             renderAt(path);

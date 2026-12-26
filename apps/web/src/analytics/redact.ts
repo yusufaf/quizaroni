@@ -21,12 +21,15 @@ function decodeSegment(segment: string): string {
     }
 }
 
-// /join/:code and /join/invite/:token, matched the way React Router does:
+// /join/:code, /join/invite/:token and /textbooks/:slug, matched the way React Router does:
 // case-insensitive, each segment decoded.
 function redactPath(pathname: string): string | null {
     const [root, first, second] = pathname.split('/');
     if (root !== '' || first === undefined || !second) return null;
-    if (decodeSegment(first).toLowerCase() !== 'join') return null;
+    const page = decodeSegment(first).toLowerCase();
+    // Which book someone studies is theirs to know.
+    if (page === 'textbooks') return '/textbooks';
+    if (page !== 'join') return null;
     return decodeSegment(second).toLowerCase() === 'invite'
         ? '/join/invite'
         : '/join';
@@ -34,7 +37,7 @@ function redactPath(pathname: string): string | null {
 
 /**
  * Strips join codes, class invite tokens, invite/reset tokens, label and
- * category names, and searches from a URL.
+ * category names, textbooks and searches from a URL.
  * A URL with nothing to strip comes back as the same string, so other page
  * views are reported exactly as before.
  */
