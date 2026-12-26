@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.11.0](https://github.com/yusufaf/quizaroni/compare/v0.10.0...v0.11.0) (2026-12-26)
+
+
+### Features
+
+* **auth:** ask for birth month and year at sign-up, with a minimum age setting ([#693](https://github.com/yusufaf/quizaroni/issues/693)) ([@yusufaf](https://github.com/yusufaf)) ([0ecd9ec](https://github.com/yusufaf/quizaroni/commit/0ecd9ec8ee1ef43f5fc4be2d13552655990deb94))
+
+
+### Bug Fixes
+
+* **web:** keep set titles, searches and cookies out of analytics ([#690](https://github.com/yusufaf/quizaroni/issues/690)) ([@yusufaf](https://github.com/yusufaf)) ([09a853b](https://github.com/yusufaf/quizaroni/commit/09a853b8ea4ecaddb1c2040265c320acd9f69e2a))
+
 ## [0.10.0](https://github.com/yusufaf/quizaroni/compare/v0.9.0...v0.10.0) (2026-12-26)
 
 
