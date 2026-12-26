@@ -1,6 +1,6 @@
 ---
 title: Create a study set
-description: Make a set of cards, add images and labels, and edit, copy or combine sets.
+description: Make a set of cards, add images, audio and labels, and edit, copy or combine sets.
 sidebar:
   order: 2
 ---
@@ -33,21 +33,21 @@ Each card has buttons for:
 - **Swap term and definition**.
 - **Duplicate**, and **Delete this card**.
 
-Above the list, **Swap All** swaps the term and definition of every card, and **Reverse Cards** reverses their order. Images move with their side of the card. To undo either one, select it again.
+Above the list, **Swap All** swaps the term and definition of every card, and **Reverse Cards** reverses their order. Images and audio move with their side of the card. To undo either one, select it again.
 
 Quizaroni marks cards that look like copies of another card, such as **Duplicate of card 3**.
 
-Under **Advanced** you can add several blank cards at once, clear all empty cards, or reverse the cards. A card with an image isn't empty, even without text.
+Under **Advanced** you can add several blank cards at once, clear all empty cards, or reverse the cards. A card with an image or audio isn't empty, even without text.
 
 ## Add images
 
 Select the image button next to a card's **Term** or **Definition** and pick a picture, or drag an image onto the box. If the button opens a menu, select **Upload image** first. PNG, JPEG, GIF and WebP work, up to 25 MB each.
 
 :::note
-Save a new set once before adding images. Select **Save Changes**, then **Edit Study Set**, then add them.
+Save a new set once before adding images or audio. Select **Save Changes**, then **Edit Study Set**, then add them.
 :::
 
-Your server may limit how much image storage and how many sets each account has. If the app says there isn't enough storage left, remove an image from a card and select **Save Changes**, or delete a set. Admins: see [Limits](/self-host/configuration/#limits).
+Your server may limit how much storage for images and audio, and how many sets, each account has. If the app says there isn't enough storage left, remove an image or audio clip from a card and select **Save Changes**, or delete a set. Admins: see [Limits](/self-host/configuration/#limits).
 
 ### Search free images
 
@@ -62,6 +62,27 @@ Available when your server has image search turned on. It's off by default. Admi
 The images come from Wikimedia Commons, and their licenses let you use them for free. Many ask you to name the author, so Quizaroni shows the license and author under the image, and the full credit when you open it. Printed sets list the credits too.
 
 Results aren't filtered for age. Your search words go to Wikimedia through your Quizaroni server, and your browser loads the previews from Wikimedia.
+
+## Add audio
+
+Add a recording of a word or phrase, and Quizaroni can play it while you study. Save a new set once first, as for images.
+
+To add a file, select the audio button next to a card's **Term** or **Definition**, then **Upload audio**. You can also drag the file onto the box. MP3, M4A, OGG and WAV work, up to 25 MB each. If Quizaroni says a file can't be used, save it as an MP3 or WAV file and try again.
+
+To record with your microphone:
+
+1. Select the audio button, then **Record**.
+2. Select **Start recording**. If your browser asks, allow it to use the microphone.
+3. Say the word or phrase, then select **Stop recording**. A recording can be up to one minute long.
+4. Listen to it. Select **Record again** to replace it, or **Add to card** to keep it.
+
+If the button uploads a file without offering **Record**, your browser can't use the microphone here. Browsers allow it only on `https://` addresses and on the computer that runs the server. Admins: see [HTTPS](/self-host/https/).
+
+:::caution
+Anyone who can open the set can hear its audio. Copies that people save keep it, even if you delete it from your set.
+:::
+
+[Publishing a set](/guide/explore/#publish-a-set) still needs text on both sides of at least four cards. Audio doesn't count as text.
 
 ## Labels and categories
 

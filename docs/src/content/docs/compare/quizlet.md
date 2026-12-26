@@ -40,7 +40,7 @@ We make Quizaroni, so we aren't neutral. This page says where Quizlet is the bet
 | Same-day repeats | Yes | No, whole days only |
 | Offline study | Phone apps, paid feature | Sets you've opened |
 | Apps | iOS, Android, web | Installable web app |
-| Audio on cards | Yes | Text-to-speech only |
+| Audio on cards | Yes | Yes |
 | AI tools | Built in, some limited | Your own API key |
 | Classes | Yes | Self-hosted only |
 | Exporting | Sets you created | Any set in your library |
@@ -54,7 +54,7 @@ Prices are for the United States, checked on December 24, 2026.
 - **More ready-made material.** Quizlet advertises millions of flashcards, plus step-by-step textbook solutions. Quizaroni's **Explore** is much smaller, so expect to make or import your own cards.
 - **Reviews on the same day.** In Quizlet's spaced repetition, a card you miss returns within minutes. In Quizaroni, it comes back [tomorrow at the earliest](/guide/spaced-repetition/#how-cards-get-scheduled).
 - **Classrooms.** Quizlet has classes and Quizlet Live, a game for the whole class. Students get unlimited Learn and Test on sets their teacher adds to a class, without paying. Quizaroni's classes are still in development. They're turned off on quizaroni.com, though a [self-hosted server](/self-host/configuration/#qz_classes) can turn them on.
-- **Audio and diagrams.** Quizlet cards can include audio, and subscribers can make diagram sets. Quizaroni cards can have images and be read aloud, but can't hold a recording.
+- **Diagrams.** Quizlet subscribers can make diagram sets. Quizaroni cards can have images and [audio](/guide/create-a-set/#add-audio), but not diagrams.
 - **Built-in AI.** Quizlet makes study guides and practice tests from your notes, with limits on free accounts. Quizaroni's [AI assistant](/guide/ai-assistant/) needs your own key from an AI provider, and you pay that provider.
 
 ## Where Quizaroni is better

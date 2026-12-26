@@ -21,7 +21,7 @@ If the person who runs quizaroni.com learns that a child under 13 has an account
 
 - **Your account:** your name, email address, username, profile picture and settings. If you use a password, only a hash of it is stored, never the password itself.
 - **Your sign-ins:** for each signed-in browser, the IP address, the browser's identification text (user agent), and when the session started and ends.
-- **Your content:** your study sets, with their cards, notes, labels, images and audio.
+- **Your content:** your study sets, with their cards, notes, labels, images and audio, including recordings you make in the app. The microphone is used only while you record, and a recording is sent to the server only when you add it to a card.
 - **Your studying:** your review schedule, streaks, goals, achievements and how often you studied each set. Your individual answers stay in your browser.
 - **Invites:** if someone invited you by email, the invite keeps the address it was sent to.
 - **Reports:** if you report a public set, your account, the reason and anything you write.
@@ -32,7 +32,7 @@ Quizaroni also keeps a copy of your sets and progress in your browser, so you ca
 
 ## What other people can see
 
-Your study sets are private unless you publish them. Anyone can see a published set and the username on it, without signing in. Your notes and labels aren't published.
+Your study sets are private unless you publish them. Anyone can see a published set, hear its audio and see the username on it, without signing in. Your notes and labels aren't published.
 
 The person who runs quizaroni.com can access the stored data, and uses that access only to run the service, fix problems, act on reports and answer you.
 

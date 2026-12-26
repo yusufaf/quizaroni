@@ -22,7 +22,7 @@ export type ServerConfig = {
     classes: boolean;
     stream: boolean;
     leaderboards: boolean;
-    /** Card images per account, in bytes; 0 means no limit. */
+    /** Card images and audio per account, in bytes; 0 means no limit. */
     storageQuotaBytes: number;
     /** Study sets per account; 0 means no limit. */
     maxSets: number;
@@ -84,7 +84,7 @@ Options (each can also be set with the QZ_* environment variable shown):
   --classes <bool>     Turn on classrooms, still in development: teacher roles and approvals (QZ_CLASSES, default false)
   --stream <bool>      Turn on the class stream, still in development: posts, comments and live updates; needs --classes (QZ_STREAM, default false)
   --leaderboards <bool>  Turn on class leaderboards, still in development: students can join a ranking of who studies most; needs --classes (QZ_LEADERBOARDS, default false)
-  --storage-quota-mb <number>  Card images each account can store, in MB, 0 for no limit (QZ_STORAGE_QUOTA_MB, default ${DEFAULT_STORAGE_QUOTA_MB})
+  --storage-quota-mb <number>  Card images and audio each account can store, in MB, 0 for no limit (QZ_STORAGE_QUOTA_MB, default ${DEFAULT_STORAGE_QUOTA_MB})
   --max-sets <number>  Study sets each account can have, 0 for no limit (QZ_MAX_SETS, default ${DEFAULT_MAX_SETS})
   --max-published-sets <number>  Study sets each account can have on Explore, 0 for no limit (QZ_MAX_PUBLISHED_SETS, default ${DEFAULT_MAX_PUBLISHED_SETS})
   --open-browser <bool>  Open the app in a browser once started (QZ_OPEN_BROWSER, default true for the standalone binary on a desktop, else false)

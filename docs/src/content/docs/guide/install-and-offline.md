@@ -17,7 +17,7 @@ Quizaroni is a web app you can install. Installed, it opens in its own window, s
 What works without a connection:
 
 - Studying sets you've opened before on this device, in every mode. If Quizaroni can't reach the server, the set page says it's showing the copy saved on this device.
-- Images you've already seen.
+- Images you've already seen, and audio you've already played. Audio files over 3 MB always need a connection.
 - Your progress and streak. They're kept on the device and sent to your account when you're back online.
 
 What needs a connection: creating, editing or deleting sets, importing, **Explore**, signing in, and the AI assistant.
