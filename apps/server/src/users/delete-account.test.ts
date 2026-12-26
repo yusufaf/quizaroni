@@ -23,6 +23,7 @@ import {
 } from '../db/schema';
 import { createReport, listReportedSets } from '../reports/reports';
 import { assignInNewClass } from '../testing/classes';
+import { bookCredit } from '../testing/studysets';
 import {
     accountDeletionSummary,
     deleteAccountData,
@@ -554,6 +555,19 @@ describe('deleteAccountData and sets assigned in other classes', () => {
         expect(db.select().from(user).all().map((u) => u.id)).not.toContain(
             'co'
         );
+    });
+
+    test("keeps the set's textbook credits", () => {
+        const credits = [bookCredit('biology-2e')];
+        db.update(studyset)
+            .set({ credits })
+            .where(eq(studyset.studysetUUID, SET_A))
+            .run();
+        assignIn('k1', 'owner');
+
+        remove();
+
+        expect(setA()).toMatchObject({ ownerId: 'owner', credits });
     });
 
     test("unpublishes the set and leaves out the teacher's private parts", () => {

@@ -13,4 +13,5 @@ export * from './progress';
 export * from './reporting';
 export * from './limits';
 export * from './imageCredit';
+export * from './textbookCredit';
 export * from './leaderboards';

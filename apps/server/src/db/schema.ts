@@ -6,6 +6,7 @@ import type {
     ReportReason,
     StreamPolicy,
     StreamPostKind,
+    TextbookCredit,
 } from '@quizaroni/shared-types';
 import {
     type AnySQLiteColumn,
@@ -168,6 +169,9 @@ export const studyset = sqliteTable(
         revision: integer('revision').notNull().default(0),
         // No FK: the source may be deleted.
         copiedFrom: text('copied_from'),
+        // Its own column, not metadata: clients can edit that, and copies
+        // reset it. Null when no card came from a textbook.
+        credits: text('credits', { mode: 'json' }).$type<TextbookCredit[]>(),
     },
     (t) => [
         index('studyset_owner_created_idx').on(t.ownerId, t.createdAt),

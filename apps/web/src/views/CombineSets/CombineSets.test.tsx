@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vite-plus/test';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
+import type { TextbookCredit } from '@quizaroni/shared-types';
 import { Studyset } from 'shared/types';
 import { HttpError } from 'state/api/apiClient';
 import CombineSets from './CombineSets';
@@ -42,6 +43,14 @@ const SET_B = {
 
 // A fresh object per render would re-run the page's allSets effect forever.
 const ALL = { data: { studysets: [SET_A, SET_B] } };
+
+const credit = (slug: string): TextbookCredit => ({
+    provider: 'openstax',
+    title: slug,
+    license: 'CC BY 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    url: `https://openstax.org/books/${slug}/pages/1-introduction`,
+});
 
 const navigateSpy = vi.fn();
 // Mocked wholesale: the real react-router-dom can't load under React 18 here
@@ -123,6 +132,24 @@ describe('CombineSets', () => {
             expect(card.studysetUUID).toBe(sent.studysetUUID);
         }
         expect(navigateSpy).toHaveBeenCalledWith(`/view/${sent.studysetUUID}`);
+    });
+
+    it('credits every textbook the sets came from, once each', async () => {
+        SET_A.credits = [credit('biology-2e')];
+        SET_B.credits = [credit('chemistry-2e'), credit('biology-2e')];
+        createMock.mockImplementation(async (s: { studysetUUID: string }) => ({
+            studyset: { studysetUUID: s.studysetUUID },
+        }));
+
+        combineBothSets();
+
+        await waitFor(() => expect(navigateSpy).toHaveBeenCalled());
+        expect(createMock.mock.calls[0]![0].credits).toEqual([
+            credit('biology-2e'),
+            credit('chemistry-2e'),
+        ]);
+        delete SET_A.credits;
+        delete SET_B.credits;
     });
 
     it('shows an error and keeps the page usable when the combine fails', async () => {

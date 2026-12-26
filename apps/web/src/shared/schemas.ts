@@ -8,6 +8,7 @@ import {
     ASSIGNMENT_TIME_PER_CARD_MIN,
     DEFAULT_ASSIGNMENT_SETTINGS,
     readImageCredit,
+    readTextbookCredits,
     REPORT_REASONS,
     SUBJECT_IDS,
 } from '@quizaroni/shared-types';
@@ -46,6 +47,11 @@ export const NoteSchema = z.object({
 
 // A credit that can't be read is dropped; the image is still shown.
 const ImageCreditSchema = z.unknown().transform(readImageCredit).optional();
+
+const TextbookCreditsSchema = z
+    .unknown()
+    .transform(readTextbookCredits)
+    .optional();
 
 export const CardFileMetadataSchema = z.object({
     association: z.enum(['term', 'definition']),
@@ -112,6 +118,7 @@ export const StudysetSchema = z.object({
     cards: z.array(CardSchema),
     categories: z.array(z.string()),
     createdAt: TimestampSchema,
+    credits: TextbookCreditsSchema,
     description: z.string(),
     favorited: z.boolean().optional(),
     labels: z.array(z.string()),
@@ -304,6 +311,7 @@ export const PublicStudysetSchema = z.object({
     subject: z.string().nullable(),
     publishedAt: TimestampSchema.nullable(),
     updatedAt: TimestampSchema.nullable(),
+    credits: TextbookCreditsSchema,
     cards: z.array(PublicCardSchema),
 });
 
@@ -325,6 +333,7 @@ export const ExploreSetSummarySchema = z.object({
     username: z.string().nullable(),
     publishedAt: z.string(),
     updatedAt: z.string().nullable(),
+    credits: TextbookCreditsSchema,
 });
 
 export const ExploreFeedResponseSchema = z.object({

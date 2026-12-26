@@ -58,6 +58,7 @@ export function buildDuplicate(
         saveCount: 0,
         revision: 0,
         copiedFrom: null,
+        credits: s.credits,
     };
 }
 

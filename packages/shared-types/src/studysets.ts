@@ -1,6 +1,7 @@
 import type { Timestamp, UUID } from './primitives';
 import type { CardFileMetadata } from './files';
 import type { SubjectId } from './subjects';
+import type { TextbookCredit } from './textbookCredit';
 
 export type ViewSetLayout = 'list' | 'grid';
 
@@ -60,6 +61,8 @@ export type StudysetBase = {
     cards: Card[];
     categories: string[];
     createdAt: Timestamp;
+    /** The open textbooks its cards came from. A save can only add to them. */
+    credits?: TextbookCredit[];
     description: string;
     favorited?: boolean;
     labels: string[];

@@ -60,6 +60,7 @@ const SOURCE: Row = {
     saveCount: 0,
     revision: 7,
     copiedFrom: null,
+    credits: null,
 };
 
 describe('buildDuplicate', () => {

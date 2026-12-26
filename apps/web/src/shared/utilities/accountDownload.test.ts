@@ -108,6 +108,21 @@ describe('readAccountDownload', () => {
         });
     });
 
+    it('keeps textbook credits, without any that are not real ones', () => {
+        const credit = {
+            provider: 'openstax',
+            title: 'Biology 2e',
+            license: 'CC BY-NC-SA 4.0',
+            licenseUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+            url: 'https://openstax.org/books/biology-2e/pages/1-introduction',
+        };
+        const { sets } = read({
+            ...studyset(),
+            credits: [credit, { ...credit, url: 'https://example.com/' }],
+        });
+        expect(sets![0]!.details.credits).toEqual([credit]);
+    });
+
     it('restores a setting saved as null as its default, and keeps unknown ones (#197)', () => {
         const { sets } = read(
             studyset({
