@@ -39,9 +39,13 @@ import TextbookPage from './TextbookPage';
 import Textbooks from './Textbooks';
 
 const createSet = vi.hoisted(() => vi.fn());
+const createSource = vi.hoisted(() => vi.fn());
 const library = vi.hoisted(() => ({ titles: [] as string[] }));
 vi.mock('state/api/studysetsAPI', () => ({
-    useCreateStudyset: () => ({ mutateAsync: createSet }),
+    useCreateStudyset: (source: string) => {
+        createSource(source);
+        return { mutateAsync: createSet };
+    },
     useGetAllStudysets: () => ({
         data: { studysets: library.titles.map((title) => ({ title })) },
         isFetching: false,
@@ -71,21 +75,19 @@ const Where = () => {
         <>
             <p data-testid="where">{pathname + search}</p>
             <Link to="/import">to import</Link>
+            <Link to="/textbooks/shop-sums">to shop sums</Link>
         </>
     );
 };
 
 const theme = createLightTheme();
-const renderAt = (path: string) =>
+const renderAt = (
+    path: string,
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+) =>
     render(
         <StrictMode>
-            <QueryClientProvider
-                client={
-                    new QueryClient({
-                        defaultOptions: { queries: { retry: false } },
-                    })
-                }
-            >
+            <QueryClientProvider client={client}>
                 <ThemeProvider theme={theme}>
                     <MemoryRouter initialEntries={[path]}>
                         <Where />
@@ -196,6 +198,27 @@ describe('Textbooks', () => {
         expect(screen.getByRole('link', { name: 'Create a set' })).toBeTruthy();
     });
 
+    it('finds a book that the chosen subject hides', async () => {
+        renderAt('/textbooks?subject=business-economics&q=pond');
+        await screen.findByText('Books in other subjects match your search.');
+        expect(screen.queryByText(/don't have/)).toBeNull();
+        click('Search all subjects');
+        expect(screen.getByRole('link', { name: 'Pond Life 2e' })).toBeTruthy();
+        expect(document.activeElement).toBe(
+            screen.getByLabelText('Search books')
+        );
+    });
+
+    it('ignores a subject that has no books', async () => {
+        renderAt('/textbooks?subject=law');
+        await screen.findByRole('link', { name: 'Pond Life 2e' });
+        expect(
+            screen
+                .getByRole('button', { name: 'All' })
+                .getAttribute('aria-pressed')
+        ).toBe('true');
+    });
+
     it('explains a book nobody has heard of', async () => {
         renderAt('/textbooks?q=zzz');
         expect(
@@ -219,6 +242,7 @@ describe('Textbooks', () => {
         await screen.findByText("Couldn't load the textbooks.");
         setReplies();
         click('Try again');
+        expect(document.activeElement?.textContent).toBe('Textbooks');
         expect(
             await screen.findByRole('link', { name: 'Pond Life 2e' })
         ).toBeTruthy();
@@ -282,6 +306,7 @@ describe('TextbookPage', () => {
         click('Create 2 sets');
         await screen.findByRole('heading', { name: 'Created 2 sets' });
 
+        expect(createSource).toHaveBeenLastCalledWith('textbook');
         const sets = createSet.mock.calls.map(([set]) => set as NewStudyset);
         expect(sets.map((set) => set.title)).toEqual([
             'Pond Life 2e, Ch. 1: Ducks',
@@ -297,7 +322,27 @@ describe('TextbookPage', () => {
         });
 
         click('Choose more chapters');
+        expect(document.activeElement?.textContent).toBe('Choose chapters');
         expect(box(/Ducks/).checked).toBe(false);
+    });
+
+    it('keeps a tick when the book changes on the server', async () => {
+        const client = new QueryClient();
+        renderAt(bookPath, client);
+        await screen.findByRole('heading', { name: 'Choose chapters' });
+        fireEvent.click(box(/Ducks/));
+        const [ducks, ...rest] = testBook.chapters;
+        replies[`/api/textbooks/${testBook.slug}`] = () =>
+            Response.json({
+                ...testBook,
+                chapters: [
+                    { ...ducks!, cards: ducks!.cards.slice(1) },
+                    ...rest,
+                ],
+            });
+        await act(() => client.invalidateQueries());
+        await screen.findByText('1 chapter selected · 1 Card');
+        expect(box(/Ducks/).checked).toBe(true);
     });
 
     it('keeps the ticks when going back', async () => {
@@ -384,6 +429,32 @@ describe('a run started from a textbook', () => {
                 name: "Couldn't create your sets",
             })
         ).toBeTruthy();
+    });
+
+    it('keeps its failures when another book is opened', async () => {
+        replies['/api/textbooks/shop-sums'] = () =>
+            Response.json({
+                ...testBook,
+                slug: 'shop-sums',
+                title: 'Shop Sums',
+            });
+        createSet.mockRejectedValue(new Error('nope'));
+        await openBook();
+        fireEvent.click(box(/Ducks/));
+        click('Continue');
+        click('Create set');
+        await screen.findByRole('heading', {
+            name: "Couldn't create your sets",
+        });
+
+        fireEvent.click(screen.getByText('to shop sums'));
+        await screen.findByRole('heading', { name: 'Shop Sums' });
+        expect(box(/Ducks/).checked).toBe(false);
+        expect(
+            screen
+                .getByRole('link', { name: 'Open that page' })
+                .getAttribute('href')
+        ).toBe(bookPath);
     });
 
     it('is offered on the import page only when the server has it on', async () => {

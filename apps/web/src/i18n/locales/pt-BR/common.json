@@ -911,7 +911,9 @@
         "leftFailed_one": "{{count}} conjunto não foi criado. Abra a página do livro para ver o motivo.",
         "leftFailed_other": "{{count}} conjuntos não foram criados. Abra a página do livro para ver o motivo.",
         "loadFailed": "Não foi possível carregar os livros didáticos.",
-        "offline": "Você está offline. Conecte-se à internet para ver os livros didáticos."
+        "offline": "Você está offline. Conecte-se à internet para ver os livros didáticos.",
+        "otherSubject": "Há livros de outras matérias que correspondem à sua busca.",
+        "allSubjects": "Buscar em todas as matérias"
     },
     "footer": {
         "socials": "Redes Sociais",

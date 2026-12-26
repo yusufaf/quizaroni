@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Alert, Link, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
@@ -46,7 +46,8 @@ type Props = {
     moreLabel: string;
     /** The page's own steps, until it starts a run. */
     children: (
-        start: (sets: PlannedSet[], format: RunFormat) => void
+        start: (sets: PlannedSet[], format: RunFormat) => void,
+        isRestart: boolean
     ) => ReactNode;
 };
 
@@ -78,6 +79,11 @@ const ImportRun = ({ origin, source, moreLabel, children }: Props) => {
             if (state.status === 'done' && !anyFailed) state.reset();
         };
     }, [origin, setOpenPage]);
+
+    // Whether the steps come after the results of a run.
+    const [isRestart, setIsRestart] = useState(false);
+    const startRun = (sets: PlannedSet[], format: RunFormat) =>
+        void start(sets, { format, origin }, createStudyset);
 
     const isOwn = runOrigin === origin;
     const onlySet = items.length === 1 ? items[0] : undefined;
@@ -114,18 +120,12 @@ const ImportRun = ({ origin, source, moreLabel, children }: Props) => {
                         {t('import.elsewhereFailed', { count })} {link}
                     </Alert>
                 )}
-                {children(
-                    (sets, format) =>
-                        void start(sets, { format, origin }, createStudyset)
-                )}
+                {children(startRun, isRestart)}
             </>
         );
     }
     if (status === 'idle') {
-        return children(
-            (sets, format) =>
-                void start(sets, { format, origin }, createStudyset)
-        );
+        return children(startRun, isRestart);
     }
     if (status === 'creating' || openSetUUID) {
         return <CreatingProgress items={items} />;
@@ -135,7 +135,10 @@ const ImportRun = ({ origin, source, moreLabel, children }: Props) => {
             items={items}
             moreLabel={moreLabel}
             onRetry={() => void retry(createStudyset)}
-            onMore={reset}
+            onMore={() => {
+                setIsRestart(true);
+                reset();
+            }}
         />
     );
 };

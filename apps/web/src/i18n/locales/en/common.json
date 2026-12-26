@@ -946,7 +946,9 @@
         "leftFailed_one": "{{count}} set wasn't created. Open the textbook's page to see why.",
         "leftFailed_other": "{{count}} sets weren't created. Open the textbook's page to see why.",
         "loadFailed": "Couldn't load the textbooks.",
-        "offline": "You're offline. Connect to the internet to see the textbooks."
+        "offline": "You're offline. Connect to the internet to see the textbooks.",
+        "otherSubject": "Books in other subjects match your search.",
+        "allSubjects": "Search all subjects"
     },
     "footer": {
         "socials": "Socials",

@@ -911,7 +911,9 @@
         "leftFailed_one": "{{count}} Lernset wurde nicht erstellt. Öffne die Seite des Lehrbuchs, um den Grund zu sehen.",
         "leftFailed_other": "{{count}} Lernsets wurden nicht erstellt. Öffne die Seite des Lehrbuchs, um den Grund zu sehen.",
         "loadFailed": "Die Lehrbücher konnten nicht geladen werden.",
-        "offline": "Du bist offline. Stelle eine Internetverbindung her, um die Lehrbücher zu sehen."
+        "offline": "Du bist offline. Stelle eine Internetverbindung her, um die Lehrbücher zu sehen.",
+        "otherSubject": "Bücher in anderen Fächern passen zu deiner Suche.",
+        "allSubjects": "In allen Fächern suchen"
     },
     "footer": {
         "socials": "Soziale Medien",

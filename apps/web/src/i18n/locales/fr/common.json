@@ -911,7 +911,9 @@
         "leftFailed_one": "{{count}} liste n'a pas été créée. Ouvrez la page du manuel pour savoir pourquoi.",
         "leftFailed_other": "{{count}} listes n'ont pas été créées. Ouvrez la page du manuel pour savoir pourquoi.",
         "loadFailed": "Impossible de charger les manuels.",
-        "offline": "Vous êtes hors ligne. Connectez-vous à Internet pour voir les manuels."
+        "offline": "Vous êtes hors ligne. Connectez-vous à Internet pour voir les manuels.",
+        "otherSubject": "Des livres d'autres matières correspondent à votre recherche.",
+        "allSubjects": "Rechercher dans toutes les matières"
     },
     "footer": {
         "socials": "Réseaux sociaux",

@@ -116,8 +116,9 @@ const ChapterRow = ({ chapter, checked, inLibrary, onToggle }: RowProps) => {
 type Props = {
     book: Textbook;
     headingId: string;
-    selected: ReadonlySet<TextbookChapter>;
-    onChange: (selected: ReadonlySet<TextbookChapter>) => void;
+    /** Chapter numbers, which outlast a refetch of the book. */
+    selected: ReadonlySet<number>;
+    onChange: (selected: ReadonlySet<number>) => void;
     onContinue: () => void;
 };
 
@@ -136,7 +137,8 @@ const ChapterPicker = ({
     );
 
     const { chapters } = book;
-    const cardTotal = [...selected].reduce(
+    const ticked = chapters.filter(({ number }) => selected.has(number));
+    const cardTotal = ticked.reduce(
         (total, chapter) => total + chapter.cards.length,
         0
     );
@@ -144,12 +146,12 @@ const ChapterPicker = ({
         (total, chapter) => total + chapter.skipped,
         0
     );
-    const allSelected = selected.size === chapters.length;
-    const someSelected = selected.size > 0 && !allSelected;
+    const allSelected = ticked.length === chapters.length;
+    const someSelected = ticked.length > 0 && !allSelected;
 
-    const handleToggle = (chapter: TextbookChapter) => {
+    const handleToggle = ({ number }: TextbookChapter) => {
         const next = new Set(selected);
-        if (!next.delete(chapter)) next.add(chapter);
+        if (!next.delete(number)) next.add(number);
         onChange(next);
     };
 
@@ -179,7 +181,15 @@ const ChapterPicker = ({
                                 if (input) input.indeterminate = someSelected;
                             }}
                             onChange={() =>
-                                onChange(new Set(allSelected ? [] : chapters))
+                                onChange(
+                                    new Set(
+                                        allSelected
+                                            ? []
+                                            : chapters.map(
+                                                  ({ number }) => number
+                                              )
+                                    )
+                                )
                             }
                         />
                     }
@@ -190,7 +200,7 @@ const ChapterPicker = ({
                         <ChapterRow
                             key={chapter.number}
                             chapter={chapter}
-                            checked={selected.has(chapter)}
+                            checked={selected.has(chapter.number)}
                             inLibrary={libraryTitles.has(
                                 strictKey(chapterSetTitle(book, chapter))
                             )}
@@ -215,15 +225,15 @@ const ChapterPicker = ({
                 }}
             >
                 <Typography role="status">
-                    {selected.size === 0
+                    {ticked.length === 0
                         ? t('textbooks.noneSelected')
                         : `${t('textbooks.selectedCount', {
-                              count: selected.size,
+                              count: ticked.length,
                           })} · ${t('create.cardCount', { count: cardTotal })}`}
                 </Typography>
                 <Button
                     variant="contained"
-                    disabled={selected.size === 0}
+                    disabled={ticked.length === 0}
                     onClick={onContinue}
                 >
                     {t('textbooks.continue')}

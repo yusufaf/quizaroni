@@ -8,7 +8,11 @@ import {
     TextField,
     Typography,
 } from '@mui/material';
-import { SUBJECT_IDS, type TextbookList } from '@quizaroni/shared-types';
+import {
+    SUBJECT_IDS,
+    type SubjectId,
+    type TextbookList,
+} from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { QUERY_PARAMS } from 'shared/constants';
@@ -66,7 +70,14 @@ const BookList = ({ list }: { list: TextbookList }) => {
     const { t } = useTranslation();
     // In the URL, so Back from a book returns to the same results.
     const [params, setParams] = useSearchParams();
-    const subject = parseSubjectParam(params.get(QUERY_PARAMS.EXPLORE_SUBJECT));
+    const withBooks = new Set(list.books.map((book) => book.subject));
+    const subjectParam = parseSubjectParam(
+        params.get(QUERY_PARAMS.EXPLORE_SUBJECT)
+    );
+    // A subject without books has no chip, so it would filter unseen.
+    const subject =
+        subjectParam && withBooks.has(subjectParam) ? subjectParam : null;
+    const searchRef = useRef<HTMLInputElement>(null);
     const [search, setSearch] = useState(() =>
         parseQueryParam(params.get(QUERY_PARAMS.EXPLORE_QUERY))
     );
@@ -97,12 +108,16 @@ const BookList = ({ list }: { list: TextbookList }) => {
         search.trim().length >= MIN_MISSING_CHARS
             ? list.unavailable.filter(matches)
             : [];
-    const withBooks = new Set(list.books.map((book) => book.subject));
+    const isElsewhere =
+        books.length === 0 && list.books.some((book) => matches(book.title));
+    const setSubject = (next: SubjectId | null) =>
+        setParams((prev) => withSubject(prev, next), { replace: true });
 
     return (
         <>
             <TextField
                 type="search"
+                inputRef={searchRef}
                 label={t('textbooks.search')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -112,11 +127,7 @@ const BookList = ({ list }: { list: TextbookList }) => {
             />
             <SubjectChips
                 value={subject}
-                onChange={(next) =>
-                    setParams((prev) => withSubject(prev, next), {
-                        replace: true,
-                    })
-                }
+                onChange={setSubject}
                 subjects={SUBJECT_IDS.filter((id) => withBooks.has(id))}
             />
             <Typography role="status" variant="body2" color="text.secondary">
@@ -156,7 +167,22 @@ const BookList = ({ list }: { list: TextbookList }) => {
                     ))}
                 </Box>
             )}
-            {(books.length === 0 || missing.length > 0) && (
+            {isElsewhere && (
+                <Box sx={{ mt: 3 }}>
+                    <Typography>{t('textbooks.otherSubject')}</Typography>
+                    <Button
+                        sx={{ mt: 1 }}
+                        onClick={() => {
+                            setSubject(null);
+                            // This button goes away.
+                            searchRef.current?.focus();
+                        }}
+                    >
+                        {t('textbooks.allSubjects')}
+                    </Button>
+                </Box>
+            )}
+            {((books.length === 0 && !isElsewhere) || missing.length > 0) && (
                 <MissingBook titles={missing} />
             )}
         </>
@@ -167,11 +193,18 @@ const Textbooks = () => {
     const { t } = useTranslation();
     useBrowserTitle(t('textbooks.title'));
     const query = useTextbooks();
+    const headingRef = useRef<HTMLHeadingElement>(null);
     if (isHttpStatus(query.error, 404)) return <NotFound />;
 
     return (
         <Container maxWidth="md" sx={{ py: 4 }}>
-            <Typography variant="h4" component="h1">
+            <Typography
+                variant="h4"
+                component="h1"
+                ref={headingRef}
+                tabIndex={-1}
+                sx={{ '&:focus': { outline: 'none' } }}
+            >
                 {t('textbooks.title')}
             </Typography>
             <Typography color="text.secondary" sx={{ mt: 1, mb: 3 }}>
@@ -180,7 +213,7 @@ const Textbooks = () => {
             {query.data ? (
                 <BookList list={query.data} />
             ) : (
-                <TextbooksUnavailable query={query} />
+                <TextbooksUnavailable query={query} headingRef={headingRef} />
             )}
         </Container>
     );

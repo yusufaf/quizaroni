@@ -946,7 +946,9 @@
         "leftFailed_one": "{{count}} set no se creó. Abre la página del libro para ver por qué.",
         "leftFailed_other": "{{count}} sets no se crearon. Abre la página del libro para ver por qué.",
         "loadFailed": "No se pudieron cargar los libros de texto.",
-        "offline": "No tienes conexión. Conéctate a internet para ver los libros de texto."
+        "offline": "No tienes conexión. Conéctate a internet para ver los libros de texto.",
+        "otherSubject": "Hay libros de otras materias que coinciden con tu búsqueda.",
+        "allSubjects": "Buscar en todas las materias"
     },
     "footer": {
         "socials": "Redes Sociales",

@@ -68,7 +68,7 @@ Quizaroni counts visits with [Umami](https://umami.is), a statistics tool that u
 - how fast pages load
 - a few actions, such as signing up, creating a set, importing or starting a study mode
 
-It isn't sent the titles or cards of your study sets, your name or your email address. What you search for in Explore, the names of your labels and categories, invite codes and password reset codes are removed from addresses first. Versions of the app from before December 26, 2026 did send set titles, searches, and label and category names, so older statistics can include them. A browser still running an old version sends them until it updates.
+It isn't sent the titles or cards of your study sets, your name or your email address. What you search for in Explore or among the textbooks, which textbook you open, the names of your labels and categories, invite codes and password reset codes are removed from addresses first. Versions of the app from before December 26, 2026 did send set titles, searches, and label and category names, so older statistics can include them. A browser still running an old version sends them until it updates.
 
 ## Cookies
 

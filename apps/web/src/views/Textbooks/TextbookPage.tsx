@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Container, Link, Typography } from '@mui/material';
-import type { Textbook, TextbookChapter } from '@quizaroni/shared-types';
+import type { Textbook } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import SetCredit from 'shared/components/SetCredit/SetCredit';
@@ -17,23 +17,23 @@ import TextbooksUnavailable from './TextbooksUnavailable';
 
 type StepsProps = {
     book: Textbook;
+    /** Whether this replaces a finished run, whose button had focus. */
+    isRestart: boolean;
     onCreate: (sets: PlannedSet[]) => void;
 };
 
 /** Choosing chapters, then checking the sets they'll make. */
-const ChapterSteps = ({ book, onCreate }: StepsProps) => {
+const ChapterSteps = ({ book, isRestart, onCreate }: StepsProps) => {
     const { t } = useTranslation();
     const headingId = useId();
-    const [selected, setSelected] = useState<ReadonlySet<TextbookChapter>>(
-        new Set()
-    );
+    const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
     const [isChecking, setIsChecking] = useState(false);
     const decks = useMemo(
         () =>
             isChecking
                 ? chapterDecks(
                       book,
-                      book.chapters.filter((chapter) => selected.has(chapter))
+                      book.chapters.filter(({ number }) => selected.has(number))
                   )
                 : [],
         [isChecking, book, selected]
@@ -41,7 +41,7 @@ const ChapterSteps = ({ book, onCreate }: StepsProps) => {
 
     // Changing step unmounts the button that was pressed.
     const headingRef = useRef<HTMLHeadingElement>(null);
-    const prevStepRef = useRef(isChecking);
+    const prevStepRef = useRef(isRestart ? null : isChecking);
     useEffect(() => {
         if (prevStepRef.current === isChecking) return;
         prevStepRef.current = isChecking;
@@ -91,6 +91,7 @@ const TextbookPage = () => {
     const { slug = '' } = useParams();
     const query = useTextbook(slug);
     const book = query.data;
+    const headingRef = useRef<HTMLHeadingElement>(null);
     useBrowserTitle(book?.title ?? t('textbooks.title'));
     if (isHttpStatus(query.error, 404)) return <NotFound />;
 
@@ -99,38 +100,41 @@ const TextbookPage = () => {
             <Link component={RouterLink} to="/textbooks">
                 {t('textbooks.allBooks')}
             </Link>
+            <Typography
+                variant="h4"
+                component="h1"
+                lang={book && 'en'}
+                ref={headingRef}
+                tabIndex={-1}
+                sx={{
+                    mt: 1,
+                    mb: book ? 1 : 2,
+                    overflowWrap: 'anywhere',
+                    '&:focus': { outline: 'none' },
+                }}
+            >
+                {book?.title ?? t('textbooks.title')}
+            </Typography>
             {book ? (
                 <>
-                    <Typography
-                        variant="h4"
-                        component="h1"
-                        lang="en"
-                        sx={{ mt: 1, overflowWrap: 'anywhere' }}
-                    >
-                        {book.title}
-                    </Typography>
-                    <SetCredit credits={[book.credit]} sx={{ mt: 1, mb: 3 }} />
+                    <SetCredit credits={[book.credit]} sx={{ mb: 3 }} />
                     <ImportRun
                         key={slug}
                         origin={`/textbooks/${slug}`}
                         source="textbook"
                         moreLabel={t('textbooks.moreChapters')}
                     >
-                        {(start) => (
+                        {(start, isRestart) => (
                             <ChapterSteps
                                 book={book}
+                                isRestart={isRestart}
                                 onCreate={(sets) => start(sets, 'textbook')}
                             />
                         )}
                     </ImportRun>
                 </>
             ) : (
-                <>
-                    <Typography variant="h4" component="h1" sx={{ my: 2 }}>
-                        {t('textbooks.title')}
-                    </Typography>
-                    <TextbooksUnavailable query={query} />
-                </>
+                <TextbooksUnavailable query={query} headingRef={headingRef} />
             )}
         </Container>
     );
