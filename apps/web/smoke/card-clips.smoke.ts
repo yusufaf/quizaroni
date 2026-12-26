@@ -79,7 +79,15 @@ test('card clips play while studying, resist drags and work offline', async ({
         Object.assign(window, { heard: log });
         const { play } = HTMLMediaElement.prototype;
         HTMLMediaElement.prototype.play = function () {
-            this.addEventListener('ended', () => log.ended++, { once: true });
+            // The player also plays a silent clip, to get permission.
+            const { src } = this;
+            this.addEventListener(
+                'ended',
+                () => {
+                    if (!src.startsWith('data:')) log.ended++;
+                },
+                { once: true }
+            );
             return play.call(this);
         };
         window.speechSynthesis.speak = (u) => {
@@ -93,6 +101,7 @@ test('card clips play while studying, resist drags and work offline', async ({
     const { studyset } = await post(page, 'studysets/create-studyset', {});
     const studysetUUID: string = studyset.studysetUUID;
     const cardUUID = randomUUID();
+    const nextCardUUID = randomUUID();
     await post(page, 'studysets/update-studyset', {
         studysetUUID,
         updates: {
@@ -107,18 +116,34 @@ test('card clips play while studying, resist drags and work offline', async ({
                     important: false,
                     notes: [],
                 },
+                {
+                    cardUUID: nextCardUUID,
+                    term: 'gato',
+                    definition: 'cat',
+                    categories: [],
+                    files: [],
+                    important: false,
+                    notes: [],
+                },
             ],
         },
     });
     const target = { studysetUUID, cardUUID };
     await upload(page, { ...target, association: 'term' });
+    await upload(page, {
+        studysetUUID,
+        cardUUID: nextCardUUID,
+        association: 'term',
+    });
     const answerKey = await upload(page, {
         ...target,
         association: 'definition',
     });
 
     await page.goto(`/view/${studysetUUID}`);
-    const playTerm = page.getByRole('button', { name: 'Play term audio' });
+    const playTerm = page
+        .getByRole('button', { name: 'Play term audio' })
+        .first();
     await playTerm.click();
     await expect.poll(async () => (await heard(page)).ended).toBe(1);
     await expect(playTerm).toBeVisible();
@@ -142,6 +167,10 @@ test('card clips play while studying, resist drags and work offline', async ({
     await expect.poll(async () => (await heard(page)).ended).toBe(1);
     await page.getByText('perro', { exact: true }).click();
     await expect.poll(async () => (await heard(page)).ended).toBe(2);
+    // Auto-advance shows the next card from a timer, and its clip plays.
+    await page.getByRole('button', { name: /^Good/ }).click();
+    await expect(page.getByText('gato', { exact: true })).toBeVisible();
+    await expect.poll(async () => (await heard(page)).ended).toBe(3);
     expect((await heard(page)).spoken).toEqual([]);
 
     // The clip was loaded in full, so it is kept and answers Safari's ranges.

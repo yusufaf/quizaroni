@@ -362,7 +362,9 @@ const FlashcardsStudy = ({
     // start in the tap itself. Not on the card object, which a sync can
     // replace mid-card.
     useEffect(() => {
-        if (audioOn && !hasRated) playFace(flippedRef.current);
+        // Not checked against hasRated, which still belongs to the last card
+        // when auto-advance shows this one.
+        if (audioOn) playFace(flippedRef.current);
         return stopCardAudio;
     }, [
         activeSession?.sessionId,

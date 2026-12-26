@@ -7,6 +7,8 @@ export function fakeAudio() {
     const played: string[] = [];
     const rejections: Record<string, string> = {};
     const elements: FakeAudio[] = [];
+    /** Silent clips, played to get the browser's permission. */
+    const unlocks = { count: 0 };
     let speech: { text: string; onend?: () => void } | undefined;
 
     class FakeAudio {
@@ -21,7 +23,8 @@ export function fakeAudio() {
             const name = rejections[this.src];
             if (name) return Promise.reject(new DOMException('no', name));
             this.paused = false;
-            played.push(this.src);
+            if (this.src.startsWith('data:')) unlocks.count++;
+            else played.push(this.src);
             return Promise.resolve();
         }
         pause() {
@@ -61,6 +64,7 @@ export function fakeAudio() {
         played,
         rejections,
         elements,
+        unlocks,
         cancel,
         fetched,
         endClip: () => elements.at(-1)?.onended?.(),

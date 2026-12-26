@@ -28,7 +28,11 @@ const setState = (next: Partial<State>) => {
 // One element for the whole app, so two clips can't overlap. Safari also lets
 // an element that a tap has started play again without one.
 let element: HTMLAudioElement | undefined;
+let unlocked = false;
 let finish: ((outcome: Outcome) => void) | undefined;
+// One silent sample.
+const SILENCE =
+    'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 // Speech that nothing refers to can be collected before its end event.
 let utterance: SpeechSynthesisUtterance | undefined;
 // Goes up with every start and stop, so whatever was waiting knows it's over.
@@ -76,6 +80,20 @@ export function preloadClips(clips: Clip[]): void {
     }
 }
 
+/**
+ * Safari only lets a tap start sound, and loading a clip outlasts the tap.
+ * Playing silence during the tap lets the element play the clip later.
+ */
+function unlock(): void {
+    if (unlocked) return;
+    const audio = (element ??= new Audio());
+    audio.src = SILENCE;
+    audio.play().then(
+        () => (unlocked = true),
+        () => undefined
+    );
+}
+
 function playElement(src: string): Promise<Outcome> {
     const audio = (element ??= new Audio());
     return new Promise((resolve) => {
@@ -98,6 +116,7 @@ async function playClip(clip: Clip, id: number): Promise<Outcome> {
     setState({ playing: url });
     let src = loaded.get(url) ?? url;
     if (src === url && loadsInFull(clip)) {
+        unlock();
         try {
             src = await load(clip);
         } catch {
