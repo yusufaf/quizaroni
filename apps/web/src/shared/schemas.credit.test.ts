@@ -25,6 +25,19 @@ describe.each([
         expect(Object.keys(schema.parse(value))).not.toContain('credit');
     });
 
+    it('keeps a type it knows or not, and never fails on a bad one', () => {
+        for (const contentType of ['audio/wav', 'video/mp4']) {
+            expect(schema.parse({ ...value, contentType }).contentType).toBe(
+                contentType
+            );
+        }
+        for (const contentType of [null, 7, {}]) {
+            expect(schema.parse({ ...value, contentType }).contentType).toBe(
+                undefined
+            );
+        }
+    });
+
     it('keeps the image when its credit is bad', () => {
         for (const bad of [
             null,

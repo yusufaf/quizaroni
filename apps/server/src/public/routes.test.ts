@@ -115,6 +115,7 @@ describe('public study set', () => {
         ]);
         expect(Object.keys(set.cards[0].files[0]).sort()).toEqual([
             'association',
+            'contentType',
             'signedURL',
         ]);
         const owner = h.db.select().from(session).get()!.userId;

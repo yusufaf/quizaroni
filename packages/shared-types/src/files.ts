@@ -6,6 +6,11 @@ export type FileMetadata = {
     signedURL: string;
     size: number;
     uploadedAt?: string;
+    /**
+     * Read from the file's bytes by the server. Missing on files stored before
+     * it was recorded, which are images.
+     */
+    contentType?: string;
 };
 
 export type CardFileMetadata = FileMetadata & {

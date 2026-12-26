@@ -10,6 +10,14 @@ export const PNG_BYTES = new Uint8Array(
     )
 );
 
+// A WAV header and no samples: enough to be stored and served as audio.
+export const WAV_BYTES = new Uint8Array(
+    Buffer.from(
+        'UklGRiQAAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YQAAAAA=',
+        'base64'
+    )
+);
+
 const enc = (text: string) => new TextEncoder().encode(text);
 
 export const GIF_HTML_POLYGLOT = enc(

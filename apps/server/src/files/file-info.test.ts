@@ -122,6 +122,123 @@ describe('readImageCredit', () => {
     });
 });
 
+describe('types on stored card files', () => {
+    const typed = (contentType?: unknown): JsonObject[] => {
+        const [card] = cards();
+        const [file] = card!.files as JsonObject[];
+        return [
+            {
+                ...card,
+                files: [
+                    { ...file, ...(contentType !== undefined && { contentType }) },
+                ],
+            },
+        ];
+    };
+    const fileIn = (value: JsonObject[] | undefined) =>
+        (value?.[0]?.files as JsonObject[])[0]!;
+    const storeTyped = (contentType?: unknown) => {
+        current = openTestDb();
+        const owner = addUser(current.db, 'owner');
+        createStudyset(
+            current.db,
+            owner,
+            { studysetUUID: SET_ID, write: write(typed(contentType)) },
+            T0
+        );
+        return { db: current.db, owner };
+    };
+
+    test('a save that drops or changes a type keeps the stored one', () => {
+        const { db, owner } = storeTyped('audio/wav');
+        for (const sent of [undefined, 'image/png', 'junk', 7]) {
+            updateStudyset(db, owner, SET_ID, write(typed(sent)), T1);
+            expect(fileIn(rowOf(db, SET_ID)?.cards).contentType).toBe(
+                'audio/wav'
+            );
+        }
+    });
+
+    test('a retry that drops the type is not a conflict', () => {
+        const { db, owner } = storeTyped('audio/wav');
+        updateStudyset(
+            db,
+            owner,
+            SET_ID,
+            { fields: { title: 'New' }, metadata: {} },
+            T1
+        );
+        const { revision } = rowOf(db, SET_ID)!;
+        const saved = updateStudyset(
+            db,
+            owner,
+            SET_ID,
+            write(typed()),
+            T1,
+            revision - 1
+        );
+        expect(saved.status).toBe('ok');
+        expect(rowOf(db, SET_ID)!.revision).toBe(revision);
+    });
+
+    test('a new file keeps only a type the server can store', () => {
+        for (const bad of ['text/html', 'video/mp4', 7, null]) {
+            const { db } = storeTyped(bad);
+            expect(fileIn(rowOf(db, SET_ID)?.cards)).not.toHaveProperty(
+                'contentType'
+            );
+            current?.close();
+        }
+        const { db } = storeTyped('audio/ogg');
+        expect(fileIn(rowOf(db, SET_ID)?.cards).contentType).toBe('audio/ogg');
+    });
+
+    test('Combine from an app that drops types gets them back', () => {
+        const { db, owner } = storeTyped('audio/wav');
+        createStudyset(
+            db,
+            owner,
+            { studysetUUID: COMBINED, write: write(typed()) },
+            T1
+        );
+        const stored = fileIn(rowOf(db, COMBINED)?.cards);
+        expect(stored.contentType).toBe('audio/wav');
+        expect(stored.key as string).toStartWith(COMBINED);
+    });
+
+    test('duplicates, public copies and shared views carry the type', () => {
+        const { db, owner } = storeTyped('audio/wav');
+        const row = rowOf(db, SET_ID)!;
+        const copied = duplicateStudysets(db, owner, [SET_ID], T1);
+        if (copied.status !== 'ok') throw new Error(copied.status);
+        expect(fileIn(copied.studysets[0]!.cards).contentType).toBe(
+            'audio/wav'
+        );
+        expect(toPublicStudyset(row).cards[0]!.files).toEqual([
+            {
+                association: 'term',
+                signedURL: `/api/files/${KEY}`,
+                contentType: 'audio/wav',
+            },
+        ]);
+        const shared = [
+            toClassView(row, { publish: true }).cards,
+            buildPublicCopy(row, {
+                ownerId: owner,
+                username: null,
+                newUUID: COMBINED,
+                now: T1,
+            }).cards,
+        ] as unknown as JsonObject[][];
+        for (const view of shared) {
+            expect(fileIn(view)).toMatchObject({
+                name: 'Term audio',
+                contentType: 'audio/wav',
+            });
+        }
+    });
+});
+
 describe('credits on stored card files', () => {
     test('a save that drops or forges a credit keeps the stored one', () => {
         const { db, owner } = setup(CREDIT);

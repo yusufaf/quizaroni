@@ -4,7 +4,7 @@ import type { Db } from '../db';
 import type { AccountQuota } from '../studysets/quota';
 import { attachCardFile, ownedRow } from '../studysets/store';
 import { fileURL, MAX_CARD_FILE_BYTES } from './keys';
-import { SNIFF_BYTES, sniffContentType } from './sniff';
+import { SNIFF_BYTES, type SniffedType, sniffContentType } from './sniff';
 import type { FileStore } from './store';
 
 export type StoredCardFile = {
@@ -13,6 +13,7 @@ export type StoredCardFile = {
     size: number;
     signedURL: string;
     uploadedAt: string;
+    contentType: SniffedType;
 };
 
 export type StoreResult =
@@ -53,7 +54,8 @@ export async function storeCardFile(
     const head = new Uint8Array(
         await Bun.file(stagedPath).slice(0, SNIFF_BYTES).arrayBuffer()
     );
-    if (!sniffContentType(head)) return { status: 'unsupported' };
+    const contentType = sniffContentType(head);
+    if (!contentType) return { status: 'unsupported' };
     o.signal?.throwIfAborted();
     // Nothing awaits between this and storing the file, so uploads finishing
     // together can't pass it together. A retry replaces its own file.
@@ -68,6 +70,7 @@ export async function storeCardFile(
         size,
         signedURL: fileURL(key),
         uploadedAt,
+        contentType,
     };
     let attached = false;
     try {

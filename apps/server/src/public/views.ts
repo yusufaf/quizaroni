@@ -1,12 +1,11 @@
 import {
     buildTermPreviews,
     type ExploreSetSummary,
-    type ImageCredit,
     isSubjectId,
     normalizeText,
     truncateText,
 } from '@quizaroni/shared-types';
-import { creditOf } from '../files/credit';
+import { type FileInfo, fileInfoOf } from '../files/file-info';
 import { fileURL, isCardFileKey } from '../files/keys';
 import type { studyset } from '../db/schema';
 import { isPlainObject, type JsonObject } from '../users/metadata';
@@ -18,7 +17,7 @@ export type PublicCardFile = JsonObject & {
     association: 'term' | 'definition';
 };
 
-// The only files a public page shows: term and definition images stored
+// The only files a public page shows: term and definition files stored
 // under the set itself.
 export function publicCardFiles(
     card: JsonObject,
@@ -57,11 +56,10 @@ export type PublicStudyset = {
     cards: {
         term: string;
         definition: string;
-        files: {
+        files: ({
             association: 'term' | 'definition';
             signedURL: string;
-            credit?: ImageCredit;
-        }[];
+        } & FileInfo)[];
     }[];
 };
 
@@ -83,7 +81,7 @@ export function toPublicStudyset(row: Row): PublicStudyset {
             files: publicCardFiles(card, row.studysetUUID).map((file) => ({
                 association: file.association,
                 signedURL: fileURL(file.key),
-                ...creditOf(file),
+                ...fileInfoOf(file),
             })),
         })),
     };

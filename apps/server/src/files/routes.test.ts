@@ -7,6 +7,7 @@ import {
     HTML_BYTES,
     PNG_BYTES,
     SVG_BYTES,
+    WAV_BYTES,
     completeUpload,
     partURLs,
     startUpload,
@@ -107,6 +108,51 @@ describe('upload and view', () => {
             etag,
         });
         expect(res.headers.get('content-security-policy')).toContain('sandbox');
+    });
+
+    test('a clip is stored with the type its bytes show, and served in ranges', async () => {
+        const h = await harness();
+        const { cookie } = await signUp(h);
+        const set = await setWithCard(h, cookie);
+        const { key, signedURL } = await okJson<Uploaded>(
+            uploadCardFile(h, cookie, {
+                studysetUUID: set,
+                bytes: WAV_BYTES,
+                cardUUID: 'c1',
+                association: 'term',
+                // What the client says doesn't count.
+                contentType: 'image/png',
+            })
+        );
+        const card = (await getSet(h, cookie, set)).cards[0]!;
+        expect(card.files).toMatchObject([{ key, contentType: 'audio/wav' }]);
+
+        // Bun's server answers Range, not the app, so this needs a real one.
+        // Safari asks for the first two bytes before it plays anything.
+        const server = Bun.serve({
+            port: 0,
+            hostname: '127.0.0.1',
+            fetch: h.app.fetch,
+        });
+        const ranged = (Range: string) =>
+            fetch(new URL(signedURL, server.url), {
+                headers: { Cookie: cookie, Range },
+            });
+        try {
+            const part = await ranged('bytes=0-1');
+            expect(part.status).toBe(206);
+            expect(part.headers.get('content-type')).toBe('audio/wav');
+            expect(part.headers.get('content-range')).toBe(
+                `bytes 0-1/${WAV_BYTES.length}`
+            );
+            expect(new Uint8Array(await part.arrayBuffer())).toEqual(
+                WAV_BYTES.slice(0, 2)
+            );
+            const past = await ranged(`bytes=${WAV_BYTES.length}-`);
+            expect(past.status).toBe(416);
+        } finally {
+            await server.stop(true);
+        }
     });
 
     test('revalidation re-checks who is asking', async () => {
