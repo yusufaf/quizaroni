@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vite-plus/test';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ExploreSetSummary } from '@quizaroni/shared-types';
+import type { ExploreSetSummary, TextbookCredit } from '@quizaroni/shared-types';
 import { createLightTheme } from 'shared/theme/themes';
 import ExploreSetCard from './ExploreSetCard';
 
@@ -60,6 +60,14 @@ const renderCard = (overrides: Partial<ExploreSetSummary> = {}) =>
             </QueryClientProvider>
         </ThemeProvider>
     );
+
+const credit = (title: string): TextbookCredit => ({
+    provider: 'openstax',
+    title,
+    license: 'CC BY 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    url: `https://openstax.org/books/${title}/pages/1-introduction`,
+});
 
 const allStyles = () =>
     Array.from(document.querySelectorAll('style'))
@@ -151,5 +159,20 @@ describe('ExploreSetCard', () => {
                 `@media \\(prefers-reduced-motion: ?reduce\\) ?\\{[^@]*\\.${escapeRegExp(cls!)} ?\\{[^}]*animation: ?none`
             )
         );
+    });
+
+    it('names the textbook in plain text, adding no link', () => {
+        renderCard();
+        const links = screen.getAllByRole('link').length;
+        expect(screen.queryByText(/setCredit/)).toBeNull();
+        cleanup();
+
+        renderCard({ credits: [credit('a')] });
+        expect(screen.getByText('common:setCredit.short')).toBeTruthy();
+        expect(screen.getAllByRole('link')).toHaveLength(links);
+        cleanup();
+
+        renderCard({ credits: [credit('a'), credit('b')] });
+        expect(screen.getByText('common:setCredit.books')).toBeTruthy();
     });
 });

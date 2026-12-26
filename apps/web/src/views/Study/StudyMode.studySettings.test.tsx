@@ -192,6 +192,21 @@ const active = () => useStudySessionStore.getState().activeSession;
 const totalSessions = () =>
     useStudySessionStore.getState().statistics.totalSessions;
 
+const advance = (ms: number) =>
+    act(() => {
+        vi.advanceTimersByTime(ms);
+    });
+
+const gradeFlashcard = async (term: string, grade: string) => {
+    fireEvent.click(screen.getByText(term));
+    await act(async () => {});
+    fireEvent.click(
+        screen.getByRole('button', { name: new RegExp(`ratings.${grade}`) })
+    );
+    advance(500);
+    await act(async () => {});
+};
+
 const open = (mode: string) => {
     routeParams = { studysetId: SET_A, mode };
     return render(ui());
@@ -852,10 +867,6 @@ describe('StudyMode retry missed cards (#427)', () => {
         vi.useRealTimers();
     });
 
-    const advance = (ms: number) =>
-        act(() => {
-            vi.advanceTimersByTime(ms);
-        });
     const retryButton = () => screen.queryByText('results.studyMissed');
     const sessionIds = () => active()?.cards.map((c) => c.cardUUID);
 
@@ -876,16 +887,6 @@ describe('StudyMode retry missed cards (#427)', () => {
             );
             advance(2000);
         }
-    };
-
-    const gradeFlashcard = async (term: string, grade: string) => {
-        fireEvent.click(screen.getByText(term));
-        await act(async () => {});
-        fireEvent.click(
-            screen.getByRole('button', { name: new RegExp(`ratings.${grade}`) })
-        );
-        advance(500);
-        await act(async () => {});
     };
 
     it('multiple-choice: retries exactly the missed cards in the same mode', async () => {
@@ -1037,5 +1038,50 @@ describe('StudyMode retry missed cards (#427)', () => {
         fireEvent.click(screen.getByText('results.studyAgain'));
         await act(async () => {});
         expect(screen.getByText('review.caughtUp')).toBeTruthy();
+    });
+});
+
+describe('textbook credit', () => {
+    const credit = {
+        provider: 'openstax',
+        title: 'Biology 2e',
+        license: 'CC BY-NC-SA 4.0',
+        licenseUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+        url: 'https://openstax.org/books/biology-2e/pages/1-introduction',
+    };
+    beforeEach(() => {
+        vi.useFakeTimers();
+        sets[SET_A].credits = [credit];
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+        delete sets[SET_A].credits;
+    });
+    const bookLinks = (root: Element) =>
+        root.querySelectorAll(`a[href="${credit.url}"]`).length;
+
+    it.each(['flashcards', 'multiple-choice', 'matching', 'type-write'])(
+        '%s shows it inside the page that scrolls',
+        (mode) => {
+            open(mode);
+            const page = document.querySelector('[data-study-page]')!;
+            expect(bookLinks(page)).toBe(1);
+        }
+    );
+
+    it('review shows it on the caught-up page', async () => {
+        dueByStudyset = { [SET_A]: [] };
+        open('review');
+        await act(async () => {});
+        expect(screen.getByText('review.caughtUp')).toBeTruthy();
+        expect(bookLinks(document.body)).toBe(1);
+    });
+
+    it('review shows it with the results', async () => {
+        dueByStudyset = { [SET_A]: ['a1'] };
+        open('review');
+        await act(async () => {});
+        await gradeFlashcard('Alpha one', 'good');
+        expect(bookLinks(screen.getByRole('dialog'))).toBe(1);
     });
 });

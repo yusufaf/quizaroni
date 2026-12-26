@@ -78,6 +78,11 @@ import {
     sortableKeyboardCoordinates,
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
+import {
+    mergeTextbookCredits,
+    type TextbookCredit,
+} from '@quizaroni/shared-types';
+import SetCredit from 'components/SetCredit/SetCredit';
 import { useTranslation } from 'react-i18next';
 import {
     mergeStudysetSave,
@@ -166,6 +171,22 @@ const CreateSet = (props: Props) => {
     const [createdSetCards, setCreatedSetCards] = useState<Card[]>(
         savedForm.cards
     );
+    const [creditedImports, setCreditedImports] = useState<
+        { credits: TextbookCredit[]; cardUUIDs: string[] }[]
+    >([]);
+    // A saved credit can't be taken off a set again, so an import counts only
+    // while the set still has one of its cards.
+    const importedCredits = useMemo(() => {
+        if (creditedImports.length === 0) return [];
+        const present = new Set(createdSetCards.map((card) => card.cardUUID));
+        return mergeTextbookCredits(
+            ...creditedImports
+                .filter(({ cardUUIDs }) =>
+                    cardUUIDs.some((id) => present.has(id))
+                )
+                .map(({ credits }) => credits)
+        );
+    }, [creditedImports, createdSetCards]);
     const [actionsStack, setActionsStack] = useState<any[]>([]);
 
     const mainButtonDisabled = useMemo(() => !title, [title]);
@@ -345,6 +366,9 @@ const CreateSet = (props: Props) => {
      * Update studyset with new changes
      */
     const saveChanges = () => {
+        const newCredits = importedCredits.length > 0 && {
+            credits: importedCredits,
+        };
         // /create has no set yet: the first save creates it (#554). The id is
         // fixed for this editor, so a retry after a failure writes the same
         // set instead of making a second one.
@@ -356,6 +380,7 @@ const CreateSet = (props: Props) => {
                     title,
                     description,
                     labels: selectedLabels,
+                    ...newCredits,
                 },
                 {
                     onSuccess: () => openSaved(newStudysetUUID),
@@ -366,10 +391,22 @@ const CreateSet = (props: Props) => {
                         // ids too: study progress is stored per card id.
                         if (isHttpStatus(error, 409)) {
                             setNewStudysetUUID(randomUUID());
+                            const newIds = new Map<string, UUID>();
+                            const newId = (id: string) => {
+                                const known = newIds.get(id) ?? randomUUID();
+                                newIds.set(id, known);
+                                return known;
+                            };
                             setCreatedSetCards((cards) =>
                                 cards.map((card) => ({
                                     ...card,
-                                    cardUUID: randomUUID(),
+                                    cardUUID: newId(card.cardUUID),
+                                }))
+                            );
+                            setCreditedImports((imports) =>
+                                imports.map(({ credits, cardUUIDs }) => ({
+                                    credits,
+                                    cardUUIDs: cardUUIDs.map(newId),
                                 }))
                             );
                             // Its entries name the old ids.
@@ -395,6 +432,7 @@ const CreateSet = (props: Props) => {
                 title,
                 description,
                 labels: selectedLabels,
+                ...newCredits,
             },
             baseRef.current
         );
@@ -523,8 +561,18 @@ const CreateSet = (props: Props) => {
         });
     };
 
-    const handleImportCards = (importedCards: Card[]) => {
+    const handleImportCards = (
+        importedCards: Card[],
+        credits?: TextbookCredit[]
+    ) => {
         setCreatedSetCards([...createdSetCards, ...importedCards]);
+        if (credits) {
+            const cardUUIDs = importedCards.map((card) => card.cardUUID);
+            setCreditedImports((imports) => [
+                ...imports,
+                { credits, cardUUIDs },
+            ]);
+        }
     };
 
     /* Advanced Section Functions */
@@ -641,6 +689,12 @@ const CreateSet = (props: Props) => {
                     </Alert>
                 )}
                 <CreateSetHeader {...headerProps} />
+                <SetCredit
+                    credits={mergeTextbookCredits(
+                        selectedStudyset.credits,
+                        importedCredits
+                    )}
+                />
                 <SpacedFlexContainer>
                     <SimpleFlexContainer style={{ gap: '0.5rem' }}>
                         <Typography variant="h6" component="h2">

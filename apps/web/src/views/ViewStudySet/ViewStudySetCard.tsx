@@ -29,7 +29,7 @@ import {
 } from './styles';
 import CategoriesPopover from './CategoriesPopover';
 import { useUpdateStudyset } from 'state/api/studysetsAPI';
-import { useAIChatEnabled } from 'state/api/aiAPI';
+import useAIAllowed from 'hooks/useAIAllowed';
 import CardMedia from 'components/CardMedia/CardMedia';
 import { useReadCardAloud } from 'shared/audio/useReadCardAloud';
 
@@ -43,7 +43,7 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
     const { muiTheme } = useTheme();
     const { t } = useTranslation(['ai', 'common']);
     const { setOpen, setMode, setQueuedPrompt } = useAIChatStore();
-    const aiEnabled = useAIChatEnabled();
+    const aiAllowed = useAIAllowed(selectedStudyset);
     const readAloud = useReadCardAloud(card);
 
     const { mutate: updateStudySet } = useUpdateStudyset();
@@ -187,7 +187,7 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
                                 <VolumeUp />
                             </IconButton>
                         </Tooltip>
-                        {aiEnabled === true && (
+                        {aiAllowed && (
                             <Tooltip
                                 title={t('aiChat.actions.explainCard')}
                                 placement="top"

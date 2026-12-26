@@ -243,6 +243,13 @@
         "storageFull": "Il n'y a plus assez d'espace de stockage sur votre compte. Supprimez des images, des audios ou des listes d'étude, puis réessayez.",
         "tooManySets": "Vous avez atteint le nombre maximal de listes d'étude pour votre compte. Supprimez-en, puis réessayez."
     },
+    "setCredit": {
+        "from": "Contient des termes clés de {{title}}, d'OpenStax, adaptés en cartes.",
+        "short": "Tiré de {{title}}, OpenStax.",
+        "books": "Tiré de {{number}} livres OpenStax",
+        "sources": "Sources ({{number}})",
+        "aiOff": "L'assistant IA est désactivé pour cette liste, car OpenStax n'autorise pas l'utilisation de ses livres dans des outils d'IA."
+    },
     "imageCredit": {
         "author": "Par {{author}}",
         "source": "Source",
@@ -1038,6 +1045,7 @@
         "subjectLabel": "Matière",
         "subjectPlaceholder": "Choisir une matière",
         "disclosure": "Tout le monde peut trouver cette liste dans Explorer et les moteurs de recherche. Les notes et les étiquettes restent privées.",
+        "licenseNote": "Cette liste contient des termes clés d'OpenStax. Elle est partagée en entier, y compris les cartes que vous avez ajoutées, sous {{license}}.",
         "publish": "Publier",
         "update": "Enregistrer la matière",
         "unpublish": "Dépublier",

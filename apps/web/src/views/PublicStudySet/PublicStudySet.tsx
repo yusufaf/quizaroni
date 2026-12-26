@@ -16,6 +16,7 @@ import {
     GetPublicStudysetResponse,
     useGetPublicStudyset,
 } from 'state/api/studysetsAPI';
+import SetCredit from 'components/SetCredit/SetCredit';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import CardMedia from 'components/CardMedia/CardMedia';
 import { CardFileMetadata } from 'shared/types';
@@ -119,6 +120,7 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                         {studyset.description}
                     </Typography>
                 )}
+                <SetCredit credits={studyset.credits} sx={{ mt: 2 }} />
                 <Stack
                     direction="row"
                     spacing={1}

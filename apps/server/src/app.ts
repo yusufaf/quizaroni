@@ -244,7 +244,7 @@ export function createApp({
         activityRoutes({ db, auth, enabled: leaderboardsOn })
     );
 
-    app.route('/api/ai', aiRoutes({ auth, ...ai }));
+    app.route('/api/ai', aiRoutes({ db, auth, ...ai }));
 
     app.route(
         '/api/images',

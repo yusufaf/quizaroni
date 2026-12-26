@@ -11,7 +11,11 @@ import { ThemeProvider } from '@mui/material/styles';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
 import { createLightTheme } from 'shared/theme/themes';
 import { Card, Studyset } from 'shared/types';
-import { processImportedCards } from 'shared/utilities/importUtils';
+import {
+    parseMarkdownCards,
+    processImportedCards,
+} from 'shared/utilities/importUtils';
+import { bookCredits } from '../../../testing/textbookCredits';
 import DownloadSetModal from './DownloadSetModal';
 
 vi.mock('react-i18next', () => ({
@@ -236,5 +240,54 @@ describe('Office formats', () => {
         expect((await screen.findByRole('alert')).textContent).toBe(message);
         expect(onClose).not.toHaveBeenCalled();
         expect(downloadButton().getAttribute('aria-disabled')).toBe('false');
+    });
+});
+
+describe('textbook credits', () => {
+    const credits = bookCredits(2);
+    const download = (format: string, withMetadata: boolean) => {
+        render(
+            <ThemeProvider theme={createLightTheme()}>
+                <DownloadSetModal
+                    open
+                    onClose={vi.fn()}
+                    studyset={
+                        {
+                            title: 'French',
+                            description: '',
+                            labels: [],
+                            cards: [card],
+                            credits,
+                        } as unknown as Studyset
+                    }
+                />
+            </ThemeProvider>
+        );
+        fireEvent.mouseDown(screen.getByRole('combobox'));
+        fireEvent.click(screen.getByRole('option', { name: format }));
+        if (withMetadata) {
+            fireEvent.click(
+                screen.getByLabelText('dialogs.download.includeMetadata')
+            );
+        }
+        fireEvent.click(
+            screen.getByRole('button', { name: 'buttons.download' })
+        );
+        return downloadFile.mock.calls[0]?.[0] as string;
+    };
+
+    describe.each([false, true])('with metadata %s', (withMetadata) => {
+        it.each(['JSON', 'CSV', 'MD', 'TXT', 'ANKI'])('are in %s', (format) => {
+            const text = download(format, withMetadata);
+            for (const { url } of credits) expect(text).toContain(url);
+        });
+
+        it('come back from Markdown, with the last card unchanged', () => {
+            const result = parseMarkdownCards(download('MD', withMetadata));
+            expect(result.credits).toEqual(credits);
+            expect(result.cards.map(({ definition }) => definition)).toEqual([
+                'hello',
+            ]);
+        });
     });
 });

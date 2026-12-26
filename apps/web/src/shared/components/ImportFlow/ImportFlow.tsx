@@ -33,6 +33,7 @@ import {
     useRef,
     useState,
 } from 'react';
+import type { TextbookCredit } from '@quizaroni/shared-types';
 import { Card } from 'shared/types';
 import {
     processImport,
@@ -79,6 +80,8 @@ export type ImportPreview = {
     cards: Card[];
     // One set per deck or restored set. Undefined when the cards make one set.
     decks?: DeckGroup[];
+    // Of the one set the cards make. A deck has its own in its details.
+    credits?: TextbookCredit[];
     format: ImportFormat;
     suggestedTitle: string | null;
     onBack: () => void;
@@ -89,7 +92,11 @@ type Props =
     // inside a Dialog.
     | {
           mode: 'append';
-          onImport: (cards: Card[], format: ImportFormat) => void;
+          onImport: (
+              cards: Card[],
+              format: ImportFormat,
+              credits?: TextbookCredit[]
+          ) => void;
           existingCards?: Card[];
       }
     // Makes new sets. Renders plain page sections, works out the format of a
@@ -286,6 +293,7 @@ const ImportFlow = (props: Props) => {
         // An account download, whose sets are restored under their own names.
         isDownload: boolean;
         emptySets: number;
+        credits?: TextbookCredit[];
     } | null>(null);
     const [selectedRows, setSelectedRows] = useState<boolean[]>([]);
     const [mediaSkippedCount, setMediaSkippedCount] = useState<number>(0);
@@ -599,8 +607,15 @@ const ImportFlow = (props: Props) => {
             const showPreview = (
                 parsed: Card[],
                 skippedMedia: number,
-                decks?: SourceDeck[],
-                download?: AccountDownload
+                {
+                    decks,
+                    download,
+                    credits,
+                }: {
+                    decks?: SourceDeck[];
+                    download?: AccountDownload;
+                    credits?: TextbookCredit[];
+                } = {}
             ) => {
                 const kept = keptDeckStateRef.current;
                 keptDeckStateRef.current = null;
@@ -671,6 +686,7 @@ const ImportFlow = (props: Props) => {
                             : null,
                     isDownload: Boolean(download),
                     emptySets: download?.emptySets ?? 0,
+                    credits,
                 });
                 setDuplicateMatches(matches);
                 setSelectedRows(matches.map((match) => !match?.autoDeselect));
@@ -718,11 +734,9 @@ const ImportFlow = (props: Props) => {
                 setImageOcclusionSkipped(result.imageOcclusionSkipped);
                 setReversedCards(source.reversedCards ?? false);
                 lastApkgSourceRef.current = source;
-                showPreview(
-                    result.cards,
-                    result.mediaSkippedCount,
-                    result.decks
-                );
+                showPreview(result.cards, result.mediaSkippedCount, {
+                    decks: result.decks,
+                });
                 return;
             }
 
@@ -745,11 +759,13 @@ const ImportFlow = (props: Props) => {
                 showPreview(
                     download.sets.flatMap((set) => set.cards),
                     0,
-                    download.sets.map(({ title, ...set }) => ({
-                        ...set,
-                        name: title || t('import.defaultTitle'),
-                    })),
-                    download
+                    {
+                        decks: download.sets.map(({ title, ...set }) => ({
+                            ...set,
+                            name: title || t('import.defaultTitle'),
+                        })),
+                        download,
+                    }
                 );
                 return;
             }
@@ -765,6 +781,7 @@ const ImportFlow = (props: Props) => {
                 cards,
                 error: importError,
                 rowErrors: parsedRowErrors,
+                credits,
             } = processImport(text, format, {
                 fieldSeparator,
                 rowSeparator: source.rowSeparator,
@@ -786,7 +803,7 @@ const ImportFlow = (props: Props) => {
             setRowErrors(parsedRowErrors ?? []);
             setReverseCardCount(0);
             setImageOcclusionSkipped(0);
-            showPreview(cards, 0);
+            showPreview(cards, 0, { credits });
         },
         [existingCards, isCreate, t]
     );
@@ -931,8 +948,8 @@ const ImportFlow = (props: Props) => {
     const handleConfirmImport = useCallback(() => {
         if (selectedCards.length === 0) return;
 
-        onImport?.(selectedCards, format);
-    }, [selectedCards, onImport, format]);
+        onImport?.(selectedCards, format, previewSource?.credits);
+    }, [selectedCards, onImport, format, previewSource]);
 
     const handleBackToEdit = useCallback(() => {
         resetPreview();

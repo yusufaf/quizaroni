@@ -44,6 +44,7 @@ export const buildChatBody = (input: {
     model: string;
     apiKey: string;
     messages: AIMessage[];
+    studysetUUID: string;
     studysetContext: StudysetContext;
     mode: AIChatMode;
 }): string => {
@@ -64,6 +65,7 @@ export const buildChatBody = (input: {
             model: input.model,
             apiKey: input.apiKey,
             messages,
+            studysetUUID: input.studysetUUID,
             studysetContext,
             mode: input.mode,
         });
@@ -94,6 +96,7 @@ type StreamAIChatParams = {
     model: string;
     apiKey: string;
     messages: AIMessage[];
+    studysetUUID: string;
     studysetContext: StudysetContext;
     mode: AIChatMode;
     onChunk: (chunk: string) => void;
@@ -107,6 +110,7 @@ export const streamAIChat = async ({
     model,
     apiKey,
     messages,
+    studysetUUID,
     studysetContext,
     mode,
     onChunk,
@@ -122,6 +126,7 @@ export const streamAIChat = async ({
                 model,
                 apiKey,
                 messages,
+                studysetUUID,
                 studysetContext,
                 mode,
             }),

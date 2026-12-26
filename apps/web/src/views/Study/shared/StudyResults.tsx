@@ -14,13 +14,14 @@ import { alpha } from '@mui/material/styles';
 import { EmojiEvents, CheckCircle, Timer, Whatshot } from '@mui/icons-material';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fireConfetti } from 'shared/utilities/confetti';
-import { StudySessionResult } from 'shared/types';
+import type { Studyset, StudySessionResult } from 'shared/types';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { meetsTarget } from '@quizaroni/shared-types';
 import { PRESET_ACHIEVEMENTS } from 'shared/constants';
 import { useGamificationStore } from 'state/stores/gamification';
 import { useAssignmentSession } from './AssignmentSessionContext';
+import StudyCredit from './StudyCredit';
 
 type Props = {
     open: boolean;
@@ -29,6 +30,7 @@ type Props = {
     onStudyAgain: () => void;
     // Offered only when the result has missed cards (#427).
     onRetryMissed?: () => void;
+    credits: Studyset['credits'];
 };
 
 const StudyResults = ({
@@ -37,6 +39,7 @@ const StudyResults = ({
     onClose,
     onStudyAgain,
     onRetryMissed,
+    credits,
 }: Props) => {
     const { t } = useTranslation(['study', 'profile']);
     const navigate = useNavigate();
@@ -380,6 +383,7 @@ const StudyResults = ({
                         )}
                     </AnimatePresence>
                 </Box>
+                <StudyCredit credits={credits} />
             </DialogContent>
 
             <DialogActions sx={{ px: '1.5rem', pb: '1rem' }}>

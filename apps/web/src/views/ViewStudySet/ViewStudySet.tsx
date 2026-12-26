@@ -14,6 +14,8 @@ import {
 import { useTheme } from "theme/useTheme";
 import { BoldTypography } from "styles/AppStyles";
 import ScrollToTopFab from "components/ScrollToTopFab/ScrollToTopFab";
+import SetCredit from "components/SetCredit/SetCredit";
+import useAIAllowed from "hooks/useAIAllowed";
 import useBrowserTitle from "hooks/useBrowserTitle";
 import useFilterViewCards from "hooks/useFilterViewCards";
 import useFooterOverlap from "hooks/useFooterOverlap";
@@ -28,6 +30,7 @@ import {
   useGetStudyset,
   useUpdateStudyset,
 } from "state/api/studysetsAPI";
+import { useAIChatEnabled } from "state/api/aiAPI";
 import { isHttpStatus } from "state/api/apiClient";
 import { useGetUser } from "state/api/usersAPI";
 import {
@@ -364,6 +367,8 @@ const OwnedStudySet = (props: Props) => {
   // The AI panel docks on the opposite side from the notes drawer.
   const aiPanelPosition = notesDrawerPosition === "right" ? "left" : "right";
   const { isOpen: isAIPanelOpen } = useAIChatStore();
+  const aiEnabled = useAIChatEnabled();
+  const aiAllowed = useAIAllowed(selectedStudyset);
   // Below `lg` the drawer is a temporary overlay, so it reserves no space and
   // we fall back to the page's own responsive padding (undefined = inherit).
   const drawerOpenPadding = { xs: undefined, lg: "27.5rem" };
@@ -383,7 +388,7 @@ const OwnedStudySet = (props: Props) => {
         : basePadding;
 
     // Reserve space for the AI panel on its docked side when open.
-    if (isAIPanelOpen) {
+    if (isAIPanelOpen && aiAllowed) {
       if (aiPanelPosition === "left") paddingLeft = drawerOpenPadding;
       else paddingRight = drawerOpenPadding;
     }
@@ -463,6 +468,12 @@ const OwnedStudySet = (props: Props) => {
                     <>{selectedStudyset?.description}</>
                   )}
                 </StudysetDescription>
+                <SetCredit credits={selectedStudyset.credits} sx={{ mt: 1 }} />
+                {aiEnabled && !aiAllowed && (
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                    {t("setCredit.aiOff")}
+                  </Typography>
+                )}
                 <Box
                   sx={{
                     display: "flex",

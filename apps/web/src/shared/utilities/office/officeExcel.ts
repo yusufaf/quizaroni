@@ -1,10 +1,13 @@
 import writeExcelFile, { type CellObject } from 'write-excel-file/browser';
+import { SOURCE_CSV_HEADER } from 'shared/constants';
 import {
+    cleanText,
     cutText,
     lineCount,
     type OfficeFileBuilder,
     toOfficeSet,
 } from './officeText';
+import { sourceLines } from '../textbookSources';
 
 type TextCell = CellObject & { value: string };
 
@@ -36,6 +39,7 @@ const header = (value: string): TextCell => ({
 export const buildExcelFile: OfficeFileBuilder = async (studyset, options) => {
     const { includeMetadata, includeNotes, downloadedOn } = options;
     const { title, description, labels, cards } = toOfficeSet(studyset);
+    const source = sourceLines(studyset.credits).join('\n');
     let truncated = false;
 
     // An explicit String type keeps `=SUM(1)` and `-ar` as text.
@@ -65,7 +69,14 @@ export const buildExcelFile: OfficeFileBuilder = async (studyset, options) => {
     // CSV can be imported back. That's why the headers aren't translated.
     const cardSheet = toSheet(
         'Cards',
-        [30, 60, 24, 12, ...(includeNotes ? [40] : [])],
+        [
+            30,
+            60,
+            24,
+            12,
+            ...(includeNotes ? [40] : []),
+            ...(source ? [60] : []),
+        ],
         [
             [
                 'Term',
@@ -73,6 +84,7 @@ export const buildExcelFile: OfficeFileBuilder = async (studyset, options) => {
                 'Categories',
                 'Important',
                 ...(includeNotes ? ['Notes'] : []),
+                ...(source ? [SOURCE_CSV_HEADER] : []),
             ].map(header),
             ...cards.map((card) => [
                 text(card.term),
@@ -80,6 +92,7 @@ export const buildExcelFile: OfficeFileBuilder = async (studyset, options) => {
                 text(card.categories.join(', ')),
                 text(card.important ? 'Yes' : ''),
                 ...(includeNotes ? [text(card.notes.join('\n'))] : []),
+                ...(source ? [text(cleanText(source))] : []),
             ]),
         ]
     );
