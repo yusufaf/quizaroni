@@ -10,7 +10,7 @@ import {
     LinearProgress,
     Typography,
 } from '@mui/material';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     MAX_SECONDS,
@@ -43,23 +43,44 @@ const RecordDialog = ({
 }: Props) => {
     const { t } = useTranslation();
     const titleId = useId();
-    const { phase, notice, take, seconds, level, start, stop, discard } =
-        useRecorder();
+    const {
+        phase,
+        notice,
+        take,
+        seconds,
+        level,
+        start,
+        stop,
+        cancelStart,
+        discard,
+    } = useRecorder();
     const [confirming, setConfirming] = useState(false);
     const [adding, setAdding] = useState(false);
+
+    const preview = useRef<HTMLAudioElement>(null);
+    const closed = useRef(false);
+
+    // Off the record button: a second press meant to stop, just after the
+    // limit did, would start again.
+    useEffect(() => {
+        if (take) preview.current?.focus();
+    }, [take]);
 
     const recording = phase === 'recording';
     const busy = phase === 'starting' || phase === 'processing' || adding;
 
     const close = () => {
+        closed.current = true;
         discard();
         setConfirming(false);
         onClose();
     };
     const requestClose = () => {
-        if (adding) return;
+        // An upload goes on, and a message says how it ended.
+        if (adding) close();
         // Escape while recording ends the take instead of losing it.
-        if (recording) stop();
+        else if (recording) stop();
+        else if (take && phase === 'starting') cancelStart();
         else if (take || phase === 'processing') setConfirming(true);
         else close();
     };
@@ -69,7 +90,7 @@ const RecordDialog = ({
         setAdding(true);
         const added = await onAdd(take.file);
         setAdding(false);
-        if (added) close();
+        if (added && !closed.current) close();
     };
 
     const noticeText: Record<RecorderNotice, string> = {
@@ -150,10 +171,11 @@ const RecordDialog = ({
                         >
                             {status()}
                         </Typography>
-                        {take && (
+                        {take && phase === 'ready' && (
                             // Speech the user just recorded has no captions.
                             // eslint-disable-next-line jsx-a11y/media-has-caption
                             <audio
+                                ref={preview}
                                 controls
                                 src={take.url}
                                 aria-label={t('recorder.preview')}
@@ -186,7 +208,7 @@ const RecordDialog = ({
                         <Button
                             variant="contained"
                             onClick={() => void add()}
-                            disabled={!take}
+                            disabled={!take || phase !== 'ready'}
                             aria-disabled={adding}
                         >
                             {adding ? t('recorder.adding') : t('recorder.add')}

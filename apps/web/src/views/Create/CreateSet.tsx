@@ -29,6 +29,7 @@ import SetModificationButtons from './SetModificationButtons';
 import SaveConflictDialog from './SaveConflictDialog';
 import { StudyLoading } from 'views/Study/shared/StudyLoadState';
 import UnsavedChangesDialog from 'components/UnsavedChangesDialog/UnsavedChangesDialog';
+import { useTakePending } from 'shared/audio/recorder/pendingTake';
 import { useUnsavedChangesGuard } from 'shared/hooks/useUnsavedChangesGuard';
 import { Virtuoso } from 'react-virtuoso';
 import { EMPTY_CARD } from 'shared/constants';
@@ -181,7 +182,10 @@ const CreateSet = (props: Props) => {
             ),
         [title, description, selectedLabels, createdSetCards, savedForm]
     );
-    const { blocker, allowLeaving } = useUnsavedChangesGuard(hasUnsavedChanges);
+    const takePending = useTakePending();
+    const { blocker, allowLeaving } = useUnsavedChangesGuard(
+        hasUnsavedChanges || takePending
+    );
 
     // Not in the caller's library (#175). The set page has a read-only public
     // view for it. A set deleted elsewhere mid-edit stays open, so what was

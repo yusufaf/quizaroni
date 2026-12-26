@@ -175,6 +175,19 @@ it('keeps the recording when adding it fails', async () => {
     expect(recorder.discard).not.toHaveBeenCalled();
 });
 
+it('closes while adding, and the upload goes on', async () => {
+    recorder.state = ready;
+    renderCard();
+    openRecorder();
+    fireEvent.click(button('recorder.add'));
+    fireEvent.click(button('buttons.cancel'));
+    await closed();
+    await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith('create.audioUploaded')
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+});
+
 it('asks before throwing a recording away', async () => {
     recorder.state = ready;
     renderCard();

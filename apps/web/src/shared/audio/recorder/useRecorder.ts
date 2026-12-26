@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { stopCardAudio } from '../cardAudio';
 import { encodeWav } from './encodeWav';
+import { setTakePending } from './pendingTake';
 
 export const MAX_SECONDS = 60;
 const MIN_SECONDS = 0.3;
@@ -57,7 +58,27 @@ async function toWav(recorded: Blob): Promise<File | undefined> {
     source.start();
     const rendered = await offline.startRendering();
     const wav = encodeWav(rendered.getChannelData(0), SAMPLE_RATE);
-    return new File([wav], 'recording.wav', { type: 'audio/wav' });
+    // The time tells several recordings on a card apart.
+    // Swedish dates are written 2026-01-31 14:05:09.
+    const time = new Date().toLocaleString('sv').replace(/\D/g, '-');
+    const name = `recording-${time}.wav`;
+    return new File([wav], name, { type: 'audio/wav' });
+}
+
+/** Reads how loud the input is. Recording works without it. */
+function levelMeter(context: AudioContext, stream: MediaStream): () => number {
+    try {
+        const analyser = context.createAnalyser();
+        // Firefox throws when the microphone has another sample rate.
+        context.createMediaStreamSource(stream).connect(analyser);
+        const wave = new Float32Array(analyser.fftSize);
+        return () => {
+            analyser.getFloatTimeDomainData(wave);
+            return Math.min(1, Math.max(...wave.map(Math.abs)));
+        };
+    } catch {
+        return () => 0;
+    }
 }
 
 const noticeFor = (error: unknown): RecorderNotice => {
@@ -88,6 +109,12 @@ export function useRecorder() {
         setTake(undefined);
     }, []);
 
+    /** After a try that gave nothing: back to the take before it, if any. */
+    const giveUp = useCallback((why?: RecorderNotice) => {
+        setNotice(why);
+        setPhase(takeURL.current ? 'ready' : 'idle');
+    }, []);
+
     const stop = useCallback((why?: RecorderNotice) => {
         if (recorder.current?.state !== 'recording') return;
         setNotice(why);
@@ -98,7 +125,6 @@ export function useRecorder() {
     const start = useCallback(async () => {
         const id = ++attempt.current;
         stopCardAudio();
-        dropTake();
         setNotice(undefined);
         setSeconds(0);
         setLevel(0);
@@ -118,22 +144,19 @@ export function useRecorder() {
                 return;
             }
 
-            const source = context.createMediaStreamSource(stream);
-            const analyser = context.createAnalyser();
-            source.connect(analyser);
-            const wave = new Float32Array(analyser.fftSize);
+            release.current = stopTracks;
+
+            const readLevel = levelMeter(context, stream);
             const startedAt = performance.now();
             const timer = setInterval(() => {
                 const elapsed = (performance.now() - startedAt) / 1000;
                 setSeconds(Math.min(elapsed, MAX_SECONDS));
-                analyser.getFloatTimeDomainData(wave);
-                setLevel(Math.min(1, Math.max(...wave.map(Math.abs))));
+                setLevel(readLevel());
                 if (elapsed >= MAX_SECONDS) stop('limit');
             }, TICK_MS);
             release.current = () => {
                 release.current = undefined;
                 clearInterval(timer);
-                source.disconnect();
                 stopTracks();
             };
 
@@ -151,18 +174,17 @@ export function useRecorder() {
                     );
                     if (id !== attempt.current) return;
                     if (!file) {
-                        setNotice('tooShort');
-                        setPhase('idle');
+                        giveUp('tooShort');
                         return;
                     }
+                    dropTake();
                     const url = URL.createObjectURL(file);
                     takeURL.current = url;
                     setTake({ file, url });
                     setPhase('ready');
                 } catch {
                     if (id !== attempt.current) return;
-                    setNotice('failed');
-                    setPhase('idle');
+                    giveUp('failed');
                 }
             };
             // Unplugged, or taken by the system. Not sent for our own stop.
@@ -178,10 +200,15 @@ export function useRecorder() {
         } catch (error) {
             if (id !== attempt.current) return;
             release.current?.();
-            setNotice(noticeFor(error));
-            setPhase('idle');
+            giveUp(noticeFor(error));
         }
-    }, [dropTake, stop]);
+    }, [dropTake, giveUp, stop]);
+
+    /** Stops waiting for the microphone. */
+    const cancelStart = useCallback(() => {
+        attempt.current++;
+        giveUp();
+    }, [giveUp]);
 
     /** Turns the microphone off and forgets the take. */
     const discard = useCallback(() => {
@@ -193,8 +220,10 @@ export function useRecorder() {
         setPhase('idle');
     }, [dropTake]);
 
+    useEffect(() => setTakePending(phase !== 'idle'), [phase]);
     useEffect(
         () => () => {
+            setTakePending(false);
             attempt.current++;
             release.current?.();
             if (recorder.current?.state === 'recording') {
@@ -205,5 +234,15 @@ export function useRecorder() {
         []
     );
 
-    return { phase, notice, take, seconds, level, start, stop, discard };
+    return {
+        phase,
+        notice,
+        take,
+        seconds,
+        level,
+        start,
+        stop,
+        cancelStart,
+        discard,
+    };
 }

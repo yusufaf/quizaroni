@@ -11,6 +11,7 @@ const mic = () => {
     };
 };
 const getUserMedia = vi.fn();
+let meterFails: boolean;
 let decode: () => Promise<{ duration: number }>;
 
 class FakeRecorder {
@@ -32,7 +33,10 @@ class FakeRecorder {
 const node = () => ({ connect: vi.fn(), disconnect: vi.fn() });
 class FakeContext {
     resume = async () => undefined;
-    createMediaStreamSource = node;
+    createMediaStreamSource = () => {
+        if (meterFails) throw new DOMException('', 'NotSupportedError');
+        return node();
+    };
     createAnalyser = () => ({
         ...node(),
         fftSize: 8,
@@ -54,6 +58,7 @@ class FakeOfflineContext {
 
 beforeEach(() => {
     vi.useFakeTimers();
+    meterFails = false;
     decode = async () => ({ duration: 1 });
     vi.stubGlobal('MediaRecorder', FakeRecorder);
     vi.stubGlobal('AudioContext', FakeContext);
@@ -92,6 +97,7 @@ it('records a WAV and turns the microphone off', async () => {
     expect(result.current.notice).toBeUndefined();
     const { file } = result.current.take!;
     expect(file.type).toBe('audio/wav');
+    expect(file.name).toMatch(/^recording-[\d-]+\.wav$/);
     // One second, 24,000 samples of two bytes, and the header.
     expect(file.size).toBe(44 + 48_000);
 });
@@ -123,6 +129,50 @@ it('turns the microphone off when permission comes after closing', async () => {
     await settle();
     expect(track.stop).toHaveBeenCalled();
     expect(result.current.phase).toBe('idle');
+});
+
+it('records without a level when the browser refuses the meter', async () => {
+    const { track, stream } = mic();
+    getUserMedia.mockResolvedValueOnce(stream);
+    meterFails = true;
+    const { result } = renderHook(() => useRecorder());
+    await act(() => result.current.start());
+    expect(result.current.phase).toBe('recording');
+    act(() => result.current.stop());
+    await settle();
+    expect(result.current.phase).toBe('ready');
+    expect(track.stop).toHaveBeenCalled();
+});
+
+it('turns the microphone off when recording cannot start', async () => {
+    const { track, stream } = mic();
+    getUserMedia.mockResolvedValueOnce(stream);
+    vi.stubGlobal('MediaRecorder', function () {
+        throw new DOMException('', 'NotSupportedError');
+    });
+    const { result } = renderHook(() => useRecorder());
+    await act(() => result.current.start());
+    expect(result.current).toMatchObject({ phase: 'idle', notice: 'failed' });
+    expect(track.stop).toHaveBeenCalled();
+});
+
+it('keeps the last take until a new one works', async () => {
+    const { result } = await record();
+    act(() => result.current.stop());
+    await settle();
+    const { take } = result.current;
+
+    getUserMedia.mockRejectedValueOnce(new DOMException('', 'NotFoundError'));
+    await act(() => result.current.start());
+    expect(result.current).toMatchObject({ phase: 'ready', notice: 'noMic' });
+    expect(result.current.take).toBe(take);
+
+    getUserMedia.mockResolvedValueOnce(mic().stream);
+    await act(() => result.current.start());
+    act(() => result.current.stop());
+    await settle();
+    expect(result.current.take).not.toBe(take);
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1);
 });
 
 it('turns the microphone off when the page goes away', async () => {

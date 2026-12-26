@@ -10,14 +10,16 @@ const file = (name: string, type: string, size = 1) => {
 it('sorts images and audio, going by the name only without a type', () => {
     const png = file('a.png', 'image/png');
     const m4a = file('a.m4a', 'audio/x-m4a');
+    const ogg = file('a.ogg', 'application/ogg');
     const untyped = file('a.OGG', '');
     const { accepted, problems } = sortUploads([
         png,
         m4a,
+        ogg,
         untyped,
         file('video.mp3', 'video/mp4'),
     ]);
-    expect(accepted).toEqual({ image: [png], audio: [m4a, untyped] });
+    expect(accepted).toEqual({ image: [png], audio: [m4a, ogg, untyped] });
     expect([...problems]).toEqual(['type']);
 });
 

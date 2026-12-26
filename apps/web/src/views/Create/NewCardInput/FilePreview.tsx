@@ -30,7 +30,7 @@ const FilePreview = ({ file, onDelete }: Props) => {
         <Container>
             {fileKind(file) === 'audio' && <ClipButtons clips={[file]} />}
             <div style={{ minWidth: 0 }}>
-                <Typography variant="body2" noWrap>
+                <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
                     {file.name}
                 </Typography>
                 <Typography variant="caption">

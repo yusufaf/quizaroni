@@ -22,6 +22,9 @@ export const DECLARED_CARD_TYPES: ReadonlySet<string> = new Set([
     'audio/mp3',
     'audio/x-m4a',
     'audio/m4a',
+    'audio/x-m4b',
+    // Firefox, for .ogg files.
+    'application/ogg',
     'audio/x-wav',
     'audio/wave',
     'audio/vnd.wave',

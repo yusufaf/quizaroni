@@ -17,6 +17,8 @@ const TYPES = {
         'audio/mp3',
         'audio/x-m4a',
         'audio/m4a',
+        'audio/x-m4b',
+        'application/ogg',
         'audio/x-wav',
         'audio/wave',
         'audio/vnd.wave',

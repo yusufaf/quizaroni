@@ -38,7 +38,8 @@ test('a recording is added to a card as a WAV that plays', async ({ page }) => {
         },
     });
 
-    await page.goto(`/edit/${studysetUUID}`);
+    await page.goto(`/view/${studysetUUID}`);
+    await page.getByRole('button', { name: 'Edit Study Set' }).click();
     await page
         .getByRole('button', { name: 'Add audio to term, card 1' })
         .click();
@@ -48,17 +49,24 @@ test('a recording is added to a card as a WAV that plays', async ({ page }) => {
     await expect(dialog.getByText('0:02 / 1:00')).toBeVisible();
     await dialog.getByRole('button', { name: 'Stop recording' }).click();
     await expect(dialog.getByText('Your recording is ready.')).toBeVisible();
+    // Not on Record again, where a second press would start over.
+    await expect(
+        dialog.getByLabel('Your recording', { exact: true })
+    ).toBeFocused();
     const { violations } = await new AxeBuilder({ page })
         .include('[role="dialog"]')
         .analyze();
     expect(violations.map((v) => v.id)).toEqual([]);
+    // Leaving would lose the recording, though nothing else was changed.
+    await page.goBack();
+    await page.getByRole('button', { name: 'Keep editing' }).click();
     await dialog.getByRole('button', { name: 'Add to card' }).click();
     await expect(dialog).toBeHidden();
     await expect(
         page.getByRole('button', { name: 'Play term audio' })
     ).toBeVisible();
     await expect(
-        page.getByRole('button', { name: 'Delete recording.wav' })
+        page.getByRole('button', { name: /^Delete recording-/ })
     ).toBeVisible();
 
     const saved = await post(page, 'studysets/get-studyset', { studysetUUID });
