@@ -23,7 +23,7 @@ export type Score = { userId: string; name: string; value: number };
 
 const DAY_MS = 24 * 60 * 60_000;
 
-// Shares a place between equal scores, and names at most half the class, so
+// Shares a place between equal scores, and names at most half the class (rounded up), so
 // the board never shows who is last. A tied group that doesn't fit is only
 // counted: naming part of it would be arbitrary.
 export function rankBoard(
