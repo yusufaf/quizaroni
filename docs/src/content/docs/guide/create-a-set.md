@@ -78,6 +78,8 @@ To record with your microphone:
 
 If the button uploads a file without offering **Record**, your browser can't use the microphone here. Browsers allow it only on `https://` addresses and on the computer that runs the server. Admins: see [HTTPS](/self-host/https/).
 
+Recording hasn't been tested on an iPhone or iPad yet. If it doesn't work on yours, upload a file instead.
+
 :::caution
 Anyone who can open the set can hear its audio. Copies that people save keep it, even if you delete it from your set.
 :::
