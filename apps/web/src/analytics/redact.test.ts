@@ -32,6 +32,7 @@ describe('redactUrl: private query params', () => {
     test.each([
         ['https://h/?label=Ms%20Khan%20period%203', 'https://h/'],
         ['/?label=Bio&x=1', '/?x=1'],
+        ['/study/abc/flashcards?category=My%20vocab', '/study/abc/flashcards'],
         ['https://h/explore?q=my%20search&subject=math', 'https://h/explore?subject=math'],
         ['/?unlabeled=1', '/?unlabeled=1'],
     ])('%s -> %s', (input, expected) => {
