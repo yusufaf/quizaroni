@@ -224,7 +224,7 @@ const SignupForm = () => {
                             </Box>
                         </>
                     )}
-                    {ageCheck.status !== 'loading' && loginLine}
+                    {loginLine}
                 </SignupContainer>
             </Paper>
         </SignupPageContainer>

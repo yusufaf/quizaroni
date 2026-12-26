@@ -338,11 +338,12 @@ describe('the birth date question', () => {
         age.status = 'needed';
     });
 
-    it('shows only the title while it is not known whether to ask', async () => {
+    it('shows only the title and the log-in link until it is known whether to ask', async () => {
         age.status = 'loading';
         await renderSignup();
         expect(screen.queryByLabelText(/fields\./)).toBeNull();
         expect(screen.queryByRole('button')).toBeNull();
+        expect(screen.getByText('signup.loginLink')).toBeTruthy();
     });
 
     it('comes before everything else, with nothing chosen and no age named', async () => {
