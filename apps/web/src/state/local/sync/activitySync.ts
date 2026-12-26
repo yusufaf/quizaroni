@@ -137,12 +137,21 @@ async function upload(send: ActivityApi['upload']): Promise<void> {
 }
 
 let inFlight: Promise<void> | null = null;
+let followUp: Promise<void> | null = null;
 
 // Uploads queued study, then refreshes which sets count when that is old.
 // Never rejects and never holds up other sync: a leaderboard isn't worth a
-// sync error, and the rows stay queued.
+// sync error, and the rows stay queued. A call during a flush gets one more
+// after it, since the running one may be past the row just queued.
 export function flushActivity(api: ActivityApi = defaultApi()): Promise<void> {
-    inFlight ??= (async () => {
+    if (inFlight) {
+        followUp ??= inFlight.then(() => {
+            followUp = null;
+            return flushActivity(api);
+        });
+        return followUp;
+    }
+    inFlight = (async () => {
         try {
             await upload(api.upload);
             await refreshActivityScope({
