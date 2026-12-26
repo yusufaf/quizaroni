@@ -75,6 +75,7 @@ import {
     sortableKeyboardCoordinates,
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
+import SetCredit from 'components/SetCredit/SetCredit';
 import { useTranslation } from 'react-i18next';
 import {
     mergeStudysetSave,
@@ -640,6 +641,7 @@ const CreateSet = (props: Props) => {
                     </Alert>
                 )}
                 <CreateSetHeader {...headerProps} />
+                <SetCredit credits={selectedStudyset.credits} />
                 <SpacedFlexContainer>
                     <SimpleFlexContainer style={{ gap: '0.5rem' }}>
                         <Typography variant="h6" component="h2">
