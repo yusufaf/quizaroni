@@ -168,10 +168,22 @@ const CreateSet = (props: Props) => {
     const [createdSetCards, setCreatedSetCards] = useState<Card[]>(
         savedForm.cards
     );
-    // Of imported cards, until they're saved. The server only ever adds these.
-    const [importedCredits, setImportedCredits] = useState<TextbookCredit[]>(
-        []
-    );
+    const [creditedImports, setCreditedImports] = useState<
+        { credits: TextbookCredit[]; cardUUIDs: string[] }[]
+    >([]);
+    // A saved credit can't be taken off a set again, so an import counts only
+    // while the set still has one of its cards.
+    const importedCredits = useMemo(() => {
+        if (creditedImports.length === 0) return [];
+        const present = new Set(createdSetCards.map((card) => card.cardUUID));
+        return mergeTextbookCredits(
+            ...creditedImports
+                .filter(({ cardUUIDs }) =>
+                    cardUUIDs.some((id) => present.has(id))
+                )
+                .map(({ credits }) => credits)
+        );
+    }, [creditedImports, createdSetCards]);
     const [actionsStack, setActionsStack] = useState<any[]>([]);
 
     const mainButtonDisabled = useMemo(() => !title, [title]);
@@ -373,10 +385,22 @@ const CreateSet = (props: Props) => {
                         // ids too: study progress is stored per card id.
                         if (isHttpStatus(error, 409)) {
                             setNewStudysetUUID(randomUUID());
+                            const newIds = new Map<string, UUID>();
+                            const newId = (id: string) => {
+                                const known = newIds.get(id) ?? randomUUID();
+                                newIds.set(id, known);
+                                return known;
+                            };
                             setCreatedSetCards((cards) =>
                                 cards.map((card) => ({
                                     ...card,
-                                    cardUUID: randomUUID(),
+                                    cardUUID: newId(card.cardUUID),
+                                }))
+                            );
+                            setCreditedImports((imports) =>
+                                imports.map(({ credits, cardUUIDs }) => ({
+                                    credits,
+                                    cardUUIDs: cardUUIDs.map(newId),
                                 }))
                             );
                             // Its entries name the old ids.
@@ -536,7 +560,13 @@ const CreateSet = (props: Props) => {
         credits?: TextbookCredit[]
     ) => {
         setCreatedSetCards([...createdSetCards, ...importedCards]);
-        setImportedCredits((earlier) => mergeTextbookCredits(earlier, credits));
+        if (credits) {
+            const cardUUIDs = importedCards.map((card) => card.cardUUID);
+            setCreditedImports((imports) => [
+                ...imports,
+                { credits, cardUUIDs },
+            ]);
+        }
     };
 
     /* Advanced Section Functions */

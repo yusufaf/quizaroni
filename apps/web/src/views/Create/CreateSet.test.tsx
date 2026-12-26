@@ -361,6 +361,35 @@ describe('CreateSet save', () => {
         expect(payload.updates ?? payload).toMatchObject({ credits });
     });
 
+    it('drops the credits of imported cards that were all removed', () => {
+        renderCreateSet();
+        const imported = { ...cards[0], cardUUID: 'imported' };
+        act(() => captured.setShowImportModal!(true));
+        act(() => captured.onImportCards!([imported], bookCredits(1)));
+        act(() => captured.setCards!(cards));
+        expect(screen.queryByText('Access for free at')).toBeNull();
+        act(() => captured.header!.onTitleChange({ target: { value: 'New' } }));
+
+        save();
+        const [{ updates }] = lastCall(mutations.update.mutate);
+        expect(updates).not.toHaveProperty('credits');
+    });
+
+    it('keeps the credits when a retry gives the cards new ids', () => {
+        router.params = {};
+        const credits = bookCredits(1);
+        renderCreateSet();
+        act(() => captured.header!.onTitleChange({ target: { value: 'New' } }));
+        act(() => captured.setShowImportModal!(true));
+        act(() => captured.onImportCards!([cards[0]], credits));
+        save();
+        const [, { onError }] = lastCall(mutations.create.mutate);
+        act(() => onError(new HttpError(409, 'changed')));
+
+        save();
+        expect(lastCall(mutations.create.mutate)[0]).toMatchObject({ credits });
+    });
+
     it('sends no credits when nothing credited was imported', () => {
         renderCreateSet();
         act(() => captured.header!.onTitleChange({ target: { value: 'New' } }));

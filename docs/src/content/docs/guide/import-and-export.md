@@ -160,7 +160,7 @@ A PowerPoint download can have up to 500 cards. For a bigger set, choose another
 
 On the set's page, select **Print**. Pick a layout and what to include, then select **Download PDF**. Choose **Important Only** under **Cards to Print** to print only your starred cards.
 
-If the set has key terms from an OpenStax textbook, the credit is at the bottom of every page. With more than four books, each page says how many, and the last pages list them.
+If the set has key terms from an OpenStax textbook, the credit is at the bottom of every page. With more than four books, each page says how many, and the list comes after the cards.
 
 ## Download all your data
 

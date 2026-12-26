@@ -83,15 +83,33 @@ export abstract class BasePdfGenerator {
         return Math.max(margin, this.footerHeight);
     }
 
+    protected get hasFooter(): boolean {
+        return this.footer.length > 0;
+    }
+
+    /**
+     * Where to print something `height` tall, on a new page if the footer
+     * would cover it here. Without a footer, always where it was going to be.
+     */
+    protected clearOfFooter(doc: jsPDF, y: number, height: number): number {
+        const bottom = doc.internal.pageSize.getHeight() - this.bottomMargin();
+        if (!this.hasFooter || y + height <= bottom) return y;
+        doc.addPage();
+        this.startExtraPage(doc);
+        return MARGIN + 20;
+    }
+
+    /** Prepare a page that `clearOfFooter` added. */
+    protected startExtraPage(_doc: jsPDF): void {}
+
     /** Credit the textbooks at the bottom of every page from this one on. */
     private drawFooters(doc: jsPDF, fromPage: number): void {
-        if (this.footer.length === 0) return;
+        if (!this.hasFooter) return;
         const { fontSize, lineHeight, above } = FOOTER;
         const top = doc.internal.pageSize.getHeight() - this.footerHeight;
         for (let page = fromPage; page <= doc.getNumberOfPages(); page++) {
             doc.setPage(page);
-            // Readable on a card's own page color, and over a side too long
-            // for its page.
+            // Readable on a card's own page color.
             doc.setFillColor(255, 255, 255);
             doc.rect(
                 0,
@@ -257,6 +275,9 @@ export abstract class BasePdfGenerator {
             undefined,
             'FAST'
         );
+        if (link) {
+            doc.link(x, y - style.fontSize, width, height, { url: link });
+        }
     }
 
     /**
@@ -284,6 +305,7 @@ export abstract class BasePdfGenerator {
         lines.forEach((line) => {
             const textWidth = this.textWidth(doc, line);
             const x = (pageWidth - textWidth) / 2;
+            y = this.clearOfFooter(doc, y, doc.getFontSize() / 2);
             this.drawText(doc, line, x, y);
             y += lineHeight;
         });
@@ -354,6 +376,8 @@ export abstract class BasePdfGenerator {
                     maxWidth,
                     maxHeight
                 );
+
+                currentY = this.clearOfFooter(doc, currentY, scaled.height);
 
                 // Center image horizontally
                 const x = (pageWidth - scaled.width) / 2;
