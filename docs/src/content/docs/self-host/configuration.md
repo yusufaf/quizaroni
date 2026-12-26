@@ -114,9 +114,9 @@ These limits apply to each account, admins included. They cap how much of the se
 
 ### `QZ_STORAGE_QUOTA_MB`
 
-Flag: `--storage-quota-mb <number>`. Default `1000`. How many MB of card images each account can store. `0` means no limit.
+Flag: `--storage-quota-mb <number>`. Default `1000`. How many MB of card images and audio each account can store. `0` means no limit.
 
-An image counts at its full size in every set that has it, including duplicated, combined and saved sets. Removing an image from a card and saving the set frees its space, and so does deleting the set. One exception: an image added to a new card and removed before the card was first saved counts until the set is deleted. Profile pictures and the text of sets don't count.
+An image or audio file counts at its full size in every set that has it, including duplicated, combined and saved sets. Removing it from a card and saving the set frees its space, and so does deleting the set. One exception: a file added to a new card and removed before the card was first saved counts until the set is deleted. Profile pictures and the text of sets don't count.
 
 ### `QZ_MAX_SETS`
 

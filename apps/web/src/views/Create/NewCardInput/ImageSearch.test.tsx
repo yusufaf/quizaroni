@@ -214,14 +214,14 @@ it('asks to save a new set first when an image is dropped on a card', async () =
 
 it.each([
     [
-        'a sound',
-        new File(['x'], 'hola.mp3', { type: 'audio/mpeg' }),
-        'create.imageTypeUnsupported',
+        'a video',
+        new File(['x'], 'hola.mp4', { type: 'video/mp4' }),
+        'create.fileTypeUnsupported',
     ],
     [
         'an empty image',
         new File([], 'leaf.png', { type: 'image/png' }),
-        'create.imageEmpty',
+        'create.fileEmpty',
     ],
 ])('refuses %s, picked or dropped', async (_name, bad, message) => {
     enabled = false;

@@ -425,7 +425,7 @@ console.log(
 const quotaText =
     config.storageQuotaBytes === 0
         ? 'no storage limit'
-        : `${config.storageQuotaBytes / 1_000_000} MB of card images`;
+        : `${config.storageQuotaBytes / 1_000_000} MB of card images and audio`;
 const setCapText =
     config.maxSets === 0 ? 'no set limit' : `${config.maxSets} study sets`;
 const publishedCapText =

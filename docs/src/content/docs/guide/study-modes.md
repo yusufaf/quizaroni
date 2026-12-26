@@ -25,6 +25,8 @@ On a touch screen, swipe up to flip. After flipping, swipe left for **Again** or
 
 ![A flipped flashcard reading "the dog", with the Again, Hard, Good and Easy buttons below it showing 1d, 2d, 3d and 8d.](../../../assets/guide/flashcards.png)
 
+If a side has [audio](/guide/create-a-set/#add-audio), select its play button to hear it. To play it without selecting anything, select **Audio Off** so that it says **Audio On**. Audio on the front plays when the card appears, and audio on the back plays when you flip. Press R to hear the visible side again.
+
 ## Multiple Choice
 
 Pick the right answer out of four. The wrong answers come from other cards in the set. Select an answer, or press its number, then select **Submit Answer** or press Enter.
@@ -54,9 +56,9 @@ Select **Settings** (the gear) while studying. Quizaroni remembers your settings
 - **Answer with**: answer with the **Definition**, the **Term**, or **Mixed**.
 - **Shuffle Cards**.
 - **Auto-Advance to Next Card**: on by default.
-- **Hide Card Images**.
+- **Hide Card Images**: audio still plays.
 - **New cards per session**: Review Due only. 20 by default.
-- **Enable Text-to-Speech (TTS)**: reads cards aloud.
+- **Enable Text-to-Speech (TTS)**: reads cards aloud. A side with its own audio plays that instead.
 - **Enable Timed Mode** and **Time per Card**.
 - **Difficulty Level**: how strictly Type & Write checks your answers.
 

@@ -20,7 +20,7 @@ We make Quizaroni, so we aren't neutral. This page says where Anki is the better
 
 - you're learning thousands of cards over months or years, such as for medical school
 - you want to tune your schedule, or see missed cards again the same day
-- your cards need audio, video or a custom layout
+- your cards need video or a custom layout
 - you already have a review history there that you'd hate to lose
 
 **Pick Quizaroni if:**
@@ -40,7 +40,8 @@ We make Quizaroni, so we aren't neutral. This page says where Anki is the better
 | Study modes | Cards, typed answers | Five modes |
 | Apps | Desktop, Android, iOS, web | Installable web app |
 | Offline study | Yes | Sets you've opened |
-| Audio on cards | Yes | Text-to-speech only |
+| Audio on cards | Yes | Yes |
+| Video on cards | Yes | No |
 | Card design | Templates and add-ons | Fixed layout |
 | Large decks | 100,000+ cards | About 1,200 a set |
 | Run your own server | Sync server | The whole app |
@@ -50,8 +51,8 @@ The iPhone price is a one-time purchase on the US App Store, checked on December
 ## Where Anki is better
 
 - **Control over scheduling.** Both apps use FSRS to decide when you see a card. Anki also lets you choose how much you want to remember, fit the schedule to your own review history, and set steps of minutes. Quizaroni uses FSRS's standard settings, and a card you miss comes back [tomorrow at the earliest](/guide/spaced-repetition/#how-cards-get-scheduled).
-- **Customization.** Anki has card templates, several cards from one note, and add-ons made by its community. Quizaroni cards have a term, a definition, notes and images.
-- **Audio and video.** Anki cards can play both. Quizaroni can read a card aloud, but can't hold a recording.
+- **Customization.** Anki has card templates, several cards from one note, and add-ons made by its community. Quizaroni cards have a term, a definition, notes, images and audio.
+- **Video.** Anki cards can play video. Quizaroni cards can have [audio](/guide/create-a-set/#add-audio), but not video.
 - **Very large collections.** Anki says it handles decks of 100,000 cards or more. A Quizaroni set holds roughly 1,200 to 1,600 cards, and sets that size can be [slow to open](https://github.com/yusufaf/quizaroni/issues/618).
 - **Offline.** Anki's desktop and phone apps keep your collection on your device. Quizaroni can study sets you've already opened there, but creating, editing and importing need a connection.
 - **Shared decks.** AnkiWeb has a long-running library of them. Quizaroni's **Explore** is much smaller.

@@ -3,17 +3,9 @@ import {
     ImageSearch as ImageSearchIcon,
     Upload as UploadIcon,
 } from '@mui/icons-material';
-import {
-    IconButton,
-    ListItemIcon,
-    ListItemText,
-    Menu,
-    MenuItem,
-    Tooltip,
-    Typography,
-} from '@mui/material';
-import { type RefObject, useId, useState } from 'react';
+import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import AddFileButton from './AddFileButton';
 
 type Props = {
     association: 'term' | 'definition';
@@ -37,77 +29,34 @@ const AddImageButton = ({
     searchEnabled,
 }: Props) => {
     const { t } = useTranslation();
-    const menuId = useId();
-    const hintId = useId();
-    const [open, setOpen] = useState(false);
-
-    const choose = (action: () => void) => () => {
-        setOpen(false);
-        action();
-    };
-
     return (
-        <>
-            <Tooltip
-                title={
-                    searchEnabled
-                        ? t('create.addImage')
-                        : t('create.uploadImage')
-                }
-                placement="top"
-            >
-                <IconButton
-                    ref={buttonRef}
-                    onClick={searchEnabled ? () => setOpen(true) : onUpload}
-                    size="small"
-                    aria-label={
-                        association === 'term'
-                            ? t('create.addImageToTerm', { number: cardNumber })
-                            : t('create.addImageToDefinition', {
-                                  number: cardNumber,
-                              })
-                    }
-                    aria-haspopup={searchEnabled ? 'menu' : undefined}
-                    aria-expanded={searchEnabled ? open : undefined}
-                    aria-controls={open ? menuId : undefined}
-                >
-                    <AddPhotoAlternate fontSize="small" />
-                </IconButton>
-            </Tooltip>
-            <Menu
-                id={menuId}
-                anchorEl={() => buttonRef.current!}
-                open={open}
-                onClose={() => setOpen(false)}
-                MenuListProps={{
-                    'aria-describedby': isSetSaved ? undefined : hintId,
-                }}
-            >
-                <MenuItem onClick={choose(onUpload)} disabled={!isSetSaved}>
-                    <ListItemIcon>
-                        <UploadIcon fontSize="small" />
-                    </ListItemIcon>
-                    <ListItemText>{t('create.uploadImage')}</ListItemText>
-                </MenuItem>
-                <MenuItem onClick={choose(onSearch)} disabled={!isSetSaved}>
-                    <ListItemIcon>
-                        <ImageSearchIcon fontSize="small" />
-                    </ListItemIcon>
-                    <ListItemText>{t('imageSearch.title')}</ListItemText>
-                </MenuItem>
-                {!isSetSaved && (
-                    <Typography
-                        component="li"
-                        role="none"
-                        id={hintId}
-                        variant="body2"
-                        sx={{ px: 2, py: 1, maxWidth: '16rem' }}
-                    >
-                        {t('create.saveSetForImages')}
-                    </Typography>
-                )}
-            </Menu>
-        </>
+        <AddFileButton
+            buttonRef={buttonRef}
+            icon={<AddPhotoAlternate fontSize="small" />}
+            label={
+                association === 'term'
+                    ? t('create.addImageToTerm', { number: cardNumber })
+                    : t('create.addImageToDefinition', { number: cardNumber })
+            }
+            menuTooltip={t('create.addImage')}
+            blockedHint={isSetSaved ? undefined : t('create.saveSetForImages')}
+            choices={[
+                {
+                    icon: <UploadIcon fontSize="small" />,
+                    text: t('create.uploadImage'),
+                    onChoose: onUpload,
+                },
+                ...(searchEnabled
+                    ? [
+                          {
+                              icon: <ImageSearchIcon fontSize="small" />,
+                              text: t('imageSearch.title'),
+                              onChoose: onSearch,
+                          },
+                      ]
+                    : []),
+            ]}
+        />
     );
 };
 

@@ -1,6 +1,12 @@
 import { Add, DragIndicator } from '@mui/icons-material';
 import FileUpload from 'components/FileUpload/FileUpload';
-import type { Card, CardFileMetadata, TODO, UUID } from 'shared/types';
+import type {
+    Card,
+    CardFileMetadata,
+    CardSide,
+    TODO,
+    UUID,
+} from 'shared/types';
 import {
     Dispatch,
     DragEvent,
@@ -11,9 +17,18 @@ import {
     useRef,
     useCallback,
 } from 'react';
+import AddAudioButton from './AddAudioButton';
 import AddImageButton from './AddImageButton';
+import FilePreview from './FilePreview';
 import ImagePreview from './ImagePreview';
 import ImageSearchDialog from './ImageSearchDialog';
+import RecordDialog from './RecordDialog';
+import {
+    AUDIO_ACCEPT,
+    IMAGE_ACCEPT,
+    sortUploads,
+    type UploadKind,
+} from './uploadRules';
 import {
     AddCardBelowButton,
     BottomActions,
@@ -29,6 +44,7 @@ import useFileUpload from 'hooks/useFileUpload';
 import NewCardHeader from './NewCardHeader';
 import { accountLimitMessage } from 'shared/utilities/accountLimit';
 import { addCard, addFileToCard } from 'shared/utilities/createUtils';
+import { fileKind } from 'shared/utilities/cardFiles';
 import { DuplicateKind } from 'shared/utilities/duplicateCards';
 import { useParams } from 'react-router-dom';
 import { useSortable } from '@dnd-kit/sortable';
@@ -47,19 +63,10 @@ import { SimpleFlexContainer } from 'shared/styles/AppStyles';
 import { styled } from '@mui/system';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
+import { isHttpStatus } from 'state/api/apiClient';
 import { useImageSearchEnabled } from 'state/api/imagesAPI';
 import { useGetUser } from 'state/api/usersAPI';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
-
-// What the server stores as an image (apps/server/src/files/sniff.ts).
-const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
-const IMAGE_ACCEPT = IMAGE_TYPES.join(',');
-const UPLOADABLE_TYPES = [...IMAGE_TYPES, 'image/jpg', 'image/pjpeg'];
-// Browsers report no type for a file the system doesn't know.
-const isImage = ({ type, name }: File) =>
-    type
-        ? UPLOADABLE_TYPES.includes(type)
-        : /\.(png|jpe?g|gif|webp)$/i.test(name);
 
 const ImagePreviewGrid = styled('div')({
     display: 'flex',
@@ -156,74 +163,105 @@ const NewCardInput = ({
         setImageSearch(undefined);
     };
 
-    // Images are stored under a set, so a new one has to be saved first.
-    const askToSaveFirst = useCallback(() => {
-        if (studysetUUID) return false;
-        toast.info(t('create.saveSetForImages'), {
-            toastId: 'images:saveFirst',
-        });
-        return true;
-    }, [studysetUUID, t]);
+    const [recorder, setRecorder] = useState<{
+        association: CardSide;
+        open: boolean;
+    }>();
+    const termAudioButtonRef = useRef<HTMLButtonElement>(null);
+    const definitionAudioButtonRef = useRef<HTMLButtonElement>(null);
 
-    const handleTermFileClick = () => {
-        if (askToSaveFirst()) return;
-        termFileInputRef.current?.click();
+    // Files are stored under a set, so a new one has to be saved first.
+    const askToSaveFirst = useCallback(
+        (kind: UploadKind) => {
+            if (studysetUUID) return false;
+            toast.info(
+                kind === 'image'
+                    ? t('create.saveSetForImages')
+                    : t('create.saveSetForAudio'),
+                { toastId: `${kind}:saveFirst` }
+            );
+            return true;
+        },
+        [studysetUUID, t]
+    );
+
+    const pickFile = (association: CardSide, kind: UploadKind) => {
+        if (askToSaveFirst(kind)) return;
+        const input = (
+            association === 'term' ? termFileInputRef : definitionFileInputRef
+        ).current;
+        if (!input) return;
+        // One input for both buttons. Set here, because the picker opens
+        // before a render could change it.
+        input.accept = kind === 'image' ? IMAGE_ACCEPT : AUDIO_ACCEPT;
+        input.click();
     };
 
-    const handleDefinitionFileClick = () => {
-        if (askToSaveFirst()) return;
-        definitionFileInputRef.current?.click();
+    const openRecorder = (association: CardSide) => {
+        if (!askToSaveFirst('audio')) setRecorder({ association, open: true });
     };
 
+    const handleRecorderExited = () => {
+        // The menu item that opened the dialog is gone, so focus goes here.
+        (recorder?.association === 'definition'
+            ? definitionAudioButtonRef
+            : termAudioButtonRef
+        ).current?.focus();
+        setRecorder(undefined);
+    };
+
+    /** Resolves to whether every file was added. */
     const handleFileUpload = useCallback(
-        async (files: File[], association: 'term' | 'definition') => {
+        async (files: File[], association: CardSide, kind: UploadKind) => {
+            const count = files.length;
             try {
                 await uploadFile(files, association);
                 toast.success(
-                    t('create.imageUploaded', { count: files.length })
+                    kind === 'image'
+                        ? t('create.imageUploaded', { count })
+                        : t('create.audioUploaded', { count })
                 );
+                return true;
             } catch (error) {
-                toast.error(
-                    t(accountLimitMessage(error) ?? 'create.imageUploadFailed')
-                );
+                const limit = accountLimitMessage(error);
+                if (limit) toast.error(t(limit));
+                else if (kind === 'image') {
+                    toast.error(t('create.imageUploadFailed'));
+                } else if (isHttpStatus(error, 415)) {
+                    toast.error(t('create.audioRefused'));
+                } else toast.error(t('create.audioUploadFailed'));
+                return false;
             }
         },
         [uploadFile, t]
     );
 
-    // `accept` is only a hint and a drop ignores it, so files are checked here.
-    const addImages = useCallback(
-        (files: File[], association: 'term' | 'definition') => {
-            const images = files.filter(isImage);
-            if (images.length < files.length) {
-                toast.error(t('create.imageTypeUnsupported'));
+    const addFiles = useCallback(
+        (files: File[], association: CardSide) => {
+            const { accepted, problems } = sortUploads(files);
+            if (problems.has('type')) {
+                toast.error(t('create.fileTypeUnsupported'));
             }
-            const filled = images.filter((f) => f.size > 0);
-            if (filled.length < images.length) {
-                toast.error(t('create.imageEmpty'));
+            if (problems.has('empty')) toast.error(t('create.fileEmpty'));
+            if (problems.has('tooLarge')) {
+                toast.error(t('create.fileTooLarge'));
             }
-            if (filled.length > 0 && !askToSaveFirst()) {
-                handleFileUpload(filled, association);
+            for (const kind of ['image', 'audio'] as const) {
+                if (accepted[kind].length === 0) continue;
+                if (askToSaveFirst(kind)) return;
+                void handleFileUpload(accepted[kind], association, kind);
             }
         },
         [askToSaveFirst, handleFileUpload, t]
     );
 
-    const handleTermFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files && e.target.files.length > 0) {
-            addImages([...e.target.files], 'term');
+    const handleFileChange =
+        (association: CardSide) => (e: React.ChangeEvent<HTMLInputElement>) => {
+            // Read before clearing the input, which empties the list.
+            const files = [...(e.target.files ?? [])];
             e.target.value = '';
-        }
-    };
-
-    const handleDefinitionFileChange = (
-        e: React.ChangeEvent<HTMLInputElement>
-    ) => {
-        if (e.target.files && e.target.files.length > 0) {
-            addImages([...e.target.files], 'definition');
-            e.target.value = '';
-        }
-    };
+            if (files.length > 0) addFiles(files, association);
+        };
 
     // Drag-and-drop state
     const [termDragActive, setTermDragActive] = useState(false);
@@ -257,9 +295,9 @@ const NewCardInput = ({
                         ? setTermDragActive
                         : setDefinitionDragActive;
                 setter(false);
-                addImages([...e.dataTransfer.files], association);
+                addFiles([...e.dataTransfer.files], association);
             },
-        [addImages]
+        [addFiles]
     );
 
     const [localTextColor, setLocalTextColor] = useState(textColor);
@@ -291,23 +329,46 @@ const NewCardInput = ({
         [card.files, deleteConfirmKey]
     );
 
+    // The deleted file's own button is gone, and focus with it.
+    const focusAfterDelete = useRef<CardFileMetadata>();
+    const restoreFocus = () => {
+        const deleted = focusAfterDelete.current;
+        focusAfterDelete.current = undefined;
+        if (!deleted) return;
+        const isImage = fileKind(deleted) === 'image';
+        const buttonRef =
+            deleted.association === 'term'
+                ? isImage
+                    ? termImageButtonRef
+                    : termAudioButtonRef
+                : isImage
+                  ? definitionImageButtonRef
+                  : definitionAudioButtonRef;
+        buttonRef.current?.focus();
+    };
+
+    const deleteFile = (fileKey: string) => {
+        const files = card.files || [];
+        focusAfterDelete.current = files.find((f) => f.key === fileKey);
+        updateCardValue(
+            index,
+            'files',
+            files.filter((f) => f.key !== fileKey)
+        );
+    };
+
     const handleDeleteFile = (fileKey: string) => {
         if (confirmDestructiveActions) {
             setDeleteConfirmKey(fileKey);
         } else {
-            const updatedFiles = (card.files || []).filter(
-                (f) => f.key !== fileKey
-            );
-            updateCardValue(index, 'files', updatedFiles);
+            deleteFile(fileKey);
+            restoreFocus();
         }
     };
 
     const confirmDeleteFile = () => {
         if (deleteConfirmKey) {
-            const updatedFiles = (card.files || []).filter(
-                (f) => f.key !== deleteConfirmKey
-            );
-            updateCardValue(index, 'files', updatedFiles);
+            deleteFile(deleteConfirmKey);
             setDeleteConfirmKey(null);
         }
     };
@@ -411,14 +472,21 @@ const NewCardInput = ({
                                 cardNumber={index + 1}
                                 isSetSaved={studysetUUID !== ''}
                                 onSearch={() => openImageSearch('term')}
-                                onUpload={handleTermFileClick}
+                                onUpload={() => pickFile('term', 'image')}
                                 searchEnabled={imageSearchEnabled}
+                            />
+                            <AddAudioButton
+                                association="term"
+                                buttonRef={termAudioButtonRef}
+                                cardNumber={index + 1}
+                                isSetSaved={studysetUUID !== ''}
+                                onRecord={() => openRecorder('term')}
+                                onUpload={() => pickFile('term', 'audio')}
                             />
                             <input
                                 type="file"
                                 ref={termFileInputRef}
-                                onChange={handleTermFileChange}
-                                accept={IMAGE_ACCEPT}
+                                onChange={handleFileChange('term')}
                                 style={{ display: 'none' }}
                             />
                         </SimpleFlexContainer>
@@ -446,13 +514,19 @@ const NewCardInput = ({
                         />
                         {termFiles.length > 0 && (
                             <ImagePreviewGrid>
-                                {termFiles.map((file) => (
-                                    <ImagePreview
-                                        key={file.key}
-                                        file={file}
-                                        onDelete={handleDeleteFile}
-                                    />
-                                ))}
+                                {termFiles.map((file) => {
+                                    const Preview =
+                                        fileKind(file) === 'image'
+                                            ? ImagePreview
+                                            : FilePreview;
+                                    return (
+                                        <Preview
+                                            key={file.key}
+                                            file={file}
+                                            onDelete={handleDeleteFile}
+                                        />
+                                    );
+                                })}
                             </ImagePreviewGrid>
                         )}
                     </NewCardTerm>
@@ -486,14 +560,21 @@ const NewCardInput = ({
                                 cardNumber={index + 1}
                                 isSetSaved={studysetUUID !== ''}
                                 onSearch={() => openImageSearch('definition')}
-                                onUpload={handleDefinitionFileClick}
+                                onUpload={() => pickFile('definition', 'image')}
                                 searchEnabled={imageSearchEnabled}
+                            />
+                            <AddAudioButton
+                                association="definition"
+                                buttonRef={definitionAudioButtonRef}
+                                cardNumber={index + 1}
+                                isSetSaved={studysetUUID !== ''}
+                                onRecord={() => openRecorder('definition')}
+                                onUpload={() => pickFile('definition', 'audio')}
                             />
                             <input
                                 type="file"
                                 ref={definitionFileInputRef}
-                                onChange={handleDefinitionFileChange}
-                                accept={IMAGE_ACCEPT}
+                                onChange={handleFileChange('definition')}
                                 style={{ display: 'none' }}
                             />
                         </SimpleFlexContainer>
@@ -525,13 +606,19 @@ const NewCardInput = ({
                         />
                         {definitionFiles.length > 0 && (
                             <ImagePreviewGrid>
-                                {definitionFiles.map((file) => (
-                                    <ImagePreview
-                                        key={file.key}
-                                        file={file}
-                                        onDelete={handleDeleteFile}
-                                    />
-                                ))}
+                                {definitionFiles.map((file) => {
+                                    const Preview =
+                                        fileKind(file) === 'image'
+                                            ? ImagePreview
+                                            : FilePreview;
+                                    return (
+                                        <Preview
+                                            key={file.key}
+                                            file={file}
+                                            onDelete={handleDeleteFile}
+                                        />
+                                    );
+                                })}
                             </ImagePreviewGrid>
                         )}
                     </NewCardDefinition>
@@ -572,15 +659,28 @@ const NewCardInput = ({
                 />
             )}
 
-            {/* Delete image confirmation dialog */}
+            {recorder && (
+                <RecordDialog
+                    association={recorder.association}
+                    open={recorder.open}
+                    onAdd={(file) =>
+                        handleFileUpload([file], recorder.association, 'audio')
+                    }
+                    onClose={() => setRecorder({ ...recorder, open: false })}
+                    onExited={handleRecorderExited}
+                />
+            )}
+
+            {/* Delete file confirmation dialog */}
             <Dialog
                 open={Boolean(deleteConfirmKey)}
                 onClose={() => setDeleteConfirmKey(null)}
+                TransitionProps={{ onExited: restoreFocus }}
             >
-                <DialogTitle>{t('create.deleteImageTitle')}</DialogTitle>
+                <DialogTitle>{t('create.deleteFileTitle')}</DialogTitle>
                 <DialogContent>
                     <DialogContentText>
-                        {t('create.deleteImageMessage', {
+                        {t('create.deleteFileMessage', {
                             name: fileToDelete?.name ?? '',
                         })}
                     </DialogContentText>
