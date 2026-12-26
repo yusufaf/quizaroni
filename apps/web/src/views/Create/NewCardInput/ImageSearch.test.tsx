@@ -25,7 +25,11 @@ vi.mock('react-i18next', () => ({
         },
     }),
 }));
-const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const toast = vi.hoisted(() => ({
+    success: vi.fn(),
+    error: vi.fn(),
+    info: vi.fn(),
+}));
 vi.mock('react-toastify', () => ({ toast }));
 const router = vi.hoisted(() => ({ id: 'set-1' as string | undefined }));
 vi.mock('react-router-dom', () => ({
@@ -170,6 +174,42 @@ it('uploads directly when the server has search off', async () => {
     fireEvent.click(imageButton('Term'));
     expect(click).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('menu')).toBeNull();
+});
+
+it.each(['Term', 'Definition'] as const)(
+    'asks to save a new set first when its %s image button has no menu',
+    async (side) => {
+        enabled = false;
+        router.id = undefined;
+        await renderCard();
+        const openPicker = vi.spyOn(HTMLInputElement.prototype, 'click');
+        fireEvent.click(imageButton(side));
+
+        expect(toast.info).toHaveBeenCalledWith(
+            'create.saveSetForImages',
+            expect.anything()
+        );
+        expect(openPicker).not.toHaveBeenCalled();
+    }
+);
+
+it('asks to save a new set first when an image is dropped on a card', async () => {
+    enabled = false;
+    router.id = undefined;
+    await renderCard();
+    fireEvent.drop(imageButton('Term'), {
+        dataTransfer: {
+            files: [new File(['x'], 'leaf.png', { type: 'image/png' })],
+        },
+    });
+
+    expect(toast.info).toHaveBeenCalledWith(
+        'create.saveSetForImages',
+        expect.anything()
+    );
+    // Long enough for an upload that did start to fail.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(toast.error).not.toHaveBeenCalled();
 });
 
 it('explains why a set that was never saved takes no images', async () => {
