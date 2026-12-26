@@ -23,6 +23,8 @@ A single new set opens on its own page. For several, you get a list with a link 
 
 You can go to another page in Quizaroni while the sets are being created, and a message tells you when they're done. Your browser asks before you close or reload the tab. If a set couldn't be created, the import page says why, and offers **Try again** when that can help.
 
+On servers with [textbooks](/guide/textbooks/) turned on, the import page also has **Start from a textbook**, which makes sets from the key terms of free OpenStax books.
+
 ### Large decks
 
 A set can hold up to 400 KB of text, which is roughly 1,200 to 1,600 cards. A bigger deck is split into numbered sets, such as "Biology (1 of 3)". **New sets** lists them before anything is created.

@@ -34,6 +34,7 @@ import {
     FavoriteBorderRounded,
     ContentCopyRounded,
     LabelRounded,
+    MenuBook,
     Tune,
     UploadFile,
 } from '@mui/icons-material';
@@ -48,6 +49,7 @@ import { useTranslation } from 'react-i18next';
 import { SortDirection, Studyset } from 'shared/types';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { useUpdateStudyset } from 'state/api/studysetsAPI';
+import { useTextbooksEnabled } from 'state/api/textbooksAPI';
 import { useGlobalStore } from 'state/stores/global';
 
 type Props = {
@@ -78,6 +80,7 @@ const HomeToolbar = ({
     showSort,
 }: Props) => {
     const { t } = useTranslation();
+    const textbooksEnabled = useTextbooksEnabled();
     const theme = useTheme();
     const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
     const [filtersOpen, setFiltersOpen] = useState(false);
@@ -357,6 +360,15 @@ const HomeToolbar = ({
                     gap: '0.75rem',
                 }}
             >
+                {textbooksEnabled && (
+                    <Button
+                        component={RouterLink}
+                        to="/textbooks"
+                        startIcon={<MenuBook />}
+                    >
+                        {t('textbooks.title')}
+                    </Button>
+                )}
                 <Button
                     component={RouterLink}
                     to="/import"

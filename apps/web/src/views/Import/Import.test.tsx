@@ -38,6 +38,9 @@ vi.mock('state/api/studysetsAPI', () => ({
         isPaused: false,
     }),
 }));
+vi.mock('state/api/textbooksAPI', () => ({
+    useTextbooksEnabled: () => false,
+}));
 vi.mock('utilities/ankiApkg', () => ({
     parseApkg: vi.fn(),
     MAX_APKG_BYTES: 100 * 1024 * 1024,
@@ -104,7 +107,12 @@ beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     createSet.mockReset();
     createSet.mockImplementation(async (set: NewStudyset) => ok(set));
-    useImportSetsStore.setState({ status: 'idle', format: null, items: [] });
+    useImportSetsStore.setState({
+        status: 'idle',
+        format: null,
+        origin: null,
+        items: [],
+    });
 });
 afterEach(() => {
     cleanup();

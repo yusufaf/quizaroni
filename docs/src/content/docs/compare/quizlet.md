@@ -51,7 +51,7 @@ Prices are for the United States, checked on December 24, 2026.
 ## Where Quizlet is better
 
 - **Phone apps.** Quizlet has iOS and Android apps. Quizaroni is a web app you can [install from your browser](/guide/install-and-offline/), and isn't in an app store.
-- **More ready-made material.** Quizlet advertises millions of flashcards, plus step-by-step textbook solutions. Quizaroni's **Explore** is much smaller, so expect to make or import your own cards.
+- **More ready-made material.** Quizlet advertises millions of flashcards, plus step-by-step textbook solutions. Quizaroni's **Explore** is much smaller. Servers that turn it on can also make sets from the key terms of [free OpenStax textbooks](/guide/textbooks/), but expect to make or import most of your own cards.
 - **Reviews on the same day.** In Quizlet's spaced repetition, a card you miss returns within minutes. In Quizaroni, it comes back [tomorrow at the earliest](/guide/spaced-repetition/#how-cards-get-scheduled).
 - **Classrooms.** Quizlet has classes and Quizlet Live, a game for the whole class. Students get unlimited Learn and Test on sets their teacher adds to a class, without paying. Quizaroni's classes are still in development. They're turned off on quizaroni.com, though a [self-hosted server](/self-host/configuration/#qz_classes) can turn them on.
 - **Audio and diagrams.** Quizlet cards can include audio, and subscribers can make diagram sets. Quizaroni cards can have images and be read aloud, but can't hold a recording.

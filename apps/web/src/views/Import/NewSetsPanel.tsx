@@ -22,7 +22,9 @@ import {
 import { useGetAllStudysets } from 'state/api/studysetsAPI';
 
 type Props = {
-    preview: ImportPreview;
+    preview: Omit<ImportPreview, 'format'>;
+    /** What happens to a title the library already has, until it's changed. */
+    takenDefault?: 'copy' | 'skip';
     onCreate: (sets: PlannedSet[]) => void;
 };
 
@@ -39,7 +41,7 @@ type PlannedRow = {
 const choiceKey = ({ source, title }: PlannedSet) => `${source ?? ''}:${title}`;
 
 /** The last step before creating: names the new sets and says what they'll be. */
-const NewSetsPanel = ({ preview, onCreate }: Props) => {
+const NewSetsPanel = ({ preview, takenDefault = 'copy', onCreate }: Props) => {
     const { cards, suggestedTitle, onBack, decks, credits } = preview;
     const { t } = useTranslation();
     const listHeadingId = useId();
@@ -49,9 +51,9 @@ const NewSetsPanel = ({ preview, onCreate }: Props) => {
     );
     // By planned title, since renaming the set or unticking cards can change
     // which parts there are.
-    const [skippedSets, setSkippedSets] = useState<ReadonlySet<string>>(
-        new Set()
-    );
+    const [choices, setChoices] = useState<
+        ReadonlyMap<string, 'copy' | 'skip'>
+    >(new Map());
     const [isOffline, setIsOffline] = useState(false);
 
     const trimmedTitle = title.trim();
@@ -101,11 +103,12 @@ const NewSetsPanel = ({ preview, onCreate }: Props) => {
             return {
                 set,
                 taken: true,
-                skipped: skippedSets.has(choiceKey(set)),
+                skipped:
+                    (choices.get(choiceKey(set)) ?? takenDefault) === 'skip',
                 name,
             };
         });
-    }, [sets, skippedSets, studysets, t]);
+    }, [sets, choices, takenDefault, studysets, t]);
 
     const toCreate = rows.filter((row) => !row.skipped);
     const anyTaken = rows.some((row) => row.taken);
@@ -114,13 +117,8 @@ const NewSetsPanel = ({ preview, onCreate }: Props) => {
     const isChecking = library.isFetching;
     const isUnchecked = !isChecking && (library.isError || library.isPaused);
 
-    const handleChoice = (set: PlannedSet, skip: boolean) =>
-        setSkippedSets((prev) => {
-            const next = new Set(prev);
-            if (skip) next.add(choiceKey(set));
-            else next.delete(choiceKey(set));
-            return next;
-        });
+    const handleChoice = (set: PlannedSet, choice: 'copy' | 'skip') =>
+        setChoices((prev) => new Map(prev).set(choiceKey(set), choice));
 
     const handleCreate = () => {
         // Still focusable while checking, so it can still be pressed.
@@ -211,11 +209,8 @@ const NewSetsPanel = ({ preview, onCreate }: Props) => {
                                                 _e,
                                                 next: 'skip' | 'copy' | null
                                             ) => {
-                                                if (!next) return;
-                                                handleChoice(
-                                                    set,
-                                                    next === 'skip'
-                                                );
+                                                if (next)
+                                                    handleChoice(set, next);
                                             }}
                                             aria-label={t(
                                                 'import.existsChoice',

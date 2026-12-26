@@ -8,6 +8,7 @@ import {
     ASSIGNMENT_TIME_PER_CARD_MIN,
     DEFAULT_ASSIGNMENT_SETTINGS,
     readImageCredit,
+    readTextbookCredit,
     readTextbookCredits,
     REPORT_REASONS,
     SUBJECT_IDS,
@@ -1059,6 +1060,46 @@ export const DriveConnectResponseSchema = z.object({
 });
 
 export const ImageStatusResponseSchema = z.object({ enabled: z.boolean() });
+
+export const TextbookStatusResponseSchema = z.object({ enabled: z.boolean() });
+
+const TextbookCreditSchema = z.unknown().transform((value, ctx) => {
+    const credit = readTextbookCredit(value);
+    if (credit) return credit;
+    ctx.addIssue({ code: 'custom', message: 'Unusable credit' });
+    return z.NEVER;
+});
+
+const TextbookHeaderSchema = z.object({
+    slug: z.string(),
+    title: z.string(),
+    subject: z.enum(SUBJECT_IDS).catch('other'),
+    credit: TextbookCreditSchema,
+});
+
+export const TextbookListSchema = z.object({
+    books: z.array(
+        TextbookHeaderSchema.extend({
+            chapters: z.number(),
+            cards: z.number(),
+            skipped: z.number(),
+        })
+    ),
+    unavailable: z.array(z.string()),
+});
+
+export const TextbookSchema = TextbookHeaderSchema.extend({
+    chapters: z.array(
+        z.object({
+            number: z.number(),
+            title: z.string(),
+            skipped: z.number(),
+            cards: z.array(
+                z.object({ term: z.string(), definition: z.string() })
+            ),
+        })
+    ),
+});
 
 export const ImageSearchPageSchema = z.object({
     images: z.array(

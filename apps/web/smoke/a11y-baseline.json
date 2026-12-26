@@ -160,5 +160,29 @@
             "max": 1,
             "issue": "#514"
         }
+    },
+    "textbook": {
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        }
+    },
+    "textbook-check": {
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        }
+    },
+    "textbooks": {
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        }
+    },
+    "textbooks-missing": {
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        }
     }
 }

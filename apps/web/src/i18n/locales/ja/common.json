@@ -845,7 +845,39 @@
                 "steps": "保管庫のフォルダーでノートの.mdファイルを見つけ、ここにドロップします。「用語:: 定義」のような各行がカードになります。",
                 "missing": "画像、ノート内の他のテキスト、間隔反復の日付。"
             }
-        }
+        },
+        "elsewhereCreating": "別のページのセットをまだ作成しています。",
+        "elsewhereFailed_other": "別のページの{{count}}個のセットを作成できませんでした。",
+        "elsewhereLink": "そのページを開く"
+    },
+    "textbooks": {
+        "title": "教科書",
+        "intro": "無料のOpenStax教科書の重要用語から、章ごとに学習セットを作成します。",
+        "start": "教科書から始める",
+        "browse": "教科書を見る",
+        "search": "本を検索",
+        "bookCount_other": "{{count}}冊",
+        "chapterCount_other": "{{count}}章",
+        "missing": "この本の重要用語はありません。OpenStaxの本の中には、利用できる用語集がないものがあります。",
+        "missingNamed": "{{titles}}の重要用語はありません。OpenStaxの本の中には、利用できる用語集がないものがあります。",
+        "createSet": "セットを作成",
+        "allBooks": "すべての教科書",
+        "chooseChapters": "章を選択",
+        "checkSets": "新しいセットを確認",
+        "selectAll": "すべての章を選択",
+        "inLibrary": "すでにセットにあります",
+        "preview": "プレビュー",
+        "previewChapter": "第{{number}}章「{{title}}」をプレビュー",
+        "noneSelected": "章が選択されていません",
+        "selectedCount_other": "{{count}}章を選択中",
+        "continue": "続ける",
+        "skipped_other": "数式や特殊な書式を含む{{count}}個の用語は除かれています。",
+        "moreChapters": "ほかの章を選ぶ",
+        "leftFailed_other": "{{count}}個のセットを作成できませんでした。理由は教科書のページで確認できます。",
+        "loadFailed": "教科書を読み込めませんでした。",
+        "offline": "オフラインです。教科書を見るにはインターネットに接続してください。",
+        "otherSubject": "ほかの科目に、検索に一致する本があります。",
+        "allSubjects": "すべての科目を検索"
     },
     "footer": {
         "socials": "SNS",

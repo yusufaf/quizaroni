@@ -7,7 +7,9 @@ import { canRetry, type ImportItem } from 'state/stores/importSets';
 type Props = {
     items: ImportItem[];
     onRetry: () => void;
-    onImportMore: () => void;
+    /** Goes back to the page's first step. */
+    onMore: () => void;
+    moreLabel: string;
 };
 
 const FAILURE_TEXT = {
@@ -17,7 +19,7 @@ const FAILURE_TEXT = {
 } as const;
 
 /** What an import made, and what it couldn't. */
-const ImportResults = ({ items, onRetry, onImportMore }: Props) => {
+const ImportResults = ({ items, onRetry, onMore, moreLabel }: Props) => {
     const { t } = useTranslation();
     const [isOffline, setIsOffline] = useState(false);
     const headingRef = useRef<HTMLHeadingElement>(null);
@@ -110,7 +112,7 @@ const ImportResults = ({ items, onRetry, onImportMore }: Props) => {
                 <Button component={RouterLink} to="/" variant="outlined">
                     {t('import.goToSets')}
                 </Button>
-                <Button onClick={onImportMore}>{t('import.importMore')}</Button>
+                <Button onClick={onMore}>{moreLabel}</Button>
             </Stack>
         </Stack>
     );

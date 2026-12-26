@@ -1,10 +1,14 @@
-import { useMediaQuery, useTheme } from '@mui/material';
+import { MenuBook } from '@mui/icons-material';
+import { Button, useMediaQuery, useTheme } from '@mui/material';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link as RouterLink } from 'react-router-dom';
 import { useDueCountsBySet } from 'shared/hooks/useDueCountsBySet';
 import { useEffectiveStreak } from 'shared/hooks/useEffectiveStreak';
 import { useLastStudiedBySet } from 'shared/hooks/useLastStudiedBySet';
 import { useLibrary } from 'shared/hooks/useLibrary';
 import { isCompleteStudyset } from 'state/api/studysetsAPI';
+import { useTextbooksEnabled } from 'state/api/textbooksAPI';
 import HomeEmptyState from 'views/Home/HomeEmptyState';
 import {
     FOR_YOU_CAP,
@@ -24,6 +28,8 @@ import ForYouSection from './ForYouSection';
  * empty-library prompt stays, like the logged-out banner (#137).
  */
 const PersonalSection = ({ searching = false }: { searching?: boolean }) => {
+    const { t } = useTranslation();
+    const textbooksEnabled = useTextbooksEnabled();
     const theme = useTheme();
     const isXs = useMediaQuery(theme.breakpoints.down('sm'), { noSsr: true });
     const cap = isXs ? FOR_YOU_CAP.xs : FOR_YOU_CAP.default;
@@ -104,7 +110,22 @@ const PersonalSection = ({ searching = false }: { searching?: boolean }) => {
         );
     };
 
-    return <>{renderContent()}</>;
+    return (
+        <>
+            {renderContent()}
+            {/* The empty-library prompt has its own link. */}
+            {textbooksEnabled && !searching && status !== 'empty' && (
+                <Button
+                    component={RouterLink}
+                    to="/textbooks"
+                    startIcon={<MenuBook />}
+                    sx={{ mt: 2 }}
+                >
+                    {t('textbooks.start')}
+                </Button>
+            )}
+        </>
+    );
 };
 
 export default PersonalSection;

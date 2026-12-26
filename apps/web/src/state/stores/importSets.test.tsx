@@ -16,7 +16,11 @@ import type { PlannedSet } from 'shared/utilities/importSets';
 import { HttpError } from 'state/api/apiClient';
 import { useCreateStudyset, type NewStudyset } from 'state/api/studysetsAPI';
 import { useGlobalStore } from './global';
-import { type CreateSet, useImportSetsStore } from './importSets';
+import {
+    type CreateSet,
+    type RunFormat,
+    useImportSetsStore,
+} from './importSets';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k }),
@@ -59,6 +63,7 @@ const leavingIsBlocked = () => {
     return event.defaultPrevented;
 };
 
+const fromImport = (format: RunFormat) => ({ format, origin: '/import' });
 const store = () => useImportSetsStore.getState();
 const loading = () => useGlobalStore.getState().loadingActions;
 
@@ -70,8 +75,9 @@ describe('useImportSetsStore', () => {
         useImportSetsStore.setState({
             status: 'idle',
             format: null,
+            origin: null,
             items: [],
-            pageOpen: true,
+            openPage: '/import',
         });
     });
     afterEach(() => {
@@ -83,7 +89,7 @@ describe('useImportSetsStore', () => {
         const create = creator();
         await store().start(
             [planned('a', ['Bio']), planned('b')],
-            'apkg',
+            fromImport('apkg'),
             create
         );
 
@@ -124,7 +130,11 @@ describe('useImportSetsStore', () => {
         };
         const create = creator();
         create.mockRejectedValueOnce(new Error('offline'));
-        await store().start([{ ...planned('a'), details }], 'json', create);
+        await store().start(
+            [{ ...planned('a'), details }],
+            fromImport('json'),
+            create
+        );
         await store().retry(create);
 
         expect(create).toHaveBeenCalledTimes(2);
@@ -142,7 +152,7 @@ describe('useImportSetsStore', () => {
     it('carries on after a failure and says which were too large', async () => {
         await store().start(
             [planned('a'), planned('b'), planned('c')],
-            'quizlet',
+            fromImport('quizlet'),
             failing({ a: tooLarge(), b: new Error('offline') })
         );
 
@@ -160,7 +170,7 @@ describe('useImportSetsStore', () => {
     it('treats a response for a different set as a failure', async () => {
         await store().start(
             [planned('a')],
-            'json',
+            fromImport('json'),
             creator(() => ok({ studysetUUID: 'other' } as NewStudyset))
         );
         expect(store().items[0]).toMatchObject({
@@ -174,7 +184,7 @@ describe('useImportSetsStore', () => {
         const first = failing({ a: tooLarge(), b: new Error('offline') });
         await store().start(
             [planned('a'), planned('b'), planned('c')],
-            'json',
+            fromImport('json'),
             first
         );
         const again = creator();
@@ -195,7 +205,7 @@ describe('useImportSetsStore', () => {
     it('can retry a set refused by the set limit, unlike one too large', async () => {
         await store().start(
             [planned('a'), planned('b')],
-            'json',
+            fromImport('json'),
             failing({ a: setLimit(), b: tooLarge() })
         );
         expect(store().items.map((i) => i.failure)).toEqual([
@@ -213,13 +223,16 @@ describe('useImportSetsStore', () => {
     it('counts a set that landed earlier and was edited since as created', async () => {
         await store().start(
             [planned('a')],
-            'apkg',
+            fromImport('apkg'),
             failing({ a: new Error('offline') })
         );
         expect(store().items[0]?.status).toBe('failed');
 
         await store().retry(failing({ a: new HttpError(409, 'changed') }));
-        expect(store().items[0]).toMatchObject({ status: 'created', cards: [] });
+        expect(store().items[0]).toMatchObject({
+            status: 'created',
+            cards: [],
+        });
     });
 
     it('guards the page and shows the loading bar only while creating', async () => {
@@ -232,12 +245,12 @@ describe('useImportSetsStore', () => {
         );
         expect(leavingIsBlocked()).toBe(false);
 
-        const run = store().start([planned('a')], 'json', create);
+        const run = store().start([planned('a')], fromImport('json'), create);
         expect(leavingIsBlocked()).toBe(true);
         expect(loading()).toEqual(['IMPORT_STUDYSETS']);
 
         // Neither a second import nor a reset can interrupt it.
-        await store().start([planned('b')], 'json', create);
+        await store().start([planned('b')], fromImport('json'), create);
         store().reset();
         expect(create).toHaveBeenCalledOnce();
         expect(store().items.map((i) => i.title)).toEqual(['a']);
@@ -249,14 +262,22 @@ describe('useImportSetsStore', () => {
     });
 
     it('stops guarding after a failure too', async () => {
-        await store().start([planned('a')], 'json', failing({ a: tooLarge() }));
+        await store().start(
+            [planned('a')],
+            fromImport('json'),
+            failing({ a: tooLarge() })
+        );
         expect(leavingIsBlocked()).toBe(false);
         expect(loading()).toEqual([]);
     });
 
     it('says so when it finishes after the page was left', async () => {
-        store().setPageOpen(false);
-        await store().start([planned('a'), planned('b')], 'json', creator());
+        store().setOpenPage(null);
+        await store().start(
+            [planned('a'), planned('b')],
+            fromImport('json'),
+            creator()
+        );
         expect(toastMock.success).toHaveBeenCalledWith(
             'import.createdHeading 2'
         );
@@ -264,16 +285,34 @@ describe('useImportSetsStore', () => {
     });
 
     it('keeps the failures for the page when it was left', async () => {
-        store().setPageOpen(false);
+        store().setOpenPage(null);
         await store().start(
             [planned('a'), planned('b')],
-            'json',
+            fromImport('json'),
             failing({ a: new Error('offline') })
         );
         expect(toastMock.error).toHaveBeenCalledWith('import.leftFailed 1');
         expect(toastMock.success).not.toHaveBeenCalled();
         expect(store().status).toBe('done');
         expect(store().items).toHaveLength(2);
+    });
+
+    it('says so on another page that starts runs, and names the textbook', async () => {
+        store().setOpenPage('/import');
+        const run = { format: 'textbook', origin: '/textbooks/algae' } as const;
+        await store().start(
+            [planned('a')],
+            run,
+            failing({ a: new Error('offline') })
+        );
+        expect(toastMock.error).toHaveBeenCalledWith('textbooks.leftFailed 1');
+        expect(store()).toMatchObject({ status: 'done', ...run });
+
+        await store().start([planned('b')], run, creator());
+        expect(toastMock.success).toHaveBeenCalledWith(
+            'import.createdHeading 1'
+        );
+        expect(store()).toMatchObject({ status: 'idle', origin: null });
     });
 
     it('creates the remaining sets after the page unmounts', async () => {
@@ -324,7 +363,7 @@ describe('useImportSetsStore', () => {
 
         await store().start(
             [planned('a'), planned('b'), planned('c')],
-            'json',
+            fromImport('json'),
             result.current.mutateAsync
         );
         expect(titles).toEqual(['a', 'b', 'c']);
