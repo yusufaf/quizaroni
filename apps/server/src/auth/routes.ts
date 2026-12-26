@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import { getCookie, setCookie } from 'hono/cookie';
 import type { Db } from '../db';
+import { parseBirthMonth } from './age-check';
 import { type AuthHandle, CLIENT_IP_HEADER, registrationOpen } from './auth';
 import { pickClientIp, socketIp } from './client-ip';
 import type { SocialProviderId } from './social-config';
@@ -71,10 +73,36 @@ export function authRoutes(deps: {
     // What the sign-in and sign-up pages need to decide which buttons to show.
     routes.get('/providers', (c) => {
         c.header('Cache-Control', 'no-store');
+        const { ageCheck } = deps.auth();
         return c.json({
             providers: [...(deps.social ?? [])],
             registrationOpen: registrationOpen(deps.db),
+            ageCheck: ageCheck.status(getCookie(c, ageCheck.cookieName)),
         });
+    });
+
+    routes.post('/age-check', async (c) => {
+        c.header('Cache-Control', 'no-store');
+        const { ageCheck } = deps.auth();
+        const status = ageCheck.status(getCookie(c, ageCheck.cookieName));
+        if (status === 'off') return c.json({ message: 'Not found' }, 404);
+        // No second try, and no new cookie that would restart the day.
+        if (status === 'failed') return c.json({ passed: false });
+        // Caught here so that nothing about the answer reaches the error log.
+        const body: unknown = await c.req.json().catch(() => undefined);
+        const birth = parseBirthMonth(body, new Date());
+        if (!birth) {
+            return c.json(
+                {
+                    code: 'INVALID_BIRTH_DATE',
+                    message: 'Enter a valid birth month and year.',
+                },
+                400
+            );
+        }
+        const { passed, value, maxAge } = ageCheck.answer(birth);
+        setCookie(c, ageCheck.cookieName, value, ageCheck.cookieOptions(maxAge));
+        return c.json({ passed });
     });
 
     for (const [method, path] of [

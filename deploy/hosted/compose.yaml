@@ -27,6 +27,7 @@ services:
         environment:
             QZ_PUBLIC_URL: ${QZ_PUBLIC_URL:-https://quizaroni.com}
             QZ_TRUST_PROXY: 'true'
+            QZ_MIN_AGE: '13'
         volumes:
             - quizaroni-data:/data
         logging: &logging

@@ -41,6 +41,7 @@ export type RouteHarness = {
     mailer: Mailer;
     driveBackups: DriveBackups;
     streamHub: StreamHub;
+    minAge: number;
     close(): void;
 };
 
@@ -61,6 +62,7 @@ export async function createRouteHarness(
         mailTransport?: MailTransport;
         limits?: Partial<AccountLimits>;
         publish?: boolean;
+        minAge?: number;
         classes?: boolean;
         stream?: boolean;
         streamHeartbeatMs?: number;
@@ -120,6 +122,7 @@ export async function createRouteHarness(
             publicUrl: PUBLIC_URL,
             mailer,
             files,
+            minAge: o.minAge,
             onPasswordChanged: (userId) => driveBackups.suspend(userId),
             onAccountDeleted: (userId) => driveBackups.cancel(userId),
         }),
@@ -149,6 +152,7 @@ export async function createRouteHarness(
         mailer,
         driveBackups,
         streamHub,
+        minAge: o.minAge ?? 0,
         close() {
             closeDatabase(opened.sqlite);
             rmSync(root, { recursive: true, force: true });
@@ -195,6 +199,17 @@ export function cookieFrom(res: Response): string {
         .join('; ');
 }
 
+// Answers the sign-up age question as an adult; returns the pass cookie.
+export async function passAgeCheck(h: RouteHarness): Promise<string> {
+    const res = await apiRequest(h, '/api/auth/age-check', {
+        body: { year: new Date().getUTCFullYear() - 30, month: 1 },
+    });
+    if (res.status !== 200) {
+        throw new Error(`age check failed with ${res.status}`);
+    }
+    return cookieFrom(res);
+}
+
 let signupCounter = 0;
 
 export async function signUp(
@@ -204,6 +219,7 @@ export async function signUp(
     const password = 'ada-password-1';
     const res = await apiRequest(h, '/api/auth/sign-up/email', {
         body: { name: 'Ada', email, password },
+        cookie: h.minAge > 0 ? await passAgeCheck(h) : undefined,
     });
     if (res.status !== 200) {
         throw new Error(`sign-up failed with ${res.status}`);

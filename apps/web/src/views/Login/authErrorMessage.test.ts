@@ -13,6 +13,7 @@ describe('oauthErrorMessage', () => {
         ['access_denied', 'errors.socialCancelled'],
         ['REGISTRATION_CLOSED', 'errors.registrationClosed'],
         ['INVITE_INVALID', 'errors.inviteInvalid'],
+        ['AGE_CHECK_REQUIRED', 'errors.birthDate'],
     ])('maps %s', (code, key) => {
         expect(oauthErrorMessage(code, t)).toBe(key);
     });
@@ -37,6 +38,14 @@ describe('authErrorMessage', () => {
             const err = new AuthRequestError(403, 'x', code);
             expect(authErrorMessage(err, t)).toBe('errors.forbidden');
         }
+    });
+
+    it.each([
+        [403, 'AGE_CHECK_REQUIRED'],
+        [400, 'INVALID_BIRTH_DATE'],
+    ])('maps %i %s to the birth date message', (status, code) => {
+        const err = new AuthRequestError(status, 'x', code);
+        expect(authErrorMessage(err, t)).toBe('errors.birthDate');
     });
 
     it('still maps a known code', () => {

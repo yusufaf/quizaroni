@@ -62,6 +62,7 @@ async function harness(
         open?: boolean;
         setUp?: boolean;
         notifyTo?: string;
+        minAge?: number;
     } = {}
 ): Promise<Harness> {
     root = mkdtempSync(join(tmpdir(), 'qz-social-'));
@@ -111,6 +112,7 @@ async function harness(
             social,
             mailer,
             files,
+            minAge: o.minAge,
             onSignUp,
         }),
         trustProxy: false,
@@ -437,6 +439,7 @@ describe('routing', () => {
         expect(await res.json()).toEqual({
             providers: [],
             registrationOpen: false,
+            ageCheck: 'off',
         });
     });
 
@@ -446,12 +449,14 @@ describe('routing', () => {
         expect(await closed.json()).toEqual({
             providers: ['google', 'github'],
             registrationOpen: false,
+            ageCheck: 'off',
         });
         setRegistrationMode(h.db, 'open');
         const open = await call(h, '/providers', { method: 'GET' });
         expect(await open.json()).toEqual({
             providers: ['google', 'github'],
             registrationOpen: true,
+            ageCheck: 'off',
         });
     });
 
@@ -592,6 +597,106 @@ describe('POST /sign-in/social', () => {
             });
         for (let i = 0; i < 10; i++) expect((await send()).status).toBe(200);
         expect((await send()).status).toBe(429);
+    });
+});
+
+describe('GET /callback with a minimum age', () => {
+    const NEW_EMAIL = 'new.person@example.com';
+    const PROVIDERS = ['google', 'github'] as const;
+    type Provider = (typeof PROVIDERS)[number];
+
+    const stubEmail = (email: string) =>
+        stubProviders({
+            google: googleProfile(email),
+            github: { emails: [{ email, primary: true, verified: true }] },
+        });
+
+    async function answerAge(h: Harness, yearsAgo: number): Promise<string> {
+        const year = new Date().getUTCFullYear() - yearsAgo;
+        const res = await call(h, '/age-check', { body: { year, month: 1 } });
+        expect(res.status).toBe(200);
+        return cookieFrom(res);
+    }
+
+    async function signUpWith(h: Harness, provider: Provider, age?: string) {
+        const started = await startSignIn(h, provider, {
+            requestSignUp: true,
+            errorCallbackURL: '/signUp',
+        });
+        const cookie = [started.cookie, age].filter(Boolean).join('; ');
+        return callback(h, provider, { ...started, cookie });
+    }
+
+    test.each(PROVIDERS)(
+        '%s creates no account without a pass',
+        async (provider) => {
+            const h = await harness({ social: BOTH, open: true, minAge: 13 });
+            stubEmail(NEW_EMAIL);
+            const tables = [user, account, session] as const;
+            const before = tables.map((t) => rowCount(h, t));
+            for (const age of [undefined, await answerAge(h, 5)]) {
+                const res = await signUpWith(h, provider, age);
+                expect(redirectOf(res).pathname).toBe('/signUp');
+                expect(errorOf(res)).toBe('AGE_CHECK_REQUIRED');
+                expect(sessionCookie(res)).toBeUndefined();
+            }
+            expect(tables.map((t) => rowCount(h, t))).toEqual(before);
+        }
+    );
+
+    test.each(PROVIDERS)(
+        '%s creates an account with a pass and uses it up',
+        async (provider) => {
+            const h = await harness({ social: BOTH, open: true, minAge: 13 });
+            stubEmail(NEW_EMAIL);
+            const res = await signUpWith(h, provider, await answerAge(h, 30));
+            expect(errorOf(res)).toBeNull();
+            expect(sessionCookie(res)).toBeTruthy();
+            expect(
+                res.headers
+                    .getSetCookie()
+                    .find((c) => c.includes('quizaroni.age_check='))
+            ).toContain('Max-Age=0');
+            const created = h.db
+                .select()
+                .from(user)
+                .where(eq(user.email, NEW_EMAIL))
+                .get()!;
+            expect(created.ageCheckedAt).toBeInstanceOf(Date);
+        }
+    );
+
+    test.each([
+        ['google', GOOGLE_SUB],
+        ['github', String(GITHUB_ID)],
+    ] as const)(
+        'an existing %s account signs in without being asked',
+        async (provider, accountId) => {
+            const h = await harness({ social: BOTH, open: true, minAge: 13 });
+            seedUser(h, {
+                email: 'grace@example.com',
+                emailVerified: true,
+                link: { providerId: provider, accountId },
+            });
+            stubEmail('grace@example.com');
+            const started = await startSignIn(h, provider);
+            const res = await callback(h, provider, started);
+            expect(errorOf(res)).toBeNull();
+            expect(sessionCookie(res)).toBeTruthy();
+        }
+    );
+
+    test('a verified local user is linked without being asked', async () => {
+        const h = await harness({ social: BOTH, open: true, minAge: 13 });
+        const id = seedUser(h, {
+            email: 'grace@example.com',
+            emailVerified: true,
+        });
+        stubEmail('grace@example.com');
+        const started = await startSignIn(h, 'google');
+        const res = await callback(h, 'google', started);
+        expect(errorOf(res)).toBeNull();
+        expect(accountsOf(h, id)).toHaveLength(1);
     });
 });
 

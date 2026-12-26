@@ -5,6 +5,7 @@ import type { Db } from '../db';
 import { FileStore } from '../files/store';
 import { type MailTransport, Mailer } from '../mail/mailer';
 import { ensureAuthSecret } from '../settings';
+import { AgeCheck } from './age-check';
 import { type AuthConfig, type AuthHandle, createAuth, lazyAuth } from './auth';
 import type { SocialConfig } from './social-config';
 
@@ -18,6 +19,7 @@ export function testAuth(
         mailer?: Mailer;
         files?: FileStore;
         social?: SocialConfig;
+        minAge?: number;
         onSignUp?: AuthConfig['onSignUp'];
         onPasswordChanged?: AuthConfig['onPasswordChanged'];
         onAccountDeleted?: AuthConfig['onAccountDeleted'];
@@ -28,21 +30,32 @@ export function testAuth(
     const files =
         o.files ??
         new FileStore(mkdtempSync(join(tmpdir(), 'qz-auth-files-')));
-    return lazyAuth(() => ({
-        publicUrl,
-        auth: createAuth({
-            db,
+    return lazyAuth(() => {
+        const secret = ensureAuthSecret(db);
+        const insecureCookies = o.insecureCookies ?? false;
+        const ageCheck = new AgeCheck({
+            minAge: o.minAge ?? 0,
+            secret,
+            insecureCookies,
+        });
+        return {
             publicUrl,
-            secret: ensureAuthSecret(db),
-            insecureCookies: o.insecureCookies ?? false,
-            mailer,
-            files,
-            social: o.social ?? {},
-            onSignUp: o.onSignUp,
-            onPasswordChanged: o.onPasswordChanged,
-            onAccountDeleted: o.onAccountDeleted,
-        }),
-    }));
+            ageCheck,
+            auth: createAuth({
+                db,
+                publicUrl,
+                secret,
+                insecureCookies,
+                mailer,
+                files,
+                social: o.social ?? {},
+                ageCheck,
+                onSignUp: o.onSignUp,
+                onPasswordChanged: o.onPasswordChanged,
+                onAccountDeleted: o.onAccountDeleted,
+            }),
+        };
+    });
 }
 
 // Better Auth's memory rate-limit store is shared by the whole process, so

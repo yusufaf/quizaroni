@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import {
     Link as RouterLink,
     useLocation,
@@ -14,9 +14,11 @@ import {
     TextField,
     Typography,
 } from '@mui/material';
+import { AuthRequestError } from 'shared/auth/session/sessionClient';
 import { useSession } from 'shared/auth/session/SessionProvider';
 import PasswordField from 'shared/components/PasswordField/PasswordField';
 import useBrowserTitle from 'hooks/useBrowserTitle';
+import { useAgeCheck } from 'state/api/authProvidersAPI';
 import { authErrorMessage } from 'views/Login/authErrorMessage';
 import SignedInRedirect from 'views/Login/SignedInRedirect';
 import SocialSignIn from 'views/Login/SocialSignIn';
@@ -28,6 +30,7 @@ import {
 } from 'views/Login/LoginStyles';
 import { passwordLengthOk } from 'views/Login/passwordRules';
 import { trackEvent } from '../../analytics/events';
+import BirthDateQuestion from './BirthDateQuestion';
 
 const NAME_MAX = 100;
 
@@ -48,6 +51,17 @@ const SignupForm = () => {
     const [pending, setPending] = useState(false);
     const oauthError = useOAuthError(t);
     const [error, setError] = useState<string | null>(oauthError);
+    const ageCheck = useAgeCheck();
+    const [answered, setAnswered] = useState(false);
+    const refusalRef = useRef<HTMLDivElement>(null);
+    const refused = ageCheck.status === 'failed';
+    const showForm =
+        ageCheck.status === 'off' || ageCheck.status === 'passed';
+
+    // The button that had focus is gone once the answer is refused.
+    useEffect(() => {
+        if (refused && answered) refusalRef.current?.focus();
+    }, [refused, answered]);
 
     if (isAuthenticated && !pending) return <SignedInRedirect />;
 
@@ -62,6 +76,12 @@ const SignupForm = () => {
         }
         if (confirm !== password) errors.confirm = t('errors.passwordMismatch');
         return errors;
+    };
+
+    const onAnswered = async (passed: boolean) => {
+        setError(null);
+        setAnswered(true);
+        await ageCheck.record(passed);
     };
 
     const onSubmit = async (event: FormEvent) => {
@@ -82,8 +102,24 @@ const SignupForm = () => {
         } catch (err) {
             setError(authErrorMessage(err, t));
             setPending(false);
+            // The pass ran out while the form was open: ask again.
+            if (
+                err instanceof AuthRequestError &&
+                err.code === 'AGE_CHECK_REQUIRED'
+            ) {
+                void ageCheck.refresh();
+            }
         }
     };
+
+    const loginLine = (
+        <Typography variant="body2" sx={{ mt: 2 }}>
+            {t('signup.haveAccount')}{' '}
+            <Link component={RouterLink} to="/login" state={location.state}>
+                {t('signup.loginLink')}
+            </Link>
+        </Typography>
+    );
 
     return (
         <SignupPageContainer>
@@ -93,91 +129,102 @@ const SignupForm = () => {
                     <SignupTitle variant="h5" as="h1">
                         {t('signup.title')}
                     </SignupTitle>
-                    {error && (
+                    {error && !refused && (
                         <Alert severity="error" role="alert" sx={{ mt: 2 }}>
                             {error}
                         </Alert>
                     )}
-                    {!inviteToken && (
-                        <SocialSignIn mode="signup" onError={setError} />
-                    )}
-                    <Box
-                        component="form"
-                        noValidate
-                        onSubmit={onSubmit}
-                        sx={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: 2,
-                            mt: 2,
-                            minWidth: { sm: 360 },
-                        }}
-                    >
-                        {inviteToken && (
-                            <Alert severity="info">
-                                {t('signup.inviteNotice')}
-                            </Alert>
-                        )}
-                        <TextField
-                            id="signup-name"
-                            label={t('fields.name')}
-                            autoComplete="name"
-                            required
-                            autoFocus
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            error={Boolean(fieldErrors.name)}
-                            helperText={fieldErrors.name}
-                        />
-                        <TextField
-                            id="signup-email"
-                            label={t('fields.email')}
-                            type="email"
-                            autoComplete="email"
-                            required
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                        />
-                        <PasswordField
-                            id="signup-password"
-                            label={t('fields.password')}
-                            autoComplete="new-password"
-                            required
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            error={Boolean(fieldErrors.password)}
-                            helperText={
-                                fieldErrors.password ?? t('hints.password')
-                            }
-                        />
-                        <PasswordField
-                            id="signup-confirm"
-                            label={t('fields.confirmPassword')}
-                            autoComplete="new-password"
-                            required
-                            value={confirm}
-                            onChange={(e) => setConfirm(e.target.value)}
-                            error={Boolean(fieldErrors.confirm)}
-                            helperText={fieldErrors.confirm}
-                        />
-                        <Button
-                            type="submit"
-                            variant="contained"
-                            disabled={pending}
+                    {refused && (
+                        <Alert
+                            ref={refusalRef}
+                            severity="error"
+                            tabIndex={-1}
+                            sx={{ mt: 2 }}
                         >
-                            {t('signup.submit')}
-                        </Button>
-                        <Typography variant="body2">
-                            {t('signup.haveAccount')}{' '}
-                            <Link
-                                component={RouterLink}
-                                to="/login"
-                                state={location.state}
+                            {t('signup.refused')}
+                        </Alert>
+                    )}
+                    {ageCheck.status === 'needed' && (
+                        <BirthDateQuestion
+                            onAnswered={onAnswered}
+                            onError={setError}
+                        />
+                    )}
+                    {showForm && (
+                        <>
+                            {!inviteToken && (
+                                <SocialSignIn mode="signup" onError={setError} />
+                            )}
+                            <Box
+                                component="form"
+                                noValidate
+                                onSubmit={onSubmit}
+                                sx={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: 2,
+                                    mt: 2,
+                                    minWidth: { sm: 360 },
+                                }}
                             >
-                                {t('signup.loginLink')}
-                            </Link>
-                        </Typography>
-                    </Box>
+                                {inviteToken && (
+                                    <Alert severity="info">
+                                        {t('signup.inviteNotice')}
+                                    </Alert>
+                                )}
+                                <TextField
+                                    id="signup-name"
+                                    label={t('fields.name')}
+                                    autoComplete="name"
+                                    required
+                                    autoFocus
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    error={Boolean(fieldErrors.name)}
+                                    helperText={fieldErrors.name}
+                                />
+                                <TextField
+                                    id="signup-email"
+                                    label={t('fields.email')}
+                                    type="email"
+                                    autoComplete="email"
+                                    required
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                />
+                                <PasswordField
+                                    id="signup-password"
+                                    label={t('fields.password')}
+                                    autoComplete="new-password"
+                                    required
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    error={Boolean(fieldErrors.password)}
+                                    helperText={
+                                        fieldErrors.password ?? t('hints.password')
+                                    }
+                                />
+                                <PasswordField
+                                    id="signup-confirm"
+                                    label={t('fields.confirmPassword')}
+                                    autoComplete="new-password"
+                                    required
+                                    value={confirm}
+                                    onChange={(e) => setConfirm(e.target.value)}
+                                    error={Boolean(fieldErrors.confirm)}
+                                    helperText={fieldErrors.confirm}
+                                />
+                                <Button
+                                    type="submit"
+                                    variant="contained"
+                                    disabled={pending}
+                                >
+                                    {t('signup.submit')}
+                                </Button>
+                            </Box>
+                        </>
+                    )}
+                    {loginLine}
                 </SignupContainer>
             </Paper>
         </SignupPageContainer>

@@ -10,12 +10,13 @@ Quizaroni runs in your browser. Use the public instance at [quizaroni.com](https
 ## Create an account
 
 1. Select **Sign Up** in the top bar.
-2. Fill in **Name**, **Email**, **Password** (8 to 128 characters) and **Confirm Password**.
-3. Select **Create account**.
+2. If the server asks **When were you born?**, choose your birth **Month** and **Year** and select **Continue**.
+3. Fill in **Name**, **Email**, **Password** (8 to 128 characters) and **Confirm Password**.
+4. Select **Create account**.
 
 If the server shows **This server is invite-only. Ask an admin for an invite.**, you need an invite link from the server's admin. Opening it shows **You've been invited to this server. Create your account below.**
 
-If the server offers them, you can also select **Continue with Google** or **Continue with GitHub** instead of filling in the form.
+If the server offers them, you can also select **Continue with Google** or **Continue with GitHub** instead of filling in the form. The birth date question, if there is one, still comes first.
 
 ## Sign in
 

@@ -40,6 +40,9 @@ export const user = sqliteTable('user', {
     mustChangePassword: integer('must_change_password', { mode: 'boolean' })
         .notNull()
         .default(false),
+    // When the sign-up age check (QZ_MIN_AGE) was passed; null if it wasn't
+    // asked. The birth month and year are never stored.
+    ageCheckedAt: integer('age_checked_at', { mode: 'timestamp_ms' }),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
 });

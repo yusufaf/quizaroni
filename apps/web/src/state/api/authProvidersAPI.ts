@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     SOCIAL_PROVIDERS,
     type SocialProvider,
@@ -9,16 +9,16 @@ import { BASE_API_URL, fetchJson } from './apiClient';
 
 export const AUTH_PROVIDERS_KEY = ['auth', 'providers'];
 
+export type AgeCheckStatus = 'off' | 'needed' | 'passed' | 'failed';
+
 export type AuthProviders = {
     providers: SocialProvider[];
     registrationOpen: boolean;
+    ageCheck: AgeCheckStatus;
 };
 
-// The sign-in methods the server offers besides email and password.
-// undefined while loading and on failure, so the forms simply show no extra
-// buttons.
-export const useAuthProviders = (): AuthProviders | undefined => {
-    const { data } = useQuery({
+const useProvidersQuery = () =>
+    useQuery({
         queryKey: AUTH_PROVIDERS_KEY,
         queryFn: async (): Promise<AuthProviders> => {
             const body = await fetchJson(`${BASE_API_URL}/auth/providers`, {
@@ -36,10 +36,43 @@ export const useAuthProviders = (): AuthProviders | undefined => {
                     parsed.providers.includes(id)
                 ),
                 registrationOpen: parsed.registrationOpen,
+                ageCheck: parsed.ageCheck,
             };
         },
         retry: false,
         staleTime: 60_000,
     });
-    return data;
+
+// The sign-in methods the server offers besides email and password.
+// undefined while loading and on failure, so the forms simply show no extra
+// buttons.
+export const useAuthProviders = (): AuthProviders | undefined =>
+    useProvidersQuery().data;
+
+// Whether sign-up must ask for a birth month and year first. A failed request
+// counts as off: the form shows, and the server still refuses.
+export const useAgeCheck = (): {
+    status: 'loading' | AgeCheckStatus;
+    record: (passed: boolean) => Promise<void>;
+    refresh: () => Promise<void>;
+} => {
+    const queryClient = useQueryClient();
+    const { data, isLoading, isFetchedAfterMount } = useProvidersQuery();
+    return {
+        // After a failure, the form's own use of this query fetches again.
+        // Counting that as loading would unmount the form and loop forever.
+        status:
+            isLoading && !isFetchedAfterMount
+                ? 'loading'
+                : (data?.ageCheck ?? 'off'),
+        record: async (passed) => {
+            await queryClient.cancelQueries({ queryKey: AUTH_PROVIDERS_KEY });
+            queryClient.setQueryData<AuthProviders>(
+                AUTH_PROVIDERS_KEY,
+                (old) => old && { ...old, ageCheck: passed ? 'passed' : 'failed' }
+            );
+        },
+        refresh: () =>
+            queryClient.invalidateQueries({ queryKey: AUTH_PROVIDERS_KEY }),
+    };
 };

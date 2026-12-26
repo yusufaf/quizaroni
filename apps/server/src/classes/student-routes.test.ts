@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import type { BulkStudentInput } from '@quizaroni/shared-types';
-import { userProfile } from '../db/schema';
+import { eq } from 'drizzle-orm';
+import { user, userProfile } from '../db/schema';
 import { createClassAs, joinAs, teacherOf, userIdOf } from '../testing/classes';
 import {
     ADMIN_EMAIL,
@@ -22,9 +23,10 @@ afterEach(() => {
 // The route hashes with real argon2id, so uploads take a while.
 const SLOW_MS = 30_000;
 
-async function setup(o: { max?: number } = {}) {
+async function setup(o: { max?: number; minAge?: number } = {}) {
     h = await createRouteHarness({
         classes: true,
+        minAge: o.minAge,
         ...(o.max !== undefined && {
             classBulkStudentLimits: { windowMs: 60_000, max: o.max },
         }),
@@ -106,6 +108,21 @@ describe('POST /api/classes/:classId/students', () => {
         },
         SLOW_MS
     );
+
+    test('students are not asked for their age when sign-up is', async () => {
+        const { h, classId, owner } = await setup({ minAge: 13 });
+        const res = await upload(h, owner.cookie, classId, [
+            { name: 'Sam', username: 'sam_pupil' },
+        ]);
+        expect(res.status).toBe(201);
+        const created = h.db
+            .select({ ageCheckedAt: user.ageCheckedAt })
+            .from(user)
+            .innerJoin(userProfile, eq(userProfile.userId, user.id))
+            .where(eq(userProfile.username, 'sam_pupil'))
+            .all();
+        expect(created).toEqual([{ ageCheckedAt: null }]);
+    });
 
     test('a duplicate username in the file is reported and nothing is created', async () => {
         const { h, classId, owner } = await setup();

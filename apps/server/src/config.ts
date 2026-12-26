@@ -17,6 +17,8 @@ export type ServerConfig = {
     imageSearch: boolean;
     driveBackup: boolean;
     publish: boolean;
+    /** Youngest age that can sign up, in years; 0 means nobody is asked. */
+    minAge: number;
     classes: boolean;
     stream: boolean;
     /** Card images per account, in bytes; 0 means no limit. */
@@ -44,6 +46,7 @@ export const DEFAULT_MAX_SETS = 1000;
 export const DEFAULT_MAX_PUBLISHED_SETS = 100;
 const BYTES_PER_MB = 1_000_000;
 const MAX_LIMIT = 1_000_000_000;
+const MAX_MIN_AGE = 99;
 const DEFAULT_DATA_DIR = 'data';
 const DEV_DEFAULTS: ConfigDefaults = {
     dataDir: DEFAULT_DATA_DIR,
@@ -76,6 +79,7 @@ Options (each can also be set with the QZ_* environment variable shown):
   --image-search <bool>  Let signed-in users search Wikimedia Commons for free images and add them to cards, still in development (QZ_IMAGE_SEARCH, default false)
   --drive-backup <bool>  Let users back up their study sets to their own Google Drive every week; needs QZ_GOOGLE_CLIENT_ID and QZ_GOOGLE_CLIENT_SECRET (QZ_DRIVE_BACKUP, default false)
   --publish <bool>     Let users publish sets to Explore and share them by public link; off hides published sets until it's on again (QZ_PUBLISH, default true)
+  --min-age <number>   Ask for birth month and year at sign-up and refuse anyone younger than this, 0 for off (QZ_MIN_AGE, default 0)
   --classes <bool>     Turn on classrooms, still in development: teacher roles and approvals (QZ_CLASSES, default false)
   --stream <bool>      Turn on the class stream, still in development: posts, comments and live updates; needs --classes (QZ_STREAM, default false)
   --storage-quota-mb <number>  Card images each account can store, in MB, 0 for no limit (QZ_STORAGE_QUOTA_MB, default ${DEFAULT_STORAGE_QUOTA_MB})
@@ -123,6 +127,7 @@ const ENV_NAMES = {
     'image-search': 'QZ_IMAGE_SEARCH',
     'drive-backup': 'QZ_DRIVE_BACKUP',
     publish: 'QZ_PUBLISH',
+    'min-age': 'QZ_MIN_AGE',
     classes: 'QZ_CLASSES',
     stream: 'QZ_STREAM',
     'storage-quota-mb': 'QZ_STORAGE_QUOTA_MB',
@@ -161,6 +166,7 @@ function parseFlags(argv: string[]): Partial<Record<OptionName, string>> {
                 'image-search': { type: 'string' },
                 'drive-backup': { type: 'string' },
                 publish: { type: 'string' },
+                'min-age': { type: 'string' },
                 classes: { type: 'string' },
                 stream: { type: 'string' },
                 'storage-quota-mb': { type: 'string' },
@@ -198,6 +204,16 @@ function parseLimit({ value, source }: Setting): number {
         );
     }
     return limit;
+}
+
+function parseMinAge({ value, source }: Setting): number {
+    const age = Number(value);
+    if (!/^\d+$/.test(value) || age > MAX_MIN_AGE) {
+        throw new ConfigError(
+            `${source} must be a whole number from 0 to ${MAX_MIN_AGE}, 0 for off (got "${value}")`
+        );
+    }
+    return age;
 }
 
 const TRUE_VALUES = new Set(['true', '1', 'yes']);
@@ -412,6 +428,7 @@ export function loadConfig(
     const imageSearch = setting('image-search');
     const driveBackup = setting('drive-backup');
     const publish = setting('publish');
+    const minAge = setting('min-age');
     const classes = setting('classes');
     const stream = setting('stream');
     const storageQuotaMb = setting('storage-quota-mb');
@@ -434,6 +451,7 @@ export function loadConfig(
         imageSearch: imageSearch ? parseBoolean(imageSearch) : false,
         driveBackup: driveBackup ? parseBoolean(driveBackup) : false,
         publish: publish ? parseBoolean(publish) : true,
+        minAge: minAge ? parseMinAge(minAge) : 0,
         classes: classes ? parseBoolean(classes) : false,
         stream: stream ? parseBoolean(stream) : false,
         storageQuotaBytes:
