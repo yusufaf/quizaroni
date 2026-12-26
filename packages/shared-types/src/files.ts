@@ -7,8 +7,9 @@ export type FileMetadata = {
     size: number;
     uploadedAt?: string;
     /**
-     * Read from the file's bytes by the server. Missing on files stored before
-     * it was recorded, which are images.
+     * Read from the file's bytes by the server on upload. Missing on files
+     * stored before it was recorded. The editor only took images then, so
+     * treat those as images.
      */
     contentType?: string;
 };

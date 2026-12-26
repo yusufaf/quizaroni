@@ -25,6 +25,7 @@ import {
     createSet,
     getSet,
     okJson,
+    rowOf,
     studysetPost,
 } from '../testing/studysets';
 
@@ -126,6 +127,11 @@ describe('upload and view', () => {
         );
         const card = (await getSet(h, cookie, set)).cards[0]!;
         expect(card.files).toMatchObject([{ key, contentType: 'audio/wav' }]);
+        // Sent back as it was read, it must compare the same as the stored one.
+        const stored = rowOf(h.db, set)!.cards;
+        expect(JSON.stringify(stored[0]!.files)).toBe(
+            JSON.stringify(card.files)
+        );
 
         // Bun's server answers Range, not the app, so this needs a real one.
         // Safari asks for the first two bytes before it plays anything.

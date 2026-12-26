@@ -53,9 +53,9 @@ export function fileURL(key: string): string {
     return FILE_URL_PREFIX + key.split('/').map(encodeURIComponent).join('/');
 }
 
-// The URL, type and credit a client stored are never trusted: card files are
-// always served from the stable, session-checked path. Keys that name no file are left
-// exactly as stored.
+// The URL and credit a client stored are never trusted: card files are always
+// served from the stable, session-checked path, with the type their bytes show.
+// Keys that name no file are left exactly as stored.
 export function withFileURLs(cards: JsonObject[]): JsonObject[] {
     return cards.map((card) => {
         if (!Array.isArray(card.files)) return card;

@@ -4,6 +4,7 @@ import type { Db } from '../db';
 import type { AccountQuota } from '../studysets/quota';
 import { attachCardFile, ownedRow } from '../studysets/store';
 import { fileURL, MAX_CARD_FILE_BYTES } from './keys';
+import { withReadInfo } from './file-info';
 import { SNIFF_BYTES, type SniffedType, sniffContentType } from './sniff';
 import type { FileStore } from './store';
 
@@ -78,11 +79,19 @@ export async function storeCardFile(
             typeof cardUUID === 'string' &&
             (association === 'term' || association === 'definition')
         ) {
-            const result = attachCardFile(db, userId, setId, cardUUID, {
+            // In the key order a save uses, so sending it back is no change.
+            const cardFile = withReadInfo({
                 ...file,
                 association,
                 ...(o.credit && { credit: o.credit }),
             });
+            const result = attachCardFile(
+                db,
+                userId,
+                setId,
+                cardUUID,
+                cardFile
+            );
             if (result === 'not_found') {
                 files.remove(key);
                 return { status: 'not_found' };
