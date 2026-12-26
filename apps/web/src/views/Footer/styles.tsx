@@ -18,8 +18,9 @@ export const FooterPaper = styled(Paper)({
 
 export const FooterLeft = styled('div')({
     display: 'flex',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: '1rem',
+    gap: '0.25rem 1rem',
 });
 
 export const FooterRight = styled('div')({
