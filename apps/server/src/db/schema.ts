@@ -9,6 +9,7 @@ import type {
 } from '@quizaroni/shared-types';
 import {
     type AnySQLiteColumn,
+    foreignKey,
     index,
     integer,
     primaryKey,
@@ -279,6 +280,10 @@ export const classroom = sqliteTable('classroom', {
         .$type<StreamPolicy>()
         .notNull()
         .default('all'),
+    // Set when a teacher turned the class's leaderboard off.
+    leaderboardDisabledAt: integer('leaderboard_disabled_at', {
+        mode: 'timestamp_ms',
+    }),
 });
 
 export const classroomMember = sqliteTable(
@@ -292,6 +297,11 @@ export const classroomMember = sqliteTable(
             .references(() => user.id, { onDelete: 'cascade' }),
         role: text('role').$type<ClassRole>().notNull(),
         joinedAt: integer('joined_at', { mode: 'timestamp_ms' }).notNull(),
+        // When the student joined the class's leaderboard; null if they
+        // haven't. Only study after this counts.
+        leaderboardJoinedAt: integer('leaderboard_joined_at', {
+            mode: 'timestamp_ms',
+        }),
     },
     (t) => [
         primaryKey({ columns: [t.classroomId, t.userId] }),
@@ -300,6 +310,43 @@ export const classroomMember = sqliteTable(
         uniqueIndex('classroom_member_owner_unique')
             .on(t.classroomId)
             .where(sql`${t.role} = 'owner'`),
+    ]
+);
+
+// What a student on the class's leaderboard studied: one row per session and
+// local day, since a session left open can go on the next day. Goes with the
+// membership. A deleted set keeps the points earned on it.
+export const classroomActivity = sqliteTable(
+    'classroom_activity',
+    {
+        classroomId: text('classroom_id').notNull(),
+        userId: text('user_id').notNull(),
+        // The device's id for the session.
+        sessionId: text('session_id').notNull(),
+        // YYYY-MM-DD where the student was.
+        localDay: text('local_day').notNull(),
+        studysetUUID: text('studyset_uuid').references(
+            () => studyset.studysetUUID,
+            { onDelete: 'set null' }
+        ),
+        activeSeconds: integer('active_seconds').notNull(),
+        cards: integer('cards').notNull(),
+        completed: integer('completed', { mode: 'boolean' }).notNull(),
+        updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+    },
+    (t) => [
+        primaryKey({
+            columns: [t.classroomId, t.userId, t.sessionId, t.localDay],
+        }),
+        foreignKey({
+            columns: [t.classroomId, t.userId],
+            foreignColumns: [
+                classroomMember.classroomId,
+                classroomMember.userId,
+            ],
+        }).onDelete('cascade'),
+        index('classroom_activity_day_idx').on(t.classroomId, t.localDay),
+        index('classroom_activity_studyset_idx').on(t.studysetUUID),
     ]
 );
 

@@ -127,6 +127,7 @@ describe('with the classes flag on', () => {
         expect(await (await status(h, u.cookie)).json()).toEqual({
             enabled: true,
             stream: false,
+            leaderboards: false,
             policy: 'self_declared',
             status: 'none',
         });

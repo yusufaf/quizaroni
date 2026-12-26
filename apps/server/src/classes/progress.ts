@@ -23,6 +23,7 @@ import { isPlaceholderEmail } from '../users/placeholder-email';
 import { type ClassAssignmentView, getAssignmentView } from './assignments';
 import { canManage, memberRole } from './classes';
 import {
+    activeSeconds,
     ATTEMPT_PROMPT_MAX,
     type AnswerBatchResult,
     type AnswerRejectReason,
@@ -37,8 +38,6 @@ import {
 // page's load.
 export const SESSIONS_PER_ASSIGNMENT_MAX = 500;
 export const ATTEMPTS_PER_ASSIGNMENT_MAX = 20_000;
-// An idle open tab doesn't count as study time past this.
-export const IDLE_GAP_CAP_MS = 5 * 60_000;
 export const MISSED_CARDS_MAX = 10;
 export const STUDY_MODES = [
     'flashcards',
@@ -110,24 +109,6 @@ export type MissedCardView = CardMissStats & {
     // No longer in the set: prompt is the latest snapshot.
     deleted: boolean;
 };
-
-// Sum of the gaps between a session's events, each capped.
-export function activeSeconds(
-    startedAt: Date,
-    answeredAt: Date[],
-    completedAt: Date | null,
-    gapCapMs = IDLE_GAP_CAP_MS
-): number {
-    const events = [startedAt, ...answeredAt];
-    if (completedAt) events.push(completedAt);
-    const times = events.map((d) => d.getTime()).sort((a, b) => a - b);
-    let ms = 0;
-    for (let i = 1; i < times.length; i++) {
-        const gap = (times[i] ?? 0) - (times[i - 1] ?? 0);
-        ms += Math.min(Math.max(gap, 0), gapCapMs);
-    }
-    return Math.round(ms / 1000);
-}
 
 // One per card: the earliest answer, a tie going to the smaller id.
 export function firstAnswers(attempts: ScoredAttempt[]): ScoredAttempt[] {

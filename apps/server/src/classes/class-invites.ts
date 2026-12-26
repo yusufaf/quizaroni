@@ -27,6 +27,7 @@ import {
 import { hashInviteToken } from '../invites/invites';
 import { isTeacher } from '../teachers/teachers';
 import { canManage, type JoinTarget, memberRole } from './classes';
+import { clearLeaderboardEntry } from './leaderboard';
 
 const DAY_MS = 86_400_000;
 
@@ -310,6 +311,7 @@ export function joinByInvite(
                     })
                     .run();
             } else {
+                clearLeaderboardEntry(tx, invite.id, userId);
                 tx.update(classroomMember)
                     .set({ role: invite.role })
                     .where(

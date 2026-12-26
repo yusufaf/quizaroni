@@ -1,6 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { and, eq } from 'drizzle-orm';
 import { type Context, Hono, type MiddlewareHandler } from 'hono';
+import { activityRoutes } from './activity/routes';
 import { adminRoutes } from './admin/routes';
 import { type AiDeps, aiRoutes } from './ai/routes';
 import { AUTH_BASE_PATH, type AuthHandle } from './auth/auth';
@@ -79,6 +80,8 @@ export type AppDeps = {
     classes?: boolean;
     /** The class stream, still in development; needs classes. Omitted means off. */
     stream?: boolean;
+    /** Class leaderboards, still in development; needs classes. Omitted means off. */
+    leaderboards?: boolean;
     /** Fans out live stream updates; the caller keeps it to close streams on shutdown. */
     streamHub?: StreamHub;
     /** Tests only: the stream heartbeat interval. */
@@ -147,6 +150,7 @@ export function createApp({
     publish = false,
     classes = false,
     stream = false,
+    leaderboards = false,
     streamHub = new StreamHub(),
     streamHeartbeatMs,
     classJoinLimits,
@@ -155,6 +159,7 @@ export function createApp({
 }: AppDeps): Hono {
     const app = new Hono();
     const streamOn = classes && stream;
+    const leaderboardsOn = classes && leaderboards;
     const quota = new AccountQuota(files, limits);
 
     app.get('/api/health', (c) => {
@@ -208,7 +213,13 @@ export function createApp({
     // needs every route the web app calls to exist.
     app.route(
         '/api/teacher',
-        teacherRoutes({ db, auth, enabled: classes, stream: streamOn })
+        teacherRoutes({
+            db,
+            auth,
+            enabled: classes,
+            stream: streamOn,
+            leaderboards: leaderboardsOn,
+        })
     );
 
     app.route(
@@ -224,7 +235,13 @@ export function createApp({
             streamEnabled: streamOn,
             streamHub,
             streamHeartbeatMs,
+            leaderboardsEnabled: leaderboardsOn,
         })
+    );
+
+    app.route(
+        '/api/activity',
+        activityRoutes({ db, auth, enabled: leaderboardsOn })
     );
 
     app.route('/api/ai', aiRoutes({ auth, ...ai }));
