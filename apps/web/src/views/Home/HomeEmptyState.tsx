@@ -1,10 +1,12 @@
-import { Add, Style, UploadFile } from '@mui/icons-material';
+import { Add, MenuBook, Style, UploadFile } from '@mui/icons-material';
 import { Box, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
+import { useTextbooksEnabled } from 'state/api/textbooksAPI';
 
 const HomeEmptyState = () => {
     const { t } = useTranslation();
+    const textbooksEnabled = useTextbooksEnabled();
 
     return (
         <Box
@@ -53,6 +55,17 @@ const HomeEmptyState = () => {
                 >
                     {t('create.importCards')}
                 </Button>
+                {textbooksEnabled && (
+                    <Button
+                        component={RouterLink}
+                        to="/textbooks"
+                        variant="outlined"
+                        size="large"
+                        startIcon={<MenuBook />}
+                    >
+                        {t('textbooks.start')}
+                    </Button>
+                )}
             </Box>
         </Box>
     );

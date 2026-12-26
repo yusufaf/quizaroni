@@ -3,14 +3,20 @@ import type { StudyMode } from 'shared/types';
 import type { ImportFormat } from 'shared/utilities/importUtils';
 import { UMAMI_BEFORE_SEND } from './redact';
 
-export type SetSource = 'blank' | 'import' | 'duplicate' | 'combine' | 'copy';
+export type SetSource =
+    | 'blank'
+    | 'import'
+    | 'duplicate'
+    | 'combine'
+    | 'copy'
+    | 'textbook';
 
 /** Each event's data. Enum values and counts only: never a title, UUID, card text, email or user ID. */
 export type AnalyticsEvents = {
     signup: { method: 'email' | SocialProvider };
     'set-created': { source: SetSource };
     'import-completed': {
-        format: ImportFormat;
+        format: ImportFormat | 'textbook';
         sets: number;
         mode: 'append' | 'create';
     };

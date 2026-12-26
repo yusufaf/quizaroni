@@ -13,6 +13,9 @@ import { isHttpStatus } from 'state/api/apiClient';
 import type { NewStudyset } from 'state/api/studysetsAPI';
 import { useGlobalStore } from './global';
 
+/** What a run's cards came from. */
+export type RunFormat = ImportFormat | 'textbook';
+
 export type ImportItem = {
     // Kept across retries: the server applies a repeated id as an update, so
     // trying again can't make a second copy.
@@ -40,23 +43,26 @@ export type CreateSet = (set: NewStudyset) => Promise<CreateStudysetResponse>;
 
 type ImportSetsState = {
     status: 'idle' | 'creating' | 'done';
-    format: ImportFormat | null;
+    format: RunFormat | null;
+    // The path of the page that started the run, which shows how it goes.
+    origin: string | null;
     items: ImportItem[];
-    pageOpen: boolean;
+    // The path of the open page that can start runs, if there is one.
+    openPage: string | null;
 
     start: (
         sets: PlannedSet[],
-        format: ImportFormat,
+        run: { format: RunFormat; origin: string },
         createSet: CreateSet
     ) => Promise<void>;
     retry: (createSet: CreateSet) => Promise<void>;
     reset: () => void;
-    setPageOpen: (open: boolean) => void;
+    setOpenPage: (path: string | null) => void;
 };
 
 /**
  * Creates the sets of an import. It lives in a store so that leaving the
- * import page doesn't abandon the sets still to be created.
+ * page that started it doesn't abandon the sets still to be created.
  */
 export const useImportSetsStore = create<ImportSetsState>((set, get) => {
     const update = (studysetUUID: UUID, changes: Partial<ImportItem>) =>
@@ -101,11 +107,18 @@ export const useImportSetsStore = create<ImportSetsState>((set, get) => {
     };
 
     const finishAway = () => {
-        const { items, reset } = get();
+        const { format, items, reset } = get();
         const failed = items.filter((item) => item.status === 'failed').length;
         if (failed > 0) {
-            // Kept, so the import page can show what failed.
-            toast.error(i18n.t('import.leftFailed', { count: failed }));
+            // Kept, so the page can show what failed.
+            toast.error(
+                i18n.t(
+                    format === 'textbook'
+                        ? 'textbooks.leftFailed'
+                        : 'import.leftFailed',
+                    { count: failed }
+                )
+            );
             return;
         }
         toast.success(i18n.t('import.createdHeading', { count: items.length }));
@@ -128,7 +141,7 @@ export const useImportSetsStore = create<ImportSetsState>((set, get) => {
             set({ status: 'done' });
         }
 
-        const { format, pageOpen } = get();
+        const { format, origin, openPage } = get();
         if (created > 0 && format) {
             trackEvent('import-completed', {
                 format,
@@ -136,20 +149,22 @@ export const useImportSetsStore = create<ImportSetsState>((set, get) => {
                 mode: 'create',
             });
         }
-        if (!pageOpen) finishAway();
+        if (openPage !== origin) finishAway();
     };
 
     return {
         status: 'idle',
         format: null,
+        origin: null,
         items: [],
-        pageOpen: false,
+        openPage: null,
 
-        start: async (sets, format, createSet) => {
+        start: async (sets, { format, origin }, createSet) => {
             if (get().status === 'creating' || sets.length === 0) return;
             set({
                 status: 'creating',
                 format,
+                origin,
                 items: sets.map((planned) => ({
                     ...planned,
                     studysetUUID: randomUUID(),
@@ -174,8 +189,8 @@ export const useImportSetsStore = create<ImportSetsState>((set, get) => {
         },
         reset: () => {
             if (get().status === 'creating') return;
-            set({ status: 'idle', format: null, items: [] });
+            set({ status: 'idle', format: null, origin: null, items: [] });
         },
-        setPageOpen: (open) => set({ pageOpen: open }),
+        setOpenPage: (path) => set({ openPage: path }),
     };
 });
