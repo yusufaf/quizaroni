@@ -41,7 +41,7 @@ Some assignments have a limited number of attempts. The assignment shows how man
 The class's **Leaderboard** tab ranks students who joined it by **Days studied**, **Study time**, **Sessions finished** or **Cards answered**. You're not on it unless you select **Join leaderboard**.
 
 - Everyone in the class can see your name and score when you're near the top. Otherwise, only you can see your place.
-- Your study counts from when you join, on the class's sets. A day or a session needs at least 5 cards answered to count.
+- Your study counts from when you join, on the class's sets. A day or a session needs at least 5 cards answered to count. If you join in the middle of a study session, start a new one to be sure it counts.
 - From when you join, the server stores which of the class's sets you study, when, for how long and how many cards.
 
 To stop, select **Leave leaderboard**. That deletes what was stored for this class's leaderboard. You can do this even if your teacher has turned the leaderboard off.

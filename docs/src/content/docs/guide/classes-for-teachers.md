@@ -109,10 +109,10 @@ Under **Who can post**, choose **Students can post and comment**, **Students can
 The **Leaderboard** tab ranks students by **Days studied**, **Study time**, **Sessions finished** or **Cards answered**, for **This week** or **All time**. Under **Set**, choose one of the class's sets or **All sets**.
 
 - Students are only on it if they join it themselves. You see the same leaderboard as they do.
-- It names at most five students, and never more than half of those with a score, so it doesn't show who's last. If students are tied and don't all fit, it shows how many there are instead of their names.
+- It names at most five students, and at most half of those with a score, rounded up. This keeps it from showing who's last, unless only one student has a score. If students are tied and don't all fit, it shows how many there are instead of their names.
 - Only study made after joining counts, and only on sets shared with the class.
 
-To turn it off, switch off **Leaderboard for this class**. Earlier scores are kept in case you turn it on again.
+To turn it off, switch off **Leaderboard for this class**. Earlier scores are kept in case you turn it on again. Study that a student's device hasn't sent by then, such as offline study, isn't counted.
 
 Scores come from each student's device, so use the leaderboard for motivation, not for grades.
 
