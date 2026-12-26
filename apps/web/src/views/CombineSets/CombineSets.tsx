@@ -14,6 +14,7 @@ import {
     Paper,
 } from '@mui/material';
 import { Add, Remove, ArrowBack, MergeType, Search } from '@mui/icons-material';
+import { mergeTextbookCredits } from '@quizaroni/shared-types';
 import { toast } from 'react-toastify';
 import { useGetAllStudysets, useCreateStudyset } from 'state/api/studysetsAPI';
 import { Studyset } from 'shared/types';
@@ -131,6 +132,9 @@ const CombineSets = () => {
                       new Set(combinedSets.flatMap((s) => s.labels || []))
                   )
                 : [];
+            const credits = mergeTextbookCredits(
+                ...combinedSets.map((s) => s.credits)
+            );
             const baseMetadata = combinedSets[0]?.metadata || {};
 
             // One request, so a failure can't leave an empty set behind (#223).
@@ -141,6 +145,7 @@ const CombineSets = () => {
                 description: finalDescription,
                 labels: combinedLabels,
                 metadata: baseMetadata,
+                ...(credits.length > 0 && { credits }),
             });
             if (res?.studyset?.studysetUUID !== newUUID) {
                 throw new Error('Combine: create returned a different set');

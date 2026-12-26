@@ -1,3 +1,4 @@
+import { readTextbookCredits } from '@quizaroni/shared-types';
 import { StudysetMetadataSchema } from 'shared/schemas';
 import type { Card, StudysetMetadata } from 'shared/types';
 import type { SetDetails } from './importSets';
@@ -47,6 +48,7 @@ const readMetadata = (value: unknown): SetDetails['metadata'] => {
 const readSet = (raw: RawObject): DownloadedSet => {
     const { title, description, favorited } = raw;
     const metadata = readMetadata(raw.metadata);
+    const credits = readTextbookCredits(raw.credits);
     const fileCounts: number[] = [];
     // A card with an empty side is kept: a restore mustn't lose cards.
     const cards = (Array.isArray(raw.cards) ? raw.cards : [])
@@ -71,6 +73,7 @@ const readSet = (raw: RawObject): DownloadedSet => {
             ...(typeof description === 'string' && { description }),
             ...(typeof favorited === 'boolean' && { favorited }),
             ...(metadata && { metadata }),
+            ...(credits && { credits }),
         },
         fileCounts,
     };

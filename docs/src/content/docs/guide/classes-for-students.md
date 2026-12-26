@@ -44,6 +44,8 @@ The class's **Leaderboard** tab ranks students who joined it by **Days studied**
 - Your study counts from when you join, on the class's sets. A day or a session needs at least 5 cards answered to count. If you join in the middle of a study session, start a new one to be sure it counts.
 - From when you join, the server stores which of the class's sets you study, when, for how long and how many cards.
 
+To see one set's leaderboard, open the set from the class's **Sets** tab and select **Leaderboard**.
+
 To stop, select **Leave leaderboard**. That deletes what was stored for this class's leaderboard. You can do this even if your teacher has turned the leaderboard off.
 
 ## Leave a class

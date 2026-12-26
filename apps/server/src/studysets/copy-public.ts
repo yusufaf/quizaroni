@@ -73,6 +73,7 @@ export function buildPublicCopy(
         saveCount: 0,
         revision: 0,
         copiedFrom: source.studysetUUID,
+        credits: structuredClone(source.credits),
     };
 }
 

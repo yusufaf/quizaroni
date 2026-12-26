@@ -169,6 +169,13 @@
       "when": 1798255395567,
       "tag": "0023_leaderboards",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1798266915597,
+      "tag": "0024_textbook_credits",
+      "breakpoints": true
     }
   ]
 }

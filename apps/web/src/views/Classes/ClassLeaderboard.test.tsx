@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ClassRole, LeaderboardView } from '@quizaroni/shared-types';
 import type { LeaderboardFilters } from 'state/api/leaderboardAPI';
@@ -7,6 +8,7 @@ import ClassLeaderboard from './ClassLeaderboard';
 
 const mocks = vi.hoisted(() => ({
     board: {} as Record<string, unknown>,
+    sets: {} as Record<string, unknown>,
     filters: vi.fn(),
     join: vi.fn(),
     leave: vi.fn(),
@@ -23,7 +25,7 @@ vi.mock('react-i18next', () => ({
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn() } }));
 
 vi.mock('state/api/classesAPI', () => ({
-    useClassSets: () => ({ data: [{ studysetUUID: 's1', title: 'Atoms' }] }),
+    useClassSets: () => mocks.sets,
 }));
 
 vi.mock('state/api/leaderboardAPI', () => ({
@@ -61,18 +63,30 @@ const show = (over: Partial<LeaderboardView> & { metric?: string } = {}) => {
 
 const renderBoard = (
     viewerRole: ClassRole = 'student',
-    status = { enabled: true, joined: true }
-) =>
-    render(
-        <ClassLeaderboard
-            classId="c1"
-            viewerRole={viewerRole}
-            status={status}
-        />
-    );
+    status = { enabled: true, joined: true },
+    linkedSet: string | null = null
+) => {
+    const Page = () => {
+        const [setId, onSetChange] = useState<string | null>(linkedSet);
+        return (
+            <ClassLeaderboard
+                classId="c1"
+                viewerRole={viewerRole}
+                status={status}
+                setId={setId}
+                onSetChange={onSetChange}
+            />
+        );
+    };
+    return render(<Page />);
+};
 
 beforeEach(() => {
     vi.clearAllMocks();
+    mocks.sets = {
+        isPending: false,
+        data: [{ studysetUUID: 's1', title: 'Atoms' }],
+    };
     show();
 });
 
@@ -146,6 +160,28 @@ describe('ClassLeaderboard', () => {
             period: 'week',
             studysetUUID: 's1',
         });
+    });
+
+    it('opens on a linked set, once the class’s sets are known', () => {
+        mocks.sets = { isPending: true };
+        const { unmount } = renderBoard('student', undefined, 's1');
+        expect(mocks.filters).not.toHaveBeenCalled();
+        unmount();
+        mocks.sets = {
+            isPending: false,
+            data: [{ studysetUUID: 's1', title: 'Atoms' }],
+        };
+        renderBoard('student', undefined, 's1');
+        expect(mocks.filters).toHaveBeenLastCalledWith(
+            expect.objectContaining({ studysetUUID: 's1' })
+        );
+    });
+
+    it('shows all sets for a link to one no longer shared', () => {
+        renderBoard('student', undefined, 'gone');
+        expect(mocks.filters).toHaveBeenLastCalledWith(
+            expect.objectContaining({ studysetUUID: null })
+        );
     });
 
     it('explains joining to a student who has not joined', () => {

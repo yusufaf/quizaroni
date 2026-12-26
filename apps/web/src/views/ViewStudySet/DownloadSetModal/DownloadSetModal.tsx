@@ -18,8 +18,6 @@ import { toast } from 'react-toastify';
 import {
     DOWNLOAD_FILE_TYPES,
     MIME_TYPES,
-    DEFAULT_CSV_HEADERS,
-    METADATA_CSV_HEADERS,
     DEFAULT_USER_RESPONSE,
     isOfficeFileType,
     MAX_POWERPOINT_CARDS,
@@ -31,7 +29,10 @@ import { useGetUser } from 'state/api/usersAPI';
 import { useTranslation } from 'react-i18next';
 import { downloadTypeItems } from 'shared/components/downloadTypeItems';
 import { downloadFile } from 'shared/utilities/general';
-import { buildStudysetJSON } from 'shared/utilities/exportUtils';
+import {
+    buildStudysetCSV,
+    buildStudysetJSON,
+} from 'shared/utilities/exportUtils';
 import type { OfficeFileBuilder } from 'shared/utilities/office/officeText';
 
 // Each builder brings a large library, so it loads when it's first used.
@@ -158,44 +159,10 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
 
         switch (downloadFileType) {
             case DOWNLOAD_FILE_TYPES.CSV: {
-                const headers: string = includeMetadata
-                    ? `${METADATA_CSV_HEADERS}, ${DEFAULT_CSV_HEADERS}${includeNotes ? ', Notes' : ''}`
-                    : `${DEFAULT_CSV_HEADERS}${includeNotes ? ', Notes' : ''}`;
-
-                const studysetCSV: string[] = cards.reduce(
-                    (acc: string[], card: Card, index) => {
-                        const { term, definition, notes } = card;
-
-                        let startString = '';
-                        if (includeMetadata && index === 0) {
-                            startString = Object.values(metadata).join(',');
-                        } else if (includeMetadata) {
-                            startString = [
-                                ...Array(Object.values(metadata).length).keys(),
-                            ]
-                                .map(() => '#')
-                                .join(',');
-                        }
-                        const csvStrings = [term, definition];
-
-                        if (includeNotes) {
-                            const notesText =
-                                notes.length > 0
-                                    ? notes.map((n) => n.text).join('; ')
-                                    : '';
-                            csvStrings.push(notesText);
-                        }
-
-                        if (startString) {
-                            csvStrings.unshift(startString);
-                        }
-                        acc.push(csvStrings.join(','));
-                        return acc;
-                    },
-                    []
-                );
-                const csvData = [headers, ...studysetCSV].join('\n');
-                blobData = csvData;
+                blobData = buildStudysetCSV(cards, {
+                    includeNotes,
+                    metadata: includeMetadata ? metadata : undefined,
+                });
                 break;
             }
             case DOWNLOAD_FILE_TYPES.TXT: {
