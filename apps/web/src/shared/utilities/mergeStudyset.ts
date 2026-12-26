@@ -124,9 +124,10 @@ function mergeCard(
     const clash = sides.includes(null);
 
     // Files are compared on the sides they had in the base, then follow the
-    // text that is kept, so a swap on one side can't part them from it.
+    // text that is kept, so a swap on one side can't part them from it. A
+    // card with no base is compared with the other side's copy.
     const swapped = {
-        mine: !!base && isSwapOf(base, mine),
+        mine: isSwapOf(base ?? theirs, mine),
         theirs: !!base && isSwapOf(base, theirs),
     };
     const filesOf = (card: Card, isSwapped: boolean) =>

@@ -185,6 +185,57 @@ describe('mergeStudysetSave: cards', () => {
         const sides = (result: ReturnType<typeof merge>) =>
             cardIn(result, 'a')?.files.map((f) => [f.key, f.association]);
 
+        it('moves a picture added elsewhere though a text was edited since', () => {
+            const result = merge({
+                base: { cards: [card('a')] },
+                mine: {
+                    cards: [{ ...swapped, definition: 'fixed', files: [] }],
+                },
+                theirs: { cards: [card('a', { files: [on('new', 'term')] })] },
+            });
+            expect(sides(result)).toEqual([['new', 'definition']]);
+        });
+
+        it('keeps its pictures though one was added after it', () => {
+            const later = on('later', 'term');
+            const result = merge({
+                base: {
+                    cards: [card('a', { files: [on('pic', 'term'), later] })],
+                },
+                mine: {
+                    cards: [
+                        { ...swapped, files: [on('pic', 'definition'), later] },
+                    ],
+                },
+                theirs: {
+                    cards: [
+                        card('a', { files: [on('pic', 'term'), later] }),
+                        card('b'),
+                    ],
+                },
+            });
+            expect(sides(result)).toEqual([
+                ['pic', 'definition'],
+                ['later', 'term'],
+            ]);
+        });
+
+        it.each([
+            ['mine', 'definition'],
+            ['theirs', 'term'],
+        ] as const)(
+            'keeps pictures with their text on a card with no base: %s',
+            (prefer, side) => {
+                const result = merge({
+                    base: { cards: [] },
+                    mine: { cards: [swapped] },
+                    theirs: base,
+                    prefer,
+                });
+                expect(sides(result)).toEqual([['pic', side]]);
+            }
+        );
+
         it('moves a picture added to the same card elsewhere', () => {
             const result = merge({
                 base,

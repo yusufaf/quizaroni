@@ -54,9 +54,12 @@ import { DEFAULT_USER_RESPONSE } from 'shared/constants';
 // What the server stores as an image (apps/server/src/files/sniff.ts).
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 const IMAGE_ACCEPT = IMAGE_TYPES.join(',');
-// Browsers report old names for JPEG, and nothing for a type the system
-// doesn't know; the server then goes by the bytes.
-const UPLOADABLE_TYPES = [...IMAGE_TYPES, 'image/jpg', 'image/pjpeg', ''];
+const UPLOADABLE_TYPES = [...IMAGE_TYPES, 'image/jpg', 'image/pjpeg'];
+// Browsers report no type for a file the system doesn't know.
+const isImage = ({ type, name }: File) =>
+    type
+        ? UPLOADABLE_TYPES.includes(type)
+        : /\.(png|jpe?g|gif|webp)$/i.test(name);
 
 const ImagePreviewGrid = styled('div')({
     display: 'flex',
@@ -191,9 +194,7 @@ const NewCardInput = ({
     // `accept` is only a hint and a drop ignores it, so files are checked here.
     const addImages = useCallback(
         (files: File[], association: 'term' | 'definition') => {
-            const images = files.filter((f) =>
-                UPLOADABLE_TYPES.includes(f.type)
-            );
+            const images = files.filter(isImage);
             if (images.length < files.length) {
                 toast.error(t('create.imageTypeUnsupported'));
             }

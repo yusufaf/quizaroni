@@ -20,19 +20,22 @@ export const swapSides = (card: Card): Card => ({
 
 /** Whether `card` is `base` with its sides exchanged, perhaps edited since. */
 export const isSwapOf = (base: Card, card: Card): boolean => {
-    if (
-        base.term !== base.definition &&
-        card.term === base.definition &&
-        card.definition === base.term
-    ) {
-        return true;
-    }
+    // Only a swap moves a file to the other side.
     const sideInBase = new Map(
         (base.files ?? []).map((f) => [f.key, f.association])
     );
     const shared = (card.files ?? []).filter((f) => sideInBase.has(f.key));
+    if (shared.some((f) => f.association !== sideInBase.get(f.key))) {
+        return true;
+    }
+    if (base.term === base.definition) return false;
+    const termMoved = card.definition === base.term;
+    const definitionMoved = card.term === base.definition;
+    if (termMoved && definitionMoved) return true;
+    // One text may have been edited after the swap. A file that stayed where
+    // it was says the other was only copied across.
     return (
-        shared.length > 0 &&
-        shared.every((f) => f.association !== sideInBase.get(f.key))
+        shared.length === 0 &&
+        ((termMoved && !!base.term) || (definitionMoved && !!base.definition))
     );
 };
