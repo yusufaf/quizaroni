@@ -66,5 +66,6 @@ export function toClassView(row: Row, o: { publish: boolean }): StudysetView {
         updatedAt: row.updatedAt.toISOString(),
         ...(isSubjectId(row.subject) && { subject: row.subject }),
         ...(row.publishedAt && { publishedAt: row.publishedAt.toISOString() }),
+        ...(row.credits && { credits: row.credits }),
     };
 }

@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { TextbookCredit } from '@quizaroni/shared-types';
 import { eq } from 'drizzle-orm';
 import { closeDatabase, type Db, openDatabase } from '../db';
 import { studyset, user, userProfile } from '../db/schema';
@@ -16,6 +17,14 @@ export const T1 = new Date('2026-11-02T10:00:00.000Z');
 export const T2 = new Date('2026-11-03T10:00:00.000Z');
 export const SET_ID = '0b9f4c1e-8f3a-4d2b-9c7e-1a2b3c4d5e6f';
 export const OTHER_ID = '7d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6';
+
+export const bookCredit = (slug: string): TextbookCredit => ({
+    provider: 'openstax',
+    title: `Book ${slug}`,
+    license: 'CC BY-NC-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+    url: `https://openstax.org/books/${slug}/pages/1-introduction`,
+});
 
 export function openTestDb(): { db: Db; close(): void } {
     const root = mkdtempSync(join(tmpdir(), 'qz-studysets-'));
@@ -121,6 +130,7 @@ export type StudysetJson = {
     subject?: string;
     publishedAt?: string;
     copiedFrom?: { studysetUUID: string };
+    credits?: TextbookCredit[];
 };
 
 export const studysetPost = (

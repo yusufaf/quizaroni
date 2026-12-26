@@ -1,3 +1,5 @@
+import { creditText as text } from './creditText';
+
 /** Who made a freely licensed image, and under which terms it may be shown. */
 export type ImageCredit = {
     /** Where the image came from, e.g. 'wikimedia'. */
@@ -18,15 +20,6 @@ export type ImageCredit = {
 const SOURCE_URL = /^https:\/\/commons\.wikimedia\.org\/[^\s"'<>\\]+$/;
 const LICENSE_URL = /^https:\/\/creativecommons\.org\/[^\s"'<>\\]+$/;
 const URL_MAX = 2000;
-
-// Control characters, and the marks that reorder text around them.
-const UNSAFE_TEXT = /[\p{Cc}\u202a-\u202e\u2066-\u2069]+/gu;
-
-function text(value: unknown, max: number): string | undefined {
-    if (typeof value !== 'string') return undefined;
-    const clean = value.replace(UNSAFE_TEXT, ' ').trim();
-    return Array.from(clean).slice(0, max).join('').trim() || undefined;
-}
 
 const url = (value: unknown, pattern: RegExp): string | undefined =>
     typeof value === 'string' && value.length <= URL_MAX && pattern.test(value)
