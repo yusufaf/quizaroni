@@ -1,0 +1,1 @@
+ALTER TABLE `user` ADD `age_checked_at` integer;

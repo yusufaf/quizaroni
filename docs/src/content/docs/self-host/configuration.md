@@ -74,6 +74,14 @@ Flag: `--publish <bool>`. Default `true`. Let people publish their sets to **Exp
 
 When `false`, **Publish to Explore** is gone, sets already published drop out of **Explore** and search engines, and their public links say **This set isn't available**. Turning it off unpublishes nothing: turn it back on and they're listed again. A set whose owner edits it below the publishing minimum while it's off still comes off **Explore**, as it would with publishing on. The [moderation commands](/self-host/admin/#command-line-tools) work either way.
 
+### `QZ_MIN_AGE`
+
+Flag: `--min-age <number>`. Default `0` (off). A whole number up to 99. **Create an account** first asks for birth month and year, and refuses anyone younger than this. That browser can't try again for a day.
+
+It covers sign-up by email, by invite link, and with Google or GitHub. It doesn't ask the first admin, imported accounts, accounts a teacher creates for students, or anyone who already has an account.
+
+The birth month and year aren't stored or logged; the account keeps only the time the check passed. Because the day isn't asked, someone counts as old enough from the month after their birthday month. People give their own answer, and nothing verifies it.
+
 ### `QZ_CLASSES`
 
 Flag: `--classes <bool>`. Default `false`. Turn on classes: teacher roles, teacher approval, classes and assignments. Still in development.

@@ -24,6 +24,7 @@ import type { SignupEvent, SignupMethod } from '../mail/signup-notice';
 import { getSetting, SETTING } from '../settings';
 import { deleteAccountData, hasPassword } from '../users/delete-account';
 import { isPlaceholderEmail } from '../users/placeholder-email';
+import type { AgeCheck } from './age-check';
 import { displayName, NAME_MAX } from './display-name';
 import type { SocialConfig } from './social-config';
 
@@ -81,6 +82,15 @@ function inviteInvalid(): APIError {
     });
 }
 
+// One code for a missing, expired, changed or failed check; the sign-up page
+// reads the exact state from /providers.
+function ageCheckRequired(): APIError {
+    return APIError.from('FORBIDDEN', {
+        code: 'AGE_CHECK_REQUIRED',
+        message: 'Answer the birth date question on the sign-up page first.',
+    });
+}
+
 function inviteTokenOf(body: unknown): string {
     const token = (body as { inviteToken?: unknown } | undefined)?.inviteToken;
     return typeof token === 'string' ? token : '';
@@ -120,6 +130,7 @@ export type AuthConfig = {
     mailer: Mailer;
     files: FileStore;
     social: SocialConfig;
+    ageCheck: AgeCheck;
     onSignUp?: (event: SignupEvent) => void;
     onPasswordChanged?: (userId: string) => void;
     onAccountDeleted?: (userId: string) => void;
@@ -251,7 +262,7 @@ function rejectUnchangedPassword(body: unknown): void {
     }
 }
 
-function authGate(db: Db) {
+function authGate(db: Db, ageCheck: AgeCheck) {
     return createAuthMiddleware(async (ctx) => {
         if (ctx.path === SOCIAL_SIGN_IN_PATH) {
             rejectSocialOverrides(ctx.body);
@@ -311,6 +322,12 @@ function authGate(db: Db) {
             ) {
                 throw inviteInvalid();
             }
+        }
+        if (
+            ageCheck.on &&
+            !ageCheck.passedAt(ctx.getCookie(ageCheck.cookieName))
+        ) {
+            throw ageCheckRequired();
         }
         const name: unknown = ctx.body?.name;
         const trimmed = typeof name === 'string' ? name.trim() : '';
@@ -491,6 +508,12 @@ export function createAuth(cfg: AuthConfig) {
                     input: false,
                     defaultValue: false,
                 },
+                ageCheckedAt: {
+                    type: 'date',
+                    required: false,
+                    input: false,
+                    returned: false,
+                },
             },
         },
         databaseHooks: {
@@ -507,22 +530,32 @@ export function createAuth(cfg: AuthConfig) {
                                     'The email on that account is not verified.',
                             });
                         }
+                        const open = registrationOpen(cfg.db);
+                        if (!open && social) {
+                            throw APIError.from('FORBIDDEN', {
+                                code: 'REGISTRATION_CLOSED',
+                                message:
+                                    'Registration on this server is invite-only.',
+                            });
+                        }
+                        // Covers the Google and GitHub callbacks, which
+                        // authGate can't: only here is it known that they
+                        // create an account. Before the invite is claimed, so
+                        // a refusal doesn't use it up.
+                        const ageCheckedAt = cfg.ageCheck.passedAt(
+                            ctx?.getCookie(cfg.ageCheck.cookieName)
+                        );
+                        if (cfg.ageCheck.on && !ageCheckedAt) {
+                            throw ageCheckRequired();
+                        }
                         // Fail closed: on an invite-only server, only email
                         // sign-up with an invite it can claim creates users.
-                        if (!registrationOpen(cfg.db)) {
-                            if (social) {
-                                throw APIError.from('FORBIDDEN', {
-                                    code: 'REGISTRATION_CLOSED',
-                                    message:
-                                        'Registration on this server is invite-only.',
-                                });
-                            }
-                            if (
-                                ctx?.path !== SIGN_UP_PATH ||
-                                !claimInvite(cfg.db, inviteTokenOf(ctx.body))
-                            ) {
-                                throw inviteInvalid();
-                            }
+                        if (
+                            !open &&
+                            (ctx?.path !== SIGN_UP_PATH ||
+                                !claimInvite(cfg.db, inviteTokenOf(ctx.body)))
+                        ) {
+                            throw inviteInvalid();
                         }
                         return {
                             data: {
@@ -531,10 +564,20 @@ export function createAuth(cfg: AuthConfig) {
                                     ? displayName(u.name, u.email)
                                     : u.name.trim(),
                                 image: null,
+                                ageCheckedAt: ageCheckedAt ?? null,
                             },
                         };
                     },
                     after: async (u, ctx) => {
+                        // One pass, one account: the next person at this
+                        // browser is asked again.
+                        if (cfg.ageCheck.on) {
+                            ctx?.setCookie(
+                                cfg.ageCheck.cookieName,
+                                '',
+                                cfg.ageCheck.cookieOptions(0)
+                            );
+                        }
                         if (!cfg.onSignUp) return;
                         try {
                             cfg.onSignUp({
@@ -592,7 +635,7 @@ export function createAuth(cfg: AuthConfig) {
                 '/change-password': RATE_LIMITS.changePassword,
             },
         },
-        hooks: { before: authGate(cfg.db) },
+        hooks: { before: authGate(cfg.db, cfg.ageCheck) },
     });
 }
 
@@ -614,7 +657,11 @@ export function scrubAuthEnv(
     return removed;
 }
 
-export type AuthContext = { auth: Auth; publicUrl: string };
+export type AuthContext = {
+    auth: Auth;
+    publicUrl: string;
+    ageCheck: AgeCheck;
+};
 export type AuthHandle = () => AuthContext;
 
 // The public URL can be final only after the wizard runs or the port is bound,

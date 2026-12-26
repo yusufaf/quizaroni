@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import pkg from '../package.json';
 import { createApp } from './app';
+import { AgeCheck } from './auth/age-check';
 import { createAuth, lazyAuth, scrubAuthEnv } from './auth/auth';
 import { StreamHub } from './classes/stream-hub';
 import {
@@ -243,6 +244,12 @@ for (const name of scrubAuthEnv(process.env)) {
     );
 }
 
+const ageCheck = new AgeCheck({
+    minAge: config.minAge,
+    secret: authSecret,
+    insecureCookies: config.insecureCookies,
+});
+
 const files = new FileStore(config.dataDir);
 files.resetStaging();
 
@@ -281,6 +288,7 @@ const auth = lazyAuth(() => {
     });
     return {
         publicUrl: authPublicUrl,
+        ageCheck,
         auth: createAuth({
             db,
             publicUrl: authPublicUrl,
@@ -289,6 +297,7 @@ const auth = lazyAuth(() => {
             mailer,
             files,
             social,
+            ageCheck,
             onPasswordChanged: (userId) => driveBackups.suspend(userId),
             onAccountDeleted: (userId) => driveBackups.cancel(userId),
             onSignUp: signupNotifyTo
@@ -370,6 +379,11 @@ process.off('uncaughtException', onStartupCrash);
 console.log(`Data directory: ${config.dataDir}`);
 console.log(describeSmtp(smtp));
 console.log(describeSocial(social, config.publicUrl));
+if (ageCheck.on) {
+    console.log(
+        `Sign-up asks for birth month and year: minimum age ${config.minAge} (QZ_MIN_AGE).`
+    );
+}
 if (signupNotifyTo) {
     console.log('New sign-up notices are on (QZ_SIGNUP_NOTIFY_EMAIL).');
 }

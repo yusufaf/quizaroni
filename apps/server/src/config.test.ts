@@ -45,6 +45,7 @@ describe('loadConfig', () => {
             imageSearch: false,
             driveBackup: false,
             publish: true,
+            minAge: 0,
             classes: false,
             stream: false,
             storageQuotaBytes: 1_000_000_000,
@@ -79,6 +80,7 @@ describe('loadConfig', () => {
             imageSearch: false,
             driveBackup: false,
             publish: true,
+            minAge: 0,
             classes: false,
             stream: false,
             storageQuotaBytes: 1_000_000_000,
@@ -124,6 +126,7 @@ describe('loadConfig', () => {
             imageSearch: false,
             driveBackup: false,
             publish: true,
+            minAge: 0,
             classes: false,
             stream: false,
             storageQuotaBytes: 1_000_000_000,
@@ -656,6 +659,31 @@ describe('publishing toggle', () => {
     });
 });
 
+describe('minimum age', () => {
+    test('is off by default', () => {
+        expect(loadConfig([], {}, CWD).minAge).toBe(0);
+    });
+
+    test('is read from env, and a flag wins', () => {
+        const env = { QZ_MIN_AGE: '13' };
+        expect(loadConfig([], env, CWD).minAge).toBe(13);
+        expect(loadConfig(['--min-age', '16'], env, CWD).minAge).toBe(16);
+        expect(loadConfig(['--min-age', '0'], env, CWD).minAge).toBe(0);
+    });
+
+    test.each(['-1', '1.5', 'abc', '100'])(
+        'rejects %p, naming the source',
+        (value) => {
+            const { message } = configError(() =>
+                loadConfig([], { QZ_MIN_AGE: value }, CWD)
+            );
+            expect(message).toBe(
+                `QZ_MIN_AGE must be a whole number from 0 to 99, 0 for off (got "${value}")`
+            );
+        }
+    );
+});
+
 describe('classes toggle', () => {
     test('is off by default', () => {
         expect(loadConfig([], {}, CWD).classes).toBe(false);
@@ -767,6 +795,11 @@ describe('USAGE', () => {
 
     test('documents the publishing toggle', () => {
         expect(USAGE).toContain('QZ_PUBLISH');
+    });
+
+    test('documents the minimum age', () => {
+        expect(USAGE).toContain('--min-age');
+        expect(USAGE).toContain('QZ_MIN_AGE');
     });
 
     test('documents the classes toggle', () => {
