@@ -5,6 +5,9 @@ import {
     UNKNOWN_REVISION,
 } from 'state/api/apiClient';
 import type {
+    ActivityBatch,
+    ActivityBatchResult,
+    ActivityScope,
     AnswerBatch,
     AnswerBatchResult,
     CardProgressChanges,
@@ -13,6 +16,8 @@ import type {
 } from '@quizaroni/shared-types';
 import { validate } from 'shared/validation';
 import {
+    ActivityBatchResultSchema,
+    ActivityScopeSchema,
     AnswerBatchResultSchema,
     BaseResponseSchema,
     CardProgressChangesSchema,
@@ -157,6 +162,39 @@ export const syncApiClient = {
             data,
             type: 'response',
             context: 'SyncUploadAnswers',
+            reThrow: true,
+        });
+    },
+
+    /**
+     * The sets whose study counts on a leaderboard the user joined
+     */
+    async getActivityScope(): Promise<ActivityScope> {
+        const data = await syncFetch(`${BASE_API_URL}/activity/scope`, {
+            credentials: 'same-origin',
+        });
+        return validate({
+            schema: ActivityScopeSchema,
+            data,
+            type: 'response',
+            context: 'SyncGetActivityScope',
+            reThrow: true,
+        });
+    },
+
+    /**
+     * Upload study for leaderboards. Idempotent: rows only grow.
+     */
+    async uploadActivity(batch: ActivityBatch): Promise<ActivityBatchResult> {
+        const data = await syncFetch(`${BASE_API_URL}/activity`, {
+            ...(await getCommonPostRequestProps()),
+            body: JSON.stringify(batch),
+        });
+        return validate({
+            schema: ActivityBatchResultSchema,
+            data,
+            type: 'response',
+            context: 'SyncUploadActivity',
             reThrow: true,
         });
     },

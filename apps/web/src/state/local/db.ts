@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import type {
+    ActivityRow,
     AnswerAttemptInput,
     AnswerSessionInput,
     CardProgressResetWire,
@@ -106,6 +107,19 @@ export interface PendingGrade {
     gradedAt: string;
 }
 
+// Study waiting to be sent to the leaderboards the user joined, one row per
+// session and local day. Losing one costs a little score, so it never counts
+// as unsynced work.
+export type LocalActivityRow = ActivityRow & { _updatedAt: number };
+
+// A set whose study counts on a leaderboard the user joined, and since when
+// (this device's clock). A set not listed is never recorded.
+export interface LocalActivityScope {
+    studysetUUID: string;
+    userId: string;
+    since: number;
+}
+
 // Small sync bookkeeping values, such as the card progress pull cursor.
 // Cleared at sign-out with everything else.
 export interface SyncMeta {
@@ -130,6 +144,8 @@ interface QuizaroniDatabase extends Dexie {
     cardProgressResets: EntityTable<LocalCardProgressReset, 'studysetUUID'>;
     syncMeta: EntityTable<SyncMeta, 'key'>;
     pendingGrades: EntityTable<PendingGrade, 'id'>;
+    activityQueue: Table<LocalActivityRow, [string, string]>;
+    activityScope: EntityTable<LocalActivityScope, 'studysetUUID'>;
     syncQueue: EntityTable<
         {
             id: number;
@@ -145,7 +161,7 @@ interface QuizaroniDatabase extends Dexie {
 }
 
 const DB_NAME = 'quizaroni_v1';
-const DB_VERSION = 11;
+const DB_VERSION = 12;
 
 let dbInstance: QuizaroniDatabase | null = null;
 
@@ -316,6 +332,28 @@ export function getDatabase(): QuizaroniDatabase {
     });
 
     // v11: grades waiting for a pull (#643).
+    db.version(11).stores({
+        studysets:
+            'studysetUUID, userUUID, _syncStatus, _lastModified, labels, lastViewed',
+        users: 'userUUID, _syncStatus, _lastModified',
+        sessions: 'sessionUUID, studysetUUID, completedAt, _syncStatus',
+        cardProgress:
+            'cardUUID, studysetUUID, nextReview, _syncStatus, [studysetUUID+nextReview]',
+        gamification: 'id',
+        customAchievements: 'id, unlockedAt',
+        aiChatHistory: 'studysetUUID, updatedAt',
+        classSets: 'studysetUUID, _cachedAt',
+        classSetOverlays: '[userUUID+studysetUUID], userUUID',
+        answerSessions: 'id, userId',
+        answerAttempts: 'id, sessionId, userId, _createdAt',
+        cardProgressResets: 'studysetUUID',
+        syncMeta: 'key',
+        offlineSets: 'studysetUUID, _cachedAt',
+        pendingGrades: '++id, studysetUUID',
+        syncQueue: '++id, entityType, entityId, createdAt',
+    });
+
+    // v12: study that counts on class leaderboards.
     db.version(DB_VERSION).stores({
         studysets:
             'studysetUUID, userUUID, _syncStatus, _lastModified, labels, lastViewed',
@@ -334,6 +372,8 @@ export function getDatabase(): QuizaroniDatabase {
         syncMeta: 'key',
         offlineSets: 'studysetUUID, _cachedAt',
         pendingGrades: '++id, studysetUUID',
+        activityQueue: '[sessionId+localDay], userId',
+        activityScope: 'studysetUUID',
         syncQueue: '++id, entityType, entityId, createdAt',
     });
 

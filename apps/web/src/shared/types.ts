@@ -179,6 +179,8 @@ export type StudyAnswer = {
     hintsUsed: number;
     answer?: string;
     selectedOption?: number;
+    // Set by the store when it records the answer.
+    answeredAt?: Timestamp;
 };
 
 // Which side of a card the student answers with (#426); the other side is

@@ -17,7 +17,12 @@ import {
     CARD_PROGRESS_PULL_GAP_MS,
     pullCardProgress,
 } from './cardProgressSync';
+import { flushActivity } from './activitySync';
 import { SyncEngine, isRetryableSyncError } from './SyncEngine';
+
+vi.mock('./activitySync', () => ({
+    flushActivity: vi.fn(() => Promise.resolve()),
+}));
 
 afterEach(async () => {
     await clearLocalData();
@@ -91,6 +96,20 @@ describe('SyncEngine', () => {
 
         expect(updateUserMetadata).toHaveBeenCalledExactlyOnceWith(editable);
         expect(await userRepository.getPendingChanges()).toEqual([]);
+    });
+
+    it('a hung leaderboard upload does not hold up study sets', async () => {
+        await claimLocalData('user-1');
+        await studysetRepository.create(set('s1'));
+        vi.mocked(flushActivity).mockReturnValueOnce(
+            new Promise<void>(() => {})
+        );
+        const engine = new SyncEngine({ apiClient: fakeApi() });
+
+        await engine.forceSync();
+
+        expect(flushActivity).toHaveBeenCalled();
+        expect(await pendingIds()).toEqual([]);
     });
 
     it('does not push before local data is claimed', async () => {
@@ -398,7 +417,8 @@ describe('SyncEngine', () => {
             const sent: [kind: string, title: string, revision?: number][] = [];
             const payloads: Record<string, unknown>[] = [];
             const next: ('lose' | 'drop' | HttpError)[] = [];
-            const timedOut = () => new DOMException('timed out', 'TimeoutError');
+            const timedOut = () =>
+                new DOMException('timed out', 'TimeoutError');
 
             const save = (
                 kind: 'create' | 'update',
@@ -437,7 +457,8 @@ describe('SyncEngine', () => {
         };
 
         const row = (id = 'a') => getDatabase().studysets.get(id);
-        const edit = (title: string) => studysetRepository.update('a', { title });
+        const edit = (title: string) =>
+            studysetRepository.update('a', { title });
 
         // Set a, stored at revision 0 as "Set a", with an unsent edit "one".
         const editedSet = async () => {

@@ -13,8 +13,10 @@ import type {
 } from 'shared/types';
 import { gradeFromQuality } from 'shared/utilities/srs';
 import { cardProgressRepository } from 'state/local/repositories';
+import { recordActivity } from 'state/local/activityQueue';
 import { completeAnswerSession, enqueueAnswer } from 'state/local/answerQueue';
 import { getClaimedOwner, isClaimCurrent } from 'state/local/owner';
+import { flushActivity } from 'state/local/sync/activitySync';
 import { flushPendingAnswers } from 'state/local/sync/answerSync';
 import { ensureCardProgressPulled } from 'state/local/sync/cardProgressSync';
 import { useGamificationStore } from './gamification';
@@ -280,6 +282,12 @@ export const useStudySessionStore = create<StudySessionStore>()(
                     );
                 }
 
+                if (session.answers.length > 0) {
+                    void recordActivity(session, { completed: true }).then(() =>
+                        flushActivity()
+                    );
+                }
+
                 let result: StudySessionResult = {
                     sessionUUID: session.sessionId ?? randomUUID(),
                     studysetUUID: session.studysetUUID,
@@ -312,10 +320,9 @@ export const useStudySessionStore = create<StudySessionStore>()(
                 get().recordSessionResult(result);
 
                 for (const achievementId of result.achievements) {
-                    const achievement =
-                        useGamificationStore
-                            .getState()
-                            .getAchievementById(achievementId);
+                    const achievement = useGamificationStore
+                        .getState()
+                        .getAchievementById(achievementId);
                     if (achievement) {
                         get().unlockAchievement(achievement);
                     }
@@ -344,10 +351,18 @@ export const useStudySessionStore = create<StudySessionStore>()(
                     activeSession: state.activeSession
                         ? {
                               ...state.activeSession,
-                              answers: [...state.activeSession.answers, answer],
+                              answers: [
+                                  ...state.activeSession.answers,
+                                  {
+                                      ...answer,
+                                      answeredAt: new Date().toISOString(),
+                                  },
+                              ],
                           }
                         : null,
                 }));
+                const updated = get().activeSession;
+                if (updated) void recordActivity(updated);
             },
 
             incrementScore: (points) =>

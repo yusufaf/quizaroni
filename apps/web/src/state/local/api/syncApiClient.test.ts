@@ -18,13 +18,18 @@ const requests: Record<keyof typeof syncApiClient, () => Promise<unknown>> = {
     pushCardProgress: () =>
         syncApiClient.pushCardProgress({ rows: [], resets: [] }),
     getCardProgressChanges: () => syncApiClient.getCardProgressChanges(0),
+    getActivityScope: () => syncApiClient.getActivityScope(),
+    uploadActivity: () =>
+        syncApiClient.uploadActivity({ rows: [], sentAt: '' }),
 };
 
 describe('syncApiClient timeouts (#644)', () => {
     it.each(Object.entries(requests))('%s times out', async (_name, send) => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const { signal } = new AbortController();
-        const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(signal);
+        const timeout = vi
+            .spyOn(AbortSignal, 'timeout')
+            .mockReturnValue(signal);
         const fetch = vi.fn(async (_url: string, _init?: RequestInit) => ({
             ok: true,
             json: async () => ({}),
