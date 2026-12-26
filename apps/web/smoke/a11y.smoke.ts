@@ -9,7 +9,7 @@ import {
     type TestInfo,
 } from '@playwright/test';
 import baseline from './a11y-baseline.json' with { type: 'json' };
-import { post, signInOrSignUp } from './account';
+import { askBirthDate, post, signInOrSignUp } from './account';
 import { compareToBaseline, type BaselineEntry } from './a11yBaseline';
 
 // axe on the rendered pages, against WCAG 2.2 AA plus best practices
@@ -199,9 +199,21 @@ test.describe('signed out', () => {
             await page.goto(path());
             await expect(page.locator('h1, h2').first()).toBeVisible();
             if (state === 'landing') await showSwitchingLinks(page);
+            // The title shows first, while the page asks what to show.
+            if (state === 'signup') {
+                await expect(page.locator('#signup-name')).toBeVisible();
+            }
             await scan(page, testInfo, state);
         });
     }
+    test('signup-birth-date', async ({ page }, testInfo) => {
+        await askBirthDate(page);
+        await page.goto('/signUp');
+        await expect(
+            page.getByRole('group', { name: 'When were you born?' })
+        ).toBeVisible();
+        await scan(page, testInfo, 'signup-birth-date');
+    });
 
     test.describe('at 320px', () => {
         test.use({ viewport: { width: 320, height: 640 } });

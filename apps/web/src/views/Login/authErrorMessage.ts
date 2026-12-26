@@ -4,6 +4,8 @@ import { AuthRequestError } from 'shared/auth/session/sessionClient';
 const BY_CODE: Record<string, ParseKeys<'auth'>> = {
     REGISTRATION_CLOSED: 'errors.registrationClosed',
     INVITE_INVALID: 'errors.inviteInvalid',
+    AGE_CHECK_REQUIRED: 'errors.birthDate',
+    INVALID_BIRTH_DATE: 'errors.birthDate',
     INVALID_TOKEN: 'errors.resetLinkInvalid',
     USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'errors.emailTaken',
     INVALID_EMAIL: 'errors.invalidEmail',
@@ -24,6 +26,7 @@ const OAUTH_BY_CODE: Record<string, ParseKeys<'auth'>> = {
     access_denied: 'errors.socialCancelled',
     REGISTRATION_CLOSED: 'errors.registrationClosed',
     INVITE_INVALID: 'errors.inviteInvalid',
+    AGE_CHECK_REQUIRED: 'errors.birthDate',
 };
 
 const lookup = (

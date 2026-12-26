@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Cookie, type Page } from '@playwright/test';
+import { askBirthDate } from './account';
 import { ADMIN } from './server';
 
 // Keyboard checks that axe can't make, because they need focus to move: walk
@@ -609,6 +610,27 @@ test.describe('signed out', () => {
     }) => {
         await expectSkipLink(page, '/');
     });
+});
+
+test('the birth date question can be answered with the keyboard alone', async ({
+    page,
+}) => {
+    await askBirthDate(page);
+    await page.goto('/signUp');
+    const month = page.locator('#signup-birth-month');
+    await expect(month).toBeFocused();
+    await expect(month).toHaveValue('');
+    await page.keyboard.type('May');
+    await expect(month).toHaveValue('5');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('1990');
+    await expect(page.locator('#signup-birth-year')).toHaveValue('1990');
+    await page.keyboard.press('Tab');
+    await expect(
+        page.getByRole('button', { name: 'Continue', exact: true })
+    ).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#signup-name')).toBeFocused();
 });
 
 // WCAG 3.3.8: a password manager can fill the fields, and pasting works.

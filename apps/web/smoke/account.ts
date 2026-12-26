@@ -24,6 +24,21 @@ export async function post(page: Page, path: string, body: unknown) {
  */
 export const openOrigin = (page: Page) => page.goto('/robots.txt');
 
+/**
+ * Makes sign-up ask for a birth month and year, as QZ_MIN_AGE does. The smoke
+ * server runs without it, so any answer passes.
+ */
+export async function askBirthDate(page: Page) {
+    await page.route('**/api/auth/providers', (route) =>
+        route.fulfill({
+            json: { providers: [], registrationOpen: true, ageCheck: 'needed' },
+        })
+    );
+    await page.route('**/api/auth/age-check', (route) =>
+        route.fulfill({ json: { passed: true } })
+    );
+}
+
 // In a file, because Playwright starts a new worker after any failed test.
 const sessionFile = (email: string) =>
     join(process.env.QZ_SMOKE_DATA_DIR!, `smoke-session-${email}.json`);

@@ -1083,5 +1083,7 @@ export const AccountDeletionInfoSchema = z.object({
 export const AuthProvidersResponseSchema = z.object({
     providers: z.array(z.string()),
     registrationOpen: z.boolean(),
+    // Missing from servers that don't have the age check yet.
+    ageCheck: z.enum(['off', 'needed', 'passed', 'failed']).catch('off'),
 });
 // #endregion

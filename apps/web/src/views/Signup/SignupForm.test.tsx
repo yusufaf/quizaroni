@@ -16,9 +16,33 @@ const providers = vi.hoisted(() => ({
         | { providers: string[]; registrationOpen: boolean }
         | undefined,
 }));
-vi.mock('state/api/authProvidersAPI', () => ({
-    useAuthProviders: () => providers.value,
+const age = vi.hoisted(() => ({
+    status: 'off',
+    afterRefresh: 'needed',
+    listeners: new Set<() => void>(),
+    set(status: string) {
+        age.status = status;
+        for (const notify of age.listeners) notify();
+    },
 }));
+vi.mock('state/api/authProvidersAPI', async () => {
+    const { useSyncExternalStore } = await import('react');
+    return {
+        useAuthProviders: () => providers.value,
+        useAgeCheck: () => ({
+            status: useSyncExternalStore(
+                (notify) => {
+                    age.listeners.add(notify);
+                    return () => age.listeners.delete(notify);
+                },
+                () => age.status
+            ),
+            record: async (passed: boolean) =>
+                age.set(passed ? 'passed' : 'failed'),
+            refresh: async () => age.set(age.afterRefresh),
+        }),
+    };
+});
 
 import SignupForm from './SignupForm';
 
@@ -61,7 +85,12 @@ const renderSignup = async (
             </SessionProvider>
         </MemoryRouter>
     );
-    await screen.findByLabelText(/fields\.name/);
+    if (age.status === 'off' || age.status === 'passed') {
+        await screen.findByLabelText(/fields\.name/);
+    } else {
+        await screen.findByText('signup.title');
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    }
 };
 
 const fill = (o: {
@@ -87,6 +116,7 @@ const fill = (o: {
 
 beforeEach(() => {
     providers.value = undefined;
+    age.status = 'off';
     localStorage.clear();
     fetchMock.mockReset();
     fetchMock.mockResolvedValueOnce(json(null));
@@ -288,5 +318,138 @@ describe('SignupForm', () => {
         );
         expect(screen.queryByText(/Pwned/)).toBeNull();
         expect(screen.getByText('errors.socialCancelled')).toBeTruthy();
+    });
+});
+
+describe('the birth date question', () => {
+    const month = () =>
+        screen.findByLabelText<HTMLSelectElement>(/fields\.birthMonth/);
+    const year = () =>
+        screen.getByLabelText<HTMLSelectElement>(/fields\.birthYear/);
+    const submit = () =>
+        fireEvent.click(screen.getByRole('button', { name: 'signup.continue' }));
+    const answer = async () => {
+        fireEvent.change(await month(), { target: { value: '5' } });
+        fireEvent.change(year(), { target: { value: '1990' } });
+        submit();
+    };
+
+    beforeEach(() => {
+        age.status = 'needed';
+    });
+
+    it('shows only the title while it is not known whether to ask', async () => {
+        age.status = 'loading';
+        await renderSignup();
+        expect(screen.queryByLabelText(/fields\./)).toBeNull();
+        expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('comes before everything else, with nothing chosen and no age named', async () => {
+        providers.value = { providers: ['google'], registrationOpen: true };
+        await renderSignup();
+        expect((await month()).value).toBe('');
+        expect(year().value).toBe('');
+        expect(document.activeElement).toBe(await month());
+        expect(
+            screen.getByRole('group', { name: 'signup.birthQuestion' })
+        ).toBeTruthy();
+        expect(screen.queryByLabelText(/fields\.name/)).toBeNull();
+        expect(screen.queryByLabelText(/fields\.email/)).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: /social\.continueWith/ })
+        ).toBeNull();
+        const page = document.querySelector('form')!.cloneNode(true) as Element;
+        for (const option of page.querySelectorAll('option')) option.remove();
+        expect(page.textContent).not.toMatch(/\d/);
+        expect(screen.getByText('signup.loginLink')).toBeTruthy();
+    });
+
+    it('an incomplete answer is marked, focused and not sent', async () => {
+        await renderSignup();
+        fireEvent.change(await month(), { target: { value: '5' } });
+        submit();
+        expect(screen.getByText('errors.birthDate')).toBeTruthy();
+        expect(year().getAttribute('aria-invalid')).toBe('true');
+        expect(document.activeElement).toBe(year());
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('a pass leads to the form, and leaves no trace of the answer', async () => {
+        const track = vi.fn();
+        vi.stubGlobal('umami', { track });
+        await renderSignup('?invite=tok-123');
+        const url = screen.getByTestId('url').textContent;
+        fetchMock.mockResolvedValueOnce(json({ passed: true }));
+        await answer();
+        expect(await screen.findByLabelText(/fields\.name/)).toBeTruthy();
+        const [path, init] = fetchMock.mock.calls[1]!;
+        expect(path).toBe('/api/auth/age-check');
+        expect(JSON.parse(String(init?.body))).toEqual({
+            year: 1990,
+            month: 5,
+        });
+        expect(screen.getByText('signup.inviteNotice')).toBeTruthy();
+        expect(screen.getByTestId('url').textContent).toBe(url);
+        expect(track).not.toHaveBeenCalled();
+        expect(Object.values(localStorage).join()).not.toContain('1990');
+    });
+
+    it('a refusal replaces the question and takes focus', async () => {
+        await renderSignup();
+        fetchMock.mockResolvedValueOnce(json({ passed: false }));
+        await answer();
+        const refusal = await screen.findByRole('alert');
+        expect(refusal.textContent).toBe('signup.refused');
+        expect(document.activeElement).toBe(refusal);
+        expect(screen.queryByLabelText(/fields\./)).toBeNull();
+    });
+
+    it('an earlier refusal still stands when the page is opened again', async () => {
+        age.status = 'failed';
+        await renderSignup('?error=access_denied');
+        expect((await screen.findByRole('alert')).textContent).toBe(
+            'signup.refused'
+        );
+        expect(screen.queryByLabelText(/fields\./)).toBeNull();
+        expect(screen.getByText('signup.loginLink')).toBeTruthy();
+    });
+
+    it('a failed request can be tried again with the same answer', async () => {
+        await renderSignup();
+        fetchMock.mockRejectedValueOnce(new TypeError('offline'));
+        await answer();
+        expect((await screen.findByRole('alert')).textContent).toBe(
+            'errors.network'
+        );
+        expect((await month()).value).toBe('5');
+        expect(year().value).toBe('1990');
+        fetchMock.mockResolvedValueOnce(json({ passed: true }));
+        submit();
+        expect(await screen.findByLabelText(/fields\.name/)).toBeTruthy();
+    });
+
+    it('comes back when the pass has run out, keeping what was typed', async () => {
+        age.status = 'passed';
+        await renderSignup();
+        fetchMock.mockResolvedValueOnce(
+            json({ code: 'AGE_CHECK_REQUIRED' }, 403)
+        );
+        fill({ name: 'Ada' });
+        expect(await month()).toBeTruthy();
+        expect(screen.getByRole('alert').textContent).toBe('errors.birthDate');
+        fetchMock.mockResolvedValueOnce(json({ passed: true }));
+        await answer();
+        const name =
+            await screen.findByLabelText<HTMLInputElement>(/fields\.name/);
+        expect(name.value).toBe('Ada');
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('explains a Google or GitHub sign-up without a pass', async () => {
+        await renderSignup('?error=AGE_CHECK_REQUIRED');
+        expect((await screen.findByRole('alert')).textContent).toBe(
+            'errors.birthDate'
+        );
     });
 });

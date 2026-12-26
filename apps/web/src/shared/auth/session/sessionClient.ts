@@ -119,6 +119,16 @@ export const signUpEmail = async (input: {
         )
     );
 
+// Answers the sign-up age question: true when old enough. The server keeps the
+// result in a cookie; the answer itself is stored nowhere.
+export const submitAgeCheck = async (input: {
+    year: number;
+    month: number;
+}): Promise<boolean> => {
+    const body = await authFetch('/age-check', { method: 'POST', body: input });
+    return (body as { passed?: unknown } | null)?.passed === true;
+};
+
 export const signOutSession = async (): Promise<void> => {
     await authFetch('/sign-out', { method: 'POST', body: {} });
 };

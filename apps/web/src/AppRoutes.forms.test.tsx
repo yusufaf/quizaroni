@@ -59,6 +59,17 @@ describe('AppRoutes auth forms', () => {
         expect(await screen.findByLabelText(/fields\.name/)).toBeTruthy();
     });
 
+    it('keeps the sign-up form on screen when the providers request fails', async () => {
+        renderAt('/signUp');
+        const name = await screen.findByLabelText(/fields\.name/);
+        await new Promise((r) => setTimeout(r, 100));
+        expect(screen.getByLabelText(/fields\.name/)).toBe(name);
+        const calls = vi
+            .mocked(fetch)
+            .mock.calls.filter(([url]) => url === '/api/auth/providers');
+        expect(calls.length).toBeLessThanOrEqual(2);
+    });
+
     it('has no Logto callback route', async () => {
         renderAt('/callback');
         expect(await screen.findByText('not found')).toBeTruthy();
