@@ -1,3 +1,4 @@
+import SetCredit from 'components/SetCredit/SetCredit';
 import { useTranslation } from 'react-i18next';
 import { Card, Studyset, PrintConfig } from 'shared/types';
 import { PRINT_LAYOUTS } from 'shared/constants';
@@ -84,6 +85,7 @@ const PrintPreview = ({ studyset, settings }: Props) => {
         <>
             {layoutFor(studyset, cards, settings)}
             <PrintCredits cards={cards} settings={settings} />
+            <SetCredit compact credits={studyset.credits} />
         </>
     );
 };

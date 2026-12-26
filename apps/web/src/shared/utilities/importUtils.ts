@@ -1,7 +1,12 @@
+import {
+    readTextbookCredits,
+    type TextbookCredit,
+} from '@quizaroni/shared-types';
 import { Card } from 'shared/types';
 import { EMPTY_CARD } from 'constants/index';
 import { randomUUID } from './uuid';
 import { parseCsv } from './csv';
+import { readSourceLines } from './textbookSources';
 
 /**
  * Parses JSON string and returns parsed object or null on error
@@ -138,6 +143,8 @@ export type ImportResult = {
     cards: Card[];
     error: string | null;
     rowErrors?: ImportRowError[];
+    // The textbooks a downloaded set was credited to.
+    credits?: TextbookCredit[];
 };
 
 /** Term/definition separator value that selects the CSV parser. */
@@ -273,6 +280,7 @@ export const parseCsvCards = (text: string): ImportResult => {
     const termHeader = head.indexOf('term');
     const defHeader = head.indexOf('definition');
     const hasHeader = termHeader !== -1 && defHeader !== -1;
+    const sourceCol = hasHeader ? head.indexOf('source') : -1;
     const termCol = hasHeader ? termHeader : 0;
     const defCol = hasHeader ? defHeader : 1;
     const lastCol = Math.max(termCol, defCol);
@@ -317,7 +325,13 @@ export const parseCsvCards = (text: string): ImportResult => {
     if (cards.length === 0) {
         return { cards: [], error: CSV_NO_CARDS_ERROR, rowErrors };
     }
-    return { cards, error: null, rowErrors };
+    const sources = new Set(rows.map((cells) => cells[sourceCol] ?? ''));
+    return {
+        cards,
+        error: null,
+        rowErrors,
+        credits: readSourceLines([...sources].join('\n')),
+    };
 };
 
 /**
@@ -395,9 +409,7 @@ const joinSection = (lines: string[]): string => {
     return lines.slice(start, end + 1).join('\n');
 };
 
-const parseMarkdownCardBlocks = (
-    lines: string[]
-): { cards: Card[]; error: string | null } => {
+const parseMarkdownCardBlocks = (lines: string[]): ImportResult => {
     const cards: Card[] = [];
 
     let inCard = false;
@@ -480,7 +492,12 @@ const parseMarkdownCardBlocks = (
         };
     }
 
-    return { cards, error: null };
+    const firstCard = lines.findIndex((line) => MD_CARD_HEADING.test(line));
+    return {
+        cards,
+        error: null,
+        credits: readSourceLines(lines.slice(0, firstCard).join('\n')),
+    };
 };
 
 /**
@@ -521,9 +538,7 @@ const parseMarkdownLineShape = (
  * Parses Markdown into validated cards, auto-detecting whether the text uses
  * the app's own export shape or the simpler `Term:: Definition` line shape.
  */
-export const parseMarkdownCards = (
-    text: string
-): { cards: Card[]; error: string | null } => {
+export const parseMarkdownCards = (text: string): ImportResult => {
     const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
     const lines = normalized.split('\n');
 
@@ -574,9 +589,7 @@ export const processImport = (
  * Main import processing function
  * Takes JSON string and returns validated cards array or error
  */
-export const processImportedCards = (
-    jsonString: string
-): { cards: Card[]; error: string | null } => {
+export const processImportedCards = (jsonString: string): ImportResult => {
     // Step 1: Parse JSON
     const { parsed, error: parseError } = parseImportedJSON(jsonString);
     if (parseError) {
@@ -614,5 +627,11 @@ export const processImportedCards = (
     }
 
     // Success - return valid cards (potentially with a warning if some were invalid)
-    return { cards: validCards, error: null };
+    return {
+        cards: validCards,
+        error: null,
+        credits: readTextbookCredits(
+            (parsed as { credits?: unknown }).credits
+        ),
+    };
 };

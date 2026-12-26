@@ -34,6 +34,7 @@ const ExploreSetCard = ({ item }: Props) => {
         previews,
         username,
         publishedAt,
+        credits = [],
     } = item;
     const locale = i18n?.language ?? 'en';
     const displayTitle = title.trim() || t('tile.untitled');
@@ -59,6 +60,18 @@ const ExploreSetCard = ({ item }: Props) => {
                 </TilePreviewList>
             ) : (
                 description && <TileDescription>{description}</TileDescription>
+            )}
+            {/* Text only: the title's link covers the whole card. */}
+            {credits[0] && (
+                <TileDescription>
+                    {credits.length === 1
+                        ? t('common:setCredit.short', {
+                              title: credits[0].title,
+                          })
+                        : t('common:setCredit.books', {
+                              number: credits.length,
+                          })}
+                </TileDescription>
             )}
             <TileFooter>
                 <CardByline>

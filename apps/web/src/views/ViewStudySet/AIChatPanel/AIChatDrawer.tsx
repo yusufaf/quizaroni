@@ -94,6 +94,7 @@ const AIChatDrawer = ({ selectedStudyset }: Props) => {
                 model: store.model,
                 apiKey,
                 messages: allMessages,
+                studysetUUID: selectedStudyset.studysetUUID,
                 studysetContext: {
                     title: selectedStudyset.title,
                     description: selectedStudyset.description,

@@ -243,6 +243,13 @@
         "storageFull": "In deinem Konto ist nicht mehr genug Speicherplatz frei. Lösche einige Bilder oder Lernsets und versuche es erneut.",
         "tooManySets": "Du hast die maximale Anzahl an Lernsets für dein Konto erreicht. Lösche einige und versuche es erneut."
     },
+    "setCredit": {
+        "from": "Enthält Schlüsselbegriffe aus {{title}} von OpenStax, als Karteikarten aufbereitet.",
+        "short": "Aus {{title}}, OpenStax.",
+        "books": "Aus {{number}} OpenStax-Büchern",
+        "sources": "Quellen ({{number}})",
+        "aiOff": "Der KI-Assistent ist für dieses Lernset deaktiviert, weil OpenStax seine Bücher nicht für KI-Tools freigibt."
+    },
     "imageCredit": {
         "author": "Von {{author}}",
         "source": "Quelle",
@@ -1000,6 +1007,7 @@
         "subjectLabel": "Fachgebiet",
         "subjectPlaceholder": "Fachgebiet auswählen",
         "disclosure": "Jeder kann dieses Lernset in Entdecken und über Suchmaschinen finden. Notizen und Labels bleiben privat.",
+        "licenseNote": "Dieses Lernset enthält Schlüsselbegriffe von OpenStax. Es wird vollständig, auch mit deinen eigenen Karten, unter {{license}} geteilt.",
         "publish": "Veröffentlichen",
         "update": "Fachgebiet speichern",
         "unpublish": "Veröffentlichung aufheben",

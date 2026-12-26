@@ -245,6 +245,13 @@
         "storageFull": "There isn't enough storage left on your account. Delete some images or study sets, then try again.",
         "tooManySets": "You've reached the limit of study sets on your account. Delete some, then try again."
     },
+    "setCredit": {
+        "from": "Includes key terms from {{title}} by OpenStax, adapted into flashcards.",
+        "short": "From {{title}}, OpenStax.",
+        "books": "From {{number}} OpenStax books",
+        "sources": "Sources ({{number}})",
+        "aiOff": "The AI assistant is off for this set, because OpenStax doesn't allow its books in AI tools."
+    },
     "imageCredit": {
         "author": "By {{author}}",
         "source": "Source",
@@ -1035,6 +1042,7 @@
         "subjectLabel": "Subject",
         "subjectPlaceholder": "Choose a subject",
         "disclosure": "Anyone can find this set in Explore and search engines. Notes and labels stay private.",
+        "licenseNote": "This set has key terms from OpenStax. All of it, including cards you added, is shared under {{license}}.",
         "publish": "Publish",
         "update": "Save subject",
         "unpublish": "Unpublish",

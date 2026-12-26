@@ -2,9 +2,11 @@ import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import type { AuthHandle } from '../auth/auth';
+import type { Db } from '../db';
 import { INVALID_JSON, readJsonBody } from '../http/json-body';
 import { FixedWindowLimiter } from '../http/rate-limit';
 import { noStore, requireSession, type SessionEnv } from '../http/session';
+import { ownedRow } from '../studysets/store';
 import {
     buildSystemPrompt,
     AI_MODES,
@@ -68,6 +70,9 @@ const ChatBody = z.strictObject({
         )
         .min(1)
         .max(50),
+    // The set the cards are from. Needed whenever cards are sent, so the
+    // server can refuse one whose source doesn't allow AI use.
+    studysetUUID: z.string().max(64).optional(),
     studysetContext: z
         .strictObject({
             title: z.string().max(500),
@@ -154,7 +159,7 @@ async function callProvider(
 }
 
 export function aiRoutes(
-    deps: { auth: AuthHandle } & AiDeps
+    deps: { db: Db; auth: AuthHandle } & AiDeps
 ): Hono<SessionEnv> {
     const fetchImpl: UpstreamFetch =
         deps.fetch ?? ((url, init) => fetch(url, init));
@@ -197,8 +202,29 @@ export function aiRoutes(
         if (!parsed?.success) {
             return c.json({ message: 'Invalid request' }, 400);
         }
-        allowSlowReply(c, CHAT_TIMEOUT_MS);
         const { provider, model, apiKey, isTest, mode } = parsed.data;
+        if (!isTest && parsed.data.studysetContext?.cards.length) {
+            const { studysetUUID } = parsed.data;
+            if (studysetUUID === undefined) {
+                // An app cached from before the set's id was sent.
+                return c.json(
+                    { message: 'Reload Quizaroni to use the AI assistant.' },
+                    400
+                );
+            }
+            const set = ownedRow(deps.db, c.get('userId'), studysetUUID);
+            if (!set) return c.json({ message: 'Study set not found' }, 404);
+            if (set.credits?.length) {
+                return c.json(
+                    {
+                        message:
+                            "The AI assistant is off for this set, because OpenStax doesn't allow its books in AI tools.",
+                    },
+                    403
+                );
+            }
+        }
+        allowSlowReply(c, CHAT_TIMEOUT_MS);
         const input = isTest
             ? {
                   model,

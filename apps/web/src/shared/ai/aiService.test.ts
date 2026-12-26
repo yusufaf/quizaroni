@@ -28,6 +28,8 @@ const stubFetch = (status = 200, body: unknown = { content: 'hi' }) => {
     return fetch;
 };
 
+const SET_ID = '11111111-1111-4111-8111-111111111111';
+
 const sentBody = (fetch: ReturnType<typeof vi.fn>) =>
     JSON.parse(fetch.mock.calls[0]![1].body as string);
 
@@ -39,6 +41,7 @@ const chat = (over: Partial<Parameters<typeof streamAIChat>[0]> = {}) => {
         model: 'gemini-3.5-flash',
         apiKey: 'test-key-1',
         messages: [msg('user', 'hi')],
+        studysetUUID: SET_ID,
         studysetContext: ctx,
         mode: 'chat',
         onChunk,
@@ -92,6 +95,7 @@ describe('buildChatBody', () => {
                 model: 'gemini-3.5-flash',
                 apiKey: 'test-key-1',
                 messages: [msg('user', 'hi')],
+                studysetUUID: SET_ID,
                 studysetContext: ctx,
                 mode: 'chat',
                 ...over,
@@ -143,6 +147,10 @@ describe('buildChatBody', () => {
         expect(sent.messages[1].content).toHaveLength(32_000);
     });
 
+    it('names the set, which the server needs with cards', () => {
+        expect(build().studysetUUID).toBe(SET_ID);
+    });
+
     it('trims the oldest turns until the body fits', () => {
         const messages = Array.from({ length: 40 }, (_, i) =>
             msg(i % 2 === 0 ? 'user' : 'assistant', 'x'.repeat(30_000), i)
@@ -153,6 +161,7 @@ describe('buildChatBody', () => {
             model: 'gemini-3.5-flash',
             apiKey: 'test-key-1',
             messages,
+            studysetUUID: SET_ID,
             studysetContext: ctx,
             mode: 'chat',
         });

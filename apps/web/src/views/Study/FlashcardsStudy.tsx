@@ -38,6 +38,7 @@ import {
 import { Studyset } from 'shared/types';
 import { STUDY_MODES, DEFAULT_USER_RESPONSE } from 'shared/constants';
 import StudyHeader from './shared/StudyHeader';
+import StudyCredit from './shared/StudyCredit';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
@@ -530,6 +531,7 @@ const FlashcardsStudy = ({
                 <StudyResults
                     open
                     result={sessionResult}
+                    credits={studyset.credits}
                     onClose={closeResults}
                     onStudyAgain={handleStudyAgain}
                     onRetryMissed={onRetryMissed}
@@ -580,6 +582,7 @@ const FlashcardsStudy = ({
                 >
                     {t('results.backToSet')}
                 </Button>
+                <StudyCredit credits={studyset.credits} />
             </BasePage>
         );
     }
@@ -807,6 +810,7 @@ const FlashcardsStudy = ({
                 onToggleAudio={handleAudioToggle}
                 onSettings={() => setShowSettings(true)}
             />
+            <StudyCredit credits={studyset.credits} />
 
             {/* Stepper - at top */}
             <Box
@@ -1209,6 +1213,7 @@ const FlashcardsStudy = ({
             <StudyResults
                 open={showResults}
                 result={sessionResult}
+                credits={studyset.credits}
                 onClose={closeResults}
                 onStudyAgain={handleStudyAgain}
                 onRetryMissed={onRetryMissed}
