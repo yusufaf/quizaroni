@@ -280,6 +280,14 @@
         "added": "Image added",
         "addFailed": "Couldn't add the image. Try again or choose another one."
     },
+    "cardAudio": {
+        "playTerm": "Play term audio",
+        "playDefinition": "Play definition audio",
+        "stopTerm": "Stop term audio",
+        "stopDefinition": "Stop definition audio",
+        "failed": "Couldn't play",
+        "unsupported": "This card has a file that this version of Quizaroni can't show."
+    },
     "imageGallery": {
         "open": "Open image: {{name}}",
         "uploaded": "Uploaded {{date}}",
@@ -960,6 +968,7 @@
             "goHome": "Go to home",
             "goExplore": "Go to explore",
             "flip": "Flip card",
+            "replay": "Replay audio",
             "gradeAgain": "Grade: Again",
             "gradeHard": "Grade: Hard",
             "gradeGood": "Grade: Good",

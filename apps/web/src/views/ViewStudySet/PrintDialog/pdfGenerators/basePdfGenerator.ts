@@ -1,5 +1,6 @@
 import jsPDF from 'jspdf';
 import { Studyset, Card, PrintConfig, CardFileMetadata } from 'shared/types';
+import { imagesOn } from 'shared/utilities/cardFiles';
 import { pageSources, type SourceLine } from 'shared/utilities/textbookSources';
 import { creditsOf, creditText } from '../creditList';
 import {
@@ -349,9 +350,7 @@ export abstract class BasePdfGenerator {
         maxWidth: number = 200,
         maxHeight: number = 200
     ): Promise<number> {
-        const associatedFiles = files.filter(
-            (file) => file.association === association
-        );
+        const associatedFiles = imagesOn(files, association);
 
         if (associatedFiles.length === 0) {
             return startY;

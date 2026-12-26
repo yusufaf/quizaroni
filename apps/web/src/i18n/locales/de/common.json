@@ -278,6 +278,14 @@
         "added": "Bild hinzugefügt",
         "addFailed": "Das Bild konnte nicht hinzugefügt werden. Versuche es erneut oder wähle ein anderes."
     },
+    "cardAudio": {
+        "playTerm": "Audio zum Begriff abspielen",
+        "playDefinition": "Audio zur Definition abspielen",
+        "stopTerm": "Audio zum Begriff stoppen",
+        "stopDefinition": "Audio zur Definition stoppen",
+        "failed": "Wiedergabe fehlgeschlagen",
+        "unsupported": "Diese Karte enthält eine Datei, die diese Version von Quizaroni nicht anzeigen kann."
+    },
     "imageGallery": {
         "open": "Bild öffnen: {{name}}",
         "uploaded": "Hochgeladen am {{date}}",
@@ -925,6 +933,7 @@
             "goHome": "Zur Startseite",
             "goExplore": "Zu Entdecken",
             "flip": "Karte umdrehen",
+            "replay": "Audio erneut abspielen",
             "gradeAgain": "Bewerten: Nochmal",
             "gradeHard": "Bewerten: Schwer",
             "gradeGood": "Bewerten: Gut",

@@ -280,6 +280,14 @@
         "added": "Imagen añadida",
         "addFailed": "No se pudo añadir la imagen. Inténtalo de nuevo o elige otra."
     },
+    "cardAudio": {
+        "playTerm": "Reproducir audio del término",
+        "playDefinition": "Reproducir audio de la definición",
+        "stopTerm": "Detener audio del término",
+        "stopDefinition": "Detener audio de la definición",
+        "failed": "No se pudo reproducir",
+        "unsupported": "Esta tarjeta tiene un archivo que esta versión de Quizaroni no puede mostrar."
+    },
     "imageGallery": {
         "open": "Abrir imagen: {{name}}",
         "uploaded": "Subido el {{date}}",
@@ -960,6 +968,7 @@
             "goHome": "Ir al inicio",
             "goExplore": "Ir a explorar",
             "flip": "Voltear tarjeta",
+            "replay": "Repetir el audio",
             "gradeAgain": "Calificar: Otra vez",
             "gradeHard": "Calificar: Difícil",
             "gradeGood": "Calificar: Bien",

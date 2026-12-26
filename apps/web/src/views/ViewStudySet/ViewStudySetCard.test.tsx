@@ -32,9 +32,6 @@ const updateStudyset = vi.hoisted(() => vi.fn());
 vi.mock('state/api/studysetsAPI', () => ({
     useUpdateStudyset: () => ({ mutate: updateStudyset }),
 }));
-vi.mock('hooks/useSpeechSynthesis', () => ({
-    default: () => ({ cancel: vi.fn(), speak: vi.fn() }),
-}));
 vi.mock('@dnd-kit/sortable', () => ({
     useSortable: () => ({
         attributes: {},
@@ -99,7 +96,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-    // Unmount first: the card's cleanup calls speechSynthesis.cancel().
     cleanup();
     vi.unstubAllGlobals();
 });

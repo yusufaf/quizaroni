@@ -30,6 +30,9 @@ import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
 import { useChangeSettings } from './shared/useChangeSettings';
 import { useFrozenAnswerSide } from './shared/useFrozenAnswerSide';
+import ClipButtons from 'components/CardMedia/ClipButtons';
+import { usePromptAudio } from 'shared/audio/usePromptAudio';
+import { clipsOn } from 'shared/utilities/cardFiles';
 import { useScrollToTop } from './shared/useScrollToTop';
 import { sidesFor } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
@@ -140,6 +143,13 @@ const MultipleChoiceStudy = ({
     // A settings change keeps the key, so an answered card keeps its options
     // and feedback; the next card or session changes it.
     const { cardKey, side } = useFrozenAnswerSide(activeSession, currentCard);
+    const promptSide = side === 'term' ? 'definition' : 'term';
+    usePromptAudio({
+        card: currentCard,
+        cardKey,
+        side: promptSide,
+        enabled: !!activeSession?.settings.audioEnabled && !showResults,
+    });
     const pageRef = useScrollToTop(cardKey);
 
     // The feedback opens above the options, which can be off screen from Submit.
@@ -498,6 +508,10 @@ const MultipleChoiceStudy = ({
                         >
                             {sides.prompt}
                         </Typography>
+                        <ClipButtons
+                            centered
+                            clips={clipsOn(currentCard.files, sides.promptSide)}
+                        />
 
                         {/* Feedback Alert */}
                         <AnimatePresence>

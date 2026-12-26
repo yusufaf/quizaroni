@@ -277,6 +277,14 @@
         "added": "画像を追加しました",
         "addFailed": "画像を追加できませんでした。もう一度試すか、別の画像を選んでください。"
     },
+    "cardAudio": {
+        "playTerm": "用語の音声を再生",
+        "playDefinition": "定義の音声を再生",
+        "stopTerm": "用語の音声を停止",
+        "stopDefinition": "定義の音声を停止",
+        "failed": "再生できませんでした",
+        "unsupported": "このカードには、このバージョンのQuizaroniでは表示できないファイルがあります。"
+    },
     "imageGallery": {
         "open": "画像を開く: {{name}}",
         "uploaded": "{{date}}にアップロード",
@@ -888,6 +896,7 @@
             "goHome": "ホームへ移動",
             "goExplore": "「探す」へ移動",
             "flip": "カードをめくる",
+            "replay": "音声をもう一度再生",
             "gradeAgain": "評価: もう一度",
             "gradeHard": "評価: 難しい",
             "gradeGood": "評価: 良い",
