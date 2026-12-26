@@ -348,6 +348,7 @@ const app = createApp({
     publish: config.publish,
     classes: config.classes,
     stream: config.stream,
+    leaderboards: config.leaderboards,
     streamHub,
 });
 
@@ -433,10 +434,22 @@ if (config.classes) {
     if (config.stream) {
         console.log('Class stream is on (QZ_STREAM): still in development.');
     }
-} else if (config.stream) {
-    console.warn(
-        'QZ_STREAM is on but classrooms are off (QZ_CLASSES), so the class stream stays off.'
-    );
+    if (config.leaderboards) {
+        console.log(
+            'Class leaderboards are on (QZ_LEADERBOARDS): still in development.'
+        );
+    }
+} else {
+    if (config.stream) {
+        console.warn(
+            'QZ_STREAM is on but classrooms are off (QZ_CLASSES), so the class stream stays off.'
+        );
+    }
+    if (config.leaderboards) {
+        console.warn(
+            'QZ_LEADERBOARDS is on but classrooms are off (QZ_CLASSES), so leaderboards stay off.'
+        );
+    }
 }
 const warning = cookieWarning(publicUrl, config.insecureCookies);
 if (warning) console.warn(warning);

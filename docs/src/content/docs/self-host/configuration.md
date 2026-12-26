@@ -90,6 +90,16 @@ Flag: `--classes <bool>`. Default `false`. Turn on classes: teacher roles, teach
 
 Flag: `--stream <bool>`. Default `false`. Turn on the class stream: posts, comments and live updates. Needs `QZ_CLASSES`. Still in development.
 
+### `QZ_LEADERBOARDS`
+
+Flag: `--leaderboards <bool>`. Default `false`. Turn on class leaderboards, which rank students by days studied, study time, sessions finished or cards answered. Needs `QZ_CLASSES`. Still in development.
+
+Nobody is on a leaderboard until they join it. From then on, the server stores which of the class's sets they study, on which days, for how long and how many cards. Leaving the leaderboard or the class deletes that. A class's teachers can turn its leaderboard off.
+
+Turning this setting off hides leaderboards but deletes nothing: turn it back on and the scores are there again. Study made while it's off isn't counted.
+
+Scores come from each student's device. The server limits them, but can't prove them, so use leaderboards for motivation, not for grades.
+
 ## Limits
 
 These limits apply to each account, admins included. They cap how much of the server's disk it uses and how many sets it has on **Explore**. When someone reaches a limit, the app tells them what to delete or unpublish. Lowering a limit deletes and unpublishes nothing: an account already over it keeps everything, and can't add more until it's back under.

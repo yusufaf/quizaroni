@@ -4,6 +4,7 @@ import type { Db } from '../db';
 import { classroomMember, classroomStudyset, studyset } from '../db/schema';
 import { isTeacher } from '../teachers/teachers';
 import { memberRole } from './classes';
+import { clearLeaderboardEntry } from './leaderboard';
 
 export type ManagedRole = Exclude<ClassRole, 'owner'>;
 
@@ -52,6 +53,7 @@ function updateRole(
     userId: string,
     role: ClassRole
 ): void {
+    clearLeaderboardEntry(tx, classId, userId);
     tx.update(classroomMember)
         .set({ role })
         .where(

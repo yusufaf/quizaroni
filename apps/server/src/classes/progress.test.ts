@@ -16,7 +16,6 @@ import { placeholderEmail } from '../users/placeholder-email';
 import { createAssignment } from './assignments';
 import {
     ATTEMPTS_PER_ASSIGNMENT_MAX,
-    activeSeconds,
     assignmentProgress,
     batchSkewMs,
     type MissedCardView,
@@ -28,6 +27,7 @@ import {
     type StudentProgressView,
 } from './progress';
 import {
+    activeSeconds,
     ATTEMPT_PROMPT_MAX,
     type AnswerAttemptInput,
     type AnswerSessionInput,

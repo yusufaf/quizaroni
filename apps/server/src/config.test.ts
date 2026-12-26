@@ -48,6 +48,7 @@ describe('loadConfig', () => {
             minAge: 0,
             classes: false,
             stream: false,
+            leaderboards: false,
             storageQuotaBytes: 1_000_000_000,
             maxSets: 1000,
             maxPublishedSets: 100,
@@ -83,6 +84,7 @@ describe('loadConfig', () => {
             minAge: 0,
             classes: false,
             stream: false,
+            leaderboards: false,
             storageQuotaBytes: 1_000_000_000,
             maxSets: 1000,
             maxPublishedSets: 100,
@@ -129,6 +131,7 @@ describe('loadConfig', () => {
             minAge: 0,
             classes: false,
             stream: false,
+            leaderboards: false,
             storageQuotaBytes: 1_000_000_000,
             maxSets: 1000,
             maxPublishedSets: 100,
@@ -726,6 +729,27 @@ describe('stream toggle', () => {
     });
 });
 
+describe('leaderboards toggle', () => {
+    test('is off by default', () => {
+        expect(loadConfig([], {}, CWD).leaderboards).toBe(false);
+    });
+
+    test('can be turned on from env or flags, flags winning', () => {
+        expect(loadConfig([], { QZ_LEADERBOARDS: 'true' }, CWD).leaderboards).toBe(true);
+        expect(loadConfig(['--leaderboards', 'yes'], {}, CWD).leaderboards).toBe(true);
+        expect(
+            loadConfig(['--leaderboards', 'false'], { QZ_LEADERBOARDS: '1' }, CWD).leaderboards
+        ).toBe(false);
+    });
+
+    test('rejects a value that is not a boolean, naming the source', () => {
+        expect(
+            configError(() => loadConfig([], { QZ_LEADERBOARDS: 'maybe' }, CWD))
+                .message
+        ).toContain('QZ_LEADERBOARDS');
+    });
+});
+
 describe('binary defaults', () => {
     const binary = {
         dataDir: resolve('/app/data'),
@@ -809,6 +833,11 @@ describe('USAGE', () => {
     test('documents the stream toggle', () => {
         expect(USAGE).toContain('--stream');
         expect(USAGE).toContain('QZ_STREAM');
+    });
+
+    test('documents the leaderboards toggle', () => {
+        expect(USAGE).toContain('--leaderboards');
+        expect(USAGE).toContain('QZ_LEADERBOARDS');
     });
 
     test('documents the browser launch setting', () => {

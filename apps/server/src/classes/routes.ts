@@ -76,6 +76,8 @@ import {
 } from './joining';
 import { assignmentProgress, recordAnswers } from './progress';
 import { createStudentAccounts } from './provisioning';
+import { leaderboardStatus } from './leaderboard';
+import { leaderboardRoutes } from './leaderboard-routes';
 import type { StreamHub } from './stream-hub';
 import { streamRoutes } from './stream-routes';
 import {
@@ -193,6 +195,8 @@ export function classRoutes(deps: {
     streamHub: StreamHub;
     /** Tests only: the stream heartbeat interval. */
     streamHeartbeatMs?: number;
+    // Class leaderboards, off unless both flags are on.
+    leaderboardsEnabled?: boolean;
 }): Hono<SessionEnv> {
     const { db, auth, trustProxy } = deps;
     const limits = deps.joinLimits ?? JOIN_LIMITS;
@@ -419,7 +423,12 @@ export function classRoutes(deps: {
     routes.get('/:classId', requireSession(auth), (c) => {
         const detail = getClassFor(db, c.req.param('classId'), c.get('userId'));
         if (!detail) return c.json({ message: 'Not found' }, 404);
-        return c.json({ class: detail });
+        const leaderboard = deps.leaderboardsEnabled
+            ? leaderboardStatus(db, detail.id, c.get('userId'))
+            : null;
+        return c.json({
+            class: leaderboard ? { ...detail, leaderboard } : detail,
+        });
     });
 
     // Emails only for the caller's role in this class (listMembers gates them).
@@ -852,6 +861,15 @@ export function classRoutes(deps: {
             enabled: deps.streamEnabled ?? false,
             hub: deps.streamHub,
             heartbeatMs: deps.streamHeartbeatMs,
+        })
+    );
+
+    routes.route(
+        '/',
+        leaderboardRoutes({
+            db,
+            auth,
+            enabled: deps.leaderboardsEnabled ?? false,
         })
     );
 

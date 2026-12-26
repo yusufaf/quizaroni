@@ -65,6 +65,7 @@ export async function createRouteHarness(
         minAge?: number;
         classes?: boolean;
         stream?: boolean;
+        leaderboards?: boolean;
         streamHeartbeatMs?: number;
         classJoinLimits?: JoinLimits;
         classBulkStudentLimits?: { windowMs: number; max: number };
@@ -136,6 +137,7 @@ export async function createRouteHarness(
         publish: o.publish ?? true,
         classes: o.classes ?? false,
         stream: o.stream ?? false,
+        leaderboards: o.leaderboards ?? false,
         streamHub,
         streamHeartbeatMs: o.streamHeartbeatMs,
         classJoinLimits: o.classJoinLimits,
