@@ -44,12 +44,13 @@ jobs:
       # The hosted instance's Umami values (#301). Caddy proxies /q/s.js and
       # /q/api/e to Umami under /q, off the server's /api (#270), see
       # deploy/hosted/Caddyfile.
-      - name: Build the Linux binaries with analytics
+      - name: Build the Linux binaries with the hosted settings
         run: pnpm build:binary --targets linux-x64,linux-arm64
         env:
           VITE_UMAMI_WEBSITE_ID: 883ce165-bace-46c2-93df-994219b0f916
           VITE_UMAMI_SRC: /q/s.js
           VITE_UMAMI_HOST_URL: /q
+          VITE_PRIVACY_URL: https://docs.quizaroni.com/privacy/
       - name: Check the Umami tag is in the build
         run: |
           grep -F 'data-website-id="883ce165-bace-46c2-93df-994219b0f916"' apps/web/dist/index.html
@@ -58,6 +59,12 @@ jobs:
           grep -F 'data-before-send="quizaroniUmamiBeforeSend"' apps/web/dist/index.html
           grep -F 'window["quizaroniUmamiBeforeSend"]=function(){return false}' apps/web/dist/index.html
           grep -rqF --include='*.js' quizaroniUmamiBeforeSend apps/web/dist/assets
+      - name: Check the privacy link is in the build
+        # A rebuilt tag from before the link has nothing to check.
+        run: |
+          if grep -qF VITE_PRIVACY_URL apps/web/src/views/Footer/Footer.tsx; then
+            grep -rqF --include='*.js' https://docs.quizaroni.com/privacy/ apps/web/dist/assets
+          fi
       # A throwaway admin completes setup on boot; without one, / redirects to
       # the server-rendered /setup page, which has no Umami tag.
       - name: Smoke-test the image
