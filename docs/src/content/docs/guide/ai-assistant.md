@@ -13,6 +13,8 @@ The assistant can see every card in the set you have open. It can answer questio
 
 It uses your own API key from OpenAI, Anthropic or Google Gemini, so you pay the provider directly.
 
+The assistant is off for sets with key terms from an OpenStax textbook, because OpenStax doesn't allow its books in AI tools. The set's page names the book and says that the assistant is off. This covers the whole set, including cards you added yourself.
+
 ## Add your key
 
 1. Get an API key from your provider.

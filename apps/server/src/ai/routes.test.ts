@@ -9,6 +9,7 @@ import {
     signUp,
 } from '../testing/route-harness';
 import { FixedWindowLimiter } from '../http/rate-limit';
+import { bookCredit, createSet, OTHER_ID, SET_ID } from '../testing/studysets';
 import type { AiDeps } from './routes';
 import { CRAFTED_MODELS } from './testing';
 
@@ -45,6 +46,7 @@ const googleReply = (text: string) =>
 async function setup(ai?: AiDeps) {
     h = await createRouteHarness(ai ? { ai } : {});
     const { cookie } = await signUp(h);
+    await createSet(h, cookie, { studyset: { studysetUUID: SET_ID } });
     return { h, cookie };
 }
 
@@ -53,6 +55,7 @@ const chatBody = (over: Record<string, unknown> = {}) => ({
     model: 'gemini-3.5-flash',
     apiKey: PROVIDER_FIXTURE,
     messages: [{ role: 'user', content: 'What is a cell?' }],
+    studysetUUID: SET_ID,
     studysetContext: {
         title: 'Cell biology',
         description: 'Organelles',
@@ -312,6 +315,62 @@ describe('POST /api/ai/chat', () => {
     });
 });
 
+describe('which sets the assistant can be used on', () => {
+    async function chatWith(over: Record<string, unknown>, credited = false) {
+        const upstream = fakeFetch(() => googleReply('hi'));
+        const { h, cookie } = await setup({
+            enabled: true,
+            fetch: upstream.fetch,
+        });
+        if (credited) {
+            await createSet(h, cookie, {
+                studyset: {
+                    studysetUUID: SET_ID,
+                    credits: [bookCredit('biology-2e')],
+                },
+            });
+        }
+        const other = await signUp(h);
+        await createSet(h, other.cookie, {
+            studyset: { studysetUUID: OTHER_ID },
+        });
+        const res = await apiRequest(h, '/api/ai/chat', {
+            cookie,
+            body: chatBody(over),
+        });
+        return { res, calls: upstream.calls.length };
+    }
+
+    test('refuses a set with textbook credits', async () => {
+        const { res, calls } = await chatWith({}, true);
+        expect(res.status).toBe(403);
+        expect(await res.text()).toContain('OpenStax');
+        expect(calls).toBe(0);
+    });
+
+    test('refuses cards that name no set, as an outdated app sends', async () => {
+        const { res, calls } = await chatWith({ studysetUUID: undefined });
+        expect(res.status).toBe(400);
+        expect(await res.text()).toContain('Reload');
+        expect(calls).toBe(0);
+    });
+
+    test("refuses another user's set", async () => {
+        const { res, calls } = await chatWith({ studysetUUID: OTHER_ID });
+        expect(res.status).toBe(404);
+        expect(calls).toBe(0);
+    });
+
+    test('a key check needs no set', async () => {
+        const { res, calls } = await chatWith({
+            studysetUUID: undefined,
+            isTest: true,
+        });
+        expect(res.status).toBe(200);
+        expect(calls).toBe(1);
+    });
+});
+
 describe('provider failures', () => {
     test('a provider error reaches the user as its status only, with nothing secret logged', async () => {
         const upstream = fakeFetch(() =>
@@ -495,8 +554,11 @@ describe('rate limit', () => {
             fetch: upstream.fetch,
             limiter: new FixedWindowLimiter({ windowMs: 60_000, max: 2 }),
         });
-        const send = (c: string) =>
-            apiRequest(h, '/api/ai/chat', { cookie: c, body: chatBody() });
+        const send = (c: string, studysetUUID = SET_ID) =>
+            apiRequest(h, '/api/ai/chat', {
+                cookie: c,
+                body: chatBody({ studysetUUID }),
+            });
         expect((await send(cookie)).status).toBe(200);
         expect((await send(cookie)).status).toBe(200);
         const limited = await send(cookie);
@@ -505,7 +567,10 @@ describe('rate limit', () => {
         expect(upstream.calls).toHaveLength(2);
 
         const other = await signUp(h);
-        expect((await send(other.cookie)).status).toBe(200);
+        await createSet(h, other.cookie, {
+            studyset: { studysetUUID: OTHER_ID },
+        });
+        expect((await send(other.cookie, OTHER_ID)).status).toBe(200);
     });
 
     test('has a default limit of 15 requests a minute', async () => {

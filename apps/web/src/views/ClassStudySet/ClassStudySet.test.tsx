@@ -147,6 +147,22 @@ describe('ClassStudySet leaderboard link', () => {
 });
 
 describe('ClassStudySet', () => {
+    it('credits the textbook its cards came from', () => {
+        renderSet({
+            ...studyset,
+            credits: [
+                {
+                    provider: 'openstax',
+                    title: 'Biology 2e',
+                    license: 'CC BY-NC-SA 4.0',
+                    licenseUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+                    url: 'https://openstax.org/books/biology-2e/pages/1-introduction',
+                },
+            ],
+        });
+        expect(screen.getByText('Access for free at')).toBeTruthy();
+    });
+
     it('shows the set read-only, with study modes', () => {
         renderSet();
         expect(

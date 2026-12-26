@@ -628,6 +628,7 @@ describe('assignment hidden results and target', () => {
                     result={result}
                     onClose={vi.fn()}
                     onStudyAgain={vi.fn()}
+                    credits={undefined}
                 />
             </AssignmentSessionContext.Provider>
         );

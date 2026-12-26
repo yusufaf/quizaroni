@@ -21,6 +21,7 @@ import {
 } from 'shared/types';
 import { STUDY_MODES, SCORING } from 'shared/constants';
 import StudyHeader from './shared/StudyHeader';
+import StudyCredit from './shared/StudyCredit';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
 import { useLastSessionSettings } from './shared/useLastSessionSettings';
@@ -451,6 +452,7 @@ const MatchingStudy = ({
                 onToggleAudio={handleAudioToggle}
                 onSettings={() => setShowSettings(true)}
             />
+            <StudyCredit credits={studyset.credits} />
 
             {/* Timer and Progress */}
             <Box sx={{ px: '2rem', py: '1rem' }}>
@@ -724,6 +726,7 @@ const MatchingStudy = ({
             <StudyResults
                 open={showResults}
                 result={sessionResult}
+                credits={studyset.credits}
                 onClose={() => setShowResults(false)}
                 onStudyAgain={handleStudyAgain}
                 // Assignment accuracy is per session, so no partial retries.

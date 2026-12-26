@@ -115,6 +115,25 @@ describe('PublicStudySet', () => {
         vi.restoreAllMocks();
     });
 
+    it('credits the textbook its cards came from', async () => {
+        const credit = {
+            provider: 'openstax',
+            title: 'Biology 2e',
+            license: 'CC BY-NC-SA 4.0',
+            licenseUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+            url: 'https://openstax.org/books/biology-2e/pages/1-introduction',
+        };
+        response = () =>
+            json(200, { studyset: publicSet({ credits: [credit] }) });
+        renderView();
+        await screen.findByText('Access for free at');
+        const links = screen
+            .getAllByRole('link')
+            .map((link) => link.getAttribute('href'));
+        expect(links).toContain(credit.url);
+        expect(links).toContain(credit.licenseUrl);
+    });
+
     it('keeps line breaks and wraps long words in card text (#413)', async () => {
         const cards = [
             {

@@ -138,6 +138,14 @@ describe('ViewStudySetCard explain button', () => {
         ).toBeTruthy();
     });
 
+    it('is hidden on a set with textbook credits', () => {
+        ai.enabled.mockReturnValue(true);
+        renderCard(0, { ...studyset, credits: [{}] } as Studyset);
+        expect(
+            screen.queryByRole('button', { name: 'aiChat.actions.explainCard' })
+        ).toBeNull();
+    });
+
     it.each([false, undefined])('is hidden when the status is %s', (value) => {
         ai.enabled.mockReturnValue(value);
         renderCard();
