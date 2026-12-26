@@ -52,6 +52,17 @@ const claim = (
 });
 
 describe('tileKey', () => {
+    it('ignores clips, which the tiles do not play', () => {
+        const plain = card('x', 'dog', 'def');
+        const spoken = {
+            ...plain,
+            files: [
+                { association: 'term', key: 'a', contentType: 'audio/wav' },
+            ],
+        } as unknown as Card;
+        expect(tileKey(spoken, 'term')).toBe(tileKey(plain, 'term'));
+    });
+
     const key = (term: string, images: Image[] = []) =>
         tileKey(card('x', term, 'def', images), 'term');
 

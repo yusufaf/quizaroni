@@ -1,0 +1,183 @@
+import { useSyncExternalStore } from 'react';
+import type { CardFileMetadata } from 'shared/types';
+import type { Sound } from './soundsFor';
+
+type Clip = Pick<CardFileMetadata, 'signedURL' | 'size'>;
+type Outcome = 'ended' | 'stopped' | 'blocked' | 'failed';
+type State = {
+    /** The URL of the clip that is loading or playing. */
+    playing: string | undefined;
+    failed: ReadonlySet<string>;
+};
+
+/**
+ * Clips up to this size load in full before they play: they are then ready
+ * when a card flips, and the service worker can keep them for offline use.
+ * Larger ones stream.
+ */
+export const FULL_LOAD_BYTES = 3_000_000;
+const MAX_LOADED = 20;
+
+let state: State = { playing: undefined, failed: new Set() };
+const listeners = new Set<() => void>();
+const setState = (next: Partial<State>) => {
+    state = { ...state, ...next };
+    listeners.forEach((listener) => listener());
+};
+
+// One element for the whole app, so two clips can't overlap. Safari also lets
+// an element that a tap has started play again without one.
+let element: HTMLAudioElement | undefined;
+let finish: ((outcome: Outcome) => void) | undefined;
+// Speech that nothing refers to can be collected before its end event.
+let utterance: SpeechSynthesisUtterance | undefined;
+// Goes up with every start and stop, so whatever was waiting knows it's over.
+let run = 0;
+
+const loaded = new Map<string, string>();
+const loading = new Map<string, Promise<string>>();
+
+const setFailed = (url: string, failed: boolean) => {
+    if (state.failed.has(url) === failed) return;
+    const next = new Set(state.failed);
+    if (failed) next.add(url);
+    else next.delete(url);
+    setState({ failed: next });
+};
+
+const loadsInFull = ({ size }: Clip) => size > 0 && size <= FULL_LOAD_BYTES;
+
+function load({ signedURL }: Clip): Promise<string> {
+    const pending = loading.get(signedURL);
+    if (pending) return pending;
+    const request = (async () => {
+        const res = await fetch(signedURL);
+        if (!res.ok) throw new Error(`Clip failed with ${res.status}`);
+        const objectURL = URL.createObjectURL(await res.blob());
+        loaded.set(signedURL, objectURL);
+        for (const [url, old] of loaded) {
+            if (loaded.size <= MAX_LOADED) break;
+            if (url === state.playing) continue;
+            URL.revokeObjectURL(old);
+            loaded.delete(url);
+        }
+        return objectURL;
+    })().finally(() => loading.delete(signedURL));
+    loading.set(signedURL, request);
+    return request;
+}
+
+/** Gets clips ready, so they can start inside the tap that asks for them. */
+export function preloadClips(clips: Clip[]): void {
+    for (const clip of clips) {
+        if (!loadsInFull(clip) || loaded.has(clip.signedURL)) continue;
+        // Playing it tries again and reports the failure.
+        load(clip).catch(() => undefined);
+    }
+}
+
+function playElement(src: string): Promise<Outcome> {
+    const audio = (element ??= new Audio());
+    return new Promise((resolve) => {
+        finish = resolve;
+        audio.onended = () => resolve('ended');
+        audio.onerror = () => resolve('failed');
+        audio.src = src;
+        audio.play().catch((error: unknown) => {
+            const { name } = error as DOMException;
+            // Being stopped rejects with AbortError; stopping resolves first.
+            if (name === 'AbortError') resolve('stopped');
+            else resolve(name === 'NotAllowedError' ? 'blocked' : 'failed');
+        });
+    });
+}
+
+async function playClip(clip: Clip, id: number): Promise<Outcome> {
+    const url = clip.signedURL;
+    setFailed(url, false);
+    setState({ playing: url });
+    let src = loaded.get(url) ?? url;
+    if (src === url && loadsInFull(clip)) {
+        try {
+            src = await load(clip);
+        } catch {
+            if (id === run) setFailed(url, true);
+            return 'failed';
+        }
+        if (id !== run) return 'stopped';
+    }
+    const outcome = await playElement(src);
+    if (outcome === 'failed') setFailed(url, true);
+    return outcome;
+}
+
+function speak(text: string, voiceURI?: string): Promise<Outcome> {
+    const { speechSynthesis } = window;
+    if (!speechSynthesis) return Promise.resolve('failed');
+    return new Promise((resolve) => {
+        finish = resolve;
+        const speech = new SpeechSynthesisUtterance(text);
+        utterance = speech;
+        const voice =
+            voiceURI &&
+            speechSynthesis.getVoices().find((v) => v.voiceURI === voiceURI);
+        if (voice) speech.voice = voice;
+        speech.onend = () => resolve('ended');
+        speech.onerror = () => resolve('failed');
+        speechSynthesis.speak(speech);
+    });
+}
+
+/** Stops the clip or speech that is playing, whoever started it. */
+export function stopCardAudio(): void {
+    run++;
+    finish?.('stopped');
+    finish = undefined;
+    element?.pause();
+    if (utterance) {
+        utterance = undefined;
+        window.speechSynthesis?.cancel();
+    }
+    if (state.playing) setState({ playing: undefined });
+}
+
+/**
+ * Plays sounds one after another, instead of whatever was playing. Returns a
+ * function that stops them, and does nothing once something else plays.
+ */
+export function playSounds(sounds: Sound[], voiceURI?: string): () => void {
+    stopCardAudio();
+    const id = run;
+    void (async () => {
+        for (const sound of sounds) {
+            if (sound.kind === 'speech') {
+                await speak(sound.text, voiceURI);
+            } else {
+                const outcome = await playClip(sound.clip, id);
+                if (id !== run) return;
+                setState({ playing: undefined });
+                // The browser wants a tap first, so the rest won't play either.
+                if (outcome === 'blocked') return;
+                if (outcome === 'failed' && sound.fallback) {
+                    await speak(sound.fallback, voiceURI);
+                }
+            }
+            if (id !== run) return;
+        }
+        utterance = undefined;
+    })();
+    return () => {
+        if (id === run) stopCardAudio();
+    };
+}
+
+const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+};
+
+/** Whether this clip is playing, and whether it failed the last time. */
+export function useClipState({ signedURL }: Clip) {
+    const { playing, failed } = useSyncExternalStore(subscribe, () => state);
+    return { playing: playing === signedURL, failed: failed.has(signedURL) };
+}

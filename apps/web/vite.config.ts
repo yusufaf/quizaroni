@@ -138,6 +138,9 @@ export default defineConfig({
                                 maxAgeSeconds: 60 * 60 * 24 * 365,
                             },
                             cacheableResponse: { statuses: [200] },
+                            // Safari asks for clips in ranges, also of a
+                            // cached one.
+                            rangeRequests: true,
                         },
                     },
                     {

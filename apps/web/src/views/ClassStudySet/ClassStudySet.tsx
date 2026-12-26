@@ -24,10 +24,10 @@ import {
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import ImageGallery from 'components/ImageGallery/ImageGallery';
+import CardMedia from 'components/CardMedia/CardMedia';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
-import type { Card, CardFileMetadata, Note, Studyset } from 'shared/types';
+import type { Note, Studyset } from 'shared/types';
 import { cardTextSx } from 'styles/cardText';
 import { useGetUser } from 'state/api/usersAPI';
 import {
@@ -36,12 +36,6 @@ import {
 } from 'state/local/hooks/useClassStudyset';
 import StudyModesGrid from 'views/ViewStudySet/StudyModesGrid/StudyModesGrid';
 import CopyClassSetDialog from './CopyClassSetDialog';
-
-const filesFor = (
-    card: Card,
-    association: CardFileMetadata['association']
-): CardFileMetadata[] =>
-    (card.files ?? []).filter((file) => file.association === association);
 
 type Actions = ReturnType<typeof useClassSetOverlayActions>;
 
@@ -262,8 +256,9 @@ const ClassStudySet = ({ studyset }: Props) => {
                         >
                             {card.term}
                         </Typography>
-                        <ImageGallery
-                            files={filesFor(card, 'term')}
+                        <CardMedia
+                            files={card.files}
+                            side="term"
                             maxHeight="7rem"
                         />
                         <Divider sx={{ mb: 1.5 }} />
@@ -273,8 +268,9 @@ const ClassStudySet = ({ studyset }: Props) => {
                         <Typography variant="body1" sx={cardTextSx}>
                             {card.definition}
                         </Typography>
-                        <ImageGallery
-                            files={filesFor(card, 'definition')}
+                        <CardMedia
+                            files={card.files}
+                            side="definition"
                             maxHeight="7rem"
                         />
                         <CardNotes

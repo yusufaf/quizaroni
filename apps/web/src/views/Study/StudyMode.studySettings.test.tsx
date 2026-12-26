@@ -433,6 +433,91 @@ describe('StudyMode Answer with (#426)', () => {
         expect(spoken).toEqual(['Alpha one']);
     });
 
+    describe('with a clip on both sides of the first card', () => {
+        const clip = (association: string) => ({
+            association,
+            contentType: 'audio/wav',
+            key: association,
+            name: 'clip.wav',
+            signedURL: `/api/files/${association}`,
+            // Unknown, so it streams.
+            size: 0,
+        });
+        const played: string[] = [];
+
+        beforeEach(() => {
+            played.length = 0;
+            vi.stubGlobal(
+                'Audio',
+                class {
+                    src = '';
+                    pause() {}
+                    play() {
+                        played.push(this.src);
+                        return Promise.resolve();
+                    }
+                }
+            );
+            const [first, ...rest] = original.cards;
+            sets[SET_A] = {
+                ...original,
+                cards: [
+                    { ...first, files: [clip('term'), clip('definition')] },
+                    ...rest,
+                ],
+            };
+        });
+
+        it('flashcards: plays the front on arrival and the answer on flip', async () => {
+            rememberAnswerWith('flashcards', 'definition', {
+                audioEnabled: true,
+            });
+            open('flashcards');
+            await act(async () => {});
+            expect(played).toEqual(['/api/files/term']);
+            fireEvent.click(screen.getByText('Alpha one'));
+            await act(async () => {});
+            expect(played).toEqual(['/api/files/term', '/api/files/definition']);
+            expect(spoken).toEqual([]);
+
+            // Auto-advance moves on from a timer; the next card has no clips
+            // and its answer must not be read before it is flipped.
+            fireEvent.click(
+                screen.getByRole('button', { name: /ratings.good/ })
+            );
+            await act(async () => vi.advanceTimersByTime(1000));
+            screen.getByText('Alpha two');
+            expect(spoken).toEqual([]);
+            expect(played).toHaveLength(2);
+        });
+
+        it('flashcards: plays nothing by itself while Audio is off', async () => {
+            rememberAnswerWith('flashcards', 'definition', {
+                audioEnabled: false,
+            });
+            open('flashcards');
+            await act(async () => {});
+            fireEvent.click(screen.getByText('Alpha one'));
+            await act(async () => {});
+            expect(played).toEqual([]);
+        });
+
+        it.each(['multiple-choice', 'type-write'])(
+            '%s: offers only the clip of what is asked',
+            async (mode) => {
+                rememberAnswerWith(mode as never, 'definition');
+                open(mode);
+                await act(async () => {});
+                screen.getByRole('button', { name: 'cardAudio.playTerm' });
+                expect(
+                    screen.queryByRole('button', {
+                        name: 'cardAudio.playDefinition',
+                    })
+                ).toBeNull();
+            }
+        );
+    });
+
     it('multiple-choice: Term asks the definition and offers terms', async () => {
         rememberAnswerWith('multiple-choice', 'term');
         open('multiple-choice');

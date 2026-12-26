@@ -1,4 +1,5 @@
 import type { Card, CardSide } from 'shared/types';
+import { imagesOn } from './cardFiles';
 
 export type MatchTile = {
     id: string;
@@ -20,12 +21,12 @@ export type PairResult =
     | { kind: 'wrong' };
 
 // The side's text plus its images, so cards that differ only by their images
-// stay apart. Case counts: Co and CO are different answers.
+// stay apart. Clips don't count: tiles don't play them, so two that look the
+// same must be able to trade. Case counts: Co and CO are different answers.
 export const tileKey = (card: Card, side: CardSide): string =>
     JSON.stringify([
         card[side].trim().normalize('NFC'),
-        ...(card.files ?? [])
-            .filter((file) => file.association === side)
+        ...imagesOn(card.files, side)
             .map((file) => file.key)
             .sort(),
     ]);

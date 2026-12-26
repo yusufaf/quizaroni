@@ -1,3 +1,4 @@
+import { imagesOn } from 'shared/utilities/cardFiles';
 import { useTranslation } from 'react-i18next';
 import { Card, Studyset, PrintConfig } from 'shared/types';
 import { LABEL_TERMINOLOGIES } from 'shared/constants';
@@ -87,12 +88,8 @@ const ListLayout = ({ studyset, cards, settings }: Props) => {
                                 {card.term}
                             </p>
                             {settings.includeFiles &&
-                                card.files
-                                    .filter(
-                                        (f) =>
-                                            f.association === 'term' &&
-                                            f.signedURL
-                                    )
+                                imagesOn(card.files, 'term')
+                                    .filter((f) => f.signedURL)
                                     .map((file, i) => (
                                         <FileImage
                                             key={i}
@@ -118,12 +115,8 @@ const ListLayout = ({ studyset, cards, settings }: Props) => {
                                 {card.definition}
                             </p>
                             {settings.includeFiles &&
-                                card.files
-                                    .filter(
-                                        (f) =>
-                                            f.association === 'definition' &&
-                                            f.signedURL
-                                    )
+                                imagesOn(card.files, 'definition')
+                                    .filter((f) => f.signedURL)
                                     .map((file, i) => (
                                         <FileImage
                                             key={i}

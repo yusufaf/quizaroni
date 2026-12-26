@@ -1,3 +1,4 @@
+import { fileKind, imagesOn } from 'shared/utilities/cardFiles';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Studyset, Card, PrintConfig } from 'shared/types';
@@ -172,12 +173,8 @@ export class ListPdfGenerator extends BasePdfGenerator {
         if (settings.includeFiles && card.files.length > 0) {
             finalY += 10;
 
-            const termFiles = card.files.filter(
-                (f) => f.association === 'term'
-            );
-            const defFiles = card.files.filter(
-                (f) => f.association === 'definition'
-            );
+            const termFiles = imagesOn(card.files, 'term');
+            const defFiles = imagesOn(card.files, 'definition');
 
             // Render term images on left
             if (termFiles.length > 0) {
@@ -260,8 +257,9 @@ export class ListPdfGenerator extends BasePdfGenerator {
             height += 20 + card.notes.length * 12;
         }
 
-        if (settings.includeFiles && card.files.length > 0) {
-            height += card.files.length * 160; // Approximate image height
+        if (settings.includeFiles) {
+            const images = card.files.filter((f) => fileKind(f) === 'image');
+            height += images.length * 160; // Approximate image height
         }
 
         return height;

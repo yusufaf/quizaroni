@@ -1,3 +1,4 @@
+import { imagesOn } from 'shared/utilities/cardFiles';
 import { useTranslation } from 'react-i18next';
 import { Card, Studyset, PrintConfig } from 'shared/types';
 import { getTerminology } from 'shared/utilities/terminology';
@@ -41,12 +42,8 @@ const FlashcardLayout = ({ studyset, cards, settings }: Props) => {
                             <FlashcardText>{card.term}</FlashcardText>
 
                             {settings.includeFiles &&
-                                card.files
-                                    .filter(
-                                        (f) =>
-                                            f.association === 'term' &&
-                                            f.signedURL
-                                    )
+                                imagesOn(card.files, 'term')
+                                    .filter((f) => f.signedURL)
                                     .map((file, i) => (
                                         <FileAttachment
                                             key={i}
@@ -86,12 +83,8 @@ const FlashcardLayout = ({ studyset, cards, settings }: Props) => {
                             <FlashcardText>{card.definition}</FlashcardText>
 
                             {settings.includeFiles &&
-                                card.files
-                                    .filter(
-                                        (f) =>
-                                            f.association === 'definition' &&
-                                            f.signedURL
-                                    )
+                                imagesOn(card.files, 'definition')
+                                    .filter((f) => f.signedURL)
                                     .map((file, i) => (
                                         <FileAttachment
                                             key={i}

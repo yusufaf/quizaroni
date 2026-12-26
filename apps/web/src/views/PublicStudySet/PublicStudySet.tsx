@@ -17,7 +17,7 @@ import {
     useGetPublicStudyset,
 } from 'state/api/studysetsAPI';
 import useBrowserTitle from 'hooks/useBrowserTitle';
-import ImageGallery from 'components/ImageGallery/ImageGallery';
+import CardMedia from 'components/CardMedia/CardMedia';
 import { CardFileMetadata } from 'shared/types';
 import ReportSetButton from 'shared/components/ReportSetButton/ReportSetButton';
 import SavePublicSetButton from 'shared/components/SavePublicSetButton/SavePublicSetButton';
@@ -27,7 +27,7 @@ type PublicCardFiles =
     GetPublicStudysetResponse['studyset']['cards'][number]['files'];
 
 // The public payload has no storage key or filename, so key by position plus
-// URL (a refreshed URL resets ImageGallery's error state) and label
+// URL (a refreshed URL resets CardMedia's error state) and label
 // generically. `files` can be missing when an older API response fails
 // validation and reaches the view raw.
 const toGalleryFiles = (
@@ -163,12 +163,13 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                         >
                             {card.term}
                         </Typography>
-                        <ImageGallery
+                        <CardMedia
                             files={toGalleryFiles(
                                 card.files,
                                 'term',
                                 t('publicView.termImage')
                             )}
+                            side="term"
                             maxHeight="7rem"
                         />
                         <Divider sx={{ mb: 1.5 }} />
@@ -178,12 +179,13 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                         <Typography variant="body1" sx={cardTextSx}>
                             {card.definition}
                         </Typography>
-                        <ImageGallery
+                        <CardMedia
                             files={toGalleryFiles(
                                 card.files,
                                 'definition',
                                 t('publicView.definitionImage')
                             )}
+                            side="definition"
                             maxHeight="7rem"
                         />
                     </Paper>
