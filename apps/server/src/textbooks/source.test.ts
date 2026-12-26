@@ -91,26 +91,50 @@ describe('reading', () => {
         expect(calls).toEqual(['index.json']);
     });
 
+    // Each body but the last is a usable book except for what its row names.
     test.each([
-        ['another book', book('b')],
-        ['no chapters', book('a', { chapters: [] })],
-        ['a bad status', () => new Response('', { status: 500 })],
-        ['something other than JSON', () => new Response('<html>')],
-        ['too much', () => new Response(new Uint8Array(2_000_001))],
+        ['another book', book('b'), 'unexpected data for a'],
+        ['no chapters', book('a', { chapters: [] }), 'unexpected data for a'],
         [
-            'a redirect',
-            ({ redirect }: RequestInit) => {
-                expect(redirect).toBe('error');
-                throw new TypeError('redirected');
-            },
+            'a bad status',
+            () => Response.json(book('a'), { status: 500 }),
+            '500',
         ],
-    ])('refuses %s', async (_name, reply) => {
+        [
+            'too much',
+            book('a', { attribution: 'x'.repeat(2_000_000) }),
+            'too large',
+        ],
+        [
+            'something other than JSON',
+            () => new Response('<html>'),
+            'not JSON',
+        ],
+    ])('refuses %s', async (_name, reply, reason) => {
         const { source, bodies } = setup(working());
         bodies['books/a.json'] = reply;
-        await expect(source.book('a')).rejects.toThrow('Textbook data');
+        await expect(source.book('a')).rejects.toThrow(
+            `Textbook data request failed: ${reason}`
+        );
         // The next try isn't held back when there is nothing to show.
         bodies['books/a.json'] = book('a');
         expect((await source.book('a'))?.slug).toBe('a');
+    });
+
+    test('refuses a redirect', async () => {
+        using server = Bun.serve({
+            port: 0,
+            fetch: ({ url }) =>
+                url.endsWith('/from')
+                    ? Response.redirect('/to')
+                    : Response.json(index(summary('a'))),
+        });
+        const via = (path: string) =>
+            new TextbookSource({
+                fetch: (_url, init) => fetch(new URL(path, server.url), init),
+            }).index();
+        expect((await via('/to')).books).toHaveLength(1);
+        await expect(via('/from')).rejects.toThrow('network');
     });
 });
 

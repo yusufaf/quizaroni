@@ -12,7 +12,7 @@ import {
 export const RATE_LIMIT = { windowMs: 60_000, max: 60 } as const;
 
 // Covers the index and a book together: Bun closes a request that has been
-// idle for 10 seconds. A slower load goes on and serves the next try.
+// idle for 10 seconds. A slower load goes on without the caller.
 const DEADLINE_MS = 8_000;
 
 export type TextbookDeps = {

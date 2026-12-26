@@ -20,7 +20,9 @@ export class TextbookSourceError extends Error {
 // Built by https://github.com/yusufaf/quizaroni-textbooks
 const BASE_URL = 'https://textbooks.quizaroni.com/v1/';
 const MAX_BYTES = 2_000_000;
-const FETCH_TIMEOUT_MS = 8_000;
+// Longer than anyone waits for an answer, so a slow download can still finish
+// and serve the next try.
+const FETCH_TIMEOUT_MS = 30_000;
 const CACHE = {
     freshMs: 6 * 60 * 60 * 1000,
     retryMs: 5 * 60 * 1000,
