@@ -154,7 +154,8 @@ function stripJpeg(input: Buffer): Buffer<ArrayBuffer> {
         }
         if (marker === EOI) {
             // Anything after the end is another file: a motion photo's video,
-            // or a second picture with its own location.
+            // or a second picture with its own location. That includes the
+            // extra layer of an HDR photo, which then shows as a normal one.
             out.keep(at, at + 2);
             break;
         }
@@ -288,14 +289,16 @@ const GIF_TRAILER = Buffer.from([0x3b]);
 const gifTableBytes = (flags: number) =>
     flags & 0x80 ? 3 << ((flags & 7) + 1) : 0;
 
-/** Timing and transparency, drawn text, and how often an animation loops. */
+/** Timing and transparency, how often an animation loops, and its colours. */
 function keepsGifExtension(input: Buffer, at: number): boolean {
     const label = input[at + 1];
-    if (label === 0xf9 || label === 0x01) return true;
+    if (label === 0xf9) return true;
     return (
         label === 0xff &&
         input[at + 2] === 11 &&
-        (has(input, at + 3, 'NETSCAPE2.0') || has(input, at + 3, 'ANIMEXTS1.0'))
+        (has(input, at + 3, 'NETSCAPE2.0') ||
+            has(input, at + 3, 'ANIMEXTS1.0') ||
+            has(input, at + 3, 'ICCRGBG1012'))
     );
 }
 

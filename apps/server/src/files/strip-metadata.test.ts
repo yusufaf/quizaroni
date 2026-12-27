@@ -350,6 +350,24 @@ describe('GIF', () => {
         expect(stripImageMetadata(taggedGif(), GIF)).toEqual(plainGif());
     });
 
+    test('keeps a colour profile and drops text viewers never show', () => {
+        const extension = (label: number, head: Buffer) =>
+            Buffer.concat([
+                Buffer.from([0x21, label, head.length]),
+                head,
+                Buffer.from([secret.length]),
+                secret,
+                Buffer.from([0]),
+            ]);
+        const profile = extension(0xff, latin1('ICCRGBG1012'));
+        const plainText = extension(0x01, Buffer.alloc(12));
+        const gif = (...extensions: Buffer[]) =>
+            Buffer.concat([GIF_START, ...extensions, gifFrame(0x44), GIF_END]);
+        expect(stripImageMetadata(gif(profile, plainText), GIF)).toEqual(
+            gif(profile)
+        );
+    });
+
     test('a cut-off picture keeps the part that arrived', () => {
         const cut = plainGif().subarray(0, -3);
         // One data byte is left, so its block says one, then ends.
