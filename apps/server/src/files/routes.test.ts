@@ -13,6 +13,7 @@ import {
     startUpload,
     uploadCardFile,
 } from '../testing/files';
+import { photoJpeg, pngChunk, PRIVATE } from '../testing/images';
 import {
     apiGet,
     apiPut,
@@ -28,6 +29,7 @@ import {
     rowOf,
     studysetPost,
 } from '../testing/studysets';
+import { stripImageMetadata } from './strip-metadata';
 
 let current: RouteHarness | undefined;
 
@@ -67,10 +69,12 @@ async function setWithCard(h: RouteHarness, cookie: string) {
 const userIdOf = (h: RouteHarness) =>
     h.db.select().from(session).all().at(-1)!.userId;
 
+// PNG_BYTES with a picture chunk of zeros that fills up the size.
 const pngOfSize = (size: number) => {
-    const bytes = new Uint8Array(size);
-    bytes.set(PNG_BYTES.slice(0, 16));
-    return bytes;
+    const header = PNG_BYTES.slice(0, 33);
+    const end = PNG_BYTES.slice(-12);
+    const data = new Uint8Array(size - header.length - end.length - 12);
+    return new Uint8Array(Buffer.concat([header, pngChunk('IDAT', data), end]));
 };
 
 describe('upload and view', () => {
@@ -201,13 +205,53 @@ describe('upload and view', () => {
     });
 });
 
+describe('hidden data in a file', () => {
+    test('a photo is stored and served without its location', async () => {
+        const h = await harness();
+        const { cookie } = await signUp(h);
+        const set = await setWithCard(h, cookie);
+        const photo = await photoJpeg();
+        const file = await okJson<Uploaded>(
+            uploadCardFile(h, cookie, {
+                studysetUUID: set,
+                bytes: photo,
+                cardUUID: 'c1',
+                association: 'term',
+            })
+        );
+        const res = await apiGet(h, file.signedURL, { cookie });
+        expect(res.headers.get('content-type')).toBe('image/jpeg');
+        const served = Buffer.from(await res.arrayBuffer());
+        expect(served).toEqual(stripImageMetadata(photo, 'image/jpeg'));
+        expect(served.includes(PRIVATE)).toBe(false);
+        expect(file.size).toBe(served.length);
+        const stored = (await getSet(h, cookie, set)).cards[0]!.files;
+        expect(stored).toMatchObject([{ size: served.length }]);
+    });
+
+    test('an audio file is stored as it was sent', async () => {
+        const h = await harness();
+        const { cookie } = await signUp(h);
+        const set = await setWithCard(h, cookie);
+        const file = await okJson<Uploaded>(
+            uploadCardFile(h, cookie, {
+                studysetUUID: set,
+                bytes: WAV_BYTES,
+                contentType: 'audio/wav',
+            })
+        );
+        const res = await apiGet(h, file.signedURL, { cookie });
+        expect(new Uint8Array(await res.arrayBuffer())).toEqual(WAV_BYTES);
+    });
+});
+
 describe('parts', () => {
     test('two parts out of order assemble in order', async () => {
         const h = await harness();
         const { cookie } = await signUp(h);
         const set = await setWithCard(h, cookie);
         const bytes = pngOfSize(10_000_005);
-        bytes[10_000_004] = 7;
+        const last = bytes.at(-1);
         const upload = await startUpload(h, cookie, set);
         const [u1, u2] = await partURLs(h, cookie, upload, 2);
         const r2 = await apiPut(h, u2!, bytes.slice(10_000_000), { cookie });
@@ -223,7 +267,7 @@ describe('parts', () => {
             await (await apiGet(h, file.signedURL, { cookie })).arrayBuffer()
         );
         expect(served.length).toBe(bytes.length);
-        expect(served[10_000_004]).toBe(7);
+        expect(served.at(-1)).toBe(last);
     });
 
     test('a repeat PUT replaces the part completely', async () => {

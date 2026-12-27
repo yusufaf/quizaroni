@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { HTML_BYTES, PNG_BYTES, SVG_BYTES } from '../testing/files';
+import { photoJpeg } from '../testing/images';
 import {
     apiGet,
     apiRequest,
@@ -7,7 +8,9 @@ import {
     type RouteHarness,
     signUp,
 } from '../testing/route-harness';
+import { okJson } from '../testing/studysets';
 import { MAX_AVATAR_BYTES } from './keys';
+import { stripImageMetadata } from './strip-metadata';
 
 let current: RouteHarness | undefined;
 
@@ -57,6 +60,19 @@ describe('profile picture upload', () => {
         expect(mine.headers.get('content-type')).toBe('image/png');
         expect((await apiGet(h, url, { cookie: b.cookie })).status).toBe(404);
         expect((await apiGet(h, url)).status).toBe(401);
+    });
+
+    test('stores a photo without its location', async () => {
+        const h = await harness();
+        const { cookie } = await signUp(h);
+        const photo = await photoJpeg();
+        const { url } = await okJson<{ url: string }>(
+            upload(h, cookie, b64(photo))
+        );
+        const res = await apiGet(h, url, { cookie });
+        expect(Buffer.from(await res.arrayBuffer())).toEqual(
+            stripImageMetadata(photo, 'image/jpeg')
+        );
     });
 
     test.each([

@@ -57,6 +57,7 @@ const FloatingCard = ({
                     delay: floatDelay * 0.3,
                 },
             }}
+            data-testid="floating-card"
             style={{ width: '100%', height: '100%' }}
         >
             <Box

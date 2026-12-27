@@ -1,13 +1,17 @@
-import { constants, copyFileSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { Db } from '../db';
 import { account, studyset, user, userProfile } from '../db/schema';
+import { SNIFF_BYTES, sniffContentType } from '../files/sniff';
 import type { FileStore } from '../files/store';
+import { isImageType, stripImageMetadata } from '../files/strip-metadata';
+import { isPlainObject } from '../users/metadata';
 import type { ImportPlan } from './plan';
 
 /**
- * Copies the planned files (when `files` is given) and inserts every row in one
- * transaction. A dry run passes no FileStore and an in-memory DB.
+ * Copies the planned files (when `files` is given), without the metadata in
+ * images, and inserts every row in one transaction. A dry run passes no
+ * FileStore and an in-memory DB.
  */
 export function applyImport(
     db: Db,
@@ -23,13 +27,20 @@ export function applyImport(
     }
 
     const placed: string[] = [];
+    const cleanedSizes = new Map<string, number>();
     try {
         if (files) {
             for (const copy of plan.copies) {
                 const to = files.pathOf(copy.to);
                 if (!to) throw new Error(`Unsafe file key ${copy.to}`);
                 mkdirSync(dirname(to), { recursive: true });
-                copyFileSync(copy.from, to, constants.COPYFILE_EXCL);
+                let data = readFileSync(copy.from);
+                const type = sniffContentType(data.subarray(0, SNIFF_BYTES));
+                if (isImageType(type)) {
+                    data = stripImageMetadata(data, type);
+                    cleanedSizes.set(copy.to, data.length);
+                }
+                writeFileSync(to, data, { flag: 'wx' });
                 placed.push(to);
             }
         }
@@ -42,7 +53,12 @@ export function applyImport(
                         tx.insert(account).values(a).run();
                 }
                 for (const s of plan.studysets)
-                    tx.insert(studyset).values(s).run();
+                    tx.insert(studyset)
+                        .values({
+                            ...s,
+                            cards: withCleanedSizes(s.cards, cleanedSizes),
+                        })
+                        .run();
             },
             { behavior: 'immediate' }
         );
@@ -50,4 +66,23 @@ export function applyImport(
         for (const path of placed) rmSync(path, { force: true });
         throw err;
     }
+}
+
+/** The cards with the stored size on each file whose metadata was removed. */
+function withCleanedSizes(
+    cards: ImportPlan['studysets'][number]['cards'],
+    sizes: ReadonlyMap<string, number>
+) {
+    return cards?.map((card) =>
+        Array.isArray(card.files)
+            ? {
+                  ...card,
+                  files: card.files.map((file: unknown) => {
+                      if (!isPlainObject(file)) return file;
+                      const size = sizes.get(String(file.key));
+                      return size === undefined ? file : { ...file, size };
+                  }),
+              }
+            : card
+    );
 }

@@ -3,6 +3,7 @@ import { Box, Zoom, Fab } from '@mui/material';
 import { ArrowUpward } from '@mui/icons-material';
 import useScrollTrigger from '@mui/material/useScrollTrigger';
 import { useTranslation } from 'react-i18next';
+import { scrollBehavior } from 'shared/utilities/scrollBehavior';
 
 const ScrollToTopFab = () => {
     const { t } = useTranslation();
@@ -13,7 +14,7 @@ const ScrollToTopFab = () => {
         threshold: 100,
     });
     const scrollToTop = useCallback(() => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: scrollBehavior() });
     }, []);
     return (
         <Zoom in={trigger}>

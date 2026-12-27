@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync, readdirSync } from 'node:fs';
 import { studyset } from '../db/schema';
+import { stripImageMetadata } from '../files/strip-metadata';
 import { userIdOf } from '../testing/classes';
 import {
     completeUpload,
@@ -9,6 +10,7 @@ import {
     startUpload,
     uploadCardFile,
 } from '../testing/files';
+import { photoJpeg } from '../testing/images';
 import {
     apiPut,
     apiRequest,
@@ -242,6 +244,18 @@ describe('uploads past the storage quota', () => {
         expect(existsSync(h.files.filesDir) ? storedSets(h) : []).toEqual([]);
         expect(readdirSync(h.files.stagingDir)).toEqual([]);
         expect((await getSet(h, cookie, SET_ID)).cards[0]!.files).toEqual([]);
+    });
+
+    test('a photo counts without the metadata that is removed', async () => {
+        const photo = await photoJpeg();
+        const size = stripImageMetadata(photo, 'image/jpeg').length;
+        expect(size).toBeLessThan(photo.length);
+        const { h, cookie } = await setup({ storageBytes: size });
+        await setWithCard(h, cookie, SET_ID);
+        await okJson(
+            uploadCardFile(h, cookie, { studysetUUID: SET_ID, bytes: photo })
+        );
+        expect(h.files.studysetBytes(SET_ID)).toBe(size);
     });
 
     test('two uploads finishing together cannot both take the last space', async () => {

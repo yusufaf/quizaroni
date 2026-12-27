@@ -13,6 +13,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from 'state/queryClient';
 import { AppWrapper } from 'styles/AppStyles';
 import { useLocation } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import { ShortcutProvider } from 'shared/keyboard/ShortcutRegistry';
 import { useGlobalKeyListener } from 'shared/keyboard/useGlobalKeyListener';
 import { ShortcutHelpModal } from 'shared/keyboard/ShortcutHelpModal';
@@ -75,43 +76,45 @@ const App = () => {
     } = useGlobalStore();
 
     return (
-        <QueryClientProvider client={queryClient}>
-            <ThemeSync />
-            <ShortcutProvider>
-                <Suspense fallback={null}>
-                    <GlobalSyncInitializer enableSync={true} />
-                    <GamificationSyncInitializer />
-                </Suspense>
-                <AppWrapper>
-                    <SkipLink />
-                    <NavBar />
-                    {loadingActions.length > 0 && <LoadingIndicator />}
-                    <AppMain>
-                        <RouteErrorBoundary>
-                            <AppRoutes />
-                        </RouteErrorBoundary>
-                    </AppMain>
-                    <Footer />
-                    <MobileBottomNav />
-                </AppWrapper>
-                <MountOnFirstOpen open={feedbackDialogOpen}>
-                    <FeedbackDialog />
-                </MountOnFirstOpen>
-                <ToastContainer theme={theme} />
-                <PwaUpdateToast />
-                <InstallAppPrompt />
-                <MountOnFirstOpen open={!!confirmDialogProps?.open}>
-                    <GlobalConfirmDialog />
-                </MountOnFirstOpen>
-                <MountOnFirstOpen open={!!labelsDialogProps?.open}>
-                    <ManageLabelsDialog />
-                </MountOnFirstOpen>
-                <MountOnFirstOpen open={logoutConfirmOpen}>
-                    <LogoutConfirmDialog />
-                </MountOnFirstOpen>
-                <ShortcutLayer />
-            </ShortcutProvider>
-        </QueryClientProvider>
+        <MotionConfig reducedMotion="user">
+            <QueryClientProvider client={queryClient}>
+                <ThemeSync />
+                <ShortcutProvider>
+                    <Suspense fallback={null}>
+                        <GlobalSyncInitializer enableSync={true} />
+                        <GamificationSyncInitializer />
+                    </Suspense>
+                    <AppWrapper>
+                        <SkipLink />
+                        <NavBar />
+                        {loadingActions.length > 0 && <LoadingIndicator />}
+                        <AppMain>
+                            <RouteErrorBoundary>
+                                <AppRoutes />
+                            </RouteErrorBoundary>
+                        </AppMain>
+                        <Footer />
+                        <MobileBottomNav />
+                    </AppWrapper>
+                    <MountOnFirstOpen open={feedbackDialogOpen}>
+                        <FeedbackDialog />
+                    </MountOnFirstOpen>
+                    <ToastContainer theme={theme} />
+                    <PwaUpdateToast />
+                    <InstallAppPrompt />
+                    <MountOnFirstOpen open={!!confirmDialogProps?.open}>
+                        <GlobalConfirmDialog />
+                    </MountOnFirstOpen>
+                    <MountOnFirstOpen open={!!labelsDialogProps?.open}>
+                        <ManageLabelsDialog />
+                    </MountOnFirstOpen>
+                    <MountOnFirstOpen open={logoutConfirmOpen}>
+                        <LogoutConfirmDialog />
+                    </MountOnFirstOpen>
+                    <ShortcutLayer />
+                </ShortcutProvider>
+            </QueryClientProvider>
+        </MotionConfig>
     );
 };
 
