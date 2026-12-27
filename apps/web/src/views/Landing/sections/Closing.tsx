@@ -14,13 +14,14 @@ const Closing = () => {
     const { palette } = useTheme();
     const headline = useHeadline('closing');
     const dark = palette.mode === 'dark';
+    const ink = dark ? palette.text.primary : palette.background.paper;
 
     return (
         <Box
             component="section"
             sx={{
                 backgroundColor: dark ? 'background.paper' : 'text.primary',
-                color: dark ? 'text.primary' : 'background.paper',
+                color: ink,
             }}
         >
             <Box
@@ -46,7 +47,7 @@ const Closing = () => {
                         minHeight: '3.25rem',
                         paddingX: '1.625rem',
                         fontSize: '1.0625rem',
-                        '&.Mui-focusVisible': { outlineColor: 'currentColor' },
+                        '&.Mui-focusVisible': { outlineColor: ink },
                         ...(palette.other.highContrast && {
                             border: '2px solid',
                         }),

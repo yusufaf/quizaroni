@@ -5,12 +5,23 @@ import { useTranslation } from 'react-i18next';
 import { stringSimilarity } from 'shared/utilities/stringSimilarity';
 import { FIRST_REVIEW_DAYS } from '../reviewDays';
 
-const Status = ({ children }: { children?: ReactNode }) => (
+type Message = { text: string; attempt: number };
+
+const useMessage = () => {
+    const [message, setMessage] = useState<Message>({ text: '', attempt: 0 });
+    const say = (text: string) =>
+        setMessage(({ attempt }) => ({ text, attempt: attempt + 1 }));
+    return [message, say] as const;
+};
+
+const Status = ({ message }: { message: Message }) => (
     <Typography
         role="status"
         sx={{ minHeight: '1.5em', fontWeight: 600, textAlign: 'center' }}
     >
-        {children}
+        {/* A new element each time, so the same answer twice in a row is
+            still announced. */}
+        <span key={message.attempt}>{message.text}</span>
     </Typography>
 );
 
@@ -161,7 +172,12 @@ export const FlashcardDemo = () => {
 export const MultipleChoiceDemo = () => {
     const { t } = useTranslation();
     const [picked, setPicked] = useState<number>();
+    const [message, say] = useMessage();
     const right = 1;
+    const pick = (i: number) => {
+        setPicked(i);
+        say(i === right ? t('landing.modes.right') : t('landing.modes.wrong'));
+    };
     const options = [
         t('landing.sample.wrong1'),
         t('landing.sample.definition'),
@@ -177,18 +193,13 @@ export const MultipleChoiceDemo = () => {
                         key={option}
                         on={picked === i}
                         filled={picked === i && i === right}
-                        onClick={() => setPicked(i)}
+                        onClick={() => pick(i)}
                     >
                         {option}
                     </Choice>
                 ))}
             </Grid>
-            <Status>
-                {picked !== undefined &&
-                    (picked === right
-                        ? t('landing.modes.right')
-                        : t('landing.modes.wrong'))}
-            </Status>
+            <Status message={message} />
         </>
     );
 };
@@ -199,7 +210,7 @@ export const MatchingDemo = () => {
     const { t } = useTranslation();
     const [picked, setPicked] = useState<number>();
     const [matched, setMatched] = useState<number[]>([]);
-    const [message, setMessage] = useState('');
+    const [message, say] = useMessage();
     const pairs = [
         [t('landing.sample.pair1Term'), t('landing.sample.pair1Definition')],
         [t('landing.sample.pair2Term'), t('landing.sample.pair2Definition')],
@@ -209,20 +220,20 @@ export const MatchingDemo = () => {
     const pickTerm = (i: number) => {
         if (matched.includes(i)) return;
         setPicked(i);
-        setMessage('');
+        say('');
     };
 
     const pickDefinition = (i: number) => {
         if (matched.includes(i)) return;
         if (picked === undefined) {
-            setMessage(t('landing.modes.match'));
+            say(t('landing.modes.match'));
         } else if (picked !== i) {
-            setMessage(t('landing.modes.wrong'));
+            say(t('landing.modes.wrong'));
         } else {
             const next = [...matched, i];
             setMatched(next);
             setPicked(undefined);
-            setMessage(
+            say(
                 next.length === pairs.length
                     ? t('landing.modes.matched')
                     : t('landing.modes.right')
@@ -255,7 +266,7 @@ export const MatchingDemo = () => {
                     ])}
                 </Grid>
             </Middle>
-            <Status>{message}</Status>
+            <Status message={message} />
         </>
     );
 };
@@ -266,7 +277,7 @@ const CLOSE_ENOUGH = 0.75;
 export const TypeWriteDemo = () => {
     const { t } = useTranslation();
     const [answer, setAnswer] = useState('');
-    const [message, setMessage] = useState('');
+    const [message, say] = useMessage();
     const inputId = useId();
 
     const check = (event: FormEvent) => {
@@ -281,7 +292,7 @@ export const TypeWriteDemo = () => {
             (text) =>
                 stringSimilarity(typed, text.toLowerCase()) >= CLOSE_ENOUGH
         );
-        setMessage(right ? t('landing.modes.right') : t('landing.modes.wrong'));
+        say(right ? t('landing.modes.right') : t('landing.modes.wrong'));
     };
 
     return (
@@ -305,14 +316,17 @@ export const TypeWriteDemo = () => {
                         fullWidth
                         autoComplete="off"
                         value={answer}
-                        onChange={(event) => setAnswer(event.target.value)}
+                        onChange={(event) => {
+                            setAnswer(event.target.value);
+                            say('');
+                        }}
                     />
                 </Box>
                 <Button type="submit" variant="contained" size="large">
                     {t('landing.modes.check')}
                 </Button>
             </Box>
-            <Status>{message}</Status>
+            <Status message={message} />
         </>
     );
 };
@@ -323,7 +337,12 @@ export const ReviewDemo = () => {
     const { t } = useTranslation();
     const { t: tStudy } = useTranslation('study');
     const [grade, setGrade] = useState<(typeof GRADES)[number]>();
+    const [message, say] = useMessage();
     const days = grade && FIRST_REVIEW_DAYS[grade];
+    const rate = (key: (typeof GRADES)[number]) => {
+        setGrade(key);
+        say(t('landing.modes.back', { count: FIRST_REVIEW_DAYS[key] }));
+    };
     return (
         <>
             <Middle>
@@ -356,7 +375,7 @@ export const ReviewDemo = () => {
                     <Choice
                         key={key}
                         on={grade === key}
-                        onClick={() => setGrade(key)}
+                        onClick={() => rate(key)}
                     >
                         {tStudy(`ratings.${key}`)}
                     </Choice>
@@ -383,7 +402,7 @@ export const ReviewDemo = () => {
                     />
                 )}
             </Box>
-            <Status>{days && t('landing.modes.back', { count: days })}</Status>
+            <Status message={message} />
         </>
     );
 };

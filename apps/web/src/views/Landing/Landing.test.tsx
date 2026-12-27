@@ -71,6 +71,16 @@ describe('Landing', () => {
         }
     });
 
+    it('shows a focus ring on the closing button', () => {
+        const button = screen
+            .getAllByRole('link', { name: 'Make a study set' })
+            .at(-1)!;
+        button.classList.add('Mui-focusVisible');
+        const section = getComputedStyle(button.closest('section')!);
+        expect(getComputedStyle(button).outlineColor).toBe(section.color);
+        expect(section.color).not.toBe(section.backgroundColor);
+    });
+
     it('turns the hero card over, then moves to the next one', async () => {
         const card = () => screen.getByTestId('hero-card');
         expect(card().textContent).toBe('la mariposa');
@@ -92,6 +102,25 @@ describe('Landing', () => {
         expect(status()).toBe('Not that one. Try again.');
         press('the butterfly');
         expect(status()).toBe('Right.');
+    });
+
+    it('announces a second wrong answer', () => {
+        chooseMode('Multiple Choice');
+        press('the moth');
+        const first = screen.getByRole('status').firstChild;
+        press('the bee');
+        expect(status()).toBe('Not that one. Try again.');
+        expect(screen.getByRole('status').firstChild).not.toBe(first);
+    });
+
+    it('clears the verdict while the answer is edited', () => {
+        chooseMode('Type & Write');
+        const input = screen.getByLabelText('Type the definition');
+        fireEvent.change(input, { target: { value: 'the bee' } });
+        press('Check');
+        expect(status()).toBe('Not that one. Try again.');
+        fireEvent.change(input, { target: { value: 'the be' } });
+        expect(status()).toBe('');
     });
 
     it('matches three pairs', () => {
