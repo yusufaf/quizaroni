@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 120 120" fill="none">
 <g transform="rotate(-7 64 30)">
-<rect x="46" y="12" width="36" height="27" rx="4" fill="#fff" stroke="currentColor" stroke-width="3.4"/>
-<path d="M53.5 21H67M53.5 29.5H74" stroke="#23242a" stroke-width="3.4" stroke-linecap="round"/>
+<rect class="pasta-card" x="46" y="12" width="36" height="27" rx="4" fill="#fff" stroke="currentColor" stroke-width="3.4"/>
+<path class="pasta-writing" d="M53.5 21H67M53.5 29.5H74" stroke="#23242a" stroke-width="3.4" stroke-linecap="round"/>
 </g>
 <path d="M88.38 28.99A46 46 0 1 1 39.62 28.99L52.34 49.34A22 22 0 1 0 75.66 49.34Z" class="pasta-fill" fill="#fdbb2d" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/>
 <path d="M88.57 50.79A30 30 0 1 1 39.43 50.79" class="pasta-detail" stroke="#23242a" stroke-width="2.72" stroke-linecap="round"/>

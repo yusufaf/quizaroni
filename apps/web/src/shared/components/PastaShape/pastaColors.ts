@@ -5,9 +5,9 @@ import { PASTA_GOLD, PASTA_INK, PASTA_SHADE } from 'shared/theme/pasta';
 // Drawn with outlines only. The fill still covers what is behind a shape, so
 // it takes the background's colour; `--pasta-bg` sets it on other surfaces.
 const outlined = (background: string) => ({
-    '& .pasta-fill, & .pasta-shade': { fill: background },
+    '& .pasta-fill, & .pasta-shade, & .pasta-card': { fill: background },
     '& .pasta-solid': { fill: 'currentColor' },
-    '& .pasta-detail': { stroke: 'currentColor' },
+    '& .pasta-detail, & .pasta-writing': { stroke: 'currentColor' },
 });
 
 /**
