@@ -38,11 +38,15 @@ test.beforeAll(async ({ browser }) => {
 });
 
 // The different transforms `selector` goes through in 40 frames, counting from
-// just before it is clicked when `click` is set.
+// just before it is clicked when `click` is set. The first frames are skipped:
+// framer-motion puts the element in its starting place during them.
 const transforms = (page: Page, selector: string, click: boolean) =>
     page.evaluate(
         async ([sel, press]) => {
             const el = document.querySelector<HTMLElement>(sel)!;
+            for (let i = 0; i < 10; i++) {
+                await new Promise(requestAnimationFrame);
+            }
             const seen = new Set([getComputedStyle(el).transform]);
             if (press) el.click();
             for (let i = 0; i < 40; i++) {
