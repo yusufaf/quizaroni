@@ -319,72 +319,74 @@
     },
     "landing": {
         "hero": {
-            "headlineStart": "Learn anything.",
-            "headlineEnd": "Remember",
-            "headlineHighlight": "everything.",
-            "subheadline": "Quizaroni turns any topic into flashcards you'll actually enjoy studying — with real spaced repetition, offline access, and your data always yours.",
-            "signUpCta": "Get Started Free",
-            "exploreCta": "Explore Sets",
-            "trustLine": "Free forever • Open source • No credit card required"
+            "headlineTop": "Term in one end,",
+            "headlineBottom": "definition out the other.",
+            "body": "Quizaroni is a free flashcard app with five ways to study. Bring your decks from Quizlet or Anki, and keep going when the wifi drops.",
+            "createCta": "Make a study set",
+            "importCta": "Import a deck"
         },
-        "flashcards": {
-            "biologyLabel": "Biology",
-            "biologyTerm": "Mitochondria",
-            "biologyDefinition": "The powerhouse of the cell.",
-            "spanishLabel": "Spanish",
-            "spanishTerm": "Biblioteca",
-            "calculusLabel": "Calculus",
-            "calculusTerm": "d/dx sin(x) = ?",
-            "calculusAnswer": "cos(x)",
-            "historyLabel": "History",
-            "historyTerm": "1776"
+        "card": {
+            "showDefinition": "Show definition",
+            "showTerm": "Show term",
+            "next": "Next card"
         },
-        "features": {
-            "sectionTitle": "Everything you need to study smarter",
-            "sectionSubtitle": "Tools built for how your brain actually learns.",
-            "create": {
-                "title": "Create or import in seconds",
-                "description": "Type your cards, paste a list, or import an existing deck straight from Quizlet or Anki. Your notes become a study set in seconds."
-            },
-            "study": {
-                "title": "Study modes that stick",
-                "description": "Flip, quiz, match, and write. Switch modes to keep things fresh and memory strong."
-            },
-            "progress": {
-                "title": "Remember it with spaced repetition",
-                "description": "A proven spaced-repetition system schedules each card right before you'd forget it — with mastery stats that show your growth."
-            },
-            "share": {
-                "title": "Share it, or keep it yours",
-                "description": "Publish a set for anyone to study and browse the community in Explore, or keep it private. You can study offline, and your data exports anytime."
-            }
+        "sample": {
+            "termLanguage": "es",
+            "term": "la mariposa",
+            "definition": "the butterfly",
+            "accepted": "butterfly",
+            "wrong1": "the moth",
+            "wrong2": "the bee",
+            "wrong3": "the wing",
+            "pair1Term": "el perro",
+            "pair1Definition": "the dog",
+            "pair2Term": "el gato",
+            "pair2Definition": "the cat",
+            "pair3Term": "la casa",
+            "pair3Definition": "the house",
+            "pair4Term": "el libro",
+            "pair4Definition": "the book",
+            "acid": "sulfuric acid",
+            "mitosis": "mitosis",
+            "mitosisDefinition": "one cell divides into two identical cells"
         },
-        "switching": {
-            "heading": "Switching from Quizlet or Anki?",
-            "body": "Bring your cards with you. Sign up free, then import your Quizlet export, Anki deck or CSV file.",
-            "button": "Sign Up and Import",
+        "modes": {
+            "heading": "One card comes out in five shapes.",
+            "body": "Type {{term}} once, study it five ways. Pick a shape.",
+            "label": "Study modes",
+            "match": "Pick a term, then its definition.",
+            "type": "Type the definition",
+            "check": "Check",
+            "right": "Right.",
+            "wrong": "Not that one. Try again.",
+            "matched": "All three matched.",
+            "rate": "How well did you know it?",
+            "back_one": "Back tomorrow.",
+            "back_other": "Back in {{count}} days."
+        },
+        "pasta": {
+            "ravioli": "Ravioli",
+            "rigatoni": "Rigatoni",
+            "farfalle": "Farfalle",
+            "penne": "Penne",
+            "fusilli": "Fusilli"
+        },
+        "import": {
+            "heading": "Bring the deck you already have.",
+            "body": "In Quizlet, export a set and copy the text. Paste it here and every line becomes a card.",
+            "files": "Anki decks work too, as .apkg or .colpkg files. So do .csv, .txt, .md and .json. You can take any set back out as a file whenever you like."
+        },
+        "selfHost": {
+            "heading": "Run the whole thing yourself, if you want.",
+            "body": "Quizaroni is open source under the MIT license. The app on quizaroni.com is the same one you can put on your own server, with a Docker image or a single file for Windows, macOS or Linux.",
+            "link": "Read the self-hosting guide",
+            "offlineHeading": "No wifi? Keep studying.",
+            "offlineBody": "Open a set once and it stays on your device. What you study offline is saved, then synced to your account when you’re back online."
+        },
+        "closing": {
+            "heading": "Put your first term in.",
             "compareQuizlet": "Compare with Quizlet",
             "compareAnki": "Compare with Anki"
-        },
-        "howItWorks": {
-            "sectionTitle": "Get started in under a minute",
-            "step1": {
-                "title": "Sign up free",
-                "description": "Create your profile in seconds. No credit card, no catch."
-            },
-            "step2": {
-                "title": "Build your first deck",
-                "description": "Add cards any way you like — type them, paste a list, or import straight from Quizlet or Anki."
-            },
-            "step3": {
-                "title": "Start studying",
-                "description": "Pick a mode and go. Your progress saves automatically."
-            }
-        },
-        "footerCta": {
-            "headline": "Ready to learn something new?",
-            "subheadline": "Join Quizaroni free and start studying today.",
-            "button": "Get Started Free"
         }
     },
     "home": {

@@ -63,12 +63,28 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
         test.use({ reducedMotion });
         const reduced = reducedMotion === 'reduce';
 
-        test('landing cards', async ({ page }) => {
+        test('landing card', async ({ page }) => {
             await page.goto('/');
-            const card = '[data-testid="floating-card"]';
-            await expect(page.locator(card).first()).toBeVisible();
-            const count = await transforms(page, card, false);
-            if (reduced) expect(count).toBe(1);
+            const card = page.getByTestId('hero-card');
+            await expect(card).toHaveText('la mariposa');
+            // The button moves the card, not a click on the card, and each
+            // side is a new element.
+            const count = await page.evaluate(async () => {
+                const find = () =>
+                    document.querySelector('[data-testid="hero-card"]');
+                const seen = new Set<string>();
+                [...document.querySelectorAll('button')]
+                    .find((b) => b.textContent === 'Show definition')!
+                    .click();
+                for (let i = 0; i < 40; i++) {
+                    await new Promise(requestAnimationFrame);
+                    const el = find();
+                    if (el) seen.add(getComputedStyle(el).transform);
+                }
+                return seen.size;
+            });
+            await expect(card).toHaveText('the butterfly');
+            if (reduced) expect(count).toBeLessThanOrEqual(2);
             else expect(count).toBeGreaterThan(5);
         });
 

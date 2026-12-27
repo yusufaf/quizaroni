@@ -4,8 +4,8 @@
 
 # Quizaroni
 
-Turn any topic into flashcards you'll actually enjoy studying, with five study
-modes, real spaced repetition, offline access, and public sharing. Free.
+A free flashcard app with five ways to study and spaced repetition. Import your
+Quizlet or Anki decks, keep studying offline, and share the sets you make.
 
 **Try it: [quizaroni.com](https://quizaroni.com)**
 
@@ -17,7 +17,7 @@ backups and upgrades.
 [Quizlet](https://docs.quizaroni.com/compare/quizlet/) and
 [Anki](https://docs.quizaroni.com/compare/anki/).
 
-![Quizaroni landing page](./apps/web/public/og-image.png)
+![The words "Term in one end, definition out the other" above a flashcard between two big macaroni](./apps/web/public/og-image.png)
 
 ## Development
 

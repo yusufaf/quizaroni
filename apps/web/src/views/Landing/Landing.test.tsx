@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
+import { MotionConfig } from 'framer-motion';
 import { ThemeProvider } from '@mui/material/styles';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import i18n from 'i18n';
@@ -11,75 +18,116 @@ const SignUpProbe = () => (
     <p data-testid="from">{String(useLocation().state?.from)}</p>
 );
 
-const renderLanding = () =>
-    render(
-        <ThemeProvider theme={createLightTheme()}>
-            <MemoryRouter initialEntries={['/']}>
-                <Routes>
-                    <Route path="/" element={<Landing />} />
-                    <Route path="/signUp" element={<SignUpProbe />} />
-                </Routes>
-            </MemoryRouter>
-        </ThemeProvider>
+const press = (name: string) =>
+    fireEvent.click(screen.getByRole('button', { name }));
+
+const chooseMode = (name: string) =>
+    fireEvent.click(
+        within(screen.getByRole('group', { name: 'Study modes' })).getByRole(
+            'button',
+            { name: new RegExp(`^${name}`) }
+        )
     );
+
+const status = () => screen.getByRole('status').textContent;
 
 describe('Landing', () => {
     beforeAll(async () => {
         await i18n.changeLanguage('en');
-        // framer-motion's whileInView needs it, and jsdom has none.
-        vi.stubGlobal(
-            'IntersectionObserver',
-            class {
-                observe() {}
-                unobserve() {}
-                disconnect() {}
-            }
+    });
+
+    beforeEach(() => {
+        render(
+            <MotionConfig reducedMotion="always">
+                <ThemeProvider theme={createLightTheme()}>
+                    <MemoryRouter initialEntries={['/']}>
+                        <Routes>
+                            <Route path="/" element={<Landing />} />
+                            <Route path="/signUp" element={<SignUpProbe />} />
+                        </Routes>
+                    </MemoryRouter>
+                </ThemeProvider>
+            </MotionConfig>
         );
     });
 
-    afterAll(() => {
-        vi.unstubAllGlobals();
+    it.each([
+        ['Import a deck', '/import'],
+        ['Make a study set', '/create'],
+    ])('sends "%s" to sign-up, then %s', (name, from) => {
+        fireEvent.click(screen.getAllByRole('link', { name })[0]!);
+        expect(screen.getByTestId('from').textContent).toBe(from);
     });
 
-    it('sends the import feature card to sign-up, then the import page', () => {
-        renderLanding();
-        fireEvent.click(
-            screen.getByRole('link', { name: 'Create or import in seconds' })
-        );
-        expect(screen.getByTestId('from').textContent).toBe('/import');
-    });
-
-    it('sends the switching call to action to sign-up, then the import page', () => {
-        renderLanding();
-        const section = screen.getByRole('region', {
-            name: 'Switching from Quizlet or Anki?',
-        });
-        fireEvent.click(
-            within(section).getByRole('link', { name: 'Sign Up and Import' })
-        );
-        expect(screen.getByTestId('from').textContent).toBe('/import');
-    });
-
-    it('links to the comparison pages in the docs', () => {
-        renderLanding();
+    it('links to the comparison pages and the self-hosting guide', () => {
         for (const [name, path] of [
-            [/^Compare with Quizlet/, 'quizlet'],
-            [/^Compare with Anki/, 'anki'],
+            [/^Compare with Quizlet/, 'compare/quizlet/'],
+            [/^Compare with Anki/, 'compare/anki/'],
+            [/^Read the self-hosting guide/, 'self-host/'],
         ] as const) {
             expect(
                 screen.getByRole('link', { name }).getAttribute('href')
-            ).toBe(`https://docs.quizaroni.com/compare/${path}/`);
+            ).toBe(`https://docs.quizaroni.com/${path}`);
         }
     });
 
-    it('links no other feature card', () => {
-        renderLanding();
-        for (const title of [
-            'Study modes that stick',
-            'Remember it with spaced repetition',
-            'Share it, or keep it yours',
-        ]) {
-            expect(screen.getByText(title).closest('a')).toBeNull();
-        }
+    it('turns the hero card over, then moves to the next one', async () => {
+        const card = () => screen.getByTestId('hero-card');
+        expect(card().textContent).toBe('la mariposa');
+        expect(card().getAttribute('lang')).toBe('es');
+
+        fireEvent.click(
+            screen.getAllByRole('button', { name: 'Show definition' })[0]!
+        );
+        await waitFor(() => expect(card().textContent).toBe('the butterfly'));
+        expect(card().getAttribute('lang')).toBeNull();
+
+        press('Next card');
+        await waitFor(() => expect(card().textContent).toBe('H₂SO₄'));
+    });
+
+    it('marks a multiple choice answer', () => {
+        chooseMode('Multiple Choice');
+        press('the moth');
+        expect(status()).toBe('Not that one. Try again.');
+        press('the butterfly');
+        expect(status()).toBe('Right.');
+    });
+
+    it('matches three pairs', () => {
+        chooseMode('Matching Game');
+        press('el perro');
+        press('the cat');
+        expect(status()).toBe('Not that one. Try again.');
+        press('the dog');
+        expect(status()).toBe('Right.');
+        press('el gato');
+        press('the cat');
+        press('la casa');
+        press('the house');
+        expect(status()).toBe('All three matched.');
+    });
+
+    it.each([
+        ['The butterfly', 'Right.'],
+        ['butterfly', 'Right.'],
+        ['the buterfly', 'Right.'],
+        ['the bee', 'Not that one. Try again.'],
+    ])('checks the typed answer "%s"', (value, expected) => {
+        chooseMode('Type & Write');
+        fireEvent.change(screen.getByLabelText('Type the definition'), {
+            target: { value },
+        });
+        press('Check');
+        expect(status()).toBe(expected);
+    });
+
+    it('says when a rated card comes back', () => {
+        chooseMode('Review Due');
+        press('Again');
+        expect(status()).toBe('Back tomorrow.');
+        press('Easy');
+        expect(status()).toBe('Back in 8 days.');
+        expect(screen.getByTestId('review-noodle')).toBeTruthy();
     });
 });

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 const sources = import.meta.glob<string>(
     [
         '/src/views/Footer/**/*.{ts,tsx}',
+        '/src/views/Landing/**/*.{ts,tsx}',
         '/src/views/NavBar/**/*.{ts,tsx}',
         '/src/views/ViewStudySet/StudyModesGrid/**/*.{ts,tsx}',
         '!/src/**/*.test.*',
@@ -44,6 +45,9 @@ describe('design rules', () => {
         );
         expect(Object.keys(sources)).toContain(
             '/src/views/NavBar/NavStyles.tsx'
+        );
+        expect(Object.keys(sources)).toContain(
+            '/src/views/Landing/sections/Hero.tsx'
         );
     });
 

@@ -114,12 +114,13 @@ async function scan(
     ).toEqual([]);
 }
 
-// The landing page's switching section fades in once it's scrolled to, and axe
-// skips what is still transparent.
-async function showSwitchingLinks(page: Page) {
-    const link = page.getByRole('link', { name: /^Compare with Anki/ });
-    await link.scrollIntoViewIfNeeded();
-    await expect(link).toBeInViewport();
+// Colours the first render doesn't have: the turned card and a rated review.
+async function useLandingCards(page: Page) {
+    await page.getByRole('button', { name: 'Show definition' }).first().click();
+    await expect(page.getByTestId('hero-card')).toHaveText('the butterfly');
+    await page.getByRole('button', { name: /^Review Due/ }).click();
+    await page.getByRole('button', { name: 'Good', exact: true }).click();
+    await expect(page.getByText('Back in 3 days.')).toBeVisible();
 }
 
 // Four cards of the same length, enough to publish and for multiple choice.
@@ -199,12 +200,23 @@ test.describe('signed out', () => {
         test(state, async ({ page }, testInfo) => {
             await page.goto(path());
             await expect(page.locator('h1, h2').first()).toBeVisible();
-            if (state === 'landing') await showSwitchingLinks(page);
             // The title shows first, while the page asks what to show.
             if (state === 'signup') {
                 await expect(page.locator('#signup-name')).toBeVisible();
             }
             await scan(page, testInfo, state);
+            if (state === 'landing') {
+                for (const mode of [
+                    'Multiple Choice',
+                    'Matching Game',
+                    'Type & Write',
+                ]) {
+                    await page.getByRole('button', { name: mode }).click();
+                    await scan(page, testInfo, state);
+                }
+                await useLandingCards(page);
+                await scan(page, testInfo, state);
+            }
         });
     }
     test('signup-birth-date', async ({ page }, testInfo) => {
@@ -227,7 +239,7 @@ test.describe('signed out', () => {
             test(state, async ({ page }, testInfo) => {
                 await page.goto(path());
                 await expect(page.locator('h1, h2').first()).toBeVisible();
-                if (state === 'landing-320') await showSwitchingLinks(page);
+                if (state === 'landing-320') await useLandingCards(page);
                 await scan(page, testInfo, state);
             });
         }
@@ -242,7 +254,7 @@ test.describe('signed out', () => {
             test(state, async ({ page }, testInfo) => {
                 await page.goto(path());
                 await expect(page.locator('h1, h2').first()).toBeVisible();
-                if (state === 'landing-dark') await showSwitchingLinks(page);
+                if (state === 'landing-dark') await useLandingCards(page);
                 await scan(page, testInfo, state, {
                     rules: ['color-contrast'],
                 });

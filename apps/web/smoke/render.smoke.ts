@@ -47,7 +47,7 @@ async function expectProviderButtons(page: Page) {
 test('/ renders the landing page', async ({ page }) => {
     await page.goto('/');
     await expect(
-        page.getByRole('heading', { level: 1, name: /Learn anything/ })
+        page.getByRole('heading', { level: 1, name: /Term in one end/ })
     ).toBeVisible();
     await expectNoCrash(page);
 });

@@ -1,42 +1,25 @@
-import { Box, useTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { LazyMotion, domAnimation } from 'framer-motion';
+import Closing from './sections/Closing';
 import Hero from './sections/Hero';
-import Features from './sections/Features';
-import SwitchCTA from './sections/SwitchCTA';
-import HowItWorks from './sections/HowItWorks';
-import FooterCTA from './sections/FooterCTA';
+import ImportDeck from './sections/ImportDeck';
+import ModePicker from './sections/ModePicker';
+import SelfHost from './sections/SelfHost';
 
 // Landing is in the entry chunk: m.* with domAnimation leaves out drag,
-// layout and the rest of framer-motion. The features load synchronously so
-// sections that start at opacity 0 never wait on another request.
+// layout and the rest of framer-motion.
 const Landing = () => {
     const { t } = useTranslation();
     useBrowserTitle(t('pageTitles.landing'));
-    const theme = useTheme();
-    const isDark = theme.palette.mode === 'dark';
 
     return (
         <LazyMotion features={domAnimation} strict>
-            <Box
-                sx={{
-                    position: 'relative',
-                    minHeight: '100%',
-                    background: isDark ? '#0e0e0e' : '#fafafc',
-                    backgroundImage: isDark
-                        ? 'radial-gradient(circle, #262626 0.0625rem, transparent 0.0625rem)'
-                        : 'radial-gradient(circle, rgba(0, 0, 0, 0.06) 0.0625rem, transparent 0.0625rem)',
-                    backgroundSize: '2rem 2rem',
-                    overflowX: 'hidden',
-                }}
-            >
-                <Hero />
-                <Features />
-                <SwitchCTA />
-                <HowItWorks />
-                <FooterCTA />
-            </Box>
+            <Hero />
+            <ModePicker />
+            <ImportDeck />
+            <SelfHost />
+            <Closing />
         </LazyMotion>
     );
 };

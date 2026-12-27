@@ -12,12 +12,11 @@ const sources = import.meta.glob<string>('/src/**/*.{ts,tsx}', {
 const BRAND =
     /\b255[,\s]+1(52|60|65)[,\s]+0\b|\b253[,\s]+187[,\s]+45\b|#(?:ff(?:a000|9800|a500|8f00|d149|d777)|c67100|fdbb2d|e39300|d98a00)(?:[0-9a-f]{2})?\b/i;
 
-// The theme itself and the Landing page may use brand literals anywhere.
-const ALLOWED_DIRS = [/^\/src\/shared\/theme\//, /^\/src\/views\/Landing\//];
+const THEME_DIR = /^\/src\/shared\/theme\//;
 
 const hits = () =>
     Object.entries(sources)
-        .filter(([path]) => !ALLOWED_DIRS.some((dir) => dir.test(path)))
+        .filter(([path]) => !THEME_DIR.test(path))
         .flatMap(([path, source]) =>
             source
                 .split('\n')
@@ -57,7 +56,7 @@ describe('brand colour literals', () => {
         expect(BRAND.test(value)).toBe(false);
     });
 
-    it('only the theme and the landing page use brand literals', () => {
+    it('only the theme uses brand literals', () => {
         expect(hits()).toEqual([]);
     });
 });

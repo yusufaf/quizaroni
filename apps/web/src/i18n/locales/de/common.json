@@ -317,72 +317,74 @@
     },
     "landing": {
         "hero": {
-            "headlineStart": "Lerne alles.",
-            "headlineEnd": "Behalte",
-            "headlineHighlight": "alles.",
-            "subheadline": "Quizaroni verwandelt jedes Thema in Karteikarten, die du wirklich gerne lernst – mit echtem verteiltem Lernen, Offline-Zugriff und voller Kontrolle über deine Daten.",
-            "signUpCta": "Kostenlos starten",
-            "exploreCta": "Lernsets entdecken",
-            "trustLine": "Für immer kostenlos • Open Source • Keine Kreditkarte erforderlich"
+            "headlineTop": "Begriff rein,",
+            "headlineBottom": "Definition raus.",
+            "body": "Quizaroni ist eine kostenlose Karteikarten-App mit fünf Lernmodi. Nimm deine Stapel aus Quizlet oder Anki mit und lerne weiter, wenn das WLAN ausfällt.",
+            "createCta": "Lernset erstellen",
+            "importCta": "Stapel importieren"
         },
-        "flashcards": {
-            "biologyLabel": "Biologie",
-            "biologyTerm": "Mitochondrien",
-            "biologyDefinition": "Das Kraftwerk der Zelle.",
-            "spanishLabel": "Spanisch",
-            "spanishTerm": "Biblioteca",
-            "calculusLabel": "Analysis",
-            "calculusTerm": "d/dx sin(x) = ?",
-            "calculusAnswer": "cos(x)",
-            "historyLabel": "Geschichte",
-            "historyTerm": "1776"
+        "card": {
+            "showDefinition": "Definition zeigen",
+            "showTerm": "Begriff zeigen",
+            "next": "Nächste Karte"
         },
-        "features": {
-            "sectionTitle": "Alles, was du zum cleveren Lernen brauchst",
-            "sectionSubtitle": "Werkzeuge, die so funktionieren, wie dein Gehirn wirklich lernt.",
-            "create": {
-                "title": "In Sekunden erstellen oder importieren",
-                "description": "Tippe deine Karten ein, füge eine Liste ein oder importiere ein bestehendes Deck direkt aus Quizlet oder Anki. Deine Notizen werden in Sekunden zum Lernset."
-            },
-            "study": {
-                "title": "Lernmodi, die im Kopf bleiben",
-                "description": "Umdrehen, abfragen, zuordnen und schreiben. Wechsle den Modus für mehr Abwechslung und ein starkes Gedächtnis."
-            },
-            "progress": {
-                "title": "Langfristig merken mit verteiltem Lernen",
-                "description": "Ein bewährtes Spaced-Repetition-System plant jede Karte genau dann ein, bevor du sie vergisst – mit Statistiken, die deinen Fortschritt zeigen."
-            },
-            "share": {
-                "title": "Teilen oder für dich behalten",
-                "description": "Veröffentliche ein Lernset für alle und stöbere in Entdecken durch die Community, oder halte es privat. Lernen kannst du auch offline, und deine Daten lassen sich jederzeit exportieren."
-            }
+        "sample": {
+            "termLanguage": "es",
+            "term": "la mariposa",
+            "definition": "der Schmetterling",
+            "accepted": "Schmetterling",
+            "wrong1": "die Motte",
+            "wrong2": "die Biene",
+            "wrong3": "der Flügel",
+            "pair1Term": "el perro",
+            "pair1Definition": "der Hund",
+            "pair2Term": "el gato",
+            "pair2Definition": "die Katze",
+            "pair3Term": "la casa",
+            "pair3Definition": "das Haus",
+            "pair4Term": "el libro",
+            "pair4Definition": "das Buch",
+            "acid": "Schwefelsäure",
+            "mitosis": "Mitose",
+            "mitosisDefinition": "eine Zelle teilt sich in zwei identische Zellen"
         },
-        "switching": {
-            "heading": "Wechselst du von Quizlet oder Anki?",
-            "body": "Nimm deine Karten mit. Registriere dich kostenlos und importiere deinen Quizlet-Export, dein Anki-Deck oder eine CSV-Datei.",
-            "button": "Registrieren und importieren",
+        "modes": {
+            "heading": "Eine Karte, fünf Nudelformen.",
+            "body": "Gib {{term}} einmal ein und lerne es auf fünf Arten. Such dir eine Form aus.",
+            "label": "Lernmodi",
+            "match": "Wähle einen Begriff, dann seine Definition.",
+            "type": "Gib die Definition ein",
+            "check": "Prüfen",
+            "right": "Richtig.",
+            "wrong": "Das ist es nicht. Versuch es noch einmal.",
+            "matched": "Alle drei zugeordnet.",
+            "rate": "Wie gut wusstest du es?",
+            "back_one": "Kommt morgen wieder.",
+            "back_other": "Kommt in {{count}} Tagen wieder."
+        },
+        "pasta": {
+            "ravioli": "Ravioli",
+            "rigatoni": "Rigatoni",
+            "farfalle": "Farfalle",
+            "penne": "Penne",
+            "fusilli": "Fusilli"
+        },
+        "import": {
+            "heading": "Bring den Stapel mit, den du schon hast.",
+            "body": "Exportiere in Quizlet ein Lernset und kopiere den Text. Füge ihn hier ein, und jede Zeile wird zu einer Karte.",
+            "files": "Anki-Stapel gehen auch, als .apkg- oder .colpkg-Datei. Ebenso .csv, .txt, .md und .json. Jedes Lernset kannst du jederzeit wieder als Datei herausholen."
+        },
+        "selfHost": {
+            "heading": "Betreib es selbst, wenn du willst.",
+            "body": "Quizaroni ist Open Source unter der MIT-Lizenz. Die App auf quizaroni.com ist dieselbe, die du auf deinem eigenen Server betreiben kannst, als Docker-Image oder als einzelne Datei für Windows, macOS oder Linux.",
+            "link": "Anleitung zum Selbsthosten lesen (Englisch)",
+            "offlineHeading": "Kein WLAN? Lern weiter.",
+            "offlineBody": "Öffne ein Lernset einmal, und es bleibt auf deinem Gerät. Was du offline lernst, wird gespeichert und mit deinem Konto synchronisiert, sobald du wieder online bist."
+        },
+        "closing": {
+            "heading": "Steck deinen ersten Begriff rein.",
             "compareQuizlet": "Vergleich mit Quizlet (Englisch)",
             "compareAnki": "Vergleich mit Anki (Englisch)"
-        },
-        "howItWorks": {
-            "sectionTitle": "In unter einer Minute startklar",
-            "step1": {
-                "title": "Kostenlos registrieren",
-                "description": "Erstelle dein Profil in Sekunden. Keine Kreditkarte, kein Haken."
-            },
-            "step2": {
-                "title": "Erstes Lernset erstellen",
-                "description": "Füge Karten ganz nach Wunsch hinzu – eintippen, als Liste einfügen oder direkt aus Quizlet oder Anki importieren."
-            },
-            "step3": {
-                "title": "Loslernen",
-                "description": "Wähle einen Modus und leg los. Dein Fortschritt wird automatisch gespeichert."
-            }
-        },
-        "footerCta": {
-            "headline": "Bereit, etwas Neues zu lernen?",
-            "subheadline": "Melde dich kostenlos bei Quizaroni an und leg noch heute los.",
-            "button": "Kostenlos starten"
         }
     },
     "home": {

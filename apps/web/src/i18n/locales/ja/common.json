@@ -316,72 +316,73 @@
     },
     "landing": {
         "hero": {
-            "headlineStart": "あらゆることを学び、",
-            "headlineEnd": "すべてを",
-            "headlineHighlight": "記憶しよう。",
-            "subheadline": "Quizaroniは、あらゆるトピックを楽しく学べるフラッシュカードに変えます。本格的な間隔反復、オフライン対応、そしてデータの完全な自己管理を実現します。",
-            "signUpCta": "無料で始める",
-            "exploreCta": "学習セットを探す",
-            "trustLine": "永久無料 • オープンソース • クレジットカード不要"
+            "headlineTop": "用語を入れると、",
+            "headlineBottom": "定義が出てくる。",
+            "body": "Quizaroniは、5つの学習モードがある無料のフラッシュカードアプリです。QuizletやAnkiのデッキを取り込めて、Wi-Fiが切れても学習を続けられます。",
+            "createCta": "学習セットを作成",
+            "importCta": "デッキをインポート"
         },
-        "flashcards": {
-            "biologyLabel": "生物学",
-            "biologyTerm": "ミトコンドリア",
-            "biologyDefinition": "細胞のエネルギー工場。",
-            "spanishLabel": "スペイン語",
-            "spanishTerm": "Biblioteca",
-            "calculusLabel": "微積分",
-            "calculusTerm": "d/dx sin(x) = ?",
-            "calculusAnswer": "cos(x)",
-            "historyLabel": "歴史",
-            "historyTerm": "1776年"
+        "card": {
+            "showDefinition": "定義を見る",
+            "showTerm": "用語を見る",
+            "next": "次のカード"
         },
-        "features": {
-            "sectionTitle": "よりスマートに学習するためのすべて",
-            "sectionSubtitle": "脳の学習メカニズムに合わせて作られたツール。",
-            "create": {
-                "title": "数秒で作成・インポート",
-                "description": "カードの手入力、リストの貼り付け、またはQuizletやAnkiからの直接インポートに対応。メモが数秒で学習セットになります。"
-            },
-            "study": {
-                "title": "記憶に定着する学習モード",
-                "description": "めくる、クイズ、マッチング、タイピング。モードを切り替えて新鮮な気持ちで記憶を定着させましょう。"
-            },
-            "progress": {
-                "title": "間隔反復でしっかり記憶",
-                "description": "実証済みの間隔反復システムが、忘れる直前のタイミングで各カードを出題。習熟度データで成長を実感できます。"
-            },
-            "share": {
-                "title": "共有も非公開も自由に",
-                "description": "学習セットを公開して「探す」でコミュニティと共有することも、非公開にすることも可能。学習はオフラインでも可能で、いつでもデータをエクスポートできます。"
-            }
+        "sample": {
+            "termLanguage": "es",
+            "term": "la mariposa",
+            "definition": "蝶",
+            "accepted": "ちょう|チョウ|蝶々|ちょうちょ",
+            "wrong1": "蛾",
+            "wrong2": "蜂",
+            "wrong3": "羽",
+            "pair1Term": "el perro",
+            "pair1Definition": "犬",
+            "pair2Term": "el gato",
+            "pair2Definition": "猫",
+            "pair3Term": "la casa",
+            "pair3Definition": "家",
+            "pair4Term": "el libro",
+            "pair4Definition": "本",
+            "acid": "硫酸",
+            "mitosis": "有糸分裂",
+            "mitosisDefinition": "1つの細胞が2つの同じ細胞に分かれること"
         },
-        "switching": {
-            "heading": "QuizletやAnkiからの乗り換えですか？",
-            "body": "カードをそのまま持ち込めます。無料登録して、Quizletのエクスポート、Ankiのデッキ、CSVファイルをインポートしましょう。",
-            "button": "登録してインポート",
+        "modes": {
+            "heading": "1枚のカードが、5つのパスタに。",
+            "body": "{{term}}を一度入力すれば、5通りの方法で学習できます。形を選んでください。",
+            "label": "学習モード",
+            "match": "用語を選んでから、定義を選んでください。",
+            "type": "定義を入力",
+            "check": "確認",
+            "right": "正解です。",
+            "wrong": "違います。もう一度どうぞ。",
+            "matched": "3組すべてそろいました。",
+            "rate": "どのくらい覚えていましたか？",
+            "back_other": "{{count}}日後にまた出てきます。"
+        },
+        "pasta": {
+            "ravioli": "ラビオリ",
+            "rigatoni": "リガトーニ",
+            "farfalle": "ファルファッレ",
+            "penne": "ペンネ",
+            "fusilli": "フジッリ"
+        },
+        "import": {
+            "heading": "今あるデッキを、そのまま。",
+            "body": "Quizletでセットをエクスポートしてテキストをコピーし、ここに貼り付けると、1行が1枚のカードになります。",
+            "files": "Ankiのデッキ（.apkg、.colpkg）も使えます。.csv、.txt、.md、.jsonにも対応。セットはいつでもファイルとして書き出せます。"
+        },
+        "selfHost": {
+            "heading": "自分のサーバーでも動かせます。",
+            "body": "QuizaroniはMITライセンスのオープンソースです。quizaroni.comと同じアプリを、Dockerイメージか、Windows・macOS・Linux用の単一ファイルで自分のサーバーに置けます。",
+            "link": "セルフホストのガイドを読む（英語）",
+            "offlineHeading": "Wi-Fiがなくても学習できます。",
+            "offlineBody": "一度開いたセットは端末に残ります。オフラインで学習した内容は保存され、オンラインに戻るとアカウントに同期されます。"
+        },
+        "closing": {
+            "heading": "最初の用語を入れよう。",
             "compareQuizlet": "Quizletと比較（英語）",
             "compareAnki": "Ankiと比較（英語）"
-        },
-        "howItWorks": {
-            "sectionTitle": "1分以内にスタート",
-            "step1": {
-                "title": "無料で登録",
-                "description": "数秒でプロフィールを作成できます。クレジットカードは不要です。"
-            },
-            "step2": {
-                "title": "最初の学習セットを作成",
-                "description": "手入力、リストの貼り付け、QuizletやAnkiからの直接インポートなど、好きな方法でカードを追加できます。"
-            },
-            "step3": {
-                "title": "学習をスタート",
-                "description": "モードを選んで始めましょう。進捗は自動的に保存されます。"
-            }
-        },
-        "footerCta": {
-            "headline": "新しいことを学ぶ準備はできましたか？",
-            "subheadline": "Quizaroniに無料登録して、今日から学習を始めましょう。",
-            "button": "無料で始める"
         }
     },
     "home": {

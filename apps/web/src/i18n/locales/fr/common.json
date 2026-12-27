@@ -317,72 +317,75 @@
     },
     "landing": {
         "hero": {
-            "headlineStart": "Apprenez tout.",
-            "headlineEnd": "Retenez",
-            "headlineHighlight": "tout.",
-            "subheadline": "Quizaroni transforme n'importe quel sujet en flashcards que vous aimerez vraiment étudier — avec une véritable répétition espacée, un accès hors ligne et des données qui vous appartiennent toujours.",
-            "signUpCta": "Commencer gratuitement",
-            "exploreCta": "Explorer les listes",
-            "trustLine": "Gratuit pour toujours • Open source • Aucune carte bancaire requise"
+            "headlineTop": "Le terme entre,",
+            "headlineBottom": "la définition sort.",
+            "body": "Quizaroni est une appli de flashcards gratuite avec cinq façons d’étudier. Apportez vos paquets Quizlet ou Anki et continuez même quand le wifi lâche.",
+            "createCta": "Créer une liste",
+            "importCta": "Importer un paquet"
         },
-        "flashcards": {
-            "biologyLabel": "Biologie",
-            "biologyTerm": "Mitochondrie",
-            "biologyDefinition": "La centrale énergétique de la cellule.",
-            "spanishLabel": "Espagnol",
-            "spanishTerm": "Biblioteca",
-            "calculusLabel": "Analyse",
-            "calculusTerm": "d/dx sin(x) = ?",
-            "calculusAnswer": "cos(x)",
-            "historyLabel": "Histoire",
-            "historyTerm": "1776"
+        "card": {
+            "showDefinition": "Afficher la définition",
+            "showTerm": "Afficher le terme",
+            "next": "Carte suivante"
         },
-        "features": {
-            "sectionTitle": "Tout ce qu'il vous faut pour étudier plus efficacement",
-            "sectionSubtitle": "Des outils conçus pour la façon dont votre cerveau apprend vraiment.",
-            "create": {
-                "title": "Créez ou importez en quelques secondes",
-                "description": "Saisissez vos cartes, collez une liste ou importez un paquet existant directement depuis Quizlet ou Anki. Vos notes deviennent une liste d'étude en quelques secondes."
-            },
-            "study": {
-                "title": "Des modes d'étude efficaces",
-                "description": "Retournez, testez, associez et écrivez. Changez de mode pour varier l'apprentissage et renforcer votre mémoire."
-            },
-            "progress": {
-                "title": "Mémorisez grâce à la répétition espacée",
-                "description": "Un système éprouvé de répétition espacée planifie chaque carte juste avant que vous ne l'oubliiez — avec des statistiques de maîtrise qui montrent votre progression."
-            },
-            "share": {
-                "title": "Partagez-la ou gardez-la pour vous",
-                "description": "Publiez une liste pour que tout le monde puisse l'étudier et parcourez les créations de la communauté dans Explorer, ou gardez-la privée. Vous pouvez étudier hors ligne et exporter vos données à tout moment."
-            }
+        "sample": {
+            "termLanguage": "es",
+            "term": "la mariposa",
+            "definition": "le papillon",
+            "accepted": "papillon",
+            "wrong1": "la mite",
+            "wrong2": "l’abeille",
+            "wrong3": "l’aile",
+            "pair1Term": "el perro",
+            "pair1Definition": "le chien",
+            "pair2Term": "el gato",
+            "pair2Definition": "le chat",
+            "pair3Term": "la casa",
+            "pair3Definition": "la maison",
+            "pair4Term": "el libro",
+            "pair4Definition": "le livre",
+            "acid": "acide sulfurique",
+            "mitosis": "mitose",
+            "mitosisDefinition": "une cellule se divise en deux cellules identiques"
         },
-        "switching": {
-            "heading": "Vous venez de Quizlet ou d'Anki ?",
-            "body": "Emportez vos cartes. Inscrivez-vous gratuitement, puis importez votre export Quizlet, votre paquet Anki ou un fichier CSV.",
-            "button": "S'inscrire et importer",
+        "modes": {
+            "heading": "Une carte, cinq formes de pâtes.",
+            "body": "Saisissez {{term}} une fois, étudiez-le de cinq façons. Choisissez une forme.",
+            "label": "Modes d’étude",
+            "match": "Choisissez un terme, puis sa définition.",
+            "type": "Saisissez la définition",
+            "check": "Vérifier",
+            "right": "C’est ça.",
+            "wrong": "Ce n’est pas ça. Réessayez.",
+            "matched": "Les trois paires sont faites.",
+            "rate": "Vous le saviez bien ?",
+            "back_one": "De retour demain.",
+            "back_many": "De retour dans {{count}} jours.",
+            "back_other": "De retour dans {{count}} jours."
+        },
+        "pasta": {
+            "ravioli": "Raviolis",
+            "rigatoni": "Rigatoni",
+            "farfalle": "Farfalle",
+            "penne": "Penne",
+            "fusilli": "Fusilli"
+        },
+        "import": {
+            "heading": "Apportez le paquet que vous avez déjà.",
+            "body": "Dans Quizlet, exportez une liste et copiez le texte. Collez-le ici : chaque ligne devient une carte.",
+            "files": "Les paquets Anki marchent aussi, en .apkg ou .colpkg. Tout comme les fichiers .csv, .txt, .md et .json. Vous pouvez ressortir n’importe quelle liste en fichier quand vous voulez."
+        },
+        "selfHost": {
+            "heading": "Hébergez-le vous-même, si vous voulez.",
+            "body": "Quizaroni est open source, sous licence MIT. L’appli de quizaroni.com est la même que celle que vous pouvez installer sur votre serveur, avec une image Docker ou un seul fichier pour Windows, macOS ou Linux.",
+            "link": "Lire le guide d’auto-hébergement (en anglais)",
+            "offlineHeading": "Pas de wifi ? Continuez.",
+            "offlineBody": "Ouvrez une liste une fois et elle reste sur votre appareil. Ce que vous étudiez hors ligne est enregistré, puis synchronisé avec votre compte une fois la connexion revenue."
+        },
+        "closing": {
+            "heading": "Mettez-y votre premier terme.",
             "compareQuizlet": "Comparer avec Quizlet (en anglais)",
             "compareAnki": "Comparer avec Anki (en anglais)"
-        },
-        "howItWorks": {
-            "sectionTitle": "Lancez-vous en moins d'une minute",
-            "step1": {
-                "title": "Inscrivez-vous gratuitement",
-                "description": "Créez votre profil en quelques secondes. Sans carte bancaire, sans piège."
-            },
-            "step2": {
-                "title": "Créez votre première liste",
-                "description": "Ajoutez des cartes comme vous le souhaitez — saisissez-les, collez une liste ou importez-les directement depuis Quizlet ou Anki."
-            },
-            "step3": {
-                "title": "Commencez à étudier",
-                "description": "Choisissez un mode et lancez-vous. Votre progression est enregistrée automatiquement."
-            }
-        },
-        "footerCta": {
-            "headline": "Prêt à apprendre quelque chose de nouveau ?",
-            "subheadline": "Rejoignez Quizaroni gratuitement et commencez à étudier dès aujourd'hui.",
-            "button": "Commencer gratuitement"
         }
     },
     "home": {

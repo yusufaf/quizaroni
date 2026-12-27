@@ -21,7 +21,7 @@ test('a new account gets from the landing page to importing', async ({
     page,
 }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'Sign Up and Import' }).click();
+    await page.getByRole('link', { name: 'Import a deck' }).click();
     for (const [name, value] of [
         ['Name', 'Import Entry'],
         ['Email', 'import-entry@example.com'],

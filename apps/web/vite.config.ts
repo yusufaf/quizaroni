@@ -61,7 +61,7 @@ export default defineConfig({
                 name: 'Quizaroni',
                 short_name: 'Quizaroni',
                 description:
-                    "Turn any topic into flashcards you'll actually enjoy studying. Create study sets, study with 5 modes and spaced repetition, and share publicly — free forever.",
+                    'A free flashcard app with five ways to study and spaced repetition. Import your Quizlet or Anki decks, keep studying offline, and share the sets you make.',
                 start_url: '/',
                 scope: '/',
                 display: 'standalone',

@@ -319,72 +319,75 @@
     },
     "landing": {
         "hero": {
-            "headlineStart": "Aprende lo que sea.",
-            "headlineEnd": "Recuerda",
-            "headlineHighlight": "todo.",
-            "subheadline": "Quizaroni convierte cualquier tema en tarjetas que de verdad disfrutarás estudiar, con repetición espaciada real, acceso sin conexión y tus datos siempre en tus manos.",
-            "signUpCta": "Comienza Gratis",
-            "exploreCta": "Explorar Sets",
-            "trustLine": "Gratis para siempre • Código abierto • Sin tarjeta de crédito"
+            "headlineTop": "El término entra,",
+            "headlineBottom": "la definición sale.",
+            "body": "Quizaroni es una app gratuita de tarjetas con cinco formas de estudiar. Trae tus mazos de Quizlet o Anki y sigue estudiando aunque se caiga el wifi.",
+            "createCta": "Crear un set",
+            "importCta": "Importar un mazo"
         },
-        "flashcards": {
-            "biologyLabel": "Biología",
-            "biologyTerm": "Mitocondria",
-            "biologyDefinition": "La central energética de la célula.",
-            "spanishLabel": "Inglés",
-            "spanishTerm": "Library",
-            "calculusLabel": "Cálculo",
-            "calculusTerm": "d/dx sin(x) = ?",
-            "calculusAnswer": "cos(x)",
-            "historyLabel": "Historia",
-            "historyTerm": "1776"
+        "card": {
+            "showDefinition": "Mostrar definición",
+            "showTerm": "Mostrar término",
+            "next": "Siguiente tarjeta"
         },
-        "features": {
-            "sectionTitle": "Todo lo que necesitas para estudiar mejor",
-            "sectionSubtitle": "Herramientas diseñadas para cómo aprende tu cerebro.",
-            "create": {
-                "title": "Crea o importa en segundos",
-                "description": "Escribe tus tarjetas, pega una lista o importa un mazo existente directamente desde Quizlet o Anki. Tus notas se convierten en un set de estudio en segundos."
-            },
-            "study": {
-                "title": "Modos de estudio que funcionan",
-                "description": "Voltea, responde, empareja y escribe. Cambia de modo para mantener fresco el aprendizaje."
-            },
-            "progress": {
-                "title": "Recuérdalo con repetición espaciada",
-                "description": "Un sistema de repetición espaciada probado programa cada tarjeta justo antes de que la olvides, con estadísticas de dominio que muestran tu avance."
-            },
-            "share": {
-                "title": "Compártelo, o guárdalo para ti",
-                "description": "Publica un set para que cualquiera lo estudie y explora la comunidad en Explorar, o mantenlo privado. Puedes estudiar sin conexión y exportar tus datos cuando quieras."
-            }
+        "sample": {
+            "termLanguage": "en",
+            "term": "the butterfly",
+            "definition": "la mariposa",
+            "accepted": "mariposa",
+            "wrong1": "la polilla",
+            "wrong2": "la abeja",
+            "wrong3": "el ala",
+            "pair1Term": "the dog",
+            "pair1Definition": "el perro",
+            "pair2Term": "the cat",
+            "pair2Definition": "el gato",
+            "pair3Term": "the house",
+            "pair3Definition": "la casa",
+            "pair4Term": "the book",
+            "pair4Definition": "el libro",
+            "acid": "ácido sulfúrico",
+            "mitosis": "mitosis",
+            "mitosisDefinition": "una célula se divide en dos células idénticas"
         },
-        "switching": {
-            "heading": "¿Vienes de Quizlet o Anki?",
-            "body": "Trae tus tarjetas. Regístrate gratis e importa tu exportación de Quizlet, tu mazo de Anki o un archivo CSV.",
-            "button": "Regístrate e Importa",
+        "modes": {
+            "heading": "Una tarjeta, cinco formas de pasta.",
+            "body": "Escribe {{term}} una vez y estúdiala de cinco maneras. Elige una pasta.",
+            "label": "Modos de estudio",
+            "match": "Elige un término y luego su definición.",
+            "type": "Escribe la definición",
+            "check": "Comprobar",
+            "right": "Correcto.",
+            "wrong": "Esa no es. Inténtalo otra vez.",
+            "matched": "Las tres parejas, listas.",
+            "rate": "¿Qué tan bien lo sabías?",
+            "back_one": "Vuelve mañana.",
+            "back_many": "Vuelve en {{count}} días.",
+            "back_other": "Vuelve en {{count}} días."
+        },
+        "pasta": {
+            "ravioli": "Raviolis",
+            "rigatoni": "Rigatoni",
+            "farfalle": "Farfalle",
+            "penne": "Penne",
+            "fusilli": "Fusilli"
+        },
+        "import": {
+            "heading": "Trae el mazo que ya tienes.",
+            "body": "En Quizlet, exporta un set y copia el texto. Pégalo aquí y cada línea se convierte en una tarjeta.",
+            "files": "Los mazos de Anki también sirven, como archivos .apkg o .colpkg. Y también .csv, .txt, .md y .json. Puedes volver a sacar cualquier set como archivo cuando quieras."
+        },
+        "selfHost": {
+            "heading": "Instálalo en tu propio servidor, si quieres.",
+            "body": "Quizaroni es de código abierto con licencia MIT. La app de quizaroni.com es la misma que puedes poner en tu servidor, con una imagen de Docker o un solo archivo para Windows, macOS o Linux.",
+            "link": "Leer la guía de instalación (en inglés)",
+            "offlineHeading": "¿Sin wifi? Sigue estudiando.",
+            "offlineBody": "Abre un set una vez y se queda en tu dispositivo. Lo que estudies sin conexión se guarda y se sincroniza con tu cuenta cuando vuelvas a tener internet."
+        },
+        "closing": {
+            "heading": "Mete tu primer término.",
             "compareQuizlet": "Comparar con Quizlet (en inglés)",
             "compareAnki": "Comparar con Anki (en inglés)"
-        },
-        "howItWorks": {
-            "sectionTitle": "Empieza en menos de un minuto",
-            "step1": {
-                "title": "Regístrate gratis",
-                "description": "Crea tu perfil en segundos. Sin tarjeta de crédito, sin trampas."
-            },
-            "step2": {
-                "title": "Crea tu primer set",
-                "description": "Agrega tarjetas como quieras: escríbelas, pega una lista o impórtalas directamente desde Quizlet o Anki."
-            },
-            "step3": {
-                "title": "Comienza a estudiar",
-                "description": "Elige un modo y comienza. Tu progreso se guarda automáticamente."
-            }
-        },
-        "footerCta": {
-            "headline": "¿Listo para aprender algo nuevo?",
-            "subheadline": "Únete a Quizaroni gratis y comienza a estudiar hoy.",
-            "button": "Comienza Gratis"
         }
     },
     "home": {
