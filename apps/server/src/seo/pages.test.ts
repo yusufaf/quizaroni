@@ -82,7 +82,7 @@ describe('renderSetShell', () => {
             'All about cells'
         );
         expect(content(html, 'property="og:image"')).toBe(
-            `${ORIGIN}/icon-512x512.png`
+            `${ORIGIN}/app-icon-512.png`
         );
         expect(content(html, 'name="twitter:card"')).toBe('summary');
         expect(html).not.toContain(HOSTED_ORIGIN);

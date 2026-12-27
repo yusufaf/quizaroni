@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 120 120" fill="none">
+<g transform="rotate(-7 64 30)">
+<rect x="46" y="12" width="36" height="27" rx="4" fill="#fff" stroke="currentColor" stroke-width="3.4"/>
+<path d="M53.5 21H67M53.5 29.5H74" stroke="#23242a" stroke-width="3.4" stroke-linecap="round"/>
+</g>
+<path d="M88.38 28.99A46 46 0 1 1 39.62 28.99L52.34 49.34A22 22 0 1 0 75.66 49.34Z" class="pasta-fill" fill="#fdbb2d" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/>
+<path d="M88.57 50.79A30 30 0 1 1 39.43 50.79" class="pasta-detail" stroke="#23242a" stroke-width="2.72" stroke-linecap="round"/>
+<path d="M92.24 42.57A38 38 0 1 1 35.76 42.57" class="pasta-detail" stroke="#23242a" stroke-width="2.72" stroke-linecap="round"/>
+<ellipse cx="82.02" cy="39.17" rx="12" ry="5.04" transform="rotate(-58 82.02 39.17)" class="pasta-fill" fill="#fdbb2d" stroke="currentColor" stroke-width="3.4"/>
+<ellipse cx="82.02" cy="39.17" rx="6.9" ry="1.47" transform="rotate(-58 82.02 39.17)" class="pasta-solid" fill="#23242a"/>
+<ellipse cx="45.98" cy="39.17" rx="12" ry="5.04" transform="rotate(238 45.98 39.17)" class="pasta-fill" fill="#fdbb2d" stroke="currentColor" stroke-width="3.4"/>
+<ellipse cx="45.98" cy="39.17" rx="6.9" ry="1.47" transform="rotate(238 45.98 39.17)" class="pasta-solid" fill="#23242a"/>
+<g transform="rotate(45 88 92)">
+<rect x="66" y="82" width="44" height="20" rx="1.5" class="pasta-fill" fill="#fdbb2d" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/>
+<path d="M73 88.7H97M73 95.3H93" class="pasta-detail" stroke="#23242a" stroke-width="2.7" stroke-linecap="round"/>
+<ellipse cx="110" cy="92" rx="5.6" ry="10" class="pasta-fill" fill="#fdbb2d" stroke="currentColor" stroke-width="3.4"/>
+<ellipse cx="110.4" cy="92" rx="2.6" ry="5.8" class="pasta-solid" fill="#23242a"/>
+</g>
+</svg>

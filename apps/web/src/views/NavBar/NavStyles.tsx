@@ -25,15 +25,6 @@ export const activeNavLinkSx: SxProps<Theme> = {
     },
 };
 
-// TODO: Change logo styling
-export const AppLogo = styled('img')({
-    position: 'absolute',
-    height: '13rem',
-    width: '13rem',
-    left: '-1rem',
-    marginTop: '1.25rem',
-});
-
 export const LoginButtonsContainer = styled('div')({
     display: 'flex',
     gap: '0.75rem',

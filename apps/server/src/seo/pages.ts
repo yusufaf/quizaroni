@@ -60,7 +60,7 @@ export function renderSetShell(
     );
     const pageTitle = `${title} · Quizaroni`;
     const canonical = `${origin}/view/${o.studysetUUID}`;
-    const image = `${origin}/icon-512x512.png`;
+    const image = `${origin}/app-icon-512.png`;
 
     const tags: [RegExp, string][] = [
         [/<title>[\s\S]*?<\/title>/, `<title>${pageTitle}</title>`],

@@ -1,5 +1,4 @@
 import { Add, Logout as LogoutIcon } from '@mui/icons-material';
-import logoUrl from '../../resources/logo.webp';
 import {
     AppBar,
     Toolbar,
@@ -12,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import ProfileDropdown from 'views/Profile/ProfileDropdown';
 import { useTheme } from 'theme/useTheme';
+import LogoMark from 'shared/components/LogoMark/LogoMark';
 import { ROUTES } from 'shared/constants';
 import NavDrawer from './NavDrawer';
 import {
@@ -87,15 +87,7 @@ const NavBar = (props: Props) => {
                         gap: '12px',
                     }}
                 >
-                    <img
-                        src={logoUrl}
-                        alt={t('nav.logoAlt')}
-                        style={{
-                            width: '40px',
-                            height: '40px',
-                            borderRadius: '8px',
-                        }}
-                    />
+                    <LogoMark label={t('nav.logoAlt')} />
                     <Typography
                         color="primary"
                         sx={{

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./logo.png" width="128" alt="Quizaroni Logo" style="border-radius: 20%" />
+  <img src="./logo.png" width="128" alt="Quizaroni Logo" />
 </p>
 
 # Quizaroni
