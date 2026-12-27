@@ -207,7 +207,8 @@ function walkWebp(bytes: Buffer, hash: Hasher) {
 const gifTableBytes = (flags: number) =>
     flags & 0x80 ? 3 << ((flags & 7) + 1) : 0;
 
-const GIF_LOOPS = new Set(['NETSCAPE2.0', 'ANIMEXTS1.0']);
+// How often it loops, and its colour profile.
+const GIF_DRAWN = new Set(['NETSCAPE2.0', 'ANIMEXTS1.0', 'ICCRGBG1012']);
 
 function walkGif(bytes: Buffer, hash: Hasher) {
     let at = 13 + gifTableBytes(bytes[10] ?? 0);
@@ -223,7 +224,7 @@ function walkGif(bytes: Buffer, hash: Hasher) {
         const drawn =
             image ||
             label === 0xf9 ||
-            (label === 0xff && GIF_LOOPS.has(text(bytes, start + 3, 11)));
+            (label === 0xff && GIF_DRAWN.has(text(bytes, start + 3, 11)));
         if (drawn) hash.update(bytes.subarray(start, at));
         // Only the data in the blocks: the cleaner repairs the lengths and the
         // end mark of a GIF that was cut off.

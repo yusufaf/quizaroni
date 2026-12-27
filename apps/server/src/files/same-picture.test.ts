@@ -100,6 +100,20 @@ describe('a changed image is noticed', () => {
                 ]),
         ],
         [
+            'GIF without its colour profile',
+            GIF,
+            () =>
+                Buffer.concat([
+                    GIF_START,
+                    Buffer.from([0x21, 0xff, 11]),
+                    latin1('ICCRGBG1012'),
+                    Buffer.from([1, 7, 0]),
+                    gifFrame(0x44),
+                    GIF_END,
+                ]),
+            () => Buffer.concat([GIF_START, gifFrame(0x44), GIF_END]),
+        ],
+        [
             'second WebP frame',
             WEBP,
             animatedWebp,

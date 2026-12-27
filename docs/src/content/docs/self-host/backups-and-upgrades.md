@@ -56,6 +56,8 @@ The server prints its version when it starts: `Quizaroni server v… listening o
 
 Each release's changes are in the [changelog](https://github.com/yusufaf/quizaroni/blob/main/CHANGELOG.md). Read it before upgrading across several releases.
 
+After the upgrade to version 0.13.0, card images and audio saved for offline use have to load again. Open a set online once to save them.
+
 ## Clean images added before version 0.13.0
 
 Since version 0.13.0, Quizaroni removes the location, camera details and other hidden information from an image when someone adds it. Card images and profile pictures added before that may still have them. `quizaroni clean-photos` removes them from every stored image. It's optional, and you only need it once. The images look the same afterwards.
@@ -99,6 +101,7 @@ docker compose start quizaroni
 
 - You can stop the command at any time and run it again. It carries on with the images that are left.
 - It checks every cleaned image against the original before it replaces it. If it can't, it leaves the image alone and lists it at the end as `<set id>/<file id>`. Open `https://<host>/view/<set id>` to find the set. Its owner can delete the image from the card and add it again. A profile picture is listed as `avatars/<user id>/<file id>`, and its owner can upload it again.
+- Animated images and images over 16 million pixels aren't opened for this check. Instead, it compares their stored picture data, which has to be exactly the same.
 - Your old backups still have the original images. Delete them once you're happy with the result. If you ever restore one, run the command again.
 - It can't change copies that people already downloaded.
-- An app that's still open in a browser can show the old image until it updates. Images saved for offline use are saved again the next time you open the set online.
+- An app that's still open in a browser can show the old image until it updates.
