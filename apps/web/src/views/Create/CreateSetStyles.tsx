@@ -212,7 +212,6 @@ export const NewCardTerm = styled(FlexColumn)(({ theme }) => ({
     flex: '1 1 auto',
     gap: '0.5rem',
     minWidth: '0',
-    overflow: 'hidden',
     [theme.breakpoints.up('sm')]: { flexBasis: 0 },
 }));
 
