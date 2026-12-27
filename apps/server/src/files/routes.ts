@@ -304,9 +304,10 @@ export function fileRoutes(deps: Deps): Hono<SessionEnv> {
         const head = await files.head(key);
         if (!head) return message(c, 'Not found', 404);
 
-        // Keys never get new bytes, so the file id is a strong validator.
-        // The read check above runs on every revalidation too.
-        const etag = `"${key.split('/').pop()}"`;
+        // The size is there because clean-photos can make a stored image
+        // smaller; nothing else changes one. The read check above runs on
+        // every revalidation too.
+        const etag = `"${key.split('/').pop()}-${head.size}"`;
         const cacheControl = 'private, no-cache';
         if (etagMatches(c.req.header('if-none-match'), etag)) {
             return new Response(null, {

@@ -56,6 +56,8 @@ async function setup(o: { publish?: boolean; seed?: 'api' | 'db' } = {}) {
             association: 'term',
         })
     );
+    const own = await apiGet(h, image.signedURL, { cookie: a.cookie });
+    const etag = own.headers.get('ETag')!;
     if (o.seed === 'db') {
         h.db
             .update(studyset)
@@ -78,7 +80,7 @@ async function setup(o: { publish?: boolean; seed?: 'api' | 'db' } = {}) {
         .set({ featuredAt: new Date() })
         .where(eq(studyset.studysetUUID, id))
         .run();
-    return { h, a, b, id, image };
+    return { h, a, b, id, image, etag };
 }
 
 type Setup = Awaited<ReturnType<typeof setup>>;
@@ -114,7 +116,7 @@ async function expectListed(s: Setup) {
 }
 
 async function expectUnlisted(s: Setup) {
-    const { h, id, image } = s;
+    const { h, id, image, etag } = s;
     expect((await apiGet(h, `/api/public/studyset/${id}`)).status).toBe(404);
     expect(await feedIds(h)).not.toContain(id);
     expect(await feedIds(h, '?featured=1')).not.toContain(id);
@@ -127,7 +129,6 @@ async function expectUnlisted(s: Setup) {
     expect(html).not.toContain(TITLE);
     expect((await copy(s)).status).toBe(404);
     expect((await apiGet(h, image.signedURL)).status).toBe(404);
-    const etag = `"${image.key.split('/')[1]}"`;
     const revalidate = await apiGet(h, image.signedURL, {
         headers: { 'If-None-Match': etag },
     });

@@ -114,8 +114,8 @@ describe('published sets', () => {
     test('unpublish and hide close the image again', async () => {
         const h = await harness();
         const { a, id, shown } = await setup(h);
-        const etag = `"${shown.key.split('/')[1]}"`;
-        const headers = { 'If-None-Match': etag };
+        const open = await apiGet(h, shown.signedURL);
+        const headers = { 'If-None-Match': open.headers.get('ETag')! };
         expect((await apiGet(h, shown.signedURL, { headers })).status).toBe(304);
         await okJson(
             post(h, '/unpublish-studyset', {

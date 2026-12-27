@@ -103,7 +103,7 @@ describe('upload and view', () => {
         const res = await apiGet(h, file.signedURL, { cookie });
         expect(res.status).toBe(200);
         expect(new Uint8Array(await res.arrayBuffer())).toEqual(PNG_BYTES);
-        const etag = `"${file.key.split('/')[1]}"`;
+        const etag = `"${file.key.split('/')[1]}-${PNG_BYTES.length}"`;
         expect(Object.fromEntries(res.headers)).toMatchObject({
             'content-type': 'image/png',
             'content-disposition': 'inline',
@@ -174,8 +174,8 @@ describe('upload and view', () => {
             uploadCardFile(h, a.cookie, { studysetUUID: set, bytes: PNG_BYTES })
         );
         expect(file.attached).toBe(false);
-        const etag = `"${file.key.split('/')[1]}"`;
-        const headers = { 'If-None-Match': etag };
+        const first = await apiGet(h, file.signedURL, { cookie: a.cookie });
+        const headers = { 'If-None-Match': first.headers.get('ETag')! };
         const mine = await apiGet(h, file.signedURL, { cookie: a.cookie, headers });
         expect(mine.status).toBe(304);
         expect(await mine.text()).toBe('');
@@ -184,6 +184,29 @@ describe('upload and view', () => {
                 .status
         ).toBe(404);
         expect((await apiGet(h, file.signedURL, { headers })).status).toBe(404);
+    });
+
+    test('a browser that cached a photo gets the cleaned one', async () => {
+        const h = await harness();
+        const { cookie } = await signUp(h);
+        const set = await setWithCard(h, cookie);
+        const { key, signedURL } = await okJson<Uploaded>(
+            uploadCardFile(h, cookie, { studysetUUID: set, bytes: PNG_BYTES })
+        );
+        const read = (etag?: string) =>
+            apiGet(h, signedURL, {
+                cookie,
+                headers: etag ? { 'If-None-Match': etag } : {},
+            });
+        const old = (await read()).headers.get('ETag')!;
+        expect((await read(old)).status).toBe(304);
+
+        const cleaned = PNG_BYTES.subarray(0, -1);
+        writeFileSync(h.files.pathOf(key)!, cleaned);
+        const res = await read(old);
+        expect(res.status).toBe(200);
+        expect(new Uint8Array(await res.arrayBuffer())).toEqual(cleaned);
+        expect((await read(res.headers.get('ETag')!)).status).toBe(304);
     });
 
     test('a file with no matching card is still stored and served', async () => {
