@@ -11,6 +11,7 @@ import {
 } from './keys';
 import { AVATAR_TYPES, SNIFF_BYTES, sniffContentType } from './sniff';
 import type { FileStore } from './store';
+import { isImageType, stripImageMetadata } from './strip-metadata';
 
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
@@ -49,7 +50,10 @@ export function uploadAvatar(
     }
     // The bytes decide; the declared content type is ignored.
     const type = sniffContentType(bytes.subarray(0, SNIFF_BYTES));
-    if (!type || !(AVATAR_TYPES as readonly string[]).includes(type)) {
+    if (
+        !isImageType(type) ||
+        !(AVATAR_TYPES as readonly string[]).includes(type)
+    ) {
         return {
             ok: false,
             message:
@@ -58,7 +62,7 @@ export function uploadAvatar(
     }
     const key = newAvatarKey(userId);
     const temp = join(files.stagingDir, `avatar-${crypto.randomUUID()}`);
-    writeFileSync(temp, bytes);
+    writeFileSync(temp, stripImageMetadata(bytes, type));
     files.place(temp, key);
 
     const keep = new Set([key, currentAvatarKey(db, userId)]);

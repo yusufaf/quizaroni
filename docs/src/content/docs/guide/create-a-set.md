@@ -43,6 +43,8 @@ Under **Advanced** you can add several blank cards at once, clear all empty card
 
 Select the image button next to a card's **Term** or **Definition** and pick a picture, or drag an image onto the box. If the button opens a menu, select **Upload image** first. PNG, JPEG, GIF and WebP work, up to 25 MB each.
 
+Quizaroni removes the location, camera details and other hidden information from an image when you add it. Images added before version 0.13.0 may still have them. To remove them, delete the image and add it again.
+
 :::note
 Save a new set once before adding images or audio. Select **Save Changes**, then **Edit Study Set**, then add them.
 :::

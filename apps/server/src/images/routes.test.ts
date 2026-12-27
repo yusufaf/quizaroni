@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { existsSync, readdirSync } from 'node:fs';
 import { FixedWindowLimiter } from '../http/rate-limit';
+import { stripImageMetadata } from '../files/strip-metadata';
 import { HTML_BYTES, PNG_BYTES } from '../testing/files';
+import { photoJpeg } from '../testing/images';
 import {
     PUBLIC_URL,
     apiGet,
@@ -205,6 +207,25 @@ describe('POST /api/images/import', () => {
         });
         expect(new Uint8Array(await served.arrayBuffer())).toEqual(PNG_BYTES);
         expect(readdirSync(s.h.files.stagingDir)).toEqual([]);
+    });
+
+    test('stores the image without its metadata', async () => {
+        const photo = await photoJpeg();
+        const upstream = fakeCommons(lookup, () => imageReply(photo));
+        const s = await setup({ fetch: upstream.fetch });
+        const file = (await (await importImage(s)).json()) as Record<
+            string,
+            unknown
+        >;
+        const res = await apiGet(s.h, String(file.signedURL), {
+            cookie: s.cookie,
+        });
+        const served = Buffer.from(await res.arrayBuffer());
+        expect(served).toEqual(stripImageMetadata(photo, 'image/jpeg'));
+        expect(file).toMatchObject({
+            size: served.length,
+            credit: { author: 'Ada', license: 'CC BY-SA 4.0' },
+        });
     });
 
     test('a retry returns the stored image instead of adding another', async () => {

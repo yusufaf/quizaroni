@@ -2,6 +2,8 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stripImageMetadata } from '../files/strip-metadata';
+import { photoJpeg } from '../testing/images';
 import {
     apiGet,
     apiRequest,
@@ -38,7 +40,8 @@ const CARDS = Array.from({ length: 4 }, (_, i) => ({
         i === 0
             ? [
                   {
-                      key: `${LISTED}/user/photo.png`,
+                      key: `${LISTED}/user/photo.jpg`,
+                      size: 12_345,
                       signedURL: 'https://s3/x?X-Amz-Credential=AKIA',
                   },
               ]
@@ -75,7 +78,7 @@ test('an imported instance behaves like the hosted one', async () => {
                 defaultTheme: 'light',
                 avatar: {
                     type: 'upload',
-                    value: 'https://b.s3.amazonaws.com/profile-pictures/ann/1.png?X-Amz-Signature=x',
+                    value: 'https://b.s3.amazonaws.com/profile-pictures/ann/1.jpg?X-Amz-Signature=x',
                 },
             },
         },
@@ -112,8 +115,9 @@ test('an imported instance behaves like the hosted one', async () => {
         },
     ]);
     const s3 = join(root, 's3');
-    writeS3(s3, `${LISTED}/user/photo.png`, PNG_BYTES);
-    writeS3(s3, 'profile-pictures/ann/1.png', PNG_BYTES);
+    const photo = await photoJpeg();
+    writeS3(s3, `${LISTED}/user/photo.jpg`, photo);
+    writeS3(s3, 'profile-pictures/ann/1.jpg', photo);
     writeS3(s3, `${LISTED}/${FILE}`, PNG_BYTES);
 
     h = await createRouteHarness();
@@ -132,7 +136,9 @@ test('an imported instance behaves like the hosted one', async () => {
         studysets: {
             studysetUUID: string;
             labels: string[];
-            cards: { files: { key: string; signedURL: string }[] }[];
+            cards: {
+                files: { key: string; signedURL: string; size: number }[];
+            }[];
         }[];
     }>(studysetPost(h, '/get-all-studysets', { cookie }));
     const listed = studysets.find((s) => s.studysetUUID === LISTED);
@@ -143,9 +149,15 @@ test('an imported instance behaves like the hosted one', async () => {
     expect(file?.signedURL).toMatch(new RegExp(`^/api/files/${LISTED}/`));
     expect(file?.signedURL).not.toContain('AKIA');
 
-    const bytes = await apiGet(h, file?.signedURL ?? '', { cookie });
-    expect(bytes.status).toBe(200);
-    expect(new Uint8Array(await bytes.arrayBuffer())).toEqual(PNG_BYTES);
+    // Imported images are cleaned like uploaded ones.
+    const clean = stripImageMetadata(photo, 'image/jpeg');
+    const served = async (url: string) => {
+        const res = await apiGet(h as RouteHarness, url, { cookie });
+        expect(res.status).toBe(200);
+        return Buffer.from(await res.arrayBuffer());
+    };
+    expect(await served(file?.signedURL ?? '')).toEqual(clean);
+    expect(file?.size).toBe(clean.length);
 
     const feed = async (query = '') =>
         (
@@ -169,5 +181,5 @@ test('an imported instance behaves like the hosted one', async () => {
     expect(me.user.metadata.defaultTheme).toBe('light');
     const avatar = me.user.metadata.avatar?.value ?? '';
     expect(avatar).toMatch(/^\/api\/files\/avatars\/ann\//);
-    expect((await apiGet(h, avatar, { cookie })).status).toBe(200);
+    expect(await served(avatar)).toEqual(clean);
 });

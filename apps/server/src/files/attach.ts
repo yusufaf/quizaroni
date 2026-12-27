@@ -1,4 +1,4 @@
-import { statSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import type { ImageCredit } from '@quizaroni/shared-types';
 import type { Db } from '../db';
 import type { AccountQuota } from '../studysets/quota';
@@ -7,6 +7,7 @@ import { fileURL, MAX_CARD_FILE_BYTES } from './keys';
 import { withReadInfo } from './file-info';
 import { SNIFF_BYTES, type SniffedType, sniffContentType } from './sniff';
 import type { FileStore } from './store';
+import { isImageType, stripImageMetadata } from './strip-metadata';
 
 export type StoredCardFile = {
     name: string;
@@ -50,13 +51,21 @@ export async function storeCardFile(
 ): Promise<StoreResult> {
     const { userId, key, stagedPath, cardUUID, association } = o;
     // The bytes on disk decide the size and the type.
-    const size = statSync(stagedPath).size;
+    let size = statSync(stagedPath).size;
     if (size > MAX_CARD_FILE_BYTES) return { status: 'too_large' };
     const head = new Uint8Array(
         await Bun.file(stagedPath).slice(0, SNIFF_BYTES).arrayBuffer()
     );
     const contentType = sniffContentType(head);
     if (!contentType) return { status: 'unsupported' };
+    if (isImageType(contentType)) {
+        const cleaned = stripImageMetadata(
+            readFileSync(stagedPath),
+            contentType
+        );
+        writeFileSync(stagedPath, cleaned);
+        size = cleaned.length;
+    }
     o.signal?.throwIfAborted();
     // Nothing awaits between this and storing the file, so uploads finishing
     // together can't pass it together. A retry replaces its own file.
