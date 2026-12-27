@@ -1,5 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
 import { usePwaStore } from 'state/stores/pwa';
+import { OLD_FILES_CACHE_NAME } from './cacheNames';
 
 let updateSW: ((reloadPage?: boolean) => Promise<void>) | undefined;
 
@@ -13,7 +14,11 @@ async function purgeLegacyCaches(): Promise<void> {
     const keys = await caches.keys();
     await Promise.all(
         keys
-            .filter((key) => key.startsWith(LEGACY_CACHE_PREFIX))
+            .filter(
+                (key) =>
+                    key.startsWith(LEGACY_CACHE_PREFIX) ||
+                    key === OLD_FILES_CACHE_NAME
+            )
             .map((key) => caches.delete(key))
     );
 }

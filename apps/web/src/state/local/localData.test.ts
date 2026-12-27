@@ -47,6 +47,7 @@ import {
     writeStoredOwner,
 } from './owner';
 import { leaveWithoutAsking } from 'shared/utilities/guardUnload';
+import { FILES_CACHE_NAME } from './pwa/cacheNames';
 import { cardProgressRepository } from './repositories';
 import { gamificationRepository } from './repositories/GamificationRepository';
 import { pushGamificationToServer } from './sync/gamificationSync';
@@ -631,7 +632,7 @@ describe('clearLocalData and the files cache', () => {
         const del = vi.fn().mockResolvedValue(true);
         vi.stubGlobal('caches', { delete: del });
         await clearLocalData();
-        expect(del).toHaveBeenCalledWith('quizaroni-files');
+        expect(del).toHaveBeenCalledWith(FILES_CACHE_NAME);
     });
 
     it('copes without the Cache API', async () => {

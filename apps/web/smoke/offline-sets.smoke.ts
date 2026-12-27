@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test as base, type Page } from '@playwright/test';
 import { ADMIN } from './server';
 
@@ -41,6 +43,10 @@ const test = base.extend<{ problems: string[]; watch: Watch }>({
 // A valid 1x1 PNG: the server sniffs the bytes, not the name.
 const PNG_BASE64 =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+/** A 2x2 PNG, so its width shows which image the browser has. */
+const CHANGED_PNG_BASE64 =
+    'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGNkYPhfz8DAwMAEIkAYABYZAYIs8IwXAAAAAElFTkSuQmCC';
 
 const OFFLINE_NOTICE =
     "Can't reach Quizaroni right now. This is the copy of this set saved on this device.";
@@ -127,8 +133,8 @@ test('an owned set and its card image open offline after a reload', async ({
     });
 
     const image = page.locator('img[src^="/api/files/"]').first();
-    const imageLoaded = () =>
-        image.evaluate((img: HTMLImageElement) => img.naturalWidth > 0);
+    const imageWidth = () =>
+        image.evaluate((img: HTMLImageElement) => img.naturalWidth);
 
     await page.goto(`/view/${setId}`);
     await expect(page.getByText('Smoke offline', { exact: true })).toBeVisible();
@@ -136,12 +142,25 @@ test('an owned set and its card image open offline after a reload', async ({
 
     // Let the service worker take control, so the reload caches the image.
     await page.evaluate(() => navigator.serviceWorker.ready);
+    // The cache of an older version, which can hold uncleaned photos.
+    await page.evaluate(() => caches.open('quizaroni-files'));
     await page.reload();
     await expect(page.getByText('Smoke offline', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(
         true
     );
-    await expect.poll(imageLoaded).toBe(true);
+    await expect.poll(imageWidth).toBe(1);
+
+    // clean-photos replaces stored images, and a cached one must not win.
+    writeFileSync(
+        join(process.env.QZ_SMOKE_DATA_DIR!, 'files', ...key.split('/')),
+        Buffer.from(CHANGED_PNG_BASE64, 'base64')
+    );
+    await page.reload();
+    await expect.poll(imageWidth).toBe(2);
+    await expect
+        .poll(() => page.evaluate(() => caches.keys()))
+        .not.toContain('quizaroni-files');
 
     // The first load can land before the account claims the device, which
     // skips the copy; the reload above saves it.
@@ -185,5 +204,5 @@ test('an owned set and its card image open offline after a reload', async ({
     await page.reload();
     await expect(page.getByText('Smoke offline', { exact: true })).toBeVisible();
     await expect(page.getByText(OFFLINE_NOTICE)).toBeVisible();
-    await expect.poll(imageLoaded).toBe(true);
+    await expect.poll(imageWidth).toBe(2);
 });

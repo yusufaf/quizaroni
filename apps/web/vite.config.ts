@@ -127,12 +127,16 @@ export default defineConfig({
                 ],
                 runtimeCaching: [
                     // Self-host card files and avatars, same origin only.
-                    // A key never gets new bytes, so cache-first is safe.
+                    // The server is asked first, because an admin can run
+                    // clean-photos, which changes stored images. The cache is
+                    // for when it can't be reached: offline, too slow, or
+                    // answering with a 5xx while it restarts.
                     {
                         urlPattern: /\/api\/files\//,
-                        handler: 'CacheFirst',
+                        handler: 'NetworkFirst',
                         options: {
                             cacheName: FILES_CACHE_NAME,
+                            networkTimeoutSeconds: 5,
                             expiration: {
                                 maxEntries: 1000,
                                 maxAgeSeconds: 60 * 60 * 24 * 365,
@@ -141,6 +145,18 @@ export default defineConfig({
                             // Safari asks for clips in ranges, also of a
                             // cached one.
                             rangeRequests: true,
+                            // An arrow function, because this is copied into
+                            // the service worker as text.
+                            plugins: [
+                                {
+                                    fetchDidSucceed: async ({ response }) => {
+                                        if (response.status >= 500) {
+                                            throw new Error('Server error');
+                                        }
+                                        return response;
+                                    },
+                                },
+                            ],
                         },
                     },
                     {
