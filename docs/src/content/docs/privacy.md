@@ -36,7 +36,7 @@ Your study sets are private unless you publish them. Anyone can see a published 
 
 When you add an image, Quizaroni removes hidden information from it before storing it, such as where the photo was taken, the camera and any comments. Three things can remain:
 
-- Images added before version 0.13.0 may still have this information. To remove it from a card, delete the image, save the set, then add the image again. Older profile pictures may have it too, but only you and the person who runs quizaroni.com can open the uploaded file.
+- Images added before version 0.13.0 may still have this information. To remove it from a card, delete the image and select **Save Changes**, then select **Edit Study Set** and add the image again. Older profile pictures may have it too, but only you and the person who runs quizaroni.com can open the uploaded file.
 - An image keeps its color profile, which can name the screen or device it was made for.
 - Audio files keep any tags they came with, such as a title or an artist.
 
