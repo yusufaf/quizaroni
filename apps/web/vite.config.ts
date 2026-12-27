@@ -66,8 +66,8 @@ export default defineConfig({
                 scope: '/',
                 display: 'standalone',
                 orientation: 'portrait-primary',
-                background_color: '#2b2b2b',
-                theme_color: '#2b2b2b',
+                background_color: '#1b1c21',
+                theme_color: '#25262d',
                 categories: ['education', 'productivity'],
                 icons: [
                     {
@@ -115,6 +115,8 @@ export default defineConfig({
                     '**/splash/**',
                     '**/screenshot-*.png',
                     '**/og-image.png',
+                    // Font subsets for other scripts, cached on first use.
+                    '**/source-sans-3-{cyrillic,greek,latin-ext,vietnamese}*',
                     // Large libraries that only an Office export needs.
                     '**/office*-*.js',
                 ],
@@ -126,6 +128,14 @@ export default defineConfig({
                     /^\/setup(?:[/?]|$)/,
                 ],
                 runtimeCaching: [
+                    {
+                        urlPattern: /\/assets\/source-sans-3-.*\.woff2$/,
+                        handler: 'CacheFirst',
+                        options: {
+                            cacheName: 'font-subsets',
+                            expiration: { maxEntries: 20 },
+                        },
+                    },
                     // Self-host card files and avatars, same origin only.
                     // A key never gets new bytes, so cache-first is safe.
                     {

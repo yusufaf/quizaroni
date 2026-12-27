@@ -80,8 +80,8 @@ describe('createAppTheme', () => {
     it('uses the readable accent for primary and keeps main for fills', () => {
         const t = createAppTheme(QUIZARONI_LIGHT);
         expect(t.palette.primary.main).toBe(t.palette.other.primaryText);
-        expect(t.palette.other.accentFill.main).toBe('#ffa000');
-        expect(buttonOverride(t, 'containedPrimary').backgroundColor).toBe('#ffa000');
+        expect(t.palette.other.accentFill.main).toBe('#fdbb2d');
+        expect(buttonOverride(t, 'containedPrimary').backgroundColor).toBe('#fdbb2d');
     });
 
     it('every theme gets a 2px focus outline in the accent text colour', () => {
@@ -199,7 +199,7 @@ describe('createAppTheme', () => {
         const t = createAppTheme(
             plain({ accents: [{ id: 'a', main: 'not-a-colour' }] })
         );
-        expect(t.palette.other.accentFill.main).toBe('#ffa000');
+        expect(t.palette.other.accentFill.main).toBe('#fdbb2d');
         expect(warn).toHaveBeenCalled();
     });
 });

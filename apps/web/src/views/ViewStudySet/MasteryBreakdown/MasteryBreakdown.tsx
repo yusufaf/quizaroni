@@ -19,21 +19,23 @@ const DISPLAY: readonly {
     colour: string;
     count: (c: MasteryCounts) => number;
 }[] = [
-    { key: 'new', colour: 'action.disabled', count: (c) => c.new },
+    { key: 'mastered', colour: 'success.main', count: (c) => c.mastered },
     {
         key: 'learning',
-        colour: 'warning.main',
+        colour: 'other.accentFill.main',
         count: (c) => c.learning + c.review,
     },
-    { key: 'mastered', colour: 'success.main', count: (c) => c.mastered },
+    { key: 'new', colour: 'other.surface', count: (c) => c.new },
 ];
 
 const BAR_SX = {
     display: 'flex',
-    height: '0.5rem',
-    borderRadius: '0.25rem',
+    height: '0.75rem',
+    borderRadius: '0.375rem',
     overflow: 'hidden',
-    bgcolor: 'action.hover',
+    border: '1px solid',
+    borderColor: 'text.secondary',
+    bgcolor: 'other.surface',
 } as const;
 
 const MasteryBreakdown = ({ studysetUUID, cards }: Props) => {
@@ -60,9 +62,11 @@ const MasteryBreakdown = ({ studysetUUID, cards }: Props) => {
                 <Box
                     aria-hidden
                     sx={{
-                        width: '0.625rem',
-                        height: '0.625rem',
-                        borderRadius: '50%',
+                        width: '0.75rem',
+                        height: '0.75rem',
+                        borderRadius: '0.1875rem',
+                        border: '1px solid',
+                        borderColor: 'text.secondary',
                         bgcolor: colour,
                         flexShrink: 0,
                     }}

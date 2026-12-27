@@ -52,9 +52,9 @@ describe('MasteryBreakdown (#429)', () => {
                 .getAllByRole('listitem')
                 .map((item) => item.textContent)
         ).toEqual([
-            'mastery.new:2',
-            'mastery.learning:3',
             'mastery.mastered:1',
+            'mastery.learning:3',
+            'mastery.new:2',
         ]);
         expect(container.querySelectorAll('[aria-hidden="true"]').length).toBe(
             4
@@ -84,9 +84,9 @@ describe('MasteryBreakdown (#429)', () => {
         expect(
             [...legend!.querySelectorAll('li')].map((li) => li.textContent)
         ).toEqual([
-            'mastery.new:6',
-            'mastery.learning:6',
             'mastery.mastered:6',
+            'mastery.learning:6',
+            'mastery.new:6',
         ]);
     });
 

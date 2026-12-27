@@ -101,10 +101,10 @@ describe('theme-init script', () => {
 
     it('falls back to Quizaroni colours without a cache', () => {
         run({ dark: true });
-        expect(html$().backgroundColor).toBe(normColor('#121212'));
-        expect(metaContent()).toBe('#1e1e1e');
+        expect(html$().backgroundColor).toBe(normColor('#1b1c21'));
+        expect(metaContent()).toBe('#25262d');
         run({ dark: false });
-        expect(html$().backgroundColor).toBe(normColor('#f5f5f7'));
+        expect(html$().backgroundColor).toBe(normColor('#f3f4f6'));
         expect(metaContent()).toBe('#ffffff');
     });
 
@@ -118,12 +118,12 @@ describe('theme-init script', () => {
             dark: false,
         });
         expect(html$().colorScheme).toBe('light');
-        expect(html$().backgroundColor).toBe(normColor('#f5f5f7'));
+        expect(html$().backgroundColor).toBe(normColor('#f3f4f6'));
     });
 
     it('creates the theme-color meta when it is missing', () => {
         run({ dark: true, withMeta: false });
-        expect(metaContent()).toBe('#1e1e1e');
+        expect(metaContent()).toBe('#25262d');
     });
 
     it('reads the same storage key as prefs.ts', () => {

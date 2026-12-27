@@ -22,7 +22,7 @@ const Footer = () => {
 
     return (
         <StyledFooter>
-            <FooterPaper elevation={1}>
+            <FooterPaper elevation={0} square>
                 <FooterLeft>
                     <Typography variant="body2">
                         {t('footer.copyright')}

@@ -8,13 +8,14 @@ export const StyledFooter = styled('footer')({
     marginTop: 'auto',
 });
 
-export const FooterPaper = styled(Paper)({
+export const FooterPaper = styled(Paper)(({ theme }) => ({
+    borderTop: `1px solid ${theme.palette.divider}`,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
     width: '100%',
     padding: '1rem 2rem',
-});
+}));
 
 export const FooterLeft = styled('div')({
     display: 'flex',

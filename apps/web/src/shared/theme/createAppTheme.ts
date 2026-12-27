@@ -8,6 +8,7 @@ import {
     type ThemeOptions,
 } from '@mui/material/styles';
 import { devWarn, ensureContrast, over, pickOnColor, ratio } from './contrast';
+import { BODY_FONT } from './fonts';
 import { QUIZARONI_DARK, QUIZARONI_LIGHT } from './registry';
 import type { PaletteOther, ThemeDefinition, ThemeMode } from './tokens';
 
@@ -39,65 +40,37 @@ const DEFAULT_STATUS: Record<ThemeMode, Record<StatusKey, string>> = {
 
 // MUI Typography base configuration with scale multiplier
 const getBaseTypography = (scale: number = 1) => ({
-    fontSize: 14 * scale,
-    h1: { fontSize: `${2.5 * scale}rem`, fontWeight: 600 },
-    h2: { fontSize: `${2 * scale}rem`, fontWeight: 600 },
-    h3: { fontSize: `${1.75 * scale}rem`, fontWeight: 600 },
-    h4: { fontSize: `${1.5 * scale}rem`, fontWeight: 600 },
-    h5: { fontSize: `${1.25 * scale}rem`, fontWeight: 600 },
-    h6: { fontSize: `${1.125 * scale}rem`, fontWeight: 600 },
-    body1: { fontSize: `${1 * scale}rem` },
-    body2: { fontSize: `${0.875 * scale}rem` },
-    subtitle1: { fontSize: `${1 * scale}rem`, fontWeight: 500 },
-    subtitle2: { fontSize: `${0.875 * scale}rem`, fontWeight: 500 },
-    button: { fontSize: `${0.875 * scale}rem`, fontWeight: 600 },
-    caption: { fontSize: `${0.75 * scale}rem` },
+    fontFamily: BODY_FONT,
+    fontSize: 15 * scale,
+    h1: { fontSize: `${2.5 * scale}rem`, fontWeight: 700 },
+    h2: { fontSize: `${2 * scale}rem`, fontWeight: 700 },
+    h3: { fontSize: `${1.75 * scale}rem`, fontWeight: 700 },
+    h4: { fontSize: `${1.5 * scale}rem`, fontWeight: 700 },
+    h5: { fontSize: `${1.3125 * scale}rem`, fontWeight: 700 },
+    h6: { fontSize: `${1.1875 * scale}rem`, fontWeight: 700 },
+    body1: { fontSize: `${1.0625 * scale}rem` },
+    body2: { fontSize: `${0.9375 * scale}rem` },
+    subtitle1: { fontSize: `${1.0625 * scale}rem`, fontWeight: 600 },
+    subtitle2: { fontSize: `${0.9375 * scale}rem`, fontWeight: 600 },
+    button: { fontSize: `${0.9375 * scale}rem`, fontWeight: 600 },
+    caption: { fontSize: `${0.8125 * scale}rem` },
     overline: {
-        fontSize: `${0.75 * scale}rem`,
-        textTransform: 'uppercase' as const,
+        fontSize: `${0.9375 * scale}rem`,
+        fontWeight: 600,
+        letterSpacing: 0,
+        textTransform: 'none' as const,
     },
 });
 
-// Per-mode shadow recipes; every theme of a mode shares them.
-const MODE_SHADOWS: Record<
-    ThemeMode,
-    {
-        elevation1: string;
-        elevation2: string;
-        elevation3: string;
-        elevation6: string;
-        card: string;
-        cardHoverTail: string;
-        containedAlpha: number;
-    }
-> = {
-    light: {
-        elevation1:
-            '0 0.125rem 0.5rem rgba(0, 0, 0, 0.08), 0 0.0625rem 0.25rem rgba(0, 0, 0, 0.04)',
-        elevation2:
-            '0 0.25rem 0.75rem rgba(0, 0, 0, 0.1), 0 0.125rem 0.375rem rgba(0, 0, 0, 0.06)',
-        elevation3:
-            '0 0.375rem 1rem rgba(0, 0, 0, 0.12), 0 0.1875rem 0.5rem rgba(0, 0, 0, 0.08)',
-        elevation6:
-            '0 0.5rem 1.5rem rgba(0, 0, 0, 0.12), 0 0.25rem 0.75rem rgba(0, 0, 0, 0.08)',
-        card: '0 0.25rem 1rem rgba(0, 0, 0, 0.08), 0 0.125rem 0.5rem rgba(0, 0, 0, 0.04)',
-        cardHoverTail: '0 0.25rem 0.75rem rgba(0, 0, 0, 0.08)',
-        containedAlpha: 0.3,
-    },
-    dark: {
-        elevation1:
-            '0 0.125rem 0.5rem rgba(0, 0, 0, 0.25), 0 0.0625rem 0.25rem rgba(0, 0, 0, 0.15)',
-        elevation2:
-            '0 0.25rem 0.75rem rgba(0, 0, 0, 0.3), 0 0.125rem 0.375rem rgba(0, 0, 0, 0.2)',
-        elevation3:
-            '0 0.375rem 1rem rgba(0, 0, 0, 0.35), 0 0.1875rem 0.5rem rgba(0, 0, 0, 0.25)',
-        elevation6:
-            '0 0.5rem 1.5rem rgba(0, 0, 0, 0.4), 0 0.25rem 0.75rem rgba(0, 0, 0, 0.25)',
-        card: '0 0.25rem 1rem rgba(0, 0, 0, 0.25), 0 0.125rem 0.5rem rgba(0, 0, 0, 0.15)',
-        cardHoverTail: '0 0.25rem 0.75rem rgba(0, 0, 0, 0.25)',
-        containedAlpha: 0.25,
-    },
+// Panels have an edge instead of a shadow. Only what floats over the page has
+// one: dialogs and menus (MUI's own), and the two below.
+const FLOATING_SHADOW: Record<ThemeMode, string> = {
+    light: '0 0.5rem 1.5rem rgba(0, 0, 0, 0.12), 0 0.25rem 0.75rem rgba(0, 0, 0, 0.08)',
+    dark: '0 0.5rem 1.5rem rgba(0, 0, 0, 0.4), 0 0.25rem 0.75rem rgba(0, 0, 0, 0.25)',
 };
+
+const CONTROL_RADIUS = '0.625rem';
+const PANEL_RADIUS = '0.875rem';
 
 // Keeps `fg` readable on bg and paper once `tint` is laid over them.
 const ensureOnTint = (
@@ -240,7 +213,9 @@ const buildThemeOptions = (
     const a = resolveAccent(def, accentId);
     const isDark = t.mode === 'dark';
     const focusWidth = def.highContrast ? 3 : 2;
-    const s = MODE_SHADOWS[t.mode];
+    const floating = { boxShadow: FLOATING_SHADOW[t.mode] };
+    // A ring rather than a border, so it takes up no space.
+    const edge = { boxShadow: `0 0 0 1px ${t.cardBorder}` };
 
     const min = def.highContrast ? 7 : 4.5;
     const status = (key: StatusKey) =>
@@ -341,36 +316,43 @@ const buildThemeOptions = (
             MuiPaper: {
                 styleOverrides: {
                     root: { backgroundImage: 'none' },
-                    elevation1: { boxShadow: s.elevation1 },
-                    elevation2: { boxShadow: s.elevation2 },
-                    elevation3: { boxShadow: s.elevation3 },
-                    elevation6: { boxShadow: s.elevation6 },
+                    rounded: { borderRadius: PANEL_RADIUS },
+                    elevation1: edge,
+                    elevation2: edge,
+                    elevation3: edge,
+                    elevation6: edge,
                 },
             },
             MuiCard: {
                 styleOverrides: {
                     root: {
-                        boxShadow: s.card,
+                        boxShadow: 'none',
                         border: `1px solid ${t.cardBorder}`,
-                        '&:hover': {
-                            boxShadow: `0 0.5rem 1.5rem ${alpha(a.main, 0.15)}, ${s.cardHoverTail}`,
-                        },
                     },
                 },
             },
+            MuiOutlinedInput: {
+                styleOverrides: { root: { borderRadius: CONTROL_RADIUS } },
+            },
+            MuiMenu: {
+                styleOverrides: { paper: { borderRadius: CONTROL_RADIUS } },
+            },
+            // Both float, but on elevations that are flat above.
+            MuiAutocomplete: {
+                styleOverrides: {
+                    paper: { borderRadius: CONTROL_RADIUS, ...floating },
+                },
+            },
+            MuiSnackbarContent: { styleOverrides: { root: floating } },
             MuiButton: {
+                defaultProps: { disableElevation: true },
                 styleOverrides: {
                     root: {
-                        transition: 'all 0.2s ease',
-                        borderRadius: '0.5rem',
+                        borderRadius: CONTROL_RADIUS,
                         textTransform: 'none' as const,
                     },
                     text: { fontWeight: 600 },
-                    contained: {
-                        '&:hover': { transform: 'translateY(-1px)' },
-                        '&:active': { transform: 'translateY(0)' },
-                        fontWeight: 600,
-                    },
+                    contained: { fontWeight: 600 },
                     outlined: { fontWeight: 600 },
                     // Accent colours go on the primary slots only, so
                     // color="error" and color="inherit" keep their own.
@@ -384,14 +366,9 @@ const buildThemeOptions = (
                     containedPrimary: {
                         color: a.ink,
                         backgroundColor: a.main,
-                        boxShadow: `0 0.125rem 0.5rem ${alpha(a.main, s.containedAlpha)}`,
                         '&:hover': {
                             color: a.ink,
                             backgroundColor: a.hover,
-                            boxShadow: `0 0.375rem 1rem ${alpha(a.main, 0.35)}`,
-                        },
-                        '&:active': {
-                            boxShadow: `0 0.125rem 0.25rem ${alpha(a.main, 0.2)}`,
                         },
                     },
                     outlinedPrimary: {
@@ -401,7 +378,6 @@ const buildThemeOptions = (
                             color: a.ink,
                             backgroundColor: a.main,
                             borderColor: a.main,
-                            boxShadow: `0 0.125rem 0.5rem ${alpha(a.main, 0.2)}`,
                         },
                     },
                 },
@@ -436,6 +412,7 @@ const buildThemeOptions = (
             },
             MuiChip: {
                 styleOverrides: {
+                    root: { borderRadius: '0.5rem' },
                     outlined: { borderColor: t.outline },
                     // The label's colour, so it shows on any chip fill. MUI's
                     // default is 26% of the text colour.

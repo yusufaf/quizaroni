@@ -31,7 +31,7 @@ Under **Invite students** you'll find three ways in:
 - **Join link**: the same code as a link. Select **Copy link**.
 - A QR code that students can scan.
 
-![A class page with the Invite students panel: the class code DZ9C-F79K, Copy code and Copy link buttons, a QR code, and the Students can join with this code switch.](../../../assets/guide/class.png)
+![A class page with the Invite students panel: the class code PNWC-VK2A, Copy code and Copy link buttons, a QR code, and the Students can join with this code switch.](../../../assets/guide/class.png)
 
 To stop people joining, turn off **Students can join with this code**. **Change expiry** makes the code stop working after 1, 7 or 30 days.
 

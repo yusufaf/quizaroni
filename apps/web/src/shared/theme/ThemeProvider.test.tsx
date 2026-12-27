@@ -143,9 +143,9 @@ describe('CustomThemeProvider', () => {
         stubMatchMedia(true);
         renderProvider();
         const html = document.documentElement;
-        expect(html.style.backgroundColor).toBe(normColor('#121212'));
+        expect(html.style.backgroundColor).toBe(normColor('#1b1c21'));
         expect(html.style.colorScheme).toBe('dark');
-        expect(themeColorMeta()?.content).toBe('#1e1e1e');
+        expect(themeColorMeta()?.content).toBe('#25262d');
     });
 
     it('creates the theme-color meta when it is missing', () => {

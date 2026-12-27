@@ -16,6 +16,7 @@ import { ROSE_PINE, ROSE_PINE_DAWN } from './palettes/rosePine';
 import { SOLARIZED_DARK, SOLARIZED_LIGHT } from './palettes/solarized';
 import { TOKYO_NIGHT } from './palettes/tokyoNight';
 import type { ParseKeys } from 'i18next';
+import { PASTA_GOLD, PASTA_INK, PASTA_SHADE } from './pasta';
 import { isThemeId, type ThemeId } from './themeIds';
 import type { ThemeDefinition } from './tokens';
 
@@ -63,24 +64,32 @@ export const QUIZARONI_LIGHT: ThemeDefinition = {
     family: 'quizaroni',
     tokens: {
         mode: 'light',
-        bg: '#f5f5f7',
+        bg: '#f3f4f6',
         paper: '#ffffff',
-        surface: '#f5f5f5',
-        text: 'rgba(0, 0, 0, 0.87)',
-        subtext: 'rgba(0, 0, 0, 0.6)',
-        disabled: 'rgba(0, 0, 0, 0.38)',
-        icon: 'rgba(0, 0, 0, 0.7)',
-        border: 'rgba(0, 0, 0, 0.12)',
-        outline: 'rgba(0, 0, 0, 0.23)',
-        cardBorder: 'rgba(0, 0, 0, 0.06)',
+        surface: '#eceef1',
+        text: PASTA_INK,
+        subtext: '#585b66',
+        disabled: '#8b8f9b',
+        icon: '#3b3d46',
+        border: '#d5d8de',
+        outline: '#8b8f9b',
+        cardBorder: '#dfe2e7',
         secondary: QUIZARONI_SECONDARY,
         // MUI's default warning and info, which the factory darkens to 4.5:1.
         status: { warning: '#ed6c02', info: '#0288d1' },
-        gradientEnd: '#f5f5f5',
-        codeBg: '#f5f5f5',
-        codeFg: '#1e1e1e',
     },
     accents: [
+        {
+            id: 'gold',
+            labelKey: 'themes.accents.gold',
+            main: PASTA_GOLD,
+            light: '#ffd777',
+            dark: PASTA_SHADE,
+            hover: '#f2aa0c',
+            ink: PASTA_INK,
+            // Gold is about 1.6:1 on white, so it is only ever a fill here.
+            text: PASTA_INK,
+        },
         {
             id: 'orange',
             labelKey: 'themes.accents.orange',
@@ -94,7 +103,7 @@ export const QUIZARONI_LIGHT: ThemeDefinition = {
             text: '#9a5500',
         },
     ],
-    defaultAccent: 'orange',
+    defaultAccent: 'gold',
 };
 
 export const QUIZARONI_DARK: ThemeDefinition = {
@@ -103,23 +112,30 @@ export const QUIZARONI_DARK: ThemeDefinition = {
     family: 'quizaroni',
     tokens: {
         mode: 'dark',
-        bg: '#121212',
-        paper: '#1e1e1e',
-        surface: '#262626',
-        text: 'rgba(255, 255, 255, 0.87)',
-        subtext: 'rgba(255, 255, 255, 0.6)',
-        disabled: 'rgba(255, 255, 255, 0.5)',
-        icon: 'rgba(255, 255, 255, 0.7)',
-        border: 'rgba(255, 255, 255, 0.12)',
-        outline: 'rgba(255, 255, 255, 0.23)',
-        cardBorder: 'rgba(255, 255, 255, 0.08)',
+        bg: '#1b1c21',
+        paper: '#25262d',
+        surface: '#2f313a',
+        text: '#f2f2ef',
+        subtext: '#b4b7c1',
+        disabled: '#7d818e',
+        icon: '#d5d7de',
+        border: '#3d404b',
+        outline: '#7d818e',
+        cardBorder: '#363944',
         // blueGrey[700], the light secondary, is below 3:1 on dark paper.
         secondary: { main: blueGrey[300] },
-        gradientEnd: '#1a1a1a',
-        codeBg: '#1e1e1e',
-        codeFg: '#d4d4d4',
     },
     accents: [
+        {
+            id: 'gold',
+            labelKey: 'themes.accents.gold',
+            main: PASTA_GOLD,
+            light: '#ffd777',
+            dark: PASTA_SHADE,
+            hover: '#ffcb58',
+            ink: PASTA_INK,
+            text: PASTA_GOLD,
+        },
         {
             id: 'orange',
             labelKey: 'themes.accents.orange',
@@ -131,7 +147,7 @@ export const QUIZARONI_DARK: ThemeDefinition = {
             text: '#ffa000',
         },
     ],
-    defaultAccent: 'orange',
+    defaultAccent: 'gold',
 };
 
 // Quizaroni Dark on true black. It lives here, not in palettes/, because it
@@ -143,12 +159,20 @@ export const OLED_BLACK: ThemeDefinition = {
     tokens: {
         ...QUIZARONI_DARK.tokens,
         bg: '#000000',
-        paper: '#0a0a0a',
-        surface: '#141414',
-        gradientEnd: '#0a0a0a',
-        codeBg: '#141414',
+        paper: '#0d0e11',
+        surface: '#17181d',
     },
     accents: [
+        {
+            id: 'gold',
+            labelKey: 'themes.accents.gold',
+            main: PASTA_GOLD,
+            light: '#ffd777',
+            dark: PASTA_SHADE,
+            hover: '#ffcb58',
+            ink: PASTA_INK,
+            text: PASTA_GOLD,
+        },
         {
             id: 'orange',
             labelKey: 'themes.accents.orange',
@@ -170,7 +194,7 @@ export const OLED_BLACK: ThemeDefinition = {
             main,
         })),
     ],
-    defaultAccent: 'orange',
+    defaultAccent: 'gold',
 };
 
 // A Record keyed by ThemeId makes tsc fail if an id has no definition.

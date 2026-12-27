@@ -32,15 +32,13 @@ export const LoginButtonsContainer = styled('div')({
 
 export const StyledNavLink = styled(NavLink)(({ theme }) => ({
     fontSize: '1rem',
-    fontWeight: 500,
+    fontWeight: 600,
     textDecoration: 'none',
     cursor: 'pointer',
-    padding: '0.5rem 1rem',
-    borderRadius: '2rem',
-    transition: 'all 0.2s ease',
-    color: theme.palette.text.secondary,
+    padding: '0.5rem 0.75rem',
+    borderRadius: '0.625rem',
+    color: theme.palette.text.primary,
     '&:hover': {
-        color: theme.palette.text.primary,
         backgroundColor: theme.palette.action.hover,
     },
     '&.active': {
@@ -59,7 +57,7 @@ export const StyledDarkModeIcon = styled(DarkMode)(({ theme }) => ({
 }));
 
 export const StyledLightModeIcon = styled(LightMode)(({ theme }) => ({
-    color: '#FFB74D',
+    color: theme.palette.text.secondary,
     fontSize: '1.5rem',
     transition: 'color 0.2s ease',
 }));
@@ -111,34 +109,15 @@ export const NavRightActions = styled('div')({
     marginLeft: 'auto',
 });
 
-export const AuthenticationButton = styled(Button)(({ theme }) => ({
-    textTransform: 'none',
-    display: 'flex',
-    alignItems: 'center',
-    fontSize: '0.9375rem',
-    borderRadius: '2rem',
+export const AuthenticationButton = styled(Button)({
+    minHeight: '2.5rem',
     padding: '0.375rem 1rem',
-}));
+});
 
-export const CreateStudySetButton = styled(Button)(({ theme }) => ({
-    textTransform: 'none',
-    fontSize: '0.9375rem',
-    fontWeight: 600,
-    borderRadius: '2rem',
-    padding: '0.5rem 1.25rem',
-    boxShadow:
-        theme.palette.mode === 'dark'
-            ? `0 0 1rem ${alpha(theme.palette.other.accentFill.main, 0.2)}`
-            : `0 0.125rem 0.5rem ${alpha(theme.palette.other.accentFill.main, 0.3)}`,
-    transition: 'all 0.2s ease',
-    '&:hover': {
-        boxShadow:
-            theme.palette.mode === 'dark'
-                ? `0 0 1.25rem ${alpha(theme.palette.other.accentFill.main, 0.35)}`
-                : `0 0.25rem 0.75rem ${alpha(theme.palette.other.accentFill.main, 0.4)}`,
-        transform: 'translateY(-0.0625rem)',
-    },
-})) as typeof Button;
+export const CreateStudySetButton = styled(Button)({
+    minHeight: '2.5rem',
+    padding: '0.375rem 1.125rem',
+}) as typeof Button;
 
 export const LogoutIconButton = styled(IconButton)(({ theme }) => ({
     color: theme.palette.text.secondary,

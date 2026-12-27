@@ -13,6 +13,7 @@ import {
 import { alpha } from '@mui/material/styles';
 import { EmojiEvents, CheckCircle, Timer, Whatshot } from '@mui/icons-material';
 import { motion, AnimatePresence } from 'framer-motion';
+import { PASTA_CONFETTI } from 'shared/theme/pasta';
 import { fireConfetti } from 'shared/utilities/confetti';
 import type { Studyset, StudySessionResult } from 'shared/types';
 import { useTranslation } from 'react-i18next';
@@ -83,7 +84,7 @@ const StudyResults = ({
                 particleCount: 100,
                 spread: 70,
                 origin: { y: 0.6 },
-                colors: ['#FFA000', '#FF6B6B', '#4ECDC4', '#FFD93D', '#95E1D3'],
+                colors: PASTA_CONFETTI,
             });
         }
     }, [open, result, hideResults]);
@@ -241,7 +242,7 @@ const StudyResults = ({
                                     gap: '0.5rem',
                                     p: '1rem',
                                     borderRadius: '0.75rem',
-                                    backgroundColor: 'rgba(255, 160, 0, 0.1)',
+                                    backgroundColor: 'other.surface',
                                 }}
                             >
                                 <Typography

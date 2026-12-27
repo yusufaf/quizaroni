@@ -13,6 +13,7 @@ import ProfileDropdown from 'views/Profile/ProfileDropdown';
 import { useTheme } from 'theme/useTheme';
 import LogoMark from 'shared/components/LogoMark/LogoMark';
 import { ROUTES } from 'shared/constants';
+import { DISPLAY_FONT } from 'shared/theme/fonts';
 import NavDrawer from './NavDrawer';
 import {
     AuthenticationButton,
@@ -87,12 +88,15 @@ const NavBar = (props: Props) => {
                         gap: '12px',
                     }}
                 >
-                    <LogoMark label={t('nav.logoAlt')} />
+                    <LogoMark label={t('nav.logoAlt')} size="2.75rem" />
                     <Typography
-                        color="primary"
                         sx={{
-                            fontSize: { xs: '2rem', md: '1.5rem', lg: '2rem' },
-                            fontWeight: 700,
+                            fontFamily: DISPLAY_FONT,
+                            fontSize: {
+                                xs: '1.75rem',
+                                md: '1.5rem',
+                                lg: '1.75rem',
+                            },
                         }}
                     >
                         Quizaroni

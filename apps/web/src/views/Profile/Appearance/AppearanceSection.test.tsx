@@ -91,13 +91,15 @@ describe('AppearanceSection', () => {
         const light = slot('profile.lightTheme');
         expect(
             within(light)
-                .getAllByRole('radio')
+                .getAllByRole<HTMLInputElement>('radio')
+                .filter((r) => r.name === 'theme-light')
                 .map((r) => r.closest('label')?.textContent)
         ).toEqual(LIGHT_THEME_IDS.map(shownName));
         const families = within(light)
             .getAllByRole('group')
             .map((g) => g.getAttribute('aria-labelledby'))
-            .map((id) => document.getElementById(id!)?.textContent);
+            .filter((id) => id !== null)
+            .map((id) => document.getElementById(id)?.textContent);
         expect(families).toEqual([
             'Quizaroni',
             'Catppuccin',
@@ -120,11 +122,10 @@ describe('AppearanceSection', () => {
 
     it('cards are radios with accessible names', () => {
         renderSection();
-        const radios = within(slot('profile.darkTheme')).getAllByRole(
-            'radio'
-        ) as HTMLInputElement[];
+        const radios = within(slot('profile.darkTheme'))
+            .getAllByRole<HTMLInputElement>('radio')
+            .filter((r) => r.name === 'theme-dark');
         expect(radios).toHaveLength(DARK_THEME_IDS.length);
-        expect(radios.every((r) => r.name === 'theme-dark')).toBe(true);
         const dark = slot('profile.darkTheme');
         expect(
             within(dark).getByRole('radio', { name: 'themes.oledBlack' })
@@ -154,11 +155,8 @@ describe('AppearanceSection', () => {
         expect(latte.checked).toBe(true);
     });
 
-    it('hides the accent row for single-accent themes', () => {
+    it('offers the accents of the theme in the slot', () => {
         renderSection();
-        expect(
-            screen.queryByRole('group', { name: 'profile.accentColor' })
-        ).toBeNull();
         fireEvent.click(
             within(slot('profile.darkTheme')).getByRole('radio', {
                 name: 'Catppuccin Mocha',

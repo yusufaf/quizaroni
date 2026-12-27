@@ -108,8 +108,8 @@ describe('storage', () => {
         writeStoredTheme(defaultStoredTheme());
         const raw = JSON.parse(localStorage.getItem(THEME_STORAGE_KEY) ?? '{}');
         expect(raw.paint).toEqual({
-            light: { bg: '#f5f5f7', bar: '#ffffff' },
-            dark: { bg: '#121212', bar: '#1e1e1e' },
+            light: { bg: '#f3f4f6', bar: '#ffffff' },
+            dark: { bg: '#1b1c21', bar: '#25262d' },
         });
     });
 });
@@ -130,7 +130,7 @@ describe('resolution', () => {
             ...DEFAULT_THEME_PREFS,
             themeAccents: { 'quizaroni-light': 'teal' },
         };
-        expect(resolveAccent(prefs, 'quizaroni-light')).toBe('orange');
+        expect(resolveAccent(prefs, 'quizaroni-light')).toBe('gold');
     });
 
     it('resolves mode, override and toggle', () => {

@@ -158,53 +158,6 @@ export const DEFAULT_STUDY_SETTINGS: StudySessionSettings = {
     newCardsPerSession: 20,
 };
 
-export const STUDY_MODE_CONFIG = {
-    [STUDY_MODES.FLASHCARDS]: {
-        id: 'flashcards',
-        title: 'Flashcards',
-        description: 'Classic flip cards - learn at your own pace',
-        icon: 'ViewCarousel',
-        color: '#FF6B6B',
-        features: ['Self-paced', 'Audio support', 'Progress tracking'],
-    },
-    [STUDY_MODES.MULTIPLE_CHOICE]: {
-        id: 'multiple-choice',
-        title: 'Multiple Choice',
-        description: 'Test knowledge with quiz-style questions',
-        icon: 'Quiz',
-        color: '#4ECDC4',
-        features: ['Timed mode', 'Instant feedback', 'Score tracking'],
-    },
-    [STUDY_MODES.MATCHING]: {
-        id: 'matching',
-        title: 'Matching Game',
-        description: 'Match terms with definitions',
-        icon: 'Extension',
-        color: '#FFD93D',
-        features: ['Interactive', 'Time challenge', 'Visual feedback'],
-    },
-    [STUDY_MODES.TYPE_WRITE]: {
-        id: 'type-write',
-        title: 'Type & Write',
-        description: 'Practice by typing answers',
-        icon: 'Keyboard',
-        color: '#95E1D3',
-        features: ['Active recall', 'Hint system', 'Smart matching'],
-    },
-    [STUDY_MODES.REVIEW]: {
-        id: 'review',
-        title: 'Review Due',
-        description: 'Study the cards due today, then new ones',
-        icon: 'Schedule',
-        color: '#A78BFA',
-        features: [
-            'Spaced repetition',
-            'Due and new cards',
-            'Optimized retention',
-        ],
-    },
-};
-
 export const SCORING = {
     CORRECT_ANSWER: 100,
     TIME_BONUS_MAX: 50,

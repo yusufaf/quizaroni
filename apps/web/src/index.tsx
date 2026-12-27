@@ -10,6 +10,7 @@ import { CssBaseline } from '@mui/material';
 // Initialize i18n before rendering
 import './i18n';
 
+import 'shared/theme/fonts.css';
 import './index.css';
 import App from './App';
 import ErrorBoundary from './shared/components/ErrorBoundary/ErrorBoundary';

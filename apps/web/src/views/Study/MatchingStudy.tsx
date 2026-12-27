@@ -10,6 +10,7 @@ import {
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { CheckCircle } from '@mui/icons-material';
+import { PASTA_CONFETTI } from 'shared/theme/pasta';
 import { fireConfetti } from 'shared/utilities/confetti';
 import { isSessionFor, useStudySessionStore } from 'state/stores/studySession';
 import {
@@ -265,13 +266,7 @@ const MatchingStudy = ({
                     particleCount: 150,
                     spread: 100,
                     origin: { y: 0.6 },
-                    colors: [
-                        '#FFA000',
-                        '#FF6B6B',
-                        '#4ECDC4',
-                        '#FFD93D',
-                        '#95E1D3',
-                    ],
+                    colors: PASTA_CONFETTI,
                 });
             }
 
