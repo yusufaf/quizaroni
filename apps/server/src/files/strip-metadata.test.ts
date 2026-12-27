@@ -2,16 +2,31 @@ import { describe, expect, test } from 'bun:test';
 import { crc32 } from 'node:zlib';
 import { PNG_BYTES } from '../testing/files';
 import {
+    animatedWebp,
     cornersPng,
+    EXIF_FLAG,
     exifTiff,
+    extendedWebp,
+    GIF_END,
+    GIF_START,
+    gifFrame,
     jpegExif,
     jpegSegment,
     latin1,
     orientationOnly,
     photoJpeg,
+    picture,
+    plainGif,
     plainJpeg,
+    plainWebp,
     pngChunk,
-    PRIVATE,
+    pngWith,
+    riffChunk,
+    secret,
+    taggedGif,
+    taggedPng,
+    vp8x,
+    webpFile,
     withSegments,
 } from '../testing/images';
 import { type ImageType, stripImageMetadata } from './strip-metadata';
@@ -21,7 +36,6 @@ const PNG = 'image/png';
 const GIF = 'image/gif';
 const WEBP = 'image/webp';
 
-const secret = latin1(PRIVATE);
 const PNG_HEAD = Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]);
 
 async function pixels(bytes: Uint8Array, autoOrient = true) {
@@ -29,17 +43,6 @@ async function pixels(bytes: Uint8Array, autoOrient = true) {
     const png = await image.png().bytes();
     return `${image.width}x${image.height} ${Bun.hash(png)}`;
 }
-
-function riffChunk(type: string, body: Uint8Array): Buffer<ArrayBuffer> {
-    const chunk = Buffer.alloc(8 + body.length + (body.length % 2));
-    chunk.write(type, 0, 'latin1');
-    chunk.writeUInt32LE(body.length, 4);
-    chunk.set(body, 8);
-    return chunk;
-}
-
-const webpFile = (...chunks: Uint8Array[]) =>
-    riffChunk('RIFF', Buffer.concat([latin1('WEBP'), ...chunks]));
 
 /** Every chunk in a WebP body, read by its sizes. */
 function riffChunks(body: Buffer) {
@@ -61,113 +64,6 @@ function webpChunks(file: Buffer) {
     expect(file.readUInt32LE(4)).toBe(file.length - 8);
     return riffChunks(file.subarray(12));
 }
-
-const vp8x = (flags: number) =>
-    riffChunk('VP8X', Buffer.from([flags, 0, 0, 0, 47, 0, 0, 31, 0, 0]));
-
-async function plainWebp(): Promise<Buffer<ArrayBuffer>> {
-    const image = new Bun.Image(cornersPng());
-    return Buffer.from(await image.webp({ quality: 90 }).bytes());
-}
-
-/** The chunk of a simple WebP that holds the picture. */
-const picture = async () => (await plainWebp()).subarray(12);
-
-const EXIF_FLAG = 0x08;
-const XMP_FLAG = 0x04;
-const ANIMATION_FLAG = 0x02;
-
-const extendedWebp = async (...exif: Buffer[]) =>
-    webpFile(
-        vp8x(EXIF_FLAG | XMP_FLAG),
-        await picture(),
-        ...exif.map((tiff) => riffChunk('EXIF', tiff)),
-        riffChunk('XMP ', latin1(`<x>${PRIVATE}</x>`))
-    );
-
-async function animatedWebp(): Promise<Buffer<ArrayBuffer>> {
-    const image = await picture();
-    const frameHead = Buffer.alloc(16, 1);
-    return webpFile(
-        vp8x(ANIMATION_FLAG),
-        riffChunk('ANIM', Buffer.alloc(6)),
-        riffChunk(
-            'ANMF',
-            Buffer.concat([
-                frameHead,
-                image,
-                // Odd-sized, so the frame's pad byte has to be right too.
-                riffChunk('XMP ', latin1(`${PRIVATE}!!`)),
-            ])
-        ),
-        riffChunk('ANMF', Buffer.concat([frameHead, image]))
-    );
-}
-
-const pngWith = (...chunks: Uint8Array[]) => {
-    const png = cornersPng();
-    return Buffer.concat([png.subarray(0, 33), ...chunks, png.subarray(33)]);
-};
-
-const taggedPng = () =>
-    Buffer.concat([
-        pngWith(
-            pngChunk('tEXt', latin1(`Author\0${PRIVATE}`)),
-            pngChunk('iTXt', latin1(`XML\0\0\0\0\0${PRIVATE}`)),
-            pngChunk('eXIf', exifTiff(6))
-        ),
-        secret,
-    ]);
-
-const GIF_START = Buffer.concat([
-    latin1('GIF89a'),
-    Buffer.from([2, 0, 1, 0, 0x80, 0, 0, 0, 0, 0, 255, 255, 255]),
-]);
-const GIF_LOOP = Buffer.concat([
-    Buffer.from([0x21, 0xff, 11]),
-    latin1('NETSCAPE2.0'),
-    Buffer.from([3, 1, 0, 0, 0]),
-]);
-/** Timing, then a two-pixel picture; `data` is its first data byte. */
-const gifFrame = (data: number) =>
-    Buffer.concat([
-        Buffer.from('21f904000a000000', 'hex'),
-        Buffer.from('2c000000000200010000', 'hex'),
-        Buffer.from([2, 2, data, 0x0a, 0]),
-    ]);
-const GIF_END = Buffer.from([0x3b]);
-const GIF_COMMENT = Buffer.concat([
-    Buffer.from([0x21, 0xfe, PRIVATE.length]),
-    secret,
-    Buffer.from([0]),
-]);
-const GIF_XMP = Buffer.concat([
-    Buffer.from([0x21, 0xff, 11]),
-    latin1('XMP DataXMP'),
-    Buffer.from([PRIVATE.length]),
-    secret,
-    Buffer.from([0]),
-]);
-
-const plainGif = () =>
-    Buffer.concat([
-        GIF_START,
-        GIF_LOOP,
-        gifFrame(0x44),
-        gifFrame(0x4c),
-        GIF_END,
-    ]);
-const taggedGif = () =>
-    Buffer.concat([
-        GIF_START,
-        GIF_COMMENT,
-        GIF_LOOP,
-        gifFrame(0x44),
-        GIF_XMP,
-        gifFrame(0x4c),
-        GIF_END,
-        secret,
-    ]);
 
 describe('JPEG', () => {
     test('loses everything private and still shows upright', async () => {

@@ -133,3 +133,138 @@ export async function photoJpeg(
         latin1(`${PRIVATE} motion video`),
     ]);
 }
+
+export const secret = latin1(PRIVATE);
+
+export function riffChunk(type: string, body: Uint8Array): Buffer<ArrayBuffer> {
+    const chunk = Buffer.alloc(8 + body.length + (body.length % 2));
+    chunk.write(type, 0, 'latin1');
+    chunk.writeUInt32LE(body.length, 4);
+    chunk.set(body, 8);
+    return chunk;
+}
+
+export const webpFile = (...chunks: Uint8Array[]) =>
+    riffChunk('RIFF', Buffer.concat([latin1('WEBP'), ...chunks]));
+
+export const vp8x = (flags: number) =>
+    riffChunk('VP8X', Buffer.from([flags, 0, 0, 0, 47, 0, 0, 31, 0, 0]));
+
+export async function plainWebp(): Promise<Buffer<ArrayBuffer>> {
+    const image = new Bun.Image(cornersPng());
+    return Buffer.from(await image.webp({ quality: 90 }).bytes());
+}
+
+/** The chunk of a simple WebP that holds the picture. */
+export const picture = async () => (await plainWebp()).subarray(12);
+
+export const EXIF_FLAG = 0x08;
+const XMP_FLAG = 0x04;
+const ANIMATION_FLAG = 0x02;
+
+export const extendedWebp = async (...exif: Buffer[]) =>
+    webpFile(
+        vp8x(EXIF_FLAG | XMP_FLAG),
+        await picture(),
+        ...exif.map((tiff) => riffChunk('EXIF', tiff)),
+        riffChunk('XMP ', latin1(`<x>${PRIVATE}</x>`))
+    );
+
+export async function animatedWebp(): Promise<Buffer<ArrayBuffer>> {
+    const image = await picture();
+    const frameHead = Buffer.alloc(16, 1);
+    return webpFile(
+        vp8x(ANIMATION_FLAG),
+        riffChunk('ANIM', Buffer.alloc(6)),
+        riffChunk(
+            'ANMF',
+            Buffer.concat([
+                frameHead,
+                image,
+                // Odd-sized, so the frame's pad byte has to be right too.
+                riffChunk('XMP ', latin1(`${PRIVATE}!!`)),
+            ])
+        ),
+        riffChunk('ANMF', Buffer.concat([frameHead, image]))
+    );
+}
+
+export const pngWith = (...chunks: Uint8Array[]) => {
+    const png = cornersPng();
+    return Buffer.concat([png.subarray(0, 33), ...chunks, png.subarray(33)]);
+};
+
+export const taggedPng = () =>
+    Buffer.concat([
+        pngWith(
+            pngChunk('tEXt', latin1(`Author\0${PRIVATE}`)),
+            pngChunk('iTXt', latin1(`XML\0\0\0\0\0${PRIVATE}`)),
+            pngChunk('eXIf', exifTiff(6))
+        ),
+        secret,
+    ]);
+
+export const GIF_START = Buffer.concat([
+    latin1('GIF89a'),
+    Buffer.from([2, 0, 1, 0, 0x80, 0, 0, 0, 0, 0, 255, 255, 255]),
+]);
+const GIF_LOOP = Buffer.concat([
+    Buffer.from([0x21, 0xff, 11]),
+    latin1('NETSCAPE2.0'),
+    Buffer.from([3, 1, 0, 0, 0]),
+]);
+/** Timing, then a two-pixel picture; `data` is its first data byte. */
+export const gifFrame = (data: number) =>
+    Buffer.concat([
+        Buffer.from('21f904000a000000', 'hex'),
+        Buffer.from('2c000000000200010000', 'hex'),
+        Buffer.from([2, 2, data, 0x0a, 0]),
+    ]);
+export const GIF_END = Buffer.from([0x3b]);
+const GIF_COMMENT = Buffer.concat([
+    Buffer.from([0x21, 0xfe, PRIVATE.length]),
+    secret,
+    Buffer.from([0]),
+]);
+const GIF_XMP = Buffer.concat([
+    Buffer.from([0x21, 0xff, 11]),
+    latin1('XMP DataXMP'),
+    Buffer.from([PRIVATE.length]),
+    secret,
+    Buffer.from([0]),
+]);
+
+export const plainGif = () =>
+    Buffer.concat([
+        GIF_START,
+        GIF_LOOP,
+        gifFrame(0x44),
+        gifFrame(0x4c),
+        GIF_END,
+    ]);
+export const taggedGif = () =>
+    Buffer.concat([
+        GIF_START,
+        GIF_COMMENT,
+        GIF_LOOP,
+        gifFrame(0x44),
+        GIF_XMP,
+        gifFrame(0x4c),
+        GIF_END,
+        secret,
+    ]);
+
+/** 12000x12000 in a small file, with a comment: a gigabyte once decoded. */
+export function hugePng(): Buffer<ArrayBuffer> {
+    const side = 12_000;
+    const header = Buffer.from('00000000000000000802000000', 'hex');
+    header.writeUInt32BE(side, 0);
+    header.writeUInt32BE(side, 4);
+    return Buffer.concat([
+        cornersPng().subarray(0, 8),
+        pngChunk('IHDR', header),
+        pngChunk('tEXt', latin1(`Author\0${PRIVATE}`)),
+        pngChunk('IDAT', deflateSync(Buffer.alloc((side * 3 + 1) * side))),
+        pngChunk('IEND', new Uint8Array()),
+    ]);
+}

@@ -91,7 +91,7 @@ const ORIENTATION_TAG = 0x0112;
 const TYPE_SHORT = 3;
 
 /** The orientation in an EXIF block, unless it's missing or 1 (upright). */
-function readOrientation(exif: Buffer): number | undefined {
+export function readOrientation(exif: Buffer): number | undefined {
     const tiff = has(exif, 0, EXIF_ID) ? exif.subarray(6) : exif;
     if (tiff.length < 8) return undefined;
     const littleEndian = has(tiff, 0, 'II');
