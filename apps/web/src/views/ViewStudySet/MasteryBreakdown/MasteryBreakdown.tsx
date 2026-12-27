@@ -3,6 +3,7 @@ import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useMasteryCounts } from 'shared/hooks/useMasteryCounts';
 import type { MasteryCounts } from 'shared/utilities/masteryCounts';
+import { PASTA_GOLD } from 'shared/theme/pasta';
 import type { Card } from 'shared/types';
 import { MasteryItem, MasteryList } from '../styles';
 
@@ -22,7 +23,8 @@ const DISPLAY: readonly {
     { key: 'mastered', colour: 'success.main', count: (c) => c.mastered },
     {
         key: 'learning',
-        colour: 'other.accentFill.main',
+        // Not the accent, which can be the same green as `success`.
+        colour: PASTA_GOLD,
         count: (c) => c.learning + c.review,
     },
     { key: 'new', colour: 'other.surface', count: (c) => c.new },

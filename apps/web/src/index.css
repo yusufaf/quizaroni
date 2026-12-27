@@ -37,8 +37,7 @@ body {
 body,
 html {
     font-family:
-        'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', 'Hiragino Sans',
-        'Yu Gothic UI', 'Noto Sans JP', sans-serif;
+        'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', sans-serif;
     height: 100%;
 }
 

@@ -427,68 +427,68 @@
   },
   "typography": {
     "body1": {
-      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif",
+      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', sans-serif",
       "fontSize": "1.0625rem",
       "fontWeight": 400,
       "lineHeight": 1.5
     },
     "body2": {
-      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif",
+      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', sans-serif",
       "fontSize": "0.9375rem",
       "fontWeight": 400,
       "lineHeight": 1.43
     },
     "button": {
-      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif",
+      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', sans-serif",
       "fontSize": "0.9375rem",
       "fontWeight": 600,
       "lineHeight": 1.75,
       "textTransform": "uppercase"
     },
     "caption": {
-      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif",
+      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', sans-serif",
       "fontSize": "0.8125rem",
       "fontWeight": 400,
       "lineHeight": 1.66
     },
-    "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif",
+    "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', sans-serif",
     "fontSize": 15,
     "fontWeightBold": 700,
     "fontWeightLight": 300,
     "fontWeightMedium": 500,
     "fontWeightRegular": 400,
     "h1": {
-      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif",
+      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', sans-serif",
       "fontSize": "2.5rem",
       "fontWeight": 700,
       "lineHeight": 1.167
     },
     "h2": {
-      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif",
+      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', sans-serif",
       "fontSize": "2rem",
       "fontWeight": 700,
       "lineHeight": 1.2
     },
     "h3": {
-      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif",
+      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', sans-serif",
       "fontSize": "1.75rem",
       "fontWeight": 700,
       "lineHeight": 1.167
     },
     "h4": {
-      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif",
+      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', sans-serif",
       "fontSize": "1.5rem",
       "fontWeight": 700,
       "lineHeight": 1.235
     },
     "h5": {
-      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif",
+      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', sans-serif",
       "fontSize": "1.3125rem",
       "fontWeight": 700,
       "lineHeight": 1.334
     },
     "h6": {
-      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif",
+      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', sans-serif",
       "fontSize": "1.1875rem",
       "fontWeight": 700,
       "lineHeight": 1.6
@@ -502,7 +502,7 @@
       "lineHeight": "inherit"
     },
     "overline": {
-      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif",
+      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', sans-serif",
       "fontSize": "0.9375rem",
       "fontWeight": 600,
       "letterSpacing": 0,
@@ -511,13 +511,13 @@
     },
     "pxToRem": "[Function]",
     "subtitle1": {
-      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif",
+      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', sans-serif",
       "fontSize": "1.0625rem",
       "fontWeight": 600,
       "lineHeight": 1.75
     },
     "subtitle2": {
-      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif",
+      "fontFamily": "'Source Sans 3', 'Source Sans 3 Fallback', 'Segoe UI', sans-serif",
       "fontSize": "0.9375rem",
       "fontWeight": 600,
       "lineHeight": 1.57

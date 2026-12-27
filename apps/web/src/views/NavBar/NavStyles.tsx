@@ -17,6 +17,7 @@ export const activeNavLinkSx: SxProps<Theme> = {
     color: 'text.secondary',
     '&.active': {
         color: 'primary.main',
+        '& .MuiTypography-root': { fontWeight: 700 },
         backgroundColor: (theme) =>
             alpha(
                 theme.palette.primary.main,
@@ -43,6 +44,9 @@ export const StyledNavLink = styled(NavLink)(({ theme }) => ({
     },
     '&.active': {
         color: theme.palette.primary.main,
+        textDecoration: 'underline',
+        textDecorationThickness: '0.1875rem',
+        textUnderlineOffset: '0.375rem',
         backgroundColor: alpha(
             theme.palette.primary.main,
             theme.palette.mode === 'dark' ? 0.12 : 0.08
