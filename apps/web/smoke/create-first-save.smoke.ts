@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { signInOrSignUp } from './account';
 
 // /create opens the editor with no set behind it; the first save creates the
@@ -46,4 +46,28 @@ test('card fields can be tapped on a phone', async ({ page }) => {
     // Clicks, because a field hidden by its container can still be filled.
     await page.getByPlaceholder('Enter a term').first().click();
     await page.getByPlaceholder('Enter a definition').first().click();
+});
+
+test('card fields share the width of the card on a wide screen', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signInOrSignUp(page, {
+        email: 'card-text@example.com',
+        name: 'Card Text',
+    });
+    await page.goto('/create');
+    const term = page.getByPlaceholder('Enter a term').first();
+    const definition = page.getByPlaceholder('Enter a definition').first();
+    // The fields must keep their size when only one of them has text.
+    await term.fill('income inequality');
+
+    const width = async (field: Locator) => (await field.boundingBox())!.width;
+    const cardWidth = await width(
+        page.locator('.MuiCard-root', { has: term }).first()
+    );
+    expect(await width(term)).toBeGreaterThan(cardWidth * 0.4);
+    expect(
+        Math.abs((await width(term)) - (await width(definition)))
+    ).toBeLessThan(2);
 });

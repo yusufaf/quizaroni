@@ -34,6 +34,7 @@ import {
     BottomActions,
     NewCard,
     NewCardDefinition,
+    NewCardFieldHeader,
     NewCardInputField,
     NewCardInputs,
     NewCardLabel,
@@ -413,6 +414,7 @@ const NewCardInput = ({
                         sx={{
                             cursor: isDragging ? 'grabbing' : 'grab',
                             padding: '0.25rem',
+                            marginLeft: '-0.5rem',
                         }}
                     >
                         <DragIndicator />
@@ -456,13 +458,7 @@ const NewCardInput = ({
                             }),
                         }}
                     >
-                        <SimpleFlexContainer
-                            style={{
-                                gap: '0.5rem',
-                                alignItems: 'center',
-                                marginBottom: '0.25rem',
-                            }}
-                        >
+                        <NewCardFieldHeader>
                             <NewCardLabel variant="subtitle1" component="p">
                                 {t('create.term')}
                             </NewCardLabel>
@@ -489,7 +485,7 @@ const NewCardInput = ({
                                 onChange={handleFileChange('term')}
                                 style={{ display: 'none' }}
                             />
-                        </SimpleFlexContainer>
+                        </NewCardFieldHeader>
                         <NewCardInputField
                             variant="standard"
                             inputProps={{
@@ -544,13 +540,7 @@ const NewCardInput = ({
                             }),
                         }}
                     >
-                        <SimpleFlexContainer
-                            style={{
-                                gap: '0.5rem',
-                                alignItems: 'center',
-                                marginBottom: '0.25rem',
-                            }}
-                        >
+                        <NewCardFieldHeader>
                             <NewCardLabel variant="subtitle1" component="p">
                                 {t('create.definition')}
                             </NewCardLabel>
@@ -577,7 +567,7 @@ const NewCardInput = ({
                                 onChange={handleFileChange('definition')}
                                 style={{ display: 'none' }}
                             />
-                        </SimpleFlexContainer>
+                        </NewCardFieldHeader>
                         <NewCardInputField
                             variant="standard"
                             inputProps={{

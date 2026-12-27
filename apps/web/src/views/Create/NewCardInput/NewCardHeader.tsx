@@ -13,7 +13,7 @@ import {
     duplicateCard,
     deleteCard,
 } from 'shared/utilities/createUtils';
-import { CenterActions, RightActions } from '../CreateSetStyles';
+import { CardActions } from '../CreateSetStyles';
 import { Dispatch, SetStateAction, useEffect, useRef, useState } from 'react';
 import { useTheme } from 'theme/useTheme';
 import { useTranslation } from 'react-i18next';
@@ -156,7 +156,7 @@ const NewCardHeader = ({
                     </Typography>
                 )}
             </div>
-            <CenterActions>
+            <CardActions>
                 <Tooltip title={t('create.changeTextColor')} placement="top">
                     <IconButton
                         ref={textColorButtonRef}
@@ -176,6 +176,7 @@ const NewCardHeader = ({
                         onChange={(e) => onColorPickerChange(e, 'textColor')}
                         onResetColor={() => resetColor('textColor')}
                         onApplyColor={() => toggleApplyColor('textColor')}
+                        style={{ right: 0 }}
                     />
                 )}
                 <Tooltip
@@ -206,9 +207,7 @@ const NewCardHeader = ({
                         }
                         onResetColor={() => resetColor('backgroundColor')}
                         onApplyColor={() => toggleApplyColor('backgroundColor')}
-                        style={{
-                            left: '4rem',
-                        }}
+                        style={{ right: 0 }}
                     />
                 )}
                 <Tooltip title={t('create.swapTermDefinition')} placement="top">
@@ -239,8 +238,6 @@ const NewCardHeader = ({
                         <ContentCopy />
                     </IconButton>
                 </Tooltip>
-            </CenterActions>
-            <RightActions>
                 <Tooltip title={t('create.deleteCard')} placement="top">
                     <IconButton
                         onClick={() =>
@@ -257,7 +254,7 @@ const NewCardHeader = ({
                         <Delete fontSize="medium" color="error" />
                     </IconButton>
                 </Tooltip>
-            </RightActions>
+            </CardActions>
         </SpacedFlexContainer>
     );
 };

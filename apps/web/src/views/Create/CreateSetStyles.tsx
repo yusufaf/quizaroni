@@ -11,12 +11,7 @@ import {
 } from '@mui/material';
 import { styled } from '@mui/system';
 import { alpha } from '@mui/material/styles';
-import {
-    BasePage,
-    FlexColumn,
-    SimpleFlexContainer,
-    SpacedFlexContainer,
-} from 'styles/AppStyles';
+import { BasePage, FlexColumn, SimpleFlexContainer } from 'styles/AppStyles';
 
 export const CreateSetPage = styled(BasePage)(({ theme }) => ({
     marginTop: '0',
@@ -157,9 +152,8 @@ export const AddCardIcon = styled(AddCircleOutline)({
     fontSize: '1.5rem',
 });
 
-export const NewCardInputs = styled(SpacedFlexContainer)({
+export const NewCardInputs = styled('div')({
     position: 'relative',
-    marginTop: '1rem',
 });
 
 export const NewCardInputField = styled(TextField)(({ theme }) => ({
@@ -179,18 +173,19 @@ export const NewCardHeader = styled('div')({
     justifyContent: 'space-between',
 });
 
-export const CenterActions = styled(SimpleFlexContainer)({
+export const CardActions = styled(SimpleFlexContainer)({
     position: 'relative',
-    justifyContent: 'center',
-    gap: '1rem',
+    gap: '0.25rem',
+    // Lines the last icon, not its button's padding, up with the fields.
+    marginRight: '-0.5rem',
 });
-
-export const RightActions = styled(SimpleFlexContainer)({});
 
 export const BottomActions = styled(SimpleFlexContainer)({
     position: 'absolute',
-    top: '100%',
-    left: '47.5%',
+    // Centers the button on the card's bottom edge.
+    top: 'calc(100% + 2rem)',
+    left: '50%',
+    transform: 'translate(-50%, -50%)',
 });
 
 export const AddCardBelowButton = styled(IconButton)(({ theme }) => ({
@@ -204,6 +199,13 @@ export const AddCardBelowButton = styled(IconButton)(({ theme }) => ({
 export const NewCardLabel = styled(Typography)(({ theme }) => ({
     color: theme.palette.primary.main,
 })) as typeof Typography;
+
+export const NewCardFieldHeader = styled(SimpleFlexContainer)({
+    gap: '0.25rem',
+    // Lines the last icon, not its button's padding, up with the field.
+    marginRight: '-0.3125rem',
+    '& > :first-child': { marginRight: 'auto' },
+});
 
 export const NewCardTerm = styled(FlexColumn)(({ theme }) => ({
     // Not 0 when stacked: it would then be the height, and hide the fields.
