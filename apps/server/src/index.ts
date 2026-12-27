@@ -35,6 +35,7 @@ import { closeDatabase, type Db, openDatabase } from './db';
 import { CALLBACK_PATH, DriveBackups } from './drive-backup/backups';
 import { driveBackupClient } from './drive-backup/config';
 import { embeddedBundle } from './embedded';
+import { runCleanPhotos } from './files/clean-photos';
 import { FileStore } from './files/store';
 import { runHealthcheck } from './healthcheck';
 import { runClaimLinks } from './import/claim-links';
@@ -105,6 +106,14 @@ if (argv[0] === 'import') {
         await runImport(argv.slice(1), process.env, process.cwd(), {
             defaults,
             migrations: bundle?.migrations,
+        })
+    );
+}
+
+if (argv[0] === 'clean-photos') {
+    process.exit(
+        await runCleanPhotos(argv.slice(1), process.env, process.cwd(), {
+            defaults,
         })
     );
 }

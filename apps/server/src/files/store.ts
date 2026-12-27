@@ -25,10 +25,21 @@ const COPY_FALLBACK = new Set(['EXDEV', 'EPERM', 'ENOTSUP']);
 
 const codeOf = (err: unknown) => (err as { code?: string }).code;
 
+/** Nothing for a file, or a folder that was deleted meanwhile. */
+function namesIn(dir: string): string[] {
+    try {
+        return readdirSync(dir);
+    } catch (err) {
+        const code = codeOf(err);
+        if (code === 'ENOENT' || code === 'ENOTDIR') return [];
+        throw err;
+    }
+}
+
 // Files live under <dataDir>/files; parts being uploaded under
 // <dataDir>/tmp/uploads, outside files/, so nothing staged is ever served.
-// A key never gets new bytes, which is what makes caching and hard-link
-// copies safe.
+// Only clean-photos changes a stored file, once and with the server stopped. It
+// renames a new file into place, so hard-link copies stay safe.
 export class FileStore {
     readonly filesDir: string;
     readonly stagingDir: string;
@@ -180,6 +191,23 @@ export class FileStore {
                 err
             );
         }
+    }
+
+    /** The key of every stored file, in a fixed order. */
+    listKeys(): string[] {
+        const avatars = join(this.filesDir, 'avatars');
+        return [
+            ...namesIn(this.filesDir).flatMap((set) =>
+                namesIn(join(this.filesDir, set)).map((name) => `${set}/${name}`)
+            ),
+            ...namesIn(avatars).flatMap((userId) =>
+                namesIn(join(avatars, userId)).map(
+                    (name) => `avatars/${userId}/${name}`
+                )
+            ),
+        ]
+            .filter((key) => isCardFileKey(key) || isAvatarKey(key))
+            .sort();
     }
 
     listAvatarKeys(userId: string): string[] {

@@ -71,4 +71,6 @@ They change the stored state, so they work while publishing is off ([`QZ_PUBLISH
 
 With Docker Compose, prefix them with `docker compose exec quizaroni`, for example `docker compose exec quizaroni quizaroni hide <set>`. With the binary, use its file name, such as `./quizaroni-linux-x64 hide <set>`.
 
+`quizaroni clean-photos` removes the location and other hidden information from images added before version 0.13.0. Unlike the commands above, it needs the server stopped and a backup: see [Clean images added before version 0.13.0](/self-host/backups-and-upgrades/#clean-images-added-before-version-0130).
+
 `quizaroni healthcheck` exits with 0 when the server on this machine is healthy, and 1 otherwise. The Docker image uses it as its health check.

@@ -66,6 +66,7 @@ Commands:
   unpublish <set>      Take a set off Explore; its owner can publish it again
                        <set> is a study set id or its /view/ link
   import ...           Move the hosted Quizaroni into an empty data directory (server stopped)
+  clean-photos         Remove location and other hidden data from images stored before version 0.13.0 (server stopped)
   claim-links          Make password reset links for accounts without a password
                        Run "<command> --help" for a command's options
 

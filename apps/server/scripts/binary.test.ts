@@ -8,6 +8,7 @@ import {
     mkdirSync,
     mkdtempSync,
     readdirSync,
+    readFileSync,
     realpathSync,
     rmSync,
     writeFileSync,
@@ -22,6 +23,7 @@ import {
     toMigrationMeta,
 } from '../src/db/migrations';
 import { appDataDir, PORTABLE_DATA_DIRNAME } from '../src/launcher';
+import { photoJpeg, secret } from '../src/testing/images';
 
 const BINARY = process.env.QZ_BINARY
     ? resolve(process.cwd(), process.env.QZ_BINARY)
@@ -408,6 +410,34 @@ describe.skipIf(!BINARY)('standalone binary', () => {
         expect(dry.code).toBe(0);
         expect(dry.stdout).toContain('imported_users: 1');
         expect(dry.stdout).toContain('1 users and 1 sets would be imported');
+    }, 60_000);
+
+    test('clean-photos can decode and clean a stored photo', async () => {
+        const dataDir = join(tmp, 'photos data');
+        const id = '11111111-1111-4111-8111-111111111111';
+        const photo = join(dataDir, 'files', id, id);
+        mkdirSync(join(dataDir, 'files', id), { recursive: true });
+        writeFileSync(join(dataDir, 'quizaroni.db'), '');
+        writeFileSync(photo, await photoJpeg());
+        const proc = Bun.spawn(
+            [
+                binary,
+                'clean-photos',
+                '--i-have-a-backup',
+                '--data-dir',
+                dataDir,
+            ],
+            { cwd, env, stdout: 'pipe', stderr: 'pipe' }
+        );
+        const [code, stdout, stderr] = await Promise.all([
+            proc.exited,
+            new Response(proc.stdout).text(),
+            new Response(proc.stderr).text(),
+        ]);
+        expect(stderr).toBe('');
+        expect(code).toBe(0);
+        expect(stdout).toContain('Cleaned 1 images');
+        expect(readFileSync(photo).includes(secret)).toBe(false);
     }, 60_000);
 
     test('upgrades an existing DB', async () => {

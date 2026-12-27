@@ -43,7 +43,7 @@ Under **Advanced** you can add several blank cards at once, clear all empty card
 
 Select the image button next to a card's **Term** or **Definition** and pick a picture, or drag an image onto the box. If the button opens a menu, select **Upload image** first. PNG, JPEG, GIF and WebP work, up to 25 MB each.
 
-Quizaroni removes the location, camera details and other hidden information from an image when you add it. Images added before version 0.13.0 may still have them. To remove them, delete the image and select **Save Changes**, then select **Edit Study Set** and add the image again. HDR JPEG photos are stored as standard photos, so they can look less bright on an HDR screen.
+Quizaroni removes the location, camera details and other hidden information from an image when you add it. Images added before version 0.13.0 may still have them, unless the person who runs your server has [cleaned them](/self-host/backups-and-upgrades/#clean-images-added-before-version-0130). To remove them yourself, delete the image and select **Save Changes**, then select **Edit Study Set** and add the image again. HDR JPEG photos are stored as standard photos, so they can look less bright on an HDR screen.
 
 :::note
 Save a new set once before adding images or audio. Select **Save Changes**, then **Edit Study Set**, then add them.
