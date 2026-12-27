@@ -90,6 +90,9 @@ export const DropOverlay = styled(Paper)(({ theme }) => ({
                     : 'rgba(25, 118, 210, 0.08)',
         },
     },
+    '@media (prefers-reduced-motion: reduce)': {
+        animation: 'none',
+    },
 }));
 
 // Stands in for the dialog's action bar when the flow sits on a page.
