@@ -274,7 +274,7 @@ describe('ImportFlow focus and announcements', () => {
         expect(screen.getByRole('status')).toBe(status);
         const counts =
             'create.previewFoundCards. create.previewDuplicateCount. create.apkgMediaSkipped';
-        expect(status.textContent).toBe(counts);
+        await waitFor(() => expect(status.textContent).toBe(counts));
         expect(screen.queryByRole('alert')).toBeNull();
 
         fireEvent.click(screen.getAllByRole('checkbox')[1] as HTMLElement);
@@ -295,7 +295,9 @@ describe('ImportFlow focus and announcements', () => {
         expect((await screen.findByRole('alert')).textContent).toBe(
             'create.apkgArchiveUnreadable'
         );
-        expect(screen.getByRole('status').textContent).toBe('');
+        await waitFor(() =>
+            expect(screen.getByRole('status').textContent).toBe('')
+        );
         expect(document.activeElement).toBe(preview);
     });
 
@@ -317,8 +319,10 @@ describe('ImportFlow focus and announcements', () => {
         pasteQuizlet('DNA\tGenetic material\nno tab here');
         await openPreview();
 
-        expect(screen.getByRole('status').textContent).toBe(
-            'create.previewFoundCards. create.previewRowErrors'
+        await waitFor(() =>
+            expect(screen.getByRole('status').textContent).toBe(
+                'create.previewFoundCards. create.previewRowErrors'
+            )
         );
         expect(screen.queryByRole('alert')).toBeNull();
     });

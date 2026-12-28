@@ -860,8 +860,10 @@ describe('ImportFlow create mode Anki options', () => {
         expect(
             screen.getAllByText('create.apkgImageOcclusionSkipped')
         ).not.toEqual([]);
-        expect(screen.getByRole('status').textContent).toContain(
-            'create.apkgImageOcclusionSkipped'
+        await waitFor(() =>
+            expect(screen.getByRole('status').textContent).toContain(
+                'create.apkgImageOcclusionSkipped'
+            )
         );
     });
 
