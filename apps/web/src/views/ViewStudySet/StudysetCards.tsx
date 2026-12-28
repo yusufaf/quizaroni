@@ -15,6 +15,7 @@ import {
 import { memo, useDeferredValue, useMemo } from 'react';
 import { VIEWSET_LAYOUTS } from 'shared/constants';
 import type { Card } from 'shared/types';
+import useGradualCount from 'hooks/useGradualCount';
 import { cardKeys } from 'shared/utilities/cardKeys';
 import { ViewCardsGridContainer } from './styles';
 import type { CardDisplay } from './useCardDisplay';
@@ -32,6 +33,8 @@ type Props = {
     /** Each card's place in the whole set. */
     positions: Map<Card, number>;
     viewMode: string;
+    /** Changes when a different list is shown: another tab, search, order or layout. */
+    view: string;
     display: CardDisplay;
     aiAllowed: boolean;
     saveCards: SaveCards;
@@ -41,6 +44,7 @@ const StudysetCards = ({
     cards,
     positions,
     viewMode,
+    view,
     display,
     aiAllowed,
     saveCards,
@@ -58,6 +62,8 @@ const StudysetCards = ({
     // split that render up.
     const showExplain = useDeferredValue(aiAllowed);
 
+    const shown = cards.slice(0, useGradualCount(cards.length, view));
+
     const handleDragEnd = ({ active, over }: DragEndEvent) => {
         if (over && active.id !== over.id) {
             saveCards(moveCard(String(active.id), String(over.id)));
@@ -67,7 +73,7 @@ const StudysetCards = ({
     if (viewMode === VIEWSET_LAYOUTS.GRID) {
         return (
             <ViewCardsGridContainer>
-                {cards.map((card, i) => (
+                {shown.map((card, i) => (
                     <ViewStudySetCardGrid
                         key={keys[i]}
                         card={card}
@@ -86,7 +92,7 @@ const StudysetCards = ({
             onDragEnd={handleDragEnd}
         >
             <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-                {cards.map((card, i) => (
+                {shown.map((card, i) => (
                     <ViewStudySetCard
                         key={keys[i]}
                         card={card}

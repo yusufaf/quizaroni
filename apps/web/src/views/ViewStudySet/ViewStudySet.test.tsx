@@ -984,3 +984,58 @@ describe('ViewStudySet offline', () => {
         expect(flashed).toBe(false);
     });
 });
+
+// Cards mount in batches, so check that every one ends up on the page (#618).
+describe('ViewStudySet with a large set', () => {
+    const TOTAL = 1300;
+    const cards = Array.from({ length: TOTAL }, (_, i) => ({
+        ...EMPTY_CARD,
+        // The last two share a UUID, as older sets can (#382).
+        cardUUID: `cccccccc-cccc-4ccc-8ccc-${String(Math.min(i, TOTAL - 2)).padStart(12, '0')}`,
+        term: `term ${i + 1}`,
+        important: i % 2 === 0,
+    }));
+    const allTerms = cards.map(({ term }) => term);
+    const termsIn = (testId: string) =>
+        screen.getAllByTestId(testId).map((card) => card.textContent);
+
+    afterEach(() => {
+        showRealFilters = false;
+    });
+
+    it.each([
+        ['list', 'list-card'],
+        ['grid', 'grid-card'],
+    ])('has every card on the page in the %s, also after a search or a tab', async (layout, testId) => {
+        showRealFilters = true;
+        const set = ownedSet(ID1, { cards });
+        getStudyset = () =>
+            json(200, {
+                studyset: {
+                    ...set,
+                    metadata: { ...set.metadata, viewSetLayout: layout },
+                },
+            });
+        renderView();
+        await waitFor(() => expect(termsIn(testId)).toEqual(allTerms));
+        if (layout === 'list') {
+            expect(
+                screen.getAllByTestId(testId).map((card) => card.dataset.number)
+            ).toEqual(cards.map((_, i) => String(i + 1)));
+        }
+
+        const search = screen.getByRole('textbox', {
+            name: 'viewStudySet.searchCards',
+        });
+        fireEvent.change(search, { target: { value: 'term 1300' } });
+        await waitFor(() => expect(termsIn(testId)).toEqual(['term 1300']));
+        fireEvent.change(search, { target: { value: '' } });
+        await waitFor(() => expect(termsIn(testId)).toEqual(allTerms));
+
+        const [all, important] = screen.getAllByRole('tab');
+        fireEvent.click(important!);
+        await waitFor(() => expect(termsIn(testId)).toHaveLength(TOTAL / 2));
+        fireEvent.click(all!);
+        await waitFor(() => expect(termsIn(testId)).toEqual(allTerms));
+    });
+});

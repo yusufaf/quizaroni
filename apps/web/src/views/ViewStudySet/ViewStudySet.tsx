@@ -526,6 +526,14 @@ const OwnedStudySet = (props: Props) => {
             cards={filteredViewFlashCards}
             positions={cardPositions}
             viewMode={viewMode}
+            view={JSON.stringify([
+              studysetUUID,
+              viewMode,
+              selectedTab,
+              searchTerm,
+              selectedSort,
+              sortDirection,
+            ])}
             display={cardDisplay}
             aiAllowed={aiAllowed}
             saveCards={saveCards}
