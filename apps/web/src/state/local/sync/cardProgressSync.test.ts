@@ -343,6 +343,31 @@ describe('pushPendingCardProgress', () => {
         expect(await db().cardProgressResets.count()).toBe(0);
     });
 
+    it('drops a reset queued for another account without sending it', async () => {
+        await db().cardProgressResets.put({
+            studysetUUID: 'S',
+            resetAt: iso(0),
+            userId: 'someone-else',
+        });
+        const { api, pushes } = fakeApi();
+        await pushPendingCardProgress(api.push);
+        expect(pushes).toEqual([]);
+        expect(await db().cardProgressResets.count()).toBe(0);
+    });
+
+    it("sends its own reset next to another account's", async () => {
+        await db().cardProgressResets.bulkPut([
+            { studysetUUID: 'S', resetAt: iso(0), userId: user },
+            { studysetUUID: 'S2', resetAt: iso(0), userId: 'someone-else' },
+        ]);
+        const { api, pushes } = fakeApi();
+        await pushPendingCardProgress(api.push);
+        expect(pushes.map((p) => p.resets)).toEqual([
+            [{ studysetUUID: 'S', resetAt: iso(0) }],
+        ]);
+        expect(await db().cardProgressResets.count()).toBe(0);
+    });
+
     it('drops a refused reset with a warning', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         await db().cardProgressResets.put({

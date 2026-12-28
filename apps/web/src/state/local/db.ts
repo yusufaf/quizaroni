@@ -93,7 +93,11 @@ export type LocalAnswerAttempt = AnswerAttemptInput & { _createdAt: number };
 
 // A set reset waiting for upload (#289), one per set with its latest time.
 // Deleted once the server has it.
-export type LocalCardProgressReset = CardProgressResetWire;
+export type LocalCardProgressReset = CardProgressResetWire & {
+    // The account it was made for. Missing on rows queued before this field
+    // existed.
+    userId?: string;
+};
 
 // A grade made while a pull is awaited (#643). Deleted in the transaction that
 // applies it, so any row left was never applied.

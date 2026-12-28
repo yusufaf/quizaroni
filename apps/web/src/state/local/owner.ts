@@ -58,6 +58,15 @@ export const markStoredOwnerSignedOut = (): void => {
 export const isClaimCurrent = (): boolean =>
     claimedOwner !== null && claimedOwner === readStoredOwner();
 
+// Which account a set reset is queued for (#621), also before this page load
+// claims the data. Signed out, that's nobody: the reset only saw signed-out
+// reviews, so it mustn't reach the account when it signs back in.
+export const resetOwner = (): string | null => {
+    if (claimedOwner !== null) return isClaimCurrent() ? claimedOwner : null;
+    const stored = readStoredOwner();
+    return stored === ownerIdOf(stored) ? stored : null;
+};
+
 export const reloadPage = (): void => window.location.reload();
 
 // Reloads a tab once another tab claims the data for a different account, so it
