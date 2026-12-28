@@ -267,8 +267,8 @@ describe('GlobalConfirmDialog refused deletes', () => {
         failures.batch = new HttpError(409, '', '{}');
         renderDialog();
         expect(vi.mocked(toast.error).mock.calls.map(([text]) => text)).toEqual([
-            'Error deleting study set',
-            'Error deleting study sets',
+            'dialogs.deleteSet.error',
+            'dialogs.deleteMultiple.error',
         ]);
     });
 });
@@ -295,8 +295,8 @@ describe('GlobalConfirmDialog refused duplicates', () => {
         failures.batchDuplicate = new HttpError(413, '', '{}');
         renderDialog();
         expect(shown()).toEqual([
-            'Error duplicating study set',
-            'Error duplicating study sets',
+            'dialogs.duplicateSet.error',
+            'dialogs.duplicateMultiple.error',
         ]);
     });
 });

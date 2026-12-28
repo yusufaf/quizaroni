@@ -46,7 +46,7 @@ const NoteList = ({
         isError: isDeleteNoteError,
     } = useCustomMutation({
         mutation: useDeleteNote,
-        successMessage: 'Successfully deleted note',
+        successMessage: t('notesDrawer.deleteSuccess'),
         errorMessage: false,
         onSuccess: () => {
             setNoteBeingDeleted('');

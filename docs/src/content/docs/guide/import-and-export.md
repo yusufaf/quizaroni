@@ -62,7 +62,7 @@ There are three ways.
 
 A package is read in your browser, not uploaded. Each note's term is the field on the front of its card, and the definition is the first field on the back: in Anki's **Basic** note type, **Front** and **Back**. Any other field goes into the card's notes, labelled with its field name. The note's tags become categories, with a tab for each on the new set's page.
 
-Formatting such as bold and color is dropped. List items and table rows go on separate lines, with `|` between the cells of a row.
+Formatting such as bold and color is dropped. List items and table rows go on separate lines, with `|` between the cells of a row. Code in a `<pre>` block keeps its first line’s indentation, including in cloze answers, unless the block is in a table.
 
 A **Cloze** note becomes one card per cloze number. On each card, that number's deletions show as `[...]`, or as their hint, and the other deletions show their text. The definition is the hidden text, and **Back Extra** goes into the card's notes.
 

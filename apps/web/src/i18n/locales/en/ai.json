@@ -49,7 +49,8 @@
             "title": "Set up AI Features",
             "description": "Configure your AI provider and API key to start using AI-powered study features.",
             "goToSettings": "Go to AI Settings",
-            "noApiKey": "No API key configured"
+            "noApiKey": "No API key configured",
+            "apiKeyNotFound": "API Key not found"
         }
     },
     "aiSettings": {

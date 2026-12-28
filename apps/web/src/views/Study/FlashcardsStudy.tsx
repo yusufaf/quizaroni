@@ -58,6 +58,7 @@ import { buildReviewQueue } from 'shared/utilities/reviewQueue';
 import { BasePage } from 'styles/AppStyles';
 import { cardTextSx } from 'styles/cardText';
 import CardMedia from 'components/CardMedia/CardMedia';
+import TooltipIconButton from 'components/TooltipIconButton/TooltipIconButton';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useCardProgressVersion } from 'shared/hooks/useCardProgressVersion';
@@ -856,19 +857,15 @@ const FlashcardsStudy = ({
                     }}
                 >
                     {/* Previous Button */}
-                    <Tooltip title={t('actions.previousCard')}>
-                        <span>
-                            <IconButton
-                                onClick={handlePrevious}
-                                disabled={isFirstCard}
-                                aria-label={t('actions.previousCard')}
-                                color="primary"
-                                sx={{ fontSize: '3rem' }}
-                            >
-                                <ArrowBack fontSize="inherit" />
-                            </IconButton>
-                        </span>
-                    </Tooltip>
+                    <TooltipIconButton
+                        label={t('actions.previousCard')}
+                        onClick={handlePrevious}
+                        disabled={isFirstCard}
+                        color="primary"
+                        sx={{ fontSize: '3rem' }}
+                    >
+                        <ArrowBack fontSize="inherit" />
+                    </TooltipIconButton>
 
                     {/* Flashcard */}
                     <AnimatePresence mode="wait">
@@ -1144,29 +1141,19 @@ const FlashcardsStudy = ({
                     </AnimatePresence>
 
                     {/* Next Button */}
-                    <Tooltip
-                        title={
+                    <TooltipIconButton
+                        label={
                             isLastCard
                                 ? t('actions.finish')
                                 : t('actions.nextCard')
                         }
+                        onClick={handleNext}
+                        disabled={!hasRated}
+                        color="primary"
+                        sx={{ fontSize: '3rem' }}
                     >
-                        <span>
-                            <IconButton
-                                onClick={handleNext}
-                                disabled={!hasRated}
-                                aria-label={
-                                    isLastCard
-                                        ? t('actions.finish')
-                                        : t('actions.nextCard')
-                                }
-                                color="primary"
-                                sx={{ fontSize: '3rem' }}
-                            >
-                                <ArrowForward fontSize="inherit" />
-                            </IconButton>
-                        </span>
-                    </Tooltip>
+                        <ArrowForward fontSize="inherit" />
+                    </TooltipIconButton>
                 </Box>
             </Box>
 

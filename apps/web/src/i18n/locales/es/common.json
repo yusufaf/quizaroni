@@ -75,19 +75,27 @@
     "dialogs": {
         "deleteSet": {
             "title": "Eliminar el set de estudio",
-            "message": "¿Estás seguro de que quieres eliminar este set?"
+            "message": "¿Estás seguro de que quieres eliminar este set?",
+            "success": "El set de estudio se eliminó correctamente",
+            "error": "Error al eliminar el set de estudio"
         },
         "duplicateSet": {
             "title": "Duplicar el set de estudio",
-            "message": "¿Estás seguro de que quieres duplicar este set?"
+            "message": "¿Estás seguro de que quieres duplicar este set?",
+            "success": "El set de estudio se duplicó correctamente",
+            "error": "Error al duplicar el set de estudio"
         },
         "deleteMultiple": {
             "title": "¿Eliminar múltiples sets de estudio?",
-            "message": "Los siguientes sets serán eliminados:"
+            "message": "Los siguientes sets serán eliminados:",
+            "success": "Los sets de estudio se eliminaron correctamente",
+            "error": "Error al eliminar los sets de estudio"
         },
         "duplicateMultiple": {
             "title": "¿Duplicar múltiples sets de estudio?",
-            "message": "Los siguientes sets serán duplicados:"
+            "message": "Los siguientes sets serán duplicados:",
+            "success": "Los sets de estudio se duplicaron correctamente",
+            "error": "Error al duplicar los sets de estudio"
         },
         "share": {
             "title": "Compartir",
@@ -543,7 +551,20 @@
         "deleteNoteConfirm": "La nota se eliminará de forma permanente.",
         "addFailed": "No se pudo añadir la nota. Inténtalo de nuevo.",
         "editFailed": "No se pudo guardar la nota. Inténtalo de nuevo.",
-        "deleteFailed": "No se pudo eliminar la nota. Inténtalo de nuevo."
+        "deleteFailed": "No se pudo eliminar la nota. Inténtalo de nuevo.",
+        "addSuccess": "Nota creada correctamente",
+        "editSuccess": "Nota editada correctamente",
+        "deleteSuccess": "Nota eliminada correctamente"
+    },
+    "manageLabels": {
+        "createSuccess": "Etiqueta creada correctamente",
+        "createError": "Error al crear la etiqueta",
+        "editSuccess": "Etiqueta editada correctamente",
+        "editError": "Error al editar la etiqueta",
+        "deleteSuccess": "Etiqueta(s) eliminada(s) correctamente",
+        "deleteError": "Error al eliminar la(s) etiqueta(s)",
+        "assignSuccess": "Etiquetas asignadas correctamente",
+        "assignError": "Error al asignar las etiquetas"
     },
     "profile": {
         "customization": "Personalización",
@@ -647,7 +668,6 @@
         "none": "Ninguno",
         "alphabeticalTerm": "Alfabético - Término",
         "alphabeticalDefinition": "Alfabético - Definición",
-        "alphabeticalLabel": "Alfabético - Etiqueta",
         "listView": "Vista de Lista",
         "gridView": "Vista de Cuadrícula",
         "all": "Todos",

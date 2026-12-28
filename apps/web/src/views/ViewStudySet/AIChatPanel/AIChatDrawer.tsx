@@ -90,7 +90,7 @@ const AIChatDrawer = ({ selectedStudyset }: Props) => {
             if (!apiKey) {
                 abortControllerRef.current = null;
                 store.setIsStreaming(false);
-                toast.error('API Key not found');
+                toast.error(t('aiChat.setup.apiKeyNotFound'));
                 return;
             }
 
@@ -164,7 +164,7 @@ const AIChatDrawer = ({ selectedStudyset }: Props) => {
                 signal,
             });
         },
-        [store, user?.userUUID, selectedStudyset]
+        [store, user?.userUUID, selectedStudyset, t]
     );
 
     // Consume programmatic prompts queued from elsewhere (explain a card,

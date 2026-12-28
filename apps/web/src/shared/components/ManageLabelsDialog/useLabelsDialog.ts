@@ -64,8 +64,8 @@ export const useLabelsDialog = () => {
     const { mutate: createLabel, isLoading: isCreatingLabel } =
         useCustomMutation({
             mutation: useCreateLabel,
-            successMessage: 'Successfully created label',
-            errorMessage: 'Error creating label',
+            successMessage: t('manageLabels.createSuccess'),
+            errorMessage: t('manageLabels.createError'),
             onSuccess: () => {
                 // Reset will be handled in the tab component
             },
@@ -73,8 +73,8 @@ export const useLabelsDialog = () => {
 
     const { mutate: editLabel, isLoading: isEditingLabel } = useCustomMutation({
         mutation: useEditLabel,
-        successMessage: 'Successfully edited label',
-        errorMessage: 'Error editing label',
+        successMessage: t('manageLabels.editSuccess'),
+        errorMessage: t('manageLabels.editError'),
         onSuccess: () => {
             setEditIndex(null);
             setPendingEdit(null);
@@ -85,8 +85,8 @@ export const useLabelsDialog = () => {
     const { mutate: deleteLabel, isLoading: isDeletingLabel } =
         useCustomMutation({
             mutation: useDeleteLabel,
-            successMessage: 'Successfully deleted label(s)',
-            errorMessage: 'Error deleting label(s)',
+            successMessage: t('manageLabels.deleteSuccess'),
+            errorMessage: t('manageLabels.deleteError'),
             onSuccess: () => {
                 setDeleteIndices([]);
                 setShowCascadePreview(false);
@@ -96,8 +96,8 @@ export const useLabelsDialog = () => {
     const { mutate: batchUpdateLabels, isLoading: isAssigningLabels } =
         useCustomMutation({
             mutation: useBatchUpdateStudysetLabels,
-            successMessage: 'Successfully assigned labels',
-            errorMessage: 'Error assigning labels',
+            successMessage: t('manageLabels.assignSuccess'),
+            errorMessage: t('manageLabels.assignError'),
         });
 
     useEffect(() => {

@@ -48,10 +48,10 @@ const ConfirmDialog = (props: Props) => {
         isError: isDeleteStudySetError,
     } = useCustomMutation({
         mutation: useDeleteStudyset,
-        successMessage: 'Successfully deleted study set',
+        successMessage: t('dialogs.deleteSet.success'),
         errorMessage: (error) => {
             const set = assignedStudysetsIn(error)?.[0];
-            if (!set) return 'Error deleting study set';
+            if (!set) return t('dialogs.deleteSet.error');
             return t('classes.deleteBlocked.single', {
                 title: set.title,
                 classes: classNames(set),
@@ -66,10 +66,10 @@ const ConfirmDialog = (props: Props) => {
         isError: isBatchDeletingStudysetsError,
     } = useCustomMutation({
         mutation: useBatchDeleteStudysets,
-        successMessage: 'Successfully deleted study sets',
+        successMessage: t('dialogs.deleteMultiple.success'),
         errorMessage: (error) => {
             const sets = assignedStudysetsIn(error);
-            if (!sets) return 'Error deleting study sets';
+            if (!sets) return t('dialogs.deleteMultiple.error');
             return t('classes.deleteBlocked.multiple', {
                 titles: sets
                     .map((set) => `${set.title} (${classNames(set)})`)
@@ -90,8 +90,8 @@ const ConfirmDialog = (props: Props) => {
         isError: isDuplicateStudySetError,
     } = useCustomMutation({
         mutation: useDuplicateStudyset,
-        successMessage: 'Successfully duplicated study set',
-        errorMessage: (error) => duplicateError(error, 'Error duplicating study set'),
+        successMessage: t('dialogs.duplicateSet.success'),
+        errorMessage: (error) => duplicateError(error, t('dialogs.duplicateSet.error')),
     });
 
     const {
@@ -101,8 +101,8 @@ const ConfirmDialog = (props: Props) => {
         isError: isBatchDuplicatingStudySetsError,
     } = useCustomMutation({
         mutation: useBatchDuplicateStudysets,
-        successMessage: 'Successfully duplicated study sets',
-        errorMessage: (error) => duplicateError(error, 'Error duplicating study sets'),
+        successMessage: t('dialogs.duplicateMultiple.success'),
+        errorMessage: (error) => duplicateError(error, t('dialogs.duplicateMultiple.error')),
     });
 
     const isTableMultiAction = [

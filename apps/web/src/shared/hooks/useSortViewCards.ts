@@ -2,9 +2,12 @@ import { useMemo } from 'react';
 import { SortDirection, Studyset, Card } from 'shared/types';
 import { SORT_DIRECTIONS } from 'shared/constants';
 
+// Only real Card fields can be sorted on; '' means no sorting (#394).
+export type CardSortKey = '' | Extract<keyof Card, 'term' | 'definition'>;
+
 type UseSortViewCardsProps = {
     sortDirection: SortDirection;
-    selectedSort: string;
+    selectedSort: CardSortKey;
     studyset: Studyset | undefined;
 };
 

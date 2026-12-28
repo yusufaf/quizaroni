@@ -49,7 +49,8 @@
             "title": "Configurar Funciones de IA",
             "description": "Configura tu proveedor de IA y tu clave API para empezar a usar las funciones de estudio.",
             "goToSettings": "Ir a Configuración de IA",
-            "noApiKey": "No hay clave API configurada"
+            "noApiKey": "No hay clave API configurada",
+            "apiKeyNotFound": "No se encontró la clave API"
         }
     },
     "aiSettings": {

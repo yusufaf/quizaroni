@@ -7,14 +7,12 @@ import {
     DialogContent,
     FormControl,
     FormControlLabel,
-    IconButton,
     InputLabel,
     MenuItem,
     Select,
     TextField,
     ToggleButton,
     ToggleButtonGroup,
-    Tooltip,
     Typography,
 } from '@mui/material/';
 import {
@@ -23,6 +21,7 @@ import {
     CloudUpload as CloudUploadIcon,
 } from '@mui/icons-material';
 import { StyledDialogActions } from 'styles/AppStyles';
+import TooltipIconButton from 'components/TooltipIconButton/TooltipIconButton';
 import { VisuallyHidden } from 'components/VisuallyHidden/VisuallyHidden';
 import {
     type ReactNode,
@@ -1493,39 +1492,28 @@ const ImportFlow = (props: Props) => {
                                 </Typography>
                                 <ActionsRow>
                                     {!isCreate && (
-                                        <Tooltip title={t(uploadKey)}>
-                                            <span>
-                                                <IconButton
-                                                    size="small"
-                                                    aria-label={t(uploadKey)}
-                                                    onClick={() =>
-                                                        fileInputRef.current?.click()
-                                                    }
-                                                    disabled={isProcessing}
-                                                >
-                                                    <UploadFile />
-                                                </IconButton>
-                                            </span>
-                                        </Tooltip>
+                                        <TooltipIconButton
+                                            label={t(uploadKey)}
+                                            size="small"
+                                            onClick={() =>
+                                                fileInputRef.current?.click()
+                                            }
+                                            disabled={isProcessing}
+                                        >
+                                            <UploadFile />
+                                        </TooltipIconButton>
                                     )}
-                                    <Tooltip title={t('create.clearEditor')}>
-                                        <span>
-                                            <IconButton
-                                                size="small"
-                                                aria-label={t(
-                                                    'create.clearEditor'
-                                                )}
-                                                onClick={handleReset}
-                                                disabled={
-                                                    isProcessing ||
-                                                    (!jsonInputText &&
-                                                        !isReading)
-                                                }
-                                            >
-                                                <RestoreIcon />
-                                            </IconButton>
-                                        </span>
-                                    </Tooltip>
+                                    <TooltipIconButton
+                                        label={t('create.clearEditor')}
+                                        size="small"
+                                        onClick={handleReset}
+                                        disabled={
+                                            isProcessing ||
+                                            (!jsonInputText && !isReading)
+                                        }
+                                    >
+                                        <RestoreIcon />
+                                    </TooltipIconButton>
                                     {!isCreate && fileInput}
                                 </ActionsRow>
                             </EditorHeader>

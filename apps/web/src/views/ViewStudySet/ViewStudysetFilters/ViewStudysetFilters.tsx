@@ -16,6 +16,7 @@ import {
     VIEWSET_LAYOUTS,
 } from 'shared/constants';
 import { SortDirection } from 'shared/types';
+import type { CardSortKey } from 'hooks/useSortViewCards';
 import {
     Box,
     IconButton,
@@ -48,8 +49,8 @@ type Props = {
     categories: string[] | undefined;
     sortDirection: SortDirection;
     setSortDirection: Dispatch<SetStateAction<SortDirection>>;
-    selectedSort: string;
-    setSelectedSort: Dispatch<SetStateAction<string>>;
+    selectedSort: CardSortKey;
+    setSelectedSort: Dispatch<SetStateAction<CardSortKey>>;
     viewMode: string;
     setViewMode: (viewMode: string) => void;
     cardCount?: number;
@@ -110,8 +111,8 @@ const ViewStudysetFilters = ({
         setSortDirection(newSortDirection);
     };
 
-    const onSortChange = (event: SelectChangeEvent<string>) => {
-        setSelectedSort(event.target.value);
+    const onSortChange = (event: SelectChangeEvent<CardSortKey>) => {
+        setSelectedSort(event.target.value as CardSortKey);
     };
 
     const handleShowCategoriesDialog = () => {
@@ -237,9 +238,6 @@ const ViewStudysetFilters = ({
                             </MenuItem>
                             <MenuItem value={'definition'}>
                                 {t('viewStudySet.alphabeticalDefinition')}
-                            </MenuItem>
-                            <MenuItem value={'label'}>
-                                {t('viewStudySet.alphabeticalLabel')}
                             </MenuItem>
                         </Select>
                     </SortCardsDropdown>

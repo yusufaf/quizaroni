@@ -8,7 +8,7 @@ import {
     readNotetypes,
     relaxUnicase,
 } from './ankiNotetypes';
-import { validateAndNormalizeCard } from './importUtils';
+import { normalizeCard } from './importUtils';
 
 /**
  * Client-side parser for Anki `.apkg` and `.colpkg` packages: a zip archive
@@ -157,6 +157,7 @@ const readDeckNames = (db: Database): Map<number, string[]> => {
 const LINE = '\uFDD0';
 const ROW = '\uFDD1';
 const CELL = '\uFDD2';
+const PRE = '\uFDD3';
 
 const decodeEntities = (text: string): string =>
     text.includes('&')
@@ -179,8 +180,14 @@ const tidyGap = (gap: string, offset: number, whole: string): string => {
             ? (start ? '' : '\n') + `${CELL} `.repeat(cells - 1)
             : `${` ${CELL}`.repeat(cells)} `;
     }
+    const pre = gap.lastIndexOf(PRE);
+    const lastTag = Math.max(row, gap.lastIndexOf(LINE), pre);
+    // Ignore the opening newline, even with inline tags between it and
+    // <pre>. The following spaces and tabs belong to the first line.
+    if (pre >= 0 && pre === lastTag) {
+        return (start ? '' : '\n') + gap.slice(pre + 1).replace(/^\s*\n/, '');
+    }
     if (start) return '';
-    const lastTag = Math.max(row, gap.lastIndexOf(LINE));
     if (lastTag < 0) return gap.replace(/\n\s*\n/, '\n');
     // A newline next to a tag, and the indentation after it, only lay out the
     // HTML source. Other spaces are the author's.
@@ -203,8 +210,7 @@ export const stripAnkiHtml = (
         .replace(/\[sound:[^\]]*\]/gi, '')
         .replace(/<\/?(?:table|tr)\b[^>]*>/gi, ROW)
         .replace(/<t[dh]\b[^>]*>/gi, CELL)
-        // Takes the newline after <pre> too, so the first line stays indented.
-        .replace(/<pre\b[^>]*>(?:\s*<code\b[^>]*>)?(?:\s*\n)?/gi, LINE)
+        .replace(/<pre\b[^>]*>/gi, PRE)
         .replace(
             /<\/?(?:br|hr|div|p|ul|ol|li|dl|dt|dd|h[1-6]|blockquote|pre|caption)\b[^>]*>/gi,
             LINE
@@ -212,9 +218,9 @@ export const stripAnkiHtml = (
         .replace(/<[^>]+>/g, '');
 
     const text = decodeEntities(stripped)
-        .replace(/[\s\uFDD0-\uFDD2]+/g, tidyGap)
+        .replace(/[\s\uFDD0-\uFDD3]+/g, tidyGap)
         // With a single line there are no columns to line up.
-        .replace(/^(?=.*$)[\uFDD2 ]+/, '')
+        .replace(/^(?=.*$)\uFDD2[\uFDD2 ]*/, '')
         .replaceAll(CELL, '|')
         .replace(/\u00a0/g, ' ');
 
@@ -479,21 +485,25 @@ export const parseApkg = async (
 
             let keptCard = false;
             noteCards(note, layout).forEach((entry) => {
-                const normalized = validateAndNormalizeCard({
-                    term: entry.term,
-                    definition: entry.definition,
-                    categories,
-                    notes: entry.notes
-                        .map((ord) => ({
-                            name: names[ord],
-                            text: stripAnkiHtml(fields[ord] ?? '').text,
-                        }))
-                        .filter(({ text }) => text !== '')
-                        .map(({ name, text }) => ({
-                            text: name ? `${name}: ${text}` : text,
-                        })),
-                });
-                if (!normalized) return;
+                // HTML conversion already removed padding. Trimming the sides
+                // again would strip indentation from a leading code block.
+                if (!entry.term.trim() || !entry.definition.trim()) return;
+                const normalized = normalizeCard(
+                    {
+                        categories,
+                        notes: entry.notes
+                            .map((ord) => ({
+                                name: names[ord],
+                                text: stripAnkiHtml(fields[ord] ?? '').text,
+                            }))
+                            .filter(({ text }) => text !== '')
+                            .map(({ name, text }) => ({
+                                text: name ? `${name}: ${text}` : text,
+                            })),
+                    },
+                    entry.term,
+                    entry.definition
+                );
                 // The first card that imports is the note's own, even when
                 // Anki's first card had an empty side.
                 if (entry.extra && keptCard) {

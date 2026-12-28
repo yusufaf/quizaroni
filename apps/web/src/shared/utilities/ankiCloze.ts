@@ -172,11 +172,11 @@ const clozedText = (cloze: Cloze): string =>
         .map((node) => (typeof node === 'string' ? node : clozedText(node)))
         .join('');
 
-const collectAnswers = (node: ClozeNode, n: number, answers: string[]) => {
-    if (typeof node === 'string') return;
-    if (node.ordinals.includes(n)) answers.push(clozedText(node));
-    node.nodes.forEach((child) => collectAnswers(child, n, answers));
-};
+/** Text whose end is the start of a line in a <pre>, inline tags aside. */
+const ENDS_AT_LINE_START =
+    /(?:\n|<\/?(?:br|div|p|pre)\b[^>]*>)(?:<[^>]+>)*$/i;
+/** Text that opens with a newline, inline tags aside. */
+const OPENS_WITH_NEWLINE = /^(?:<[^>]+>)*[ \t\r]*\n/;
 
 /**
  * The question side of card `n` for a field, and the text of each of its
@@ -200,7 +200,29 @@ export const renderCloze = (
     const question = nodes.map(render).join('');
     if (!active) return null;
     const answers: string[] = [];
-    nodes.forEach((node) => collectAnswers(node, n, answers));
+    // Keep the pre context when the opening tag lies outside the deletion.
+    // An answer from the middle of a line has padding, not indentation.
+    let inPre = false;
+    let before = '';
+    const collect = (node: ClozeNode) => {
+        if (typeof node === 'string') {
+            for (const tag of node.matchAll(/<(\/?)pre\b[^>]*>/gi)) {
+                inPre = !tag[1];
+            }
+            before = node || before;
+            return;
+        }
+        if (node.ordinals.includes(n)) {
+            const text = clozedText(node);
+            const indented =
+                inPre &&
+                (ENDS_AT_LINE_START.test(before) ||
+                    OPENS_WITH_NEWLINE.test(text));
+            answers.push(indented ? `<pre>${text}</pre>` : text);
+        }
+        node.nodes.forEach(collect);
+    };
+    nodes.forEach(collect);
     return { question, answers };
 };
 

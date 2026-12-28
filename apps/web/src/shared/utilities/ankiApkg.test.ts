@@ -363,6 +363,12 @@ describe('stripAnkiHtml', () => {
             'Code:<pre>if x:\n    y()\n\n    z()</pre>\n  after',
             'Code:\nif x:\n    y()\n    z()\nafter',
         ],
+        ['<pre>\n    y()\n  z()</pre>', '    y()\n  z()'],
+        ['<pre><code>\tcode</code></pre>', '\tcode'],
+        ['<pre>    <code>x</code></pre>', '    x'],
+        ['<pre><span>\n    x</span></pre>', '    x'],
+        ['<pre>    y()</pre>', '    y()'],
+        ['\n  <p>text</p>', 'text'],
         ['<p>a\n  b</p>', 'a\n  b'],
         ['if x:<br>&nbsp;&nbsp;y()', 'if x:\n  y()'],
         ['<pre>if x:<br>    y()</pre>', 'if x:\n    y()'],
@@ -470,6 +476,19 @@ describe('parseApkg', () => {
         expect(decks[0]?.name).toBe('Default');
         expect(decks[0]?.cards).toEqual(cards);
         expect(mediaSkippedCount).toBe(0);
+    });
+
+    it('keeps the first indent on both sides after validation', async () => {
+        const db = await singleDeck([
+            { flds: '<pre>\n    y()\n  z()</pre>\x1f<pre>\tanswer</pre>' },
+            { flds: 'blank\x1f<pre>   </pre>' },
+        ]);
+        const { cards } = await parseApkg(pkg({ 'collection.anki2': db }));
+        expect(cards).toHaveLength(1);
+        expect(cards[0]).toMatchObject({
+            term: '    y()\n  z()',
+            definition: '\tanswer',
+        });
     });
 
     it('skips notes with an empty back field', async () => {
@@ -1027,6 +1046,43 @@ describe('parseApkg note types', () => {
             ]);
         }
     );
+
+    it('keeps cloze indentation only inside pre', async () => {
+        const { cards } = await parseApkg(
+            await withNotetypes(
+                11,
+                [
+                    {
+                        id: 1,
+                        mid: CLOZE.id,
+                        flds: '<pre>{{c1::\n    y()\n  z()}}</pre>{{c1::\n  text}}\x1f',
+                    },
+                ],
+                [{ nid: 1, did: 1 }]
+            )
+        );
+        expect(cards[0]?.definition).toBe('    y()\n  z(), text');
+    });
+
+    it.each([
+        ['<pre>x ={{c1:: 1}}</pre>', '1'],
+        ['<pre>f({{c1::a}},{{c1:: b}})</pre>', 'a, b'],
+        ['<pre>{{c2::x}}{{c1:: y}}</pre>', 'y'],
+        ['<pre>{{c1::    y()}}</pre>', '    y()'],
+        ['<pre><code>{{c1::    y()}}</code></pre>', '    y()'],
+        ['<pre>if x:\n{{c1::    y()}}</pre>', '    y()'],
+        ['<pre>if x:<br>{{c1::    y()}}</pre>', '    y()'],
+        ['<pre>if x:{{c1::\n    y()}}</pre>', '    y()'],
+    ])('keeps only the indentation of a cloze answer in %j', async (field, answer) => {
+        const { cards } = await parseApkg(
+            await withNotetypes(
+                11,
+                [{ id: 1, mid: CLOZE.id, flds: `${field}\x1f` }],
+                [{ nid: 1, did: 1 }]
+            )
+        );
+        expect(cards[0]?.definition).toBe(answer);
+    });
 
     it('strips a multi-line cloze answer and shows its hint', async () => {
         const { cards } = await parseApkg(

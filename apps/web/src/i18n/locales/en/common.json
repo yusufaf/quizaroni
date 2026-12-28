@@ -75,19 +75,27 @@
     "dialogs": {
         "deleteSet": {
             "title": "Delete the study set",
-            "message": "Are you sure you want to delete this set?"
+            "message": "Are you sure you want to delete this set?",
+            "success": "Successfully deleted study set",
+            "error": "Error deleting study set"
         },
         "duplicateSet": {
             "title": "Duplicate the study set",
-            "message": "Are you sure you want to duplicate this set?"
+            "message": "Are you sure you want to duplicate this set?",
+            "success": "Successfully duplicated study set",
+            "error": "Error duplicating study set"
         },
         "deleteMultiple": {
             "title": "Delete multiple study sets?",
-            "message": "The following sets will be deleted:"
+            "message": "The following sets will be deleted:",
+            "success": "Successfully deleted study sets",
+            "error": "Error deleting study sets"
         },
         "duplicateMultiple": {
             "title": "Duplicate multiple study sets?",
-            "message": "The following sets will be duplicated:"
+            "message": "The following sets will be duplicated:",
+            "success": "Successfully duplicated study sets",
+            "error": "Error duplicating study sets"
         },
         "share": {
             "title": "Share",
@@ -542,7 +550,20 @@
         "deleteNoteConfirm": "This permanently deletes the note.",
         "addFailed": "Couldn't add the note. Please try again.",
         "editFailed": "Couldn't save your note. Please try again.",
-        "deleteFailed": "Couldn't delete the note. Please try again."
+        "deleteFailed": "Couldn't delete the note. Please try again.",
+        "addSuccess": "Successfully created note",
+        "editSuccess": "Successfully edited note",
+        "deleteSuccess": "Successfully deleted note"
+    },
+    "manageLabels": {
+        "createSuccess": "Successfully created label",
+        "createError": "Error creating label",
+        "editSuccess": "Successfully edited label",
+        "editError": "Error editing label",
+        "deleteSuccess": "Successfully deleted label(s)",
+        "deleteError": "Error deleting label(s)",
+        "assignSuccess": "Successfully assigned labels",
+        "assignError": "Error assigning labels"
     },
     "profile": {
         "customization": "Customization",
@@ -646,7 +667,6 @@
         "none": "None",
         "alphabeticalTerm": "Alphabetical - Term",
         "alphabeticalDefinition": "Alphabetical - Definition",
-        "alphabeticalLabel": "Alphabetical - Label",
         "listView": "List View",
         "gridView": "Grid View",
         "all": "All",

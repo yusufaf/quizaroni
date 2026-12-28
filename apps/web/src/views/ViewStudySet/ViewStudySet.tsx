@@ -19,7 +19,7 @@ import useAIAllowed from "hooks/useAIAllowed";
 import useBrowserTitle from "hooks/useBrowserTitle";
 import useFilterViewCards from "hooks/useFilterViewCards";
 import useFooterOverlap from "hooks/useFooterOverlap";
-import useSortViewCards from "hooks/useSortViewCards";
+import useSortViewCards, { CardSortKey } from "hooks/useSortViewCards";
 import SaveAnnouncement from "./SaveAnnouncement";
 import { SortDirection, Studyset } from "shared/types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -230,7 +230,7 @@ const OwnedStudySet = (props: Props) => {
 
   const [selectedTab, setSelectedTab] = useState(DEFAULT_CATEGORIES.ALL);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedSort, setSelectedSort] = useState<string>("");
+  const [selectedSort, setSelectedSort] = useState<CardSortKey>("");
   const [sortDirection, setSortDirection] = useState<SortDirection>(
     SORT_DIRECTIONS.ASC,
   );
