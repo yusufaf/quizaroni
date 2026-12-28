@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vite-plus/test';
 import { zipSync, type Zippable } from 'fflate';
-import * as zlib from 'node:zlib';
+import { proto, zstd } from '../../testing/ankiPackage';
 import {
     compareDeckNames,
     deckNameParts,
@@ -10,16 +10,6 @@ import {
     parseApkg,
 } from './ankiApkg';
 import { renderCloze } from './ankiCloze';
-
-// @types/node 20 doesn't declare zstdCompressSync; Node 22.15+ has it.
-const zstd = (bytes: Uint8Array): Uint8Array =>
-    new Uint8Array(
-        (
-            zlib as unknown as {
-                zstdCompressSync(b: Uint8Array): Uint8Array;
-            }
-        ).zstdCompressSync(bytes)
-    );
 
 type DeckRow = { id: number; name: string };
 type NoteRow = { id: number; flds: string; tags?: string; mid?: number };
@@ -31,30 +21,6 @@ type NotetypeRow = {
     templates: { qfmt: string; afmt: string }[];
 };
 
-/** Encodes a protobuf message of varint and string fields. */
-const proto = (entries: [field: number, value: number | string][]) => {
-    const bytes: number[] = [];
-    const varint = (value: number) => {
-        let rest = value;
-        while (rest >= 0x80) {
-            bytes.push((rest % 0x80) | 0x80);
-            rest = Math.floor(rest / 0x80);
-        }
-        bytes.push(rest);
-    };
-    entries.forEach(([field, value]) => {
-        if (typeof value === 'number') {
-            varint(field * 8);
-            varint(value);
-        } else {
-            const encoded = new TextEncoder().encode(value);
-            varint(field * 8 + 2);
-            varint(encoded.length);
-            bytes.push(...encoded);
-        }
-    });
-    return new Uint8Array(bytes);
-};
 type CardRow = { nid: number; did: number; odid?: number; ord?: number };
 
 /**

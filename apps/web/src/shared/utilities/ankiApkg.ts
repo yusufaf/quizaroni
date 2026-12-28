@@ -1,5 +1,6 @@
 import { Card } from 'shared/types';
 import { clozeNumbers, joinClozeAnswers, renderCloze } from './ankiCloze';
+import { decodeEntities } from './ankiMedia';
 import {
     type AnkiNotetype,
     cardFields,
@@ -158,14 +159,6 @@ const LINE = '\uFDD0';
 const ROW = '\uFDD1';
 const CELL = '\uFDD2';
 const PRE = '\uFDD3';
-
-const decodeEntities = (text: string): string =>
-    text.includes('&')
-        ? (new DOMParser().parseFromString(
-              text.replace(/</g, '&lt;'),
-              'text/html'
-          ).body.textContent ?? '')
-        : text;
 
 /** What a run of whitespace and tag markers becomes. */
 const tidyGap = (gap: string, offset: number, whole: string): string => {

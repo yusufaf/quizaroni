@@ -54,7 +54,9 @@ export const readProto = (bytes: Uint8Array): ProtoFields => {
         } else {
             throw new Error(`Unsupported protobuf wire type ${wire}`);
         }
-        fields.set(field, [...(fields.get(field) ?? []), value]);
+        const values = fields.get(field);
+        if (values) values.push(value);
+        else fields.set(field, [value]);
     }
     return fields;
 };
