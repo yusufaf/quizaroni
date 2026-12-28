@@ -153,6 +153,8 @@ describe('rosterFromCsv', () => {
         ['Name,Surname', 'Ava Nguyen,Nguyen', 'Ava Nguyen'],
         ['Name,Surname', 'James,James', 'James James'],
         ['Name,Last initial', 'Mary Ann,A', 'Mary Ann A'],
+        ['Name,Last initial', 'Ava Nguyen,N.', 'Ava Nguyen N.'],
+        ['Name,Last initial', 'Ava N.,N', 'Ava N.'],
         ['First name,Last initial,Last name', 'Ava,N,Nguyen', 'Ava Nguyen'],
         ['First name,Last name', 'Ava, ', 'Ava'],
         ['First name,Grade', 'Ava,9', 'Ava'],

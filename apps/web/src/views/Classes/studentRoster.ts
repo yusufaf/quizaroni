@@ -30,7 +30,7 @@ const hasCell = (row: string[], col: number) => cellAt(row, col) !== '';
 const words = (text: string) =>
     text
         .toLowerCase()
-        .split(/[\s,]+/)
+        .split(/[\s,.]+/)
         .filter(Boolean);
 
 type NameReader = (row: string[]) => string;
