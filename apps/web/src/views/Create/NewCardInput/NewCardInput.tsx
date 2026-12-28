@@ -109,7 +109,7 @@ const NewCardInput = ({
     const { t } = useTranslation();
     const {
         data: {
-            user: { metadata: { confirmDestructiveActions = true } = {} } = {},
+            user: { metadata: { confirmDestructiveActions } = {} } = {},
         } = DEFAULT_USER_RESPONSE,
     } = useGetUser();
     const {
@@ -359,7 +359,7 @@ const NewCardInput = ({
     };
 
     const handleDeleteFile = (fileKey: string) => {
-        if (confirmDestructiveActions) {
+        if (confirmDestructiveActions !== false) {
             setDeleteConfirmKey(fileKey);
         } else {
             deleteFile(fileKey);

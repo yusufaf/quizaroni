@@ -32,8 +32,19 @@ vi.mock('react-router-dom', () => ({
     Link: () => null,
     useParams: () => ({ id: router.id }),
 }));
+const preference = vi.hoisted(() => ({ value: true as boolean | null }));
 vi.mock('state/api/usersAPI', () => ({
-    useGetUser: () => ({ data: DEFAULT_USER_RESPONSE }),
+    useGetUser: () => ({
+        data: {
+            user: {
+                ...DEFAULT_USER_RESPONSE.user,
+                metadata: {
+                    ...DEFAULT_USER_RESPONSE.user.metadata,
+                    confirmDestructiveActions: preference.value,
+                },
+            },
+        },
+    }),
 }));
 vi.mock('./NewCardHeader', () => ({ default: () => null }));
 const recorder = vi.hoisted(() => ({
@@ -70,6 +81,7 @@ const stored = (name: string, contentType?: string): CardFileMetadata => ({
 let uploadStatus: number;
 beforeEach(() => {
     router.id = 'set-1';
+    preference.value = true;
     recorder.canRecord = true;
     recorder.state = {};
     uploadStatus = 200;
@@ -251,6 +263,27 @@ it('deletes a clip and moves focus to the button that adds one', async () => {
     fireEvent.click(button('create.deleteFile:hola.mp3'));
     fireEvent.click(button('buttons.delete'));
     await closed();
+    expect(screen.queryByText('hola.mp3')).toBeNull();
+    expect(document.activeElement).toBe(audioButton());
+});
+
+it('still confirms removal when the saved preference is malformed', async () => {
+    preference.value = null;
+    renderCard([stored('hola.mp3', 'audio/mpeg')]);
+    fireEvent.click(button('create.deleteFile:hola.mp3'));
+
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.click(button('buttons.cancel'));
+    await closed();
+    expect(button('cardAudio.playTerm')).toBeTruthy();
+});
+
+it('removes the clip without a dialog only when confirmation is disabled', () => {
+    preference.value = false;
+    renderCard([stored('hola.mp3', 'audio/mpeg')]);
+    fireEvent.click(button('create.deleteFile:hola.mp3'));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByText('hola.mp3')).toBeNull();
     expect(document.activeElement).toBe(audioButton());
 });
