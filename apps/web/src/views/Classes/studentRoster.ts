@@ -44,14 +44,22 @@ const joinCols =
             .join(' ');
 
 // "Surname, Name" uses Name for the first name, but some files put the whole
-// name there. Then the other column would repeat part of it.
+// name there. Then the other column would repeat part of it, perhaps as an
+// initial.
 const joinUnlessRepeated =
     (nameCol: number, otherCol: number, join: NameReader): NameReader =>
     (row) => {
         const nameWords = words(cellAt(row, nameCol));
-        const repeated = words(cellAt(row, otherCol)).every((word) =>
-            nameWords.includes(word)
-        );
+        const repeated =
+            nameWords.length > 1 &&
+            words(cellAt(row, otherCol)).every(
+                (word) =>
+                    nameWords.includes(word) ||
+                    (/^.\.?$/u.test(word) &&
+                        nameWords
+                            .slice(1)
+                            .some((other) => other.startsWith(word[0]!)))
+            );
         return repeated ? cellAt(row, nameCol) : join(row);
     };
 

@@ -151,6 +151,9 @@ describe('rosterFromCsv', () => {
         // Name is the first name, unless it already has the surname in it.
         ['Name,Surname', 'Ava,Nguyen', 'Ava Nguyen'],
         ['Name,Surname', 'Ava Nguyen,Nguyen', 'Ava Nguyen'],
+        ['Name,Surname', 'James,James', 'James James'],
+        ['Name,Last initial', 'Ava Nguyen,N.', 'Ava Nguyen'],
+        ['Name,Last initial', 'Ava,N', 'Ava N'],
         ['First name,Last initial,Last name', 'Ava,N,Nguyen', 'Ava Nguyen'],
         ['First name,Last name', 'Ava, ', 'Ava'],
         ['First name,Grade', 'Ava,9', 'Ava'],
