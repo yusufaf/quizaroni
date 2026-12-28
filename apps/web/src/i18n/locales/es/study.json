@@ -177,6 +177,7 @@
     "matching": {
         "time": "Tiempo: {{time}}",
         "matched": "Emparejadas: {{matched}}/{{total}}",
+        "round": "Ronda {{round}} de {{total}}",
         "terms": "Términos",
         "definitions": "Definiciones",
         "questions": "Preguntas",

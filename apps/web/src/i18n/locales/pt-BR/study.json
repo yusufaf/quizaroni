@@ -150,6 +150,7 @@
     "matching": {
         "time": "Tempo: {{time}}",
         "matched": "Combinados: {{matched}}/{{total}}",
+        "round": "Rodada {{round}} de {{total}}",
         "terms": "Termos",
         "definitions": "Definições",
         "questions": "Perguntas",

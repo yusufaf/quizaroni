@@ -150,6 +150,7 @@
     "matching": {
         "time": "Temps : {{time}}",
         "matched": "Associées : {{matched}}/{{total}}",
+        "round": "Manche {{round}} sur {{total}}",
         "terms": "Termes",
         "definitions": "Définitions",
         "questions": "Questions",

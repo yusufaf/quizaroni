@@ -144,6 +144,7 @@
     "matching": {
         "time": "時間: {{time}}",
         "matched": "一致: {{matched}}/{{total}}",
+        "round": "ラウンド {{round}}/{{total}}",
         "terms": "用語",
         "definitions": "定義",
         "questions": "問題",
