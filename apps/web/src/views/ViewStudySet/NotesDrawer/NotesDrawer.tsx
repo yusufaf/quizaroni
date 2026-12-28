@@ -1,23 +1,14 @@
-import { useEffect, useRef } from "react";
-import { alpha } from "@mui/material/styles";
+import { useCallback, useEffect, useRef } from "react";
 import {
-  Add as AddIcon,
   Close as CloseIcon,
-  ExpandMore as ExpandMoreIcon,
   MenuOpen as MenuOpenIcon,
   Search as SearchIcon,
   Sort as SortIcon,
   StickyNote2 as NoteIcon,
 } from "@mui/icons-material";
-import { LoadingButton } from "@mui/lab";
 import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
   Badge,
   Box,
-  Chip,
-  Divider,
   Fab,
   IconButton,
   InputAdornment,
@@ -44,8 +35,8 @@ import {
   useUpdateStudyset,
 } from "state/api/studysetsAPI";
 import { NOTES_DRAWER_INITIAL_APPEARANCE } from "shared/constants";
-import NotesList from "./NotesList";
-import { StyledDrawer, CardPreviewText, EmptyStateBox } from "./styles";
+import { NotesCardList } from "./NotesCard";
+import { StyledDrawer, EmptyStateBox } from "./styles";
 import { useTranslation } from "react-i18next";
 
 type Props = {
@@ -126,47 +117,26 @@ const NotesDrawer = (props: Props) => {
     return { left: "1.5rem", top: "22rem" };
   }, [notesDrawerPosition]);
 
-  const sortedCards = useMemo(() => {
-    if (!selectedStudyset?.cards) return [];
-
-    return selectedStudyset.cards.map((card, index) => {
-      const sortedNotes = [...card.notes];
-
-      if (notesSortBy === "alphabetical") {
-        sortedNotes.sort((a, b) => {
-          const comparison = a.text.localeCompare(b.text);
-          return notesSortDirection === "asc" ? comparison : -comparison;
-        });
-      } else if (notesSortBy === "date") {
-        sortedNotes.sort((a, b) => {
-          const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-          const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-          const comparison = aTime - bTime;
-          return notesSortDirection === "asc" ? comparison : -comparison;
-        });
-      }
-      // cardOrder doesn't need sorting (preserves original order)
-
-      return { card: { ...card, notes: sortedNotes }, cardNumber: index + 1 };
-    });
-  }, [selectedStudyset, notesSortBy, notesSortDirection]);
-
-  const filteredCards = useMemo(() => {
-    if (!searchQuery.trim()) return sortedCards;
+  const rows = useMemo(() => {
+    const numbered = (selectedStudyset?.cards ?? []).map((card, index) => ({
+      card,
+      cardNumber: index + 1,
+    }));
+    if (!searchQuery.trim()) return numbered;
     const query = searchQuery.toLowerCase();
-    return sortedCards.filter(({ card }) =>
+    return numbered.filter(({ card }) =>
       card.notes.some((note) => note.text?.toLowerCase().includes(query)),
     );
-  }, [sortedCards, searchQuery]);
+  }, [selectedStudyset?.cards, searchQuery]);
 
   // Auto-expand cards that match search (only when search query changes)
   useEffect(() => {
     if (searchQuery.trim() && searchQuery !== lastSearchQueryRef.current) {
-      const matchingUUIDs = new Set(filteredCards.map(({ card }) => card.cardUUID));
+      const matchingUUIDs = new Set(rows.map(({ card }) => card.cardUUID));
       setOpenNotes(matchingUUIDs);
       lastSearchQueryRef.current = searchQuery;
     }
-  }, [searchQuery, filteredCards]);
+  }, [searchQuery, rows]);
 
   const onClose = () => {
     setHidden(true);
@@ -196,43 +166,47 @@ const NotesDrawer = (props: Props) => {
    * Toggle the notes for this card being open
    * @returns {void}
    */
-  const toggleNotesOpen = (uuid: UUID, isExpanded: boolean) => {
-    const newOpenNotes = new Set(openNotes);
-    isExpanded ? newOpenNotes.add(uuid) : newOpenNotes.delete(uuid);
-    setOpenNotes(newOpenNotes);
-  };
+  const toggleNotesOpen = useCallback((uuid: UUID, isExpanded: boolean) => {
+    setOpenNotes((open) => {
+      const newOpenNotes = new Set(open);
+      isExpanded ? newOpenNotes.add(uuid) : newOpenNotes.delete(uuid);
+      return newOpenNotes;
+    });
+  }, []);
 
-  const handleAccordionChange =
-    (cardUUID: UUID) => (_event: React.SyntheticEvent, isExpanded: boolean) => {
-      toggleNotesOpen(cardUUID, isExpanded);
-    };
+  const handleEditingNoteToggle = useCallback((uuid: UUID) => {
+    setCurrentEditKey((current) => (uuid === current ? "" : uuid));
+  }, []);
 
-  const handleEditingNoteToggle = (uuid: UUID) => {
-    const keyToUse = uuid === currentEditKey ? "" : uuid;
-    setCurrentEditKey(keyToUse);
-  };
+  const handleEditNoteBlur = useCallback(
+    ({
+      cardUUID,
+      noteUUID,
+      currentValue,
+      editedValue,
+    }: {
+      cardUUID: UUID;
+      noteUUID: UUID;
+      currentValue: string;
+      editedValue: string;
+    }) => {
+      handleEditingNoteToggle(noteUUID);
+      if (currentValue !== editedValue) {
+        editNote({
+          studysetUUID,
+          cardUUID,
+          noteUUID,
+          text: editedValue,
+        });
+      }
+    },
+    [studysetUUID, editNote, handleEditingNoteToggle],
+  );
 
-  const handleEditNoteBlur = ({
-    cardUUID,
-    noteUUID,
-    currentValue,
-    editedValue,
-  }: {
-    cardUUID: UUID;
-    noteUUID: UUID;
-    currentValue: string;
-    editedValue: string;
-  }) => {
-    handleEditingNoteToggle(noteUUID);
-    if (currentValue !== editedValue) {
-      editNote({
-        studysetUUID,
-        cardUUID,
-        noteUUID,
-        text: editedValue,
-      });
-    }
-  };
+  const handleCreateNote = useCallback(
+    (cardUUID: UUID) => createNote({ studysetUUID, cardUUID }),
+    [studysetUUID, createNote],
+  );
 
   return hidden ? (
     <>
@@ -372,148 +346,22 @@ const NotesDrawer = (props: Props) => {
         </MenuItem>
       </Menu>
 
-      {filteredCards && filteredCards.length > 0 ? (
+      {rows.length > 0 ? (
         <Box sx={{ pl: "0.5rem", pr: "1.5rem", pb: "1rem" }}>
-          {filteredCards.map(({ card, cardNumber }) => {
-            const { cardUUID, term, definition, notes = [] } = card;
-            const noteCount = notes.length;
-
-            return (
-              <Accordion
-                expanded={openNotes.has(cardUUID)}
-                onChange={handleAccordionChange(cardUUID)}
-                slotProps={{
-                  transition: {
-                    unmountOnExit: true,
-                  },
-                }}
-                key={cardUUID}
-                sx={{
-                  mb: "0.75rem",
-                  borderRadius: "0.5rem !important",
-                  "&:before": { display: "none" },
-                  boxShadow: "0 0.125rem 0.375rem rgba(0,0,0,0.1)",
-                  "&.Mui-expanded": {
-                    boxShadow: (theme) =>
-                      `0 0.25rem 0.75rem ${alpha(theme.palette.primary.main, 0.15)}`,
-                  },
-                }}
-              >
-                <AccordionSummary
-                  expandIcon={<ExpandMoreIcon />}
-                  aria-controls={`Card ${cardNumber} content`}
-                  sx={{
-                    minHeight: "4rem !important",
-                    "& .MuiAccordionSummary-content": {
-                      my: "0.75rem",
-                      overflow: "hidden",
-                      flexDirection: "column",
-                      gap: "0.25rem",
-                    },
-                    "& .MuiAccordionSummary-content.Mui-expanded": {
-                      my: "0.75rem",
-                    },
-                  }}
-                >
-                  <Box
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "0.5rem",
-                      mb: "0.25rem",
-                      flexShrink: 0,
-                    }}
-                  >
-                    <BoldTypography
-                      variant="subtitle1"
-                      component="h3"
-                      sx={{
-                        fontSize: "0.875rem",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {t("notesDrawer.card", {
-                        index: cardNumber,
-                      })}
-                    </BoldTypography>
-                    {noteCount > 0 && (
-                      <Chip
-                        label={t("notesDrawer.noteCount", { count: noteCount })}
-                        size="small"
-                        sx={{
-                          height: "1.25rem",
-                          fontSize: "0.75rem",
-                          bgcolor: "other.accentFill.main",
-                          color: "other.accentFill.contrastText",
-                          fontWeight: 600,
-                          flexShrink: 0,
-                        }}
-                      />
-                    )}
-                  </Box>
-                  <CardPreviewText variant="body2">
-                    {term || t("notesDrawer.noTerm")}
-                  </CardPreviewText>
-                  <CardPreviewText
-                    variant="caption"
-                    sx={{
-                      fontStyle: "italic",
-                    }}
-                  >
-                    {definition || t("notesDrawer.noDefinition")}
-                  </CardPreviewText>
-                </AccordionSummary>
-                <AccordionDetails sx={{ pt: 0 }}>
-                  {noteCount === 0 ? (
-                    <EmptyStateBox>
-                      <NoteIcon
-                        sx={{
-                          fontSize: "2rem",
-                          opacity: 0.3,
-                          mb: "0.5rem",
-                        }}
-                      />
-                      <Typography variant="body2" color="text.secondary">
-                        {t("notesDrawer.noNotesYet")}
-                      </Typography>
-                    </EmptyStateBox>
-                  ) : (
-                    <>
-                      <NotesList
-                        card={card}
-                        currentEditKey={currentEditKey}
-                        handleEditNoteBlur={handleEditNoteBlur}
-                        handleEditingNoteToggle={handleEditingNoteToggle}
-                        studysetUUID={studysetUUID}
-                      />
-                      <Divider
-                        sx={{
-                          width: "100%",
-                          margin: "1rem 0",
-                        }}
-                      />
-                    </>
-                  )}
-                  <LoadingButton
-                    loading={isCreateNoteLoading}
-                    startIcon={<AddIcon />}
-                    variant="outlined"
-                    onClick={() => {
-                      createNote({
-                        studysetUUID,
-                        cardUUID,
-                      });
-                    }}
-                    sx={{
-                      width: "100%",
-                    }}
-                  >
-                    {t("notesDrawer.addNote")}
-                  </LoadingButton>
-                </AccordionDetails>
-              </Accordion>
-            );
-          })}
+          <NotesCardList
+            rows={rows}
+            view={JSON.stringify([studysetUUID, searchQuery])}
+            openNotes={openNotes}
+            studysetUUID={studysetUUID}
+            editKey={currentEditKey}
+            sortBy={notesSortBy}
+            sortDirection={notesSortDirection}
+            isCreating={isCreateNoteLoading}
+            onToggle={toggleNotesOpen}
+            onEditToggle={handleEditingNoteToggle}
+            onEditBlur={handleEditNoteBlur}
+            onCreate={handleCreateNote}
+          />
         </Box>
       ) : searchQuery ? (
         <EmptyStateBox sx={{ mt: "2rem" }}>

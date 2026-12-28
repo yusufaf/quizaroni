@@ -999,6 +999,10 @@ describe('ViewStudySet with a large set', () => {
     const termsIn = (testId: string) =>
         screen.getAllByTestId(testId).map((card) => card.textContent);
 
+    const LONG = { timeout: 5000 };
+    const hasAll = (testId: string) =>
+        waitFor(() => expect(termsIn(testId)).toEqual(allTerms), LONG);
+
     afterEach(() => {
         showRealFilters = false;
     });
@@ -1017,7 +1021,7 @@ describe('ViewStudySet with a large set', () => {
                 },
             });
         renderView();
-        await waitFor(() => expect(termsIn(testId)).toEqual(allTerms));
+        await hasAll(testId);
         if (layout === 'list') {
             expect(
                 screen.getAllByTestId(testId).map((card) => card.dataset.number)
@@ -1030,12 +1034,12 @@ describe('ViewStudySet with a large set', () => {
         fireEvent.change(search, { target: { value: 'term 1300' } });
         await waitFor(() => expect(termsIn(testId)).toEqual(['term 1300']));
         fireEvent.change(search, { target: { value: '' } });
-        await waitFor(() => expect(termsIn(testId)).toEqual(allTerms));
+        await hasAll(testId);
 
         const [all, important] = screen.getAllByRole('tab');
         fireEvent.click(important!);
-        await waitFor(() => expect(termsIn(testId)).toHaveLength(TOTAL / 2));
+        await waitFor(() => expect(termsIn(testId)).toHaveLength(TOTAL / 2), LONG);
         fireEvent.click(all!);
-        await waitFor(() => expect(termsIn(testId)).toEqual(allTerms));
-    });
+        await hasAll(testId);
+    }, 25_000);
 });

@@ -21,7 +21,9 @@ import { settleOfflineSetWrites, useGetStudyset } from 'state/api/studysetsAPI';
 import NotesDrawer from './NotesDrawer';
 import GlobalConfirmDialog from 'shared/components/GlobalConfirmDialog/GlobalConfirmDialog';
 
-const user = vi.hoisted(() => ({ confirm: undefined as boolean | undefined | null }));
+const user = vi.hoisted(() => ({
+    confirm: undefined as boolean | undefined | null,
+}));
 vi.mock('state/api/usersAPI', async (importOriginal) => ({
     ...(await importOriginal<typeof import('state/api/usersAPI')>()),
     useGetUser: () => ({
@@ -48,6 +50,21 @@ vi.mock('react-i18next', () => ({
         t: (key: string, options?: { index?: number }) =>
             key === 'notesDrawer.card' ? `Card ${options?.index}` : key,
     }),
+}));
+// Which rows rendered: the term is the first text of a row.
+const rendered = vi.hoisted(() => ({ terms: [] as React.ReactNode[] }));
+vi.mock('./styles', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('./styles')>()),
+    CardPreviewText: ({
+        variant,
+        children,
+    }: {
+        variant: string;
+        children: React.ReactNode;
+    }) => {
+        if (variant === 'body2') rendered.terms.push(children);
+        return <p>{children}</p>;
+    },
 }));
 const muiTheme = createTheme();
 vi.mock('theme/useTheme', () => ({ useTheme: () => ({ muiTheme }) }));
@@ -124,9 +141,7 @@ const editNote = (index: number, text: string) => {
 };
 
 const deleteNote = (index: number) =>
-    fireEvent.click(
-        screen.getAllByLabelText('notesDrawer.deleteNote')[index]!
-    );
+    fireEvent.click(screen.getAllByLabelText('notesDrawer.deleteNote')[index]!);
 
 afterEach(async () => {
     await settleOfflineSetWrites();
@@ -201,7 +216,8 @@ describe('NotesDrawer note edits', () => {
         vi.stubGlobal(
             'fetch',
             vi.fn((url: string, init: RequestInit) => {
-                if (!url.endsWith('/edit-note')) return Promise.resolve(reply());
+                if (!url.endsWith('/edit-note'))
+                    return Promise.resolve(reply());
                 const { noteUUID, text } = JSON.parse(String(init.body));
                 sent.push(text);
                 return new Promise<Response>((resolve) =>
@@ -238,8 +254,7 @@ describe('NotesDrawer note edits', () => {
 });
 
 describe('NotesDrawer failed note saves', () => {
-    const ok = () =>
-        new Response(JSON.stringify({ message: 'ok', studyset }));
+    const ok = () => new Response(JSON.stringify({ message: 'ok', studyset }));
     const fail = () => new Response('{}', { status: 500 });
     let pending: ((response: Response) => void)[] = [];
 
@@ -326,6 +341,14 @@ describe('NotesDrawer failed note saves', () => {
                 screen.getByRole('button', { name: 'buttons.delete' })
             );
             await answer(1, ok());
+            const [, init] = vi
+                .mocked(fetch)
+                .mock.calls.find(([url]) =>
+                    String(url).endsWith('/delete-note')
+                )!;
+            expect(JSON.parse(String(init?.body))).toMatchObject({
+                studysetUUID: ID,
+            });
             await settled(client);
         }
     );
@@ -367,4 +390,72 @@ describe('NotesDrawer failed note saves', () => {
         await settled(client);
         expectOneError('notesDrawer.deleteFailed');
     });
+});
+
+describe('NotesDrawer rows', () => {
+    const cards = Array.from({ length: 6 }, (_, i) => ({
+        ...studyset.cards[0]!,
+        cardUUID: `cccccccc-cccc-4ccc-8ccc-${String(i + 1).padStart(12, '0')}`,
+        term: `term ${i + 1}`,
+        notes: [],
+    }));
+    const openDrawer = async (set: object) => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => Response.json({ message: 'ok', studyset: set }))
+        );
+        const client = new QueryClient();
+        renderWith(<LoadedDrawer />, client);
+        await screen.findByText('term 1');
+        const setCards = (next: object[]) =>
+            act(async () => {
+                client.setQueryData(['studysets', ID], {
+                    message: 'ok',
+                    studyset: { ...set, cards: next },
+                });
+                await new Promise((resolve) => setTimeout(resolve, 20));
+            });
+        rendered.terms = [];
+        return setCards;
+    };
+    const rows = () =>
+        screen
+            .getAllByRole('heading', { level: 3 })
+            .map((heading) => heading.textContent);
+
+    it('starring a card renders only its row', async () => {
+        const setCards = await openDrawer({ ...studyset, cards });
+        await setCards(
+            cards.map((card, i) =>
+                i === 2 ? { ...card, important: true } : card
+            )
+        );
+        expect(new Set(rendered.terms)).toEqual(new Set(['term 3']));
+    });
+
+    it('moving a card renumbers the rows without rendering them', async () => {
+        const setCards = await openDrawer({ ...studyset, cards });
+        await setCards([...cards.slice(1), cards[0]!]);
+        expect(
+            screen.getAllByText(/^term \d$/).map((el) => el.textContent)
+        ).toEqual(['term 2', 'term 3', 'term 4', 'term 5', 'term 6', 'term 1']);
+        expect(rows()).toEqual([1, 2, 3, 4, 5, 6].map((n) => `Card ${n}`));
+        expect(rendered.terms).toEqual([]);
+    });
+
+    it('has a row for every card of a large set (#618)', async () => {
+        const many = Array.from({ length: 1300 }, (_, i) => ({
+            ...cards[0]!,
+            cardUUID: `cccccccc-cccc-4ccc-8ccc-${String(i).padStart(12, '0')}`,
+            term: `term ${i + 1}`,
+        }));
+        await openDrawer({ ...studyset, cards: many });
+        await waitFor(
+            () => expect(document.querySelectorAll('h3').length).toBe(1300),
+            { timeout: 15_000 }
+        );
+        expect(document.querySelectorAll('h3')[1299]!.textContent).toBe(
+            'Card 1300'
+        );
+    }, 20_000);
 });
