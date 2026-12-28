@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('state/api/classesAPI', () => ({
+    useClass: () => ({ refetch: vi.fn() }),
     useJoinSettings: () => ({ mutate: mocks.settings, isPending: false }),
     useRegenerateJoinCode: () => ({
         mutate: mocks.regenerate,
@@ -42,6 +43,7 @@ vi.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (k: string, o?: Record<string, unknown>) =>
             o ? `${k}:${JSON.stringify(o)}` : k,
+        i18n: { resolvedLanguage: 'en' },
     }),
 }));
 
@@ -192,6 +194,23 @@ describe('InvitePanel', () => {
         expect(document.activeElement).toBe(
             screen.getByLabelText('classes.invite.linkLabel')
         );
+    });
+
+    it('opens the large view, and gives focus back when it closes', async () => {
+        renderPanel();
+        const open = screen.getByRole('button', {
+            name: 'classes.invite.large.open',
+        });
+        open.focus();
+        fireEvent.click(open);
+        const dialog = screen.getByRole('dialog', {
+            name: 'classes.join.title:{"name":"Biology"}',
+        });
+        // MUI focuses the container around the dialog.
+        expect(dialog.parentElement).toBe(document.activeElement);
+        fireEvent.keyDown(dialog, { key: 'Escape' });
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        expect(document.activeElement).toBe(open);
     });
 
     it('regenerates the code after confirming', () => {

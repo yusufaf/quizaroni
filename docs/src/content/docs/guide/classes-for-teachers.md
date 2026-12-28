@@ -31,7 +31,22 @@ Under **Invite students** you'll find three ways in:
 - **Join link**: the same code as a link. Select **Copy link**.
 - A QR code that students can scan.
 
-![A class page with the Invite students panel: the class code PNWC-VK2A, Copy code and Copy link buttons, a QR code, and the Students can join with this code switch.](../../../assets/guide/class.png)
+![A class page with the Invite students panel: the class code WN93-54WR, Copy code and Copy link buttons, a QR code with an Enlarge, print or download button, and the Students can join with this code switch.](../../../assets/guide/class.png)
+
+### Show, print or download the QR code
+
+Under the QR code, select **Enlarge, print or download**. The QR code, class code and address fill the window, ready for a projector. From there:
+
+- **Print** makes a one-page poster for the wall.
+- **Download QR code** saves the QR code as an image for slides or a handout. Put the class code next to it, for students who can't scan.
+
+Posters and images stop working when you select **New code**, when the code expires, or while you have it turned off.
+
+:::tip
+If your students don't have accounts yet, don't have the whole class sign up at once. The server accepts only five email sign-ups every ten minutes from one network, and a school usually counts as one. Ask students to sign up at home, or [add them from a spreadsheet](#add-students-from-a-spreadsheet).
+:::
+
+### Turn off or replace the code
 
 To stop people joining, turn off **Students can join with this code**. **Change expiry** makes the code stop working after 1, 7 or 30 days.
 

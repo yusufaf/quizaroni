@@ -18,6 +18,8 @@ Your teacher gives you a class code, a link or a QR code.
 
 If you're not signed in, the link page offers **Sign up and join** and **Log in and join**. You join the class as soon as you're in.
 
+If a link or QR code doesn't work, ask your teacher for a new one. Teachers can replace a code or turn it off.
+
 If your teacher made your account, sign in with the username and temporary password on your slip. Quizaroni then asks you to choose your own password.
 
 ## Study the class's sets

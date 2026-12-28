@@ -116,7 +116,7 @@ describe('AddStudentsDialog', () => {
         const button = await screen.findByRole('button', {
             name: 'classes.people.addStudents.printSlips',
         });
-        expect(document.querySelector('.qz-slips')).toBeNull();
+        expect(document.querySelector('.qz-print-only')).toBeNull();
 
         fireEvent.click(button);
         await waitFor(() => expect(print).toHaveBeenCalledTimes(1));

@@ -9,7 +9,8 @@ import {
     type TestInfo,
 } from '@playwright/test';
 import baseline from './a11y-baseline.json' with { type: 'json' };
-import { askBirthDate, post, signInOrSignUp } from './account';
+import { askBirthDate, openOrigin, post, signInOrSignUp } from './account';
+import { ADMIN } from './server';
 import { stubTextbooks } from './textbookStubs';
 import { compareToBaseline, type BaselineEntry } from './a11yBaseline';
 
@@ -578,6 +579,29 @@ test.describe('signed in', () => {
         await page.keyboard.press('?');
         await expect(page.getByRole('dialog')).toBeVisible();
         await scan(page, testInfo, 'shortcut-help');
+    });
+});
+
+test.describe('teacher', () => {
+    // Its own address, so this sign-in doesn't count against other files.
+    test.use({ extraHTTPHeaders: { 'x-forwarded-for': '192.0.2.26' } });
+
+    test('class-qr', async ({ page }, testInfo) => {
+        await openOrigin(page);
+        await post(page, 'auth/sign-in/email', {
+            email: ADMIN.email,
+            password: ADMIN.pass,
+        });
+        await post(page, 'teacher/request', {});
+        const created = await post(page, 'classes', { name: 'Axe class' });
+        await page.goto(`/classes/${created.class.id}`);
+        await page
+            .getByRole('button', { name: 'Enlarge, print or download' })
+            .click();
+        await expect(
+            page.getByRole('dialog', { name: 'Join Axe class' })
+        ).toBeVisible();
+        await scan(page, testInfo, 'class-qr');
     });
 });
 

@@ -155,6 +155,35 @@ const openDelete = () => {
 const openPeople = () =>
     fireEvent.click(screen.getByRole('tab', { name: 'classes.people.tab' }));
 
+describe('ClassPage refetches', () => {
+    const failed = (query: Query, error: unknown = new Error('offline')) => ({
+        ...query,
+        error,
+        isError: true,
+    });
+    const CLS = done({ ...CLASS, role: 'owner', joinCode: 'ABCDEFGH' });
+
+    it('keeps the page when a refetch fails', () => {
+        mocks.status = failed(ON);
+        mocks.detail = failed(CLS);
+        renderPage();
+        expect(screen.getByText('invite:ABCDEFGH')).toBeTruthy();
+        expect(screen.queryByText('classes.loadFailed')).toBeNull();
+    });
+
+    it('reports a first load that fails', () => {
+        mocks.detail = failed(done(undefined));
+        renderPage();
+        expect(screen.getByText('classes.loadFailed')).toBeTruthy();
+    });
+
+    it('is a not-found page once the class is gone', () => {
+        mocks.detail = failed(CLS, new HttpError(404, 'Not Found'));
+        renderPage();
+        expect(screen.getByText('notFound.title')).toBeTruthy();
+    });
+});
+
 describe('ClassPage leaderboard tab', () => {
     const tab = () =>
         screen.queryByRole('tab', { name: 'classes.leaderboard.tab' });

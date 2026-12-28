@@ -1,26 +1,11 @@
-import { createPortal } from 'react-dom';
-import { Box, GlobalStyles } from '@mui/material';
+import { Box } from '@mui/material';
 import type { CreatedStudent } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
+import PrintOnly from './PrintOnly';
 import { chunk, SLIP_LAYOUT, SLIPS_PER_PAGE } from './slipLayout';
 
 const { pageMarginMm, columns, rows, slipWidthMm, slipHeightMm, gapMm } =
     SLIP_LAYOUT;
-
-// Only the slips print; on screen they stay hidden.
-const printStyles = (
-    <GlobalStyles
-        styles={{
-            '@media screen': { '.qz-slips': { display: 'none' } },
-            '@media print': {
-                'html, body': { margin: 0, padding: 0 },
-                'body > *:not(.qz-slips)': { display: 'none !important' },
-                '.qz-slips': { display: 'block' },
-            },
-            '@page': { margin: `${pageMarginMm}mm` },
-        }}
-    />
-);
 
 const oneLine = {
     whiteSpace: 'nowrap',
@@ -40,9 +25,8 @@ type Props = {
 const CredentialSlips = ({ className, students, signInUrl }: Props) => {
     const { t } = useTranslation();
     const pages = chunk(students, SLIPS_PER_PAGE);
-    return createPortal(
-        <div className="qz-slips">
-            {printStyles}
+    return (
+        <PrintOnly pageMarginMm={pageMarginMm}>
             {pages.map((page, p) => (
                 <Box
                     key={p}
@@ -118,8 +102,7 @@ const CredentialSlips = ({ className, students, signInUrl }: Props) => {
                     ))}
                 </Box>
             ))}
-        </div>,
-        document.body
+        </PrintOnly>
     );
 };
 
