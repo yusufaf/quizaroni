@@ -355,11 +355,13 @@ const UsersSection = () => {
                         setConfirming(false);
                     }}
                     onExited={() => {
-                        // After a deletion the button that opened it is gone.
-                        if (deletedRef.current || !deleteButtonRef.current) {
+                        // After a deletion, by this admin or another, the
+                        // button that opened it is gone.
+                        const button = deleteButtonRef.current;
+                        if (deletedRef.current || !button?.isConnected) {
                             headingRef.current?.focus();
                         } else {
-                            deleteButtonRef.current.focus();
+                            button.focus();
                         }
                         setTarget(null);
                     }}

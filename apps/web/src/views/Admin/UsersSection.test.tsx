@@ -362,6 +362,58 @@ describe('deleting a user', () => {
         expect(await within(dialog).findByText(message)).toBeTruthy();
     });
 
+    it('drops a user someone else already deleted', async () => {
+        let gone = false;
+        routeFetch({
+            users: () =>
+                gone
+                    ? json({ users: [], total: 0 })
+                    : json({ users: [BEA], total: 1 }),
+            remove: () => {
+                gone = true;
+                return json({}, 404);
+            },
+        });
+        renderSection();
+        const dialog = await openDialog();
+        fireEvent.change(passwordField(dialog), { target: { value: 'pass' } });
+        submit(dialog);
+        await within(dialog).findByText('users.dialog.errors.notFound');
+        expect(
+            within(dialog).queryByRole('button', { name: 'users.delete' })
+        ).toBeNull();
+        await waitFor(() =>
+            expect(screen.queryByText('Bea (@bea)')).toBeNull()
+        );
+        fireEvent.click(
+            within(dialog).getByRole('button', {
+                name: 'common:buttons.cancel',
+            })
+        );
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                screen.getByRole('heading', { name: 'users.title' })
+            )
+        );
+    });
+
+    it('asks for a password set since the dialog opened', async () => {
+        let reauth = 'recent-sign-in';
+        routeFetch({
+            info: () => json({ ...INFO, reauth, recentSignInSecondsLeft: 60 }),
+            remove: () => {
+                reauth = 'password';
+                return json({ code: 'INVALID_PASSWORD' }, 403);
+            },
+        });
+        renderSection();
+        const dialog = await openDialog();
+        submit(dialog);
+        await waitFor(() =>
+            expect(document.activeElement).toBe(passwordField(dialog))
+        );
+    });
+
     it('needs no password right after signing in without one', async () => {
         routeFetch({
             info: () =>

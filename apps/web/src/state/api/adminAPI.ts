@@ -388,9 +388,19 @@ export const useDeleteUser = () => {
                 USERS_KEY,
                 REPORTS_KEY,
                 TEACHER_REQUESTS_KEY,
+                OUTBOX_KEY,
                 ...PUBLIC_SET_KEYS,
             ]) {
-                queryClient.invalidateQueries({ queryKey });
+                void queryClient.invalidateQueries({ queryKey });
+            }
+        },
+        // Someone else deleted them or made them an admin.
+        onError: (err) => {
+            if (
+                (err instanceof HttpError && err.status === 404) ||
+                errorCodeOf(err) === 'ADMIN_ACCOUNT'
+            ) {
+                void queryClient.invalidateQueries({ queryKey: USERS_KEY });
             }
         },
     });

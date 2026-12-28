@@ -89,16 +89,21 @@ const DeleteUserDialog = ({
     const pending = deletion.isPending || redirecting;
     const label = info && ownerLabel(info);
     const needsPassword = info?.reauth === 'password';
+    const refused = error === 'notFound' || error === 'adminAccount';
     const canConfirm =
-        !!info && (needsPassword || info.recentSignInSecondsLeft > 0);
+        !!info &&
+        !refused &&
+        (needsPassword || info.recentSignInSecondsLeft > 0);
     const reauthProviders =
         info?.providers.filter((id) => available?.providers.includes(id)) ?? [];
 
     // The field is disabled while the request runs, so it can take focus only
     // once the answer has rendered.
     useEffect(() => {
-        if (error === 'wrongPassword' && !pending) passwordRef.current?.focus();
-    }, [error, pending]);
+        if (error === 'wrongPassword' && !pending && !isFetching) {
+            passwordRef.current?.focus();
+        }
+    }, [error, pending, isFetching]);
 
     const close = () => {
         if (!pending) onClose();
@@ -117,7 +122,14 @@ const DeleteUserDialog = ({
                     const key = errorKeyOf(err);
                     setError(key);
                     setPassword('');
-                    if (key === 'sessionExpired') void refetch();
+                    // How to confirm has changed, such as a password set in
+                    // another tab.
+                    if (
+                        key === 'sessionExpired' ||
+                        (key === 'wrongPassword' && !needsPassword)
+                    ) {
+                        void refetch();
+                    }
                 },
             }
         );
@@ -265,7 +277,7 @@ const DeleteUserDialog = ({
                 <DialogContentText>
                     {t('users.dialog.whatStays')}
                 </DialogContentText>
-                {confirmation()}
+                {!refused && confirmation()}
             </>
         );
     };
