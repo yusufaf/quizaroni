@@ -54,7 +54,7 @@ const Footer = () => {
                     </Typography>
                     <Tooltip title="GitHub">
                         <SocialIconButton
-                            href="https://github.com/yusufaf"
+                            href="https://github.com/yusufaf/quizaroni"
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label="GitHub"
