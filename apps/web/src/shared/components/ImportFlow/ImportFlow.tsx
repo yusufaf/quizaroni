@@ -60,9 +60,12 @@ import ImportDeckPicker from './ImportDeckPicker';
 import ImportDropZone from './ImportDropZone';
 import ImportPreviewTable from './ImportPreviewTable';
 import ImportRowErrorList from './ImportRowErrorList';
+import SkippedMediaList from './SkippedMediaList';
+import type { ImportMedia, SkippedMedia } from 'shared/utilities/ankiMedia';
 import {
     DuplicateMatch,
     findImportDuplicates,
+    matchableCards,
 } from 'shared/utilities/duplicateCards';
 import {
     ActionsRow,
@@ -81,6 +84,8 @@ export type ImportPreview = {
     decks?: DeckGroup[];
     // Of the one set the cards make. A deck has its own in its details.
     credits?: TextbookCredit[];
+    // Images and audio to add to the cards once their sets exist.
+    media?: ImportMedia;
     format: ImportFormat;
     suggestedTitle: string | null;
     onBack: () => void;
@@ -129,6 +134,11 @@ type SourceDeck = Omit<DeckGroup, 'title' | 'source'> & {
 type PreviewDeck = Omit<SourceDeck, 'cards'> & { start: number; count: number };
 
 const NO_CARDS: Card[] = [];
+const NO_MEDIA: ImportMedia = { files: new Map(), skipped: [] };
+
+// A package whose cards all needed files that can't be imported comes with
+// the list of them.
+type SubmitError = string | { message: string; skippedMedia: SkippedMedia[] };
 
 const CREATE_ACCEPT = '.apkg,.colpkg,.csv,.tsv,.txt,.text,.md,.markdown,.json';
 
@@ -249,7 +259,7 @@ const ImportFlow = (props: Props) => {
         null
     );
     const [liveError, setLiveError] = useState<string | null>(null);
-    const [submitError, setSubmitError] = useState<string | null>(null);
+    const [submitError, setSubmitError] = useState<SubmitError | null>(null);
     const [isProcessing, setIsProcessing] = useState<boolean>(false);
     const [isParsingApkg, setIsParsingApkg] = useState<boolean>(false);
     const [isReading, setIsReading] = useState<boolean>(false);
@@ -295,7 +305,9 @@ const ImportFlow = (props: Props) => {
         credits?: TextbookCredit[];
     } | null>(null);
     const [selectedRows, setSelectedRows] = useState<boolean[]>([]);
+    // Cards in a JSON file that had images or audio.
     const [mediaSkippedCount, setMediaSkippedCount] = useState<number>(0);
+    const [media, setMedia] = useState<ImportMedia>(NO_MEDIA);
     // Computed once per parse, beside previewCards, so selection seeding and
     // the chips read the same result and a large .apkg is matched only once.
     const [duplicateMatches, setDuplicateMatches] = useState<
@@ -363,6 +375,7 @@ const ImportFlow = (props: Props) => {
         setPreviewSource(null);
         setSelectedRows([]);
         setMediaSkippedCount(0);
+        setMedia(NO_MEDIA);
         setDuplicateMatches([]);
         setRowErrors([]);
         setPreviewDecks(null);
@@ -598,28 +611,29 @@ const ImportFlow = (props: Props) => {
                 setIsProcessing(false);
                 setIsParsingApkg(false);
             };
-            const fail = (message: string) => {
+            const fail = (message: SubmitError) => {
                 keptDeckStateRef.current = null;
                 setSubmitError(message);
                 finish();
             };
             const showPreview = (
                 parsed: Card[],
-                skippedMedia: number,
                 {
                     decks,
                     download,
                     credits,
+                    media = NO_MEDIA,
                 }: {
                     decks?: SourceDeck[];
                     download?: AccountDownload;
                     credits?: TextbookCredit[];
+                    media?: ImportMedia;
                 } = {}
             ) => {
                 const kept = keptDeckStateRef.current;
                 keptDeckStateRef.current = null;
                 let cards = parsed;
-                let skipped = skippedMedia;
+                let skipped = 0;
                 if (isCreate) {
                     // Another account's image keys would make the server
                     // refuse the whole set.
@@ -650,18 +664,22 @@ const ImportFlow = (props: Props) => {
                 // Per deck, since the table shows one deck at a time and its
                 // duplicate chips name rows of that deck. A restored set keeps
                 // its repeats: they were in the original.
+                const matchable = matchableCards(cards, media.files);
                 let matches: (DuplicateMatch | null)[];
                 if (download) {
                     matches = cards.map(() => null);
                 } else if (ranges.length > 0) {
                     matches = ranges.flatMap((range) =>
                         findImportDuplicates(
-                            cards.slice(range.start, range.start + range.count),
+                            matchable.slice(
+                                range.start,
+                                range.start + range.count
+                            ),
                             existingCards
                         )
                     );
                 } else {
-                    matches = findImportDuplicates(cards, existingCards);
+                    matches = findImportDuplicates(matchable, existingCards);
                 }
                 setPreviewCards(cards);
                 setPreviewDecks(ranges.length > 0 ? ranges : null);
@@ -690,6 +708,7 @@ const ImportFlow = (props: Props) => {
                 setDuplicateMatches(matches);
                 setSelectedRows(matches.map((match) => !match?.autoDeselect));
                 setMediaSkippedCount(skipped);
+                setMedia(media);
                 finish();
             };
 
@@ -701,6 +720,7 @@ const ImportFlow = (props: Props) => {
 
                 const result = await parseApkg(apkgBytes, {
                     reversedCards: source.reversedCards ?? false,
+                    includeMedia: isCreate,
                 });
                 if (generation !== parseGenerationRef.current) {
                     finish();
@@ -708,18 +728,27 @@ const ImportFlow = (props: Props) => {
                 }
                 const { errorKey } = result;
                 if (result.error) {
+                    const failWith = (message: string) => {
+                        const skippedMedia =
+                            errorKey === 'noCards' ? result.media.skipped : [];
+                        fail(
+                            skippedMedia.length > 0
+                                ? { message, skippedMedia }
+                                : message
+                        );
+                    };
                     if (
                         errorKey === 'noCards' &&
                         result.imageOcclusionSkipped > 0
                     ) {
-                        fail(
+                        failWith(
                             t('create.apkgNoCardsImageOcclusion', {
                                 count: result.imageOcclusionSkipped,
                             })
                         );
                         return;
                     }
-                    fail(
+                    failWith(
                         t(
                             errorKey
                                 ? APKG_ERROR_KEY_TO_I18N[errorKey]
@@ -733,8 +762,9 @@ const ImportFlow = (props: Props) => {
                 setImageOcclusionSkipped(result.imageOcclusionSkipped);
                 setReversedCards(source.reversedCards ?? false);
                 lastApkgSourceRef.current = source;
-                showPreview(result.cards, result.media.skipped.length, {
+                showPreview(result.cards, {
                     decks: result.decks,
+                    media: result.media,
                 });
                 return;
             }
@@ -757,7 +787,6 @@ const ImportFlow = (props: Props) => {
                 setImageOcclusionSkipped(0);
                 showPreview(
                     download.sets.flatMap((set) => set.cards),
-                    0,
                     {
                         decks: download.sets.map(({ title, ...set }) => ({
                             ...set,
@@ -802,7 +831,7 @@ const ImportFlow = (props: Props) => {
             setRowErrors(parsedRowErrors ?? []);
             setReverseCardCount(0);
             setImageOcclusionSkipped(0);
-            showPreview(cards, 0, { credits });
+            showPreview(cards, { credits });
         },
         [existingCards, isCreate, t]
     );
@@ -1049,9 +1078,19 @@ const ImportFlow = (props: Props) => {
     const confirmedCards = useMemo(() => {
         if (!previewDecks) return selectedCards;
         return mergeDecks
-            ? mergeDeckGroups(deckGroups)
+            ? mergeDeckGroups(deckGroups, media.files)
             : deckGroups.flatMap((group) => group.cards);
-    }, [previewDecks, mergeDecks, deckGroups, selectedCards]);
+    }, [previewDecks, mergeDecks, deckGroups, selectedCards, media]);
+
+    const mediaFound = useMemo(
+        () =>
+            confirmedCards.reduce(
+                (sum, card) =>
+                    sum + (media.files.get(card.cardUUID)?.length ?? 0),
+                0
+            ),
+        [confirmedCards, media]
+    );
 
     const handleToggleAllRows = useCallback(
         (next: boolean) => {
@@ -1115,8 +1154,11 @@ const ImportFlow = (props: Props) => {
                 }),
             rowErrors.length > 0 &&
                 t('create.previewRowErrors', { count: rowErrors.length }),
-            mediaSkippedCount > 0 &&
-                t('create.apkgMediaSkipped', { count: mediaSkippedCount }),
+            mediaFound > 0 && t('create.apkgMediaFound', { count: mediaFound }),
+            mediaSkippedCount + media.skipped.length > 0 &&
+                t('create.apkgMediaSkipped', {
+                    count: mediaSkippedCount + media.skipped.length,
+                }),
             previewSource?.format === 'apkg' &&
                 imageOcclusionSkipped > 0 &&
                 t('create.apkgImageOcclusionSkipped', {
@@ -1160,9 +1202,16 @@ const ImportFlow = (props: Props) => {
         />
     );
 
-    const submitAlert = submitError && (
-        <Alert severity="error">{submitError}</Alert>
-    );
+    const submitAlert =
+        submitError &&
+        (typeof submitError === 'string' ? (
+            <Alert severity="error">{submitError}</Alert>
+        ) : (
+            <>
+                <Alert severity="error">{submitError.message}</Alert>
+                <SkippedMediaList skipped={submitError.skippedMedia} />
+            </>
+        ));
     const errorAtDropZone = isCreate && isFileAttempt && !isPreviewStep;
 
     const Content = mode === 'append' ? DialogContent : Box;
@@ -1214,6 +1263,16 @@ const ImportFlow = (props: Props) => {
                             </Typography>
                             {rowErrors.length > 0 && (
                                 <ImportRowErrorList errors={rowErrors} />
+                            )}
+                            {mediaFound > 0 && (
+                                <Alert severity="info" role="none">
+                                    {t('create.apkgMediaFound', {
+                                        count: mediaFound,
+                                    })}
+                                </Alert>
+                            )}
+                            {media.skipped.length > 0 && (
+                                <SkippedMediaList skipped={media.skipped} />
                             )}
                             {mediaSkippedCount > 0 && (
                                 <Alert severity="info" role="none">
@@ -1300,6 +1359,7 @@ const ImportFlow = (props: Props) => {
                                             shownRange.end
                                         )}
                                         existingCards={existingCards}
+                                        media={media.files}
                                         onToggle={(index) =>
                                             handleToggleRow(
                                                 shownRange.start + index
@@ -1322,6 +1382,7 @@ const ImportFlow = (props: Props) => {
                                     selected={selectedRows}
                                     duplicateMatches={duplicateMatches}
                                     existingCards={existingCards}
+                                    media={media.files}
                                     onToggle={handleToggleRow}
                                     onToggleAll={handleToggleAllRows}
                                     onPage={isCreate}
@@ -1630,6 +1691,7 @@ const ImportFlow = (props: Props) => {
                 props.renderConfirm({
                     ...previewSource,
                     cards: confirmedCards,
+                    media,
                     decks: previewDecks && !mergeDecks ? deckGroups : undefined,
                     onBack: handleBackToEdit,
                 })

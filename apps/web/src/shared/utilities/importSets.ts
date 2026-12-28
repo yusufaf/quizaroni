@@ -1,7 +1,8 @@
 import { MAX_STUDYSET_BYTES, type TextbookCredit } from '@quizaroni/shared-types';
 import { DEFAULT_CATEGORIES } from 'shared/constants';
 import type { Card, StudysetMetadata } from 'shared/types';
-import { findImportDuplicates } from './duplicateCards';
+import type { ImportMedia } from './ankiMedia';
+import { findImportDuplicates, matchableCards } from './duplicateCards';
 
 /** What a restored set keeps besides its title, cards and categories. */
 export type SetDetails = {
@@ -208,12 +209,15 @@ export const planDeckSets = (
  * merging gives the same set. A repeat within a deck stays: the user saw it
  * flagged in that deck and chose to keep it.
  */
-export const mergeDeckGroups = (groups: DeckGroup[]): Card[] => {
+export const mergeDeckGroups = (
+    groups: DeckGroup[],
+    files?: ImportMedia['files']
+): Card[] => {
     const cards = groups.flatMap((group) => group.cards);
     const groupOf = groups.flatMap((group, index) =>
         group.cards.map(() => index)
     );
-    const matches = findImportDuplicates(cards, []);
+    const matches = findImportDuplicates(matchableCards(cards, files), []);
     return cards.filter((_card, index) => {
         const match = matches[index];
         return !(

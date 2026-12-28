@@ -1,5 +1,6 @@
 import { zipSync } from 'fflate';
 import * as zlib from 'node:zlib';
+import type { CardMedia, MediaFile } from 'shared/utilities/ankiMedia';
 
 // @types/node 20 doesn't declare zstdCompressSync; Node 22.15+ has it.
 export const zstd = (bytes: Uint8Array): Uint8Array =>
@@ -96,3 +97,15 @@ export const pngBytes = (size = 64) =>
 export const mp3Bytes = (size = 64) => withHead([0x49, 0x44, 0x33, 4], size);
 export const svgBytes = () =>
     new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+
+/** A file already found in a package, for tests that don't open one. */
+export const mediaFile = (
+    name: string,
+    read: MediaFile['read'] = () =>
+        Promise.resolve(new File([pngBytes() as BlobPart], name))
+): MediaFile => ({ name, contentType: 'image/png', size: 64, read });
+
+export const cardMedia = (
+    side: CardMedia['side'],
+    ...names: string[]
+): CardMedia[] => names.map((name) => ({ side, file: mediaFile(name) }));

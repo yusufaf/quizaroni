@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { Card } from 'shared/types';
+import { cardMedia } from '../../testing/ankiPackage';
 import { generateEmptyCard } from './createUtils';
 import {
     MAX_BUCKET_SIZE,
@@ -8,6 +9,7 @@ import {
     findImportDuplicates,
     isInflectionPair,
     looseKey,
+    matchableCards,
     strictKey,
 } from './duplicateCards';
 
@@ -363,4 +365,77 @@ describe('findEditorDuplicates', () => {
         findImportDuplicates(cards, cards);
         expect(performance.now() - start).toBeLessThan(2000);
     });
+});
+
+describe('cards that carry imported media', () => {
+    const match = (
+        ...entries: [term: string, definition: string, media?: unknown][]
+    ) => {
+        const cards = entries.map(([term, definition]) =>
+            card(term, definition)
+        );
+        const files = new Map(
+            entries.flatMap(([, , media], i) =>
+                media
+                    ? [
+                          [
+                              cards[i]!.cardUUID as string,
+                              media as ReturnType<typeof cardMedia>,
+                          ] as const,
+                      ]
+                    : []
+            )
+        );
+        return findImportDuplicates(matchableCards(cards, files), []).map(
+            (found) => found && [found.kind, found.autoDeselect]
+        );
+    };
+
+    it.each([
+        [
+            'different pictures on the term',
+            [
+                ['Name it', 'cat', cardMedia('term', 'a.png')],
+                ['Name it', 'cat', cardMedia('term', 'b.png')],
+            ],
+            null,
+        ],
+        [
+            'different pictures on the definition',
+            [
+                ['cat', 'x', cardMedia('definition', 'a.png')],
+                ['cat', 'x', cardMedia('definition', 'b.png')],
+            ],
+            ['sameTerm', false],
+        ],
+        [
+            'the same picture',
+            [
+                ['', 'cat', cardMedia('term', 'a.png')],
+                ['', 'cat', cardMedia('term', 'a.png')],
+            ],
+            ['exact', true],
+        ],
+        [
+            'the picture on the other side',
+            [
+                ['', 'cat', cardMedia('term', 'a.png')],
+                ['cat', '', cardMedia('definition', 'a.png')],
+            ],
+            ['reversed', false],
+        ],
+        [
+            'a picture on only one of them',
+            [
+                ['Name it', 'cat'],
+                ['Name it', 'cat', cardMedia('term', 'a.png')],
+            ],
+            null,
+        ],
+    ] as [string, [string, string, unknown?][], unknown][])(
+        'compares two cards with %s',
+        (_name, entries, expected) => {
+            expect(match(...entries)).toEqual([null, expected]);
+        }
+    );
 });

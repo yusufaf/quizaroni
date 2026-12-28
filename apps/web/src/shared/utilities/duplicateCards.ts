@@ -1,4 +1,5 @@
 import { Card } from 'shared/types';
+import type { ImportMedia } from './ankiMedia';
 import { stringSimilarity } from './stringSimilarity';
 
 export type DuplicateKind = 'exact' | 'sameTerm' | 'reversed' | 'similar';
@@ -17,6 +18,9 @@ export type EditorDuplicate = { matchUUID: string; kind: DuplicateKind };
 
 type MatchableCard = Pick<Card, 'term' | 'definition'> & {
     files?: Card['files'];
+    // Images and audio an import will add. They count as part of their side,
+    // since in one Anki package the same name is the same file.
+    mediaNames?: { term: string[]; definition: string[] };
 };
 
 export const SIMILAR_TERM_THRESHOLD = 0.75;
@@ -55,21 +59,26 @@ type Keys = {
     looseTerm: string;
     looseDefinition: string;
     hasFiles: boolean;
+    hasMediaNames: boolean;
 };
 
 // Cards are replaced, never mutated, when edited, so object identity is a
 // safe cache key and typing in one card only re-derives that card's keys.
 const keyCache = new WeakMap<MatchableCard, Keys>();
 
+const sideKey = (text: string, names: string[] = []) =>
+    [strictKey(text), ...names].join('\u0001');
+
 const keysOf = (card: MatchableCard): Keys => {
     const cached = keyCache.get(card);
     if (cached) return cached;
     const keys: Keys = {
-        strictTerm: strictKey(card.term),
-        strictDefinition: strictKey(card.definition),
+        strictTerm: sideKey(card.term, card.mediaNames?.term),
+        strictDefinition: sideKey(card.definition, card.mediaNames?.definition),
         looseTerm: looseKey(card.term),
         looseDefinition: looseKey(card.definition),
         hasFiles: (card.files?.length ?? 0) > 0,
+        hasMediaNames: card.mediaNames !== undefined,
     };
     keyCache.set(card, keys);
     return keys;
@@ -106,7 +115,30 @@ const canMatchExactly = (keys: Keys) =>
     keys.strictTerm !== '' && keys.strictDefinition !== '';
 
 const canMatchLoosely = (keys: Keys) =>
-    !keys.hasFiles && keys.looseTerm !== '' && keys.looseDefinition !== '';
+    !keys.hasFiles &&
+    !keys.hasMediaNames &&
+    keys.looseTerm !== '' && keys.looseDefinition !== '';
+
+/** Cards as the import's duplicate check sees them, with their media. */
+export const matchableCards = (
+    cards: readonly Card[],
+    files: ImportMedia['files'] = new Map()
+): MatchableCard[] =>
+    cards.map((card) => {
+        const media = files.get(card.cardUUID);
+        if (!media) return card;
+        const namesOn = (wanted: 'term' | 'definition') =>
+            media
+                .filter(({ side }) => side === wanted)
+                .map(({ file }) => file.name);
+        return {
+            ...card,
+            mediaNames: {
+                term: namesOn('term'),
+                definition: namesOn('definition'),
+            },
+        };
+    });
 
 class CardIndex {
     private exact = new Map<string, number>();

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { MAX_STUDYSET_BYTES } from '@quizaroni/shared-types';
 import type { Card } from 'shared/types';
+import { cardMedia } from '../../testing/ankiPackage';
 import {
     jsonBytes,
     mergeDeckGroups,
@@ -257,6 +258,26 @@ describe('mergeDeckGroups', () => {
                 { title: 'A', cards: [a] },
                 { title: 'B', cards: [b] },
             ])
+        ).toEqual([a, b]);
+    });
+
+    it('tells cards with the same text apart by their pictures', () => {
+        const [a, b, c] = ['a', 'b', 'c'].map((cardUUID) =>
+            card('Name it', { cardUUID })
+        ) as [Card, Card, Card];
+        const files = new Map([
+            ['a', cardMedia('term', 'cat.png')],
+            ['b', cardMedia('term', 'dog.png')],
+            ['c', cardMedia('term', 'cat.png')],
+        ]);
+        expect(
+            mergeDeckGroups(
+                [
+                    { title: 'A', cards: [a] },
+                    { title: 'B', cards: [b, c] },
+                ],
+                files
+            )
         ).toEqual([a, b]);
     });
 });

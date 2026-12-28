@@ -760,6 +760,7 @@ describe('ImportFlow create mode Anki options', () => {
         fireEvent.click(box);
         expect(parseApkgMock).toHaveBeenLastCalledWith(expect.any(Uint8Array), {
             reversedCards: true,
+            includeMedia: true,
         });
         expect(box.getAttribute('aria-disabled')).toBe('true');
         expect(document.activeElement).toBe(box);

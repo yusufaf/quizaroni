@@ -421,7 +421,7 @@ describe('ImportFlow Anki reversed cards', () => {
             { reversedCards: boolean },
         ][];
         expect(second![0]).toBe(first![0]);
-        expect(second![1]).toEqual({ reversedCards: true });
+        expect(second![1]).toMatchObject({ reversedCards: true });
 
         await waitFor(() =>
             expect(
@@ -585,7 +585,10 @@ describe('ImportFlow while a file is being read', () => {
         finishRead(1, bytes(2));
         await openPreview();
         expect(parseApkgMock.mock.calls).toEqual([
-            [new Uint8Array([2]), { reversedCards: false }],
+            [
+                new Uint8Array([2]),
+                { reversedCards: false, includeMedia: false },
+            ],
         ]);
     });
 

@@ -16,6 +16,7 @@ import { VisuallyHidden } from 'components/VisuallyHidden/VisuallyHidden';
 import { Card } from 'shared/types';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import type { CardMedia, ImportMedia } from 'shared/utilities/ankiMedia';
 import { DuplicateMatch } from 'shared/utilities/duplicateCards';
 
 // Cap the rendered rows so a large .apkg import (thousands of notes) can't
@@ -28,6 +29,8 @@ type Props = {
     selected: boolean[];
     duplicateMatches: (DuplicateMatch | null)[];
     existingCards: Card[];
+    /** The images and audio each card will get. */
+    media?: ImportMedia['files'];
     onToggle: (index: number) => void;
     onToggleAll: (next: boolean) => void;
     // On a page, where the flags' colours don't have enough contrast with the
@@ -35,11 +38,37 @@ type Props = {
     onPage?: boolean;
 };
 
+const MediaNames = ({
+    media,
+    side,
+}: {
+    media: CardMedia[];
+    side: CardMedia['side'];
+}) => {
+    const names = media
+        .filter((entry) => entry.side === side)
+        .map(({ file }) => file.name)
+        .join(', ');
+    if (!names) return null;
+    return (
+        <Typography
+            component="div"
+            variant="caption"
+            color="text.secondary"
+            noWrap
+            title={names}
+        >
+            {names}
+        </Typography>
+    );
+};
+
 const ImportPreviewTable = ({
     cards,
     selected,
     duplicateMatches,
     existingCards,
+    media,
     onToggle,
     onToggleAll,
     onPage,
@@ -92,6 +121,7 @@ const ImportPreviewTable = ({
                     <TableBody>
                         {visibleCards.map((card, index) => {
                             const match = duplicateMatches[index];
+                            const cardMedia = media?.get(card.cardUUID) ?? [];
                             const duplicateId = `${baseId}-duplicate-${index}`;
                             return (
                                 <TableRow
@@ -107,7 +137,13 @@ const ImportPreviewTable = ({
                                             inputProps={{
                                                 'aria-label': t(
                                                     'create.previewSelectCard',
-                                                    { term: card.term }
+                                                    {
+                                                        term:
+                                                            card.term ||
+                                                            card.definition ||
+                                                            cardMedia[0]?.file
+                                                                .name,
+                                                    }
                                                 ),
                                                 'aria-describedby': match
                                                     ? duplicateId
@@ -126,6 +162,10 @@ const ImportPreviewTable = ({
                                         >
                                             {card.term}
                                         </Box>
+                                        <MediaNames
+                                            media={cardMedia}
+                                            side="term"
+                                        />
                                         {match && (
                                             <Box
                                                 id={duplicateId}
@@ -152,6 +192,10 @@ const ImportPreviewTable = ({
                                         title={card.definition}
                                     >
                                         {card.definition}
+                                        <MediaNames
+                                            media={cardMedia}
+                                            side="definition"
+                                        />
                                     </TableCell>
                                 </TableRow>
                             );
