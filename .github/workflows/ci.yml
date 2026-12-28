@@ -23,6 +23,12 @@ jobs:
             echo "::error::Add a new migration instead of changing these: ${changed//$'\n'/, }"
             exit 1
           fi
+          journal=apps/server/drizzle/meta/_journal.json
+          git show "HEAD^1:$journal" > "$RUNNER_TEMP/old-journal.json"
+          if ! jq -e --slurpfile old "$RUNNER_TEMP/old-journal.json" '$old[0].entries as $o | .entries[:($o | length)] == $o' "$journal" > /dev/null; then
+            echo "::error::$journal must keep its existing entries as they are and add new ones at the end"
+            exit 1
+          fi
       # No `version:` here on purpose — action-setup reads the pnpm version from
       # the root package.json "packageManager" field. Specifying both errors with
       # ERR_PNPM_BAD_PM_VERSION.

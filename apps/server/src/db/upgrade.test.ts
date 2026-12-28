@@ -1,13 +1,14 @@
 import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
-import { drizzle } from 'drizzle-orm/bun-sqlite';
-import { closeDatabase, DEFAULT_MIGRATIONS_FOLDER } from './index';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
-    applyMigrations,
-    type Migration,
-    readMigrationsFolder,
-} from './migrations';
-import * as schema from './schema';
+    closeDatabase,
+    DEFAULT_MIGRATIONS_FOLDER,
+    openDatabase,
+} from './index';
+import { type Migration, readMigrationsFolder } from './migrations';
 
 type Row = Record<string, unknown>;
 /** Every table's rows, in the order they were inserted. */
@@ -25,25 +26,50 @@ function tableNames(sqlite: Database): string[] {
         .map((row) => row.name);
 }
 
-// One row in every table. Every text column holds 'x' and every number 1, so
-// each foreign key points at the one row in its parent table.
+type Column = { name: string; type: string; pk: number };
+type ForeignKey = { from: string; to: string | null; table: string };
+
+const columnsOf = (sqlite: Database, table: string) =>
+    sqlite
+        .query<Column, []>(`PRAGMA table_info(${quote(table)})`)
+        .all();
+
+// One row in every table. Each column gets its own value, so data that ends up
+// in the wrong column shows, and each foreign key gets its parent's value.
 function fillEveryTable(sqlite: Database): void {
+    let nextNumber = 1;
+    const values = new Map<string, string | number>();
+    const valueOf = (table: string, column: Column): string | number => {
+        const key = `${table}.${column.name}`;
+        const known = values.get(key);
+        if (known !== undefined) return known;
+        const link = sqlite
+            .query<ForeignKey, []>(`PRAGMA foreign_key_list(${quote(table)})`)
+            .all()
+            .find((fk) => fk.from === column.name);
+        const target =
+            link &&
+            columnsOf(sqlite, link.table).find((c) =>
+                link.to === null ? c.pk === 1 : c.name === link.to
+            );
+        const value =
+            link && target
+                ? valueOf(link.table, target)
+                : /INT|NUM|REAL/i.test(column.type)
+                  ? nextNumber++
+                  : key;
+        values.set(key, value);
+        return value;
+    };
+
     sqlite.run('PRAGMA foreign_keys = OFF');
     for (const table of tableNames(sqlite)) {
-        const columns = sqlite
-            .query<{ name: string; type: string }, []>(
-                `PRAGMA table_info(${quote(table)})`
-            )
-            .all();
+        const columns = columnsOf(sqlite, table);
         const names = columns.map((c) => quote(c.name)).join(', ');
-        const values = columns.map((c) =>
-            /INT|NUM|REAL/i.test(c.type) ? 1 : 'x'
-        );
+        const marks = columns.map(() => '?').join(', ');
         sqlite
-            .query(
-                `INSERT INTO ${quote(table)} (${names}) VALUES (${values.map(() => '?').join(', ')})`
-            )
-            .run(...values);
+            .query(`INSERT INTO ${quote(table)} (${names}) VALUES (${marks})`)
+            .run(...columns.map((c) => valueOf(table, c)));
     }
     sqlite.run('PRAGMA foreign_keys = ON');
 }
@@ -79,39 +105,58 @@ function findLosses(before: Snapshot, after: Snapshot): string[] {
     });
 }
 
-function createTableSql(table: string): string {
-    const sqlite = new Database(':memory:', { strict: true });
+function withDataDir<T>(use: (dataDir: string) => T): T {
+    const dataDir = mkdtempSync(join(tmpdir(), 'qz-upgrade-'));
     try {
-        applyMigrations(drizzle({ client: sqlite, schema }), ALL);
-        return sqlite
-            .query<{ sql: string }, [string]>(
-                "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?"
-            )
-            .get(table)!.sql;
+        return use(dataDir);
+    } finally {
+        rmSync(dataDir, { recursive: true, force: true });
+    }
+}
+
+function withDatabase<T>(
+    dataDir: string,
+    migrations: readonly Migration[],
+    use: (sqlite: Database) => T
+): T {
+    const { sqlite } = openDatabase(dataDir, migrations);
+    try {
+        return use(sqlite);
     } finally {
         closeDatabase(sqlite);
     }
 }
 
-function upgradeWithData(from: readonly Migration[], to: readonly Migration[]) {
-    const sqlite = new Database(':memory:', { strict: true });
-    try {
-        sqlite.run('PRAGMA foreign_keys = ON');
-        const db = drizzle({ client: sqlite, schema });
-        applyMigrations(db, from);
-        fillEveryTable(sqlite);
-        expect(sqlite.query('PRAGMA foreign_key_check').all()).toEqual([]);
-        const before = snapshot(sqlite);
-        applyMigrations(db, to);
-        return {
+const createTableSql = (table: string): string =>
+    withDataDir((dataDir) =>
+        withDatabase(
+            dataDir,
+            ALL,
+            (sqlite) =>
+                sqlite
+                    .query<{ sql: string }, [string]>(
+                        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?"
+                    )
+                    .get(table)!.sql
+        )
+    );
+
+const upgradeWithData = (
+    from: readonly Migration[],
+    to: readonly Migration[]
+) =>
+    withDataDir((dataDir) => {
+        const before = withDatabase(dataDir, from, (sqlite) => {
+            fillEveryTable(sqlite);
+            expect(sqlite.query('PRAGMA foreign_key_check').all()).toEqual([]);
+            return snapshot(sqlite);
+        });
+        return withDatabase(dataDir, to, (sqlite) => ({
             losses: findLosses(before, snapshot(sqlite)),
             brokenLinks: sqlite.query('PRAGMA foreign_key_check').all(),
             integrity: sqlite.query('PRAGMA integrity_check').all(),
-        };
-    } finally {
-        closeDatabase(sqlite);
-    }
-}
+        }));
+    });
 
 describe('upgrading a database that holds data', () => {
     test.each(ALL.slice(0, -1).map((m, i) => [m.tag, i + 1] as const))(
@@ -144,8 +189,22 @@ describe('upgrading a database that holds data', () => {
         expect(brokenLinks).toEqual([]);
         expect(losses).toContain('study_session: row is gone');
         expect(losses).toContain(
-            'classroom_activity.studyset_uuid: x became null'
+            'classroom_activity.studyset_uuid: studyset.studyset_uuid became null'
         );
+    });
+
+    test('catches values that swap columns', () => {
+        const swap: Migration = {
+            tag: 'swap',
+            when: ALL.at(-1)!.when + 1,
+            breakpoints: true,
+            sql: 'UPDATE studyset SET title = description, description = title;',
+        };
+        const { losses } = upgradeWithData(ALL, [...ALL, swap]);
+        expect(losses).toEqual([
+            'studyset.title: studyset.title became studyset.description',
+            'studyset.description: studyset.description became studyset.title',
+        ]);
     });
 
     test('catches a dropped table and a dropped column', () => {
