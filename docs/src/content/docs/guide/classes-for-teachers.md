@@ -72,7 +72,7 @@ The header row says what each column is. These headings work, in any order, and 
 | Username (optional) | `Username` |
 
 - Use either a whole name column, or first name and last name columns. Quizaroni joins the two into one name, such as "Ava Nguyen". A last name column needs a first name column too, or the file is refused.
-- `Name` next to only a first name or only a last name column is read as the other half of the name.
+- `Name` next to only a first name or only a last name column is read as the other half of the name, unless it already has both.
 - A heading can start with "Student", as in `Student last name`, or be plural, as in `Given names`.
 - Quizaroni makes up a username when it's blank or there's no `Username` column.
 - Other columns, such as a student ID, are ignored.
