@@ -1,3 +1,4 @@
+import { MAX_CARD_FILE_BYTES } from '@quizaroni/shared-types';
 import { isPlainObject, type JsonObject } from '../users/metadata';
 import { withReadInfo } from './file-info';
 
@@ -9,7 +10,7 @@ export const LOWER_UUID =
 const USER_SEGMENT = /^[A-Za-z0-9-]{1,64}$/;
 
 export const MAX_PART_BYTES = 10_000_000;
-export const MAX_CARD_FILE_BYTES = 25_000_000;
+export { MAX_CARD_FILE_BYTES };
 export const MAX_UPLOAD_PARTS = Math.ceil(MAX_CARD_FILE_BYTES / MAX_PART_BYTES);
 export const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 export const MAX_OPEN_UPLOADS_PER_USER = 10;

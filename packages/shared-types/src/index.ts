@@ -1,5 +1,6 @@
 export type * from './primitives';
 export type * from './files';
+export * from './cardFiles';
 export type * from './studysets';
 export type * from './publishing';
 export type * from './explore';
