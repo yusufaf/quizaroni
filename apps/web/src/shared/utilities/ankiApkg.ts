@@ -300,6 +300,9 @@ const noteCards = (note: NoteRows, layout: NotetypeLayout): NoteCard[] => {
             ),
         ].sort((a, b) => a - b);
         const others = rest(layout.cloze);
+        const withoutCloze = layout.cloze.filter(
+            (ord) => clozeNumbers(fields[ord] ?? '').length === 0
+        );
         const { front } = cardFields(
             notetype,
             Math.min(...notetype.templates.keys())
@@ -336,7 +339,7 @@ const noteCards = (note: NoteRows, layout: NotetypeLayout): NoteCard[] => {
                         ...rendered.flatMap((side) =>
                             side.answers.flatMap(mediaRefs)
                         ),
-                        ...fieldRefs(fields, otherBack),
+                        ...fieldRefs(fields, [...otherBack, ...withoutCloze]),
                     ]),
                 ],
                 extra: false,

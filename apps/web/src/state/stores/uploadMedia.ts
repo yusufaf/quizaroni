@@ -29,9 +29,10 @@ const failureOf = (error: unknown): MediaFailure => {
         if (accountLimitMessage(error) === 'errors.storageFull') {
             return 'storageFull';
         }
-        return (error as HttpError).body.includes('Study set too large')
-            ? 'setFull'
-            : 'tooLarge';
+        const { body } = error as HttpError;
+        if (body.includes('Study set too large')) return 'setFull';
+        // Any other 413 is from a proxy with its own, lower limit.
+        return /(File|Part) too large/.test(body) ? 'tooLarge' : 'other';
     }
     if (isHttpStatus(error, 415)) return 'unsupported';
     // What the server answers once the set has been deleted.
@@ -69,6 +70,7 @@ const uploadJob = async (
                     },
                 }
             );
+            run.failuresInRow = 0;
             return attached ? null : { ...job, upload, failure: 'gone' };
         } catch (error) {
             const waitFor = RETRY_WAITS[attempt];
@@ -76,9 +78,21 @@ const uploadJob = async (
                 await wait(waitFor);
                 if (!run.stopped) continue;
             }
-            // Every other file would be refused too.
-            if (isHttpStatus(error, 401)) run.stopped = 'other';
-            return { ...job, upload, failure: failureOf(error) };
+            const failure = failureOf(error);
+            // A 413 is about this file only; the next may be smaller.
+            if (failure === 'other' && !isHttpStatus(error, 413)) {
+                run.failuresInRow += 1;
+            } else {
+                run.failuresInRow = 0;
+            }
+            if (
+                // Every other file would be refused too.
+                isHttpStatus(error, 401) ||
+                run.failuresInRow >= MAX_FAILURES_IN_ROW
+            ) {
+                run.stopped ??= 'other';
+            }
+            return { ...job, upload, failure };
         }
     }
 };
@@ -118,14 +132,6 @@ export const uploadMedia = async (
                 const result = await uploadJob(studysetUUID, job, run);
                 results[index] = result;
                 if (!result) run.added += 1;
-                if (result?.failure === 'other') {
-                    run.failuresInRow += 1;
-                    if (run.failuresInRow >= MAX_FAILURES_IN_ROW) {
-                        run.stopped ??= 'other';
-                    }
-                } else {
-                    run.failuresInRow = 0;
-                }
                 if (result?.failure === 'setFull') isSetFull = true;
                 if (result?.failure === 'storageFull') {
                     run.stopped = 'storageFull';

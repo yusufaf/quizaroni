@@ -232,7 +232,8 @@ describe('adding media after an import', () => {
             gone: () => ({ attached: false }),
             deleted: () => new HttpError(403, ''),
             type: () => new HttpError(415, ''),
-            size: () => new HttpError(413, '', 'File too large'),
+            size: () => new HttpError(413, '', '{"message":"File too large"}'),
+            proxy: () => new HttpError(413, '', 'Request Entity Too Large'),
             server: () => new HttpError(500, ''),
         });
         await start(
@@ -241,6 +242,7 @@ describe('adding media after an import', () => {
                 job('deleted'),
                 job('type'),
                 job('size'),
+                job('proxy'),
                 job('server'),
                 damaged('damaged'),
                 job('fine'),
@@ -251,6 +253,7 @@ describe('adding media after an import', () => {
             ['deleted', 'gone'],
             ['type', 'unsupported'],
             ['size', 'tooLarge'],
+            ['proxy', 'other'],
             ['server', 'other'],
             ['damaged', 'unreadable'],
         ]);
@@ -279,6 +282,17 @@ describe('adding media after an import', () => {
             ['b1', 'other'],
         ]);
         expect(onFilesAdded).not.toHaveBeenCalled();
+    });
+
+    it('goes on past files a proxy finds too large', async () => {
+        upload.mockImplementation((async (file) => {
+            if (file.name.startsWith('big')) throw new HttpError(413, '');
+            return { attached: true };
+        }) as Upload);
+        await start(planned('A', [...jobs(8, 'big'), job('small')]));
+        expect(uploaded()).toContain('small');
+        expect(failures()).toHaveLength(8);
+        expect(canRetryMedia(store().items[0]!)).toBe(true);
     });
 
     it('stops at once when signed out', async () => {

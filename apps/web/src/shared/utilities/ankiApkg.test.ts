@@ -916,6 +916,17 @@ const CLOZE: NotetypeRow = {
         { qfmt: '{{cloze:Text}}', afmt: '{{cloze:Text}}<br>\n{{Back Extra}}' },
     ],
 };
+const TWO_CLOZES: NotetypeRow = {
+    id: 110,
+    cloze: true,
+    fields: ['Text', 'Extra'],
+    templates: [
+        {
+            qfmt: '{{cloze:Text}}{{cloze:Extra}}',
+            afmt: '{{cloze:Text}}{{cloze:Extra}}',
+        },
+    ],
+};
 const IMAGE_OCCLUSION: NotetypeRow = {
     id: 105,
     cloze: true,
@@ -949,6 +960,7 @@ const AUDIO_VOCAB: NotetypeRow = {
     ],
 };
 const ALL_NOTETYPES = [
+    TWO_CLOZES,
     BASIC,
     BASIC_REVERSED,
     OPTIONAL_REVERSED,
@@ -1512,6 +1524,12 @@ describe.each([
             CLOZE.id,
             '<img src="dog.png">or {{c1::this <img src="cat.png">}}\x1f',
             [['or [...]', 'this', ['term: dog.png', 'definition: cat.png']]],
+        ],
+        [
+            'an image in a cloze field without a deletion',
+            TWO_CLOZES.id,
+            'A {{c1::cat}}\x1f<img src="cat.png">',
+            [['A [...]', 'cat', ['definition: cat.png']]],
         ],
         [
             'a file only in a field the card never shows',
