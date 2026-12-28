@@ -17,16 +17,21 @@ import {
     screen,
 } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import en from 'i18n/locales/en/common.json';
 import { createLightTheme } from 'shared/theme/themes';
-import type { CreateStudysetResponse } from 'shared/types';
+import type { Card, CreateStudysetResponse } from 'shared/types';
+import type { ImportMedia } from 'shared/utilities/ankiMedia';
+import { parseApkg } from 'utilities/ankiApkg';
 import { HttpError } from 'state/api/apiClient';
 import type { NewStudyset } from 'state/api/studysetsAPI';
 import { useImportSetsStore } from 'state/stores/importSets';
+import { cardMedia } from '../../testing/ankiPackage';
 import Import from './Import';
+import ImportRun from './ImportRun';
 
 const createSet = vi.hoisted(() => vi.fn());
 vi.mock('state/api/studysetsAPI', () => ({
@@ -45,6 +50,8 @@ vi.mock('utilities/ankiApkg', () => ({
     parseApkg: vi.fn(),
     MAX_APKG_BYTES: 100 * 1024 * 1024,
 }));
+const upload = vi.hoisted(() => vi.fn());
+vi.mock('state/api/uploadCardFile', () => ({ uploadCardFile: upload }));
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('react-toastify', () => ({ toast: toastMock }));
 
@@ -63,18 +70,21 @@ const ViewStub = () => {
 };
 
 const theme = createLightTheme();
+let queryClient: QueryClient;
 const renderPage = () =>
     render(
         <StrictMode>
-            <ThemeProvider theme={theme}>
-                <MemoryRouter initialEntries={['/import']}>
-                    <Routes>
-                        <Route path="/import" element={<Import />} />
-                        <Route path="/view/:id" element={<ViewStub />} />
-                        <Route path="/" element={<p>home</p>} />
-                    </Routes>
-                </MemoryRouter>
-            </ThemeProvider>
+            <QueryClientProvider client={queryClient}>
+                <ThemeProvider theme={theme}>
+                    <MemoryRouter initialEntries={['/import']}>
+                        <Routes>
+                            <Route path="/import" element={<Import />} />
+                            <Route path="/view/:id" element={<ViewStub />} />
+                            <Route path="/" element={<p>home</p>} />
+                        </Routes>
+                    </MemoryRouter>
+                </ThemeProvider>
+            </QueryClientProvider>
         </StrictMode>
     );
 
@@ -105,6 +115,8 @@ beforeAll(async () => {
 beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    queryClient = new QueryClient();
+    upload.mockReset().mockResolvedValue({ attached: true });
     createSet.mockReset();
     createSet.mockImplementation(async (set: NewStudyset) => ok(set));
     useImportSetsStore.setState({
@@ -112,6 +124,7 @@ beforeEach(() => {
         format: null,
         origin: null,
         items: [],
+        mediaProgress: null,
     });
 });
 afterEach(() => {
@@ -286,5 +299,162 @@ describe('Import page', () => {
             await screen.findByRole('heading', { name: 'Created 2 sets' })
         ).toBeTruthy();
         expect(toastMock.success).not.toHaveBeenCalled();
+    });
+});
+
+describe('Import page with images and audio', () => {
+    const anki = (cardUUID: string): Card => ({
+        term: `term ${cardUUID}`,
+        definition: 'd',
+        cardUUID,
+        categories: [],
+        files: [],
+        notes: [],
+        important: false,
+    });
+    const SKIPPED: ImportMedia['skipped'] = [
+        {
+            cardUUID: 'c0',
+            label: 'term c0',
+            files: [{ name: 'map.svg', reason: 'unsupported' }],
+        },
+    ];
+
+    const importDeck = async (
+        count: number,
+        skipped: ImportMedia['skipped'] = []
+    ) => {
+        const cards = Array.from({ length: count }, (_, i) => anki(`c${i}`));
+        vi.mocked(parseApkg).mockResolvedValue({
+            cards,
+            decks: [{ id: 1, name: 'Default', cards }],
+            error: null,
+            errorKey: null,
+            media: {
+                files: new Map(
+                    cards.map((card, i) => [
+                        card.cardUUID,
+                        cardMedia('term', `${i}.png`),
+                    ])
+                ),
+                skipped,
+            },
+            cardRefs: new Map(),
+            reverseCardCount: 0,
+            imageOcclusionSkipped: 0,
+        });
+        const view = renderPage();
+        fireEvent.change(view.container.querySelector('input[type="file"]')!, {
+            target: { files: [new File(['zip'], 'deck.apkg')] },
+        });
+        await screen.findByRole('textbox', { name: 'Set title' });
+        click('Create set');
+        return view;
+    };
+
+    it('shows the progress and announces it by quarters', async () => {
+        const finish: (() => void)[] = [];
+        upload.mockImplementation(
+            () =>
+                new Promise((resolve) =>
+                    finish.push(() => resolve({ attached: true }))
+                )
+        );
+        const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+        await importDeck(8);
+        await screen.findByRole('heading', { name: 'Adding images and audio' });
+        const bar = screen.getByRole('progressbar', {
+            name: 'Adding images and audio',
+        });
+        const status = screen.getByRole('status');
+        const announced = [status.textContent];
+        for (let done = 1; done < 8; done++) {
+            await act(async () => finish[done - 1]!());
+            expect(
+                screen.getByText(`${done} of 8`, { selector: 'p' })
+            ).toBeTruthy();
+            expect(bar.getAttribute('aria-valuenow')).toBe(
+                String(Math.round((done / 8) * 100))
+            );
+            if (announced.at(-1) !== status.textContent) {
+                announced.push(status.textContent);
+            }
+        }
+        expect(announced).toEqual(
+            [0, 2, 4, 6].map((n) => `Adding images and audio ${n} of 8`)
+        );
+        await act(async () => finish[7]!());
+        expect(await screen.findByText(/^opened/)).toBeTruthy();
+        expect(invalidate).toHaveBeenCalledExactlyOnceWith({
+            queryKey: ['studysets'],
+        });
+    });
+
+    it('stays on the results to name a card whose file failed', async () => {
+        upload.mockRejectedValueOnce(
+            new HttpError(413, '', '{"code":"STORAGE_QUOTA"}')
+        );
+        await importDeck(1);
+        await screen.findByRole('heading', { name: 'Created 1 set' });
+        expect(
+            screen.getByText("1 image or audio file wasn't added")
+        ).toBeTruthy();
+        expect(
+            screen.getByText(/There isn't enough storage left/)
+        ).toBeTruthy();
+        expect(screen.getByText('term c0')).toBeTruthy();
+        expect(screen.getByText('0.png')).toBeTruthy();
+
+        click('Try again');
+        expect(await screen.findByText(/^opened/)).toBeTruthy();
+        expect(createSet).toHaveBeenCalledOnce();
+    });
+
+    it('lists files left out beforehand, but not on the next visit', async () => {
+        const { unmount } = await importDeck(1, SKIPPED);
+        await screen.findByRole('heading', { name: 'Created 1 set' });
+        expect(
+            screen.getByText('map.svg (file type not supported)')
+        ).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+
+        unmount();
+        renderPage();
+        expect(
+            screen.getByRole('button', { name: /Drop a file here/ })
+        ).toBeTruthy();
+    });
+
+    it('keeps the results of a failed file for the next visit', async () => {
+        upload.mockRejectedValue(new HttpError(415, ''));
+        const { unmount } = await importDeck(1);
+        await screen.findByRole('heading', { name: 'Created 1 set' });
+        unmount();
+
+        const { unmount: leave } = renderPage();
+        expect(
+            screen.getByText('0.png (file type not supported)')
+        ).toBeTruthy();
+        leave();
+
+        render(
+            <QueryClientProvider client={queryClient}>
+                <MemoryRouter>
+                    <ImportRun
+                        origin="/textbooks/algae"
+                        source="textbook"
+                        moreLabel="more"
+                    >
+                        {() => <p>steps</p>}
+                    </ImportRun>
+                </MemoryRouter>
+            </QueryClientProvider>
+        );
+        expect(
+            screen.getByText(
+                /1 image or audio file from another page wasn't added/
+            )
+        ).toBeTruthy();
+        expect(screen.getByText('steps')).toBeTruthy();
     });
 });

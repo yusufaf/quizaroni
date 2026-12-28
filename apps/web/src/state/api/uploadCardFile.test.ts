@@ -48,7 +48,9 @@ const server = () => {
             if (reached) sessions.delete(uploadId);
             if (queued) return answer(queued.reply);
             return answer(
-                known ? { body: { ...stored.at(-1), attached: true } } : notFound
+                known
+                    ? { body: { ...stored.at(-1), attached: true } }
+                    : notFound
             );
         }
         if (queued) return answer(queued.reply);

@@ -433,8 +433,7 @@ describe('parseApkg', () => {
         ]);
         const zipped = pkg({ 'collection.anki2': dbBytes });
 
-        const { cards, decks, error, media } =
-            await parseApkg(zipped);
+        const { cards, decks, error, media } = await parseApkg(zipped);
 
         expect(error).toBeNull();
         expect(cards).toHaveLength(2);
@@ -1055,16 +1054,19 @@ describe('parseApkg note types', () => {
         ['<pre>if x:\n{{c1::    y()}}</pre>', '    y()'],
         ['<pre>if x:<br>{{c1::    y()}}</pre>', '    y()'],
         ['<pre>if x:{{c1::\n    y()}}</pre>', '    y()'],
-    ])('keeps only the indentation of a cloze answer in %j', async (field, answer) => {
-        const { cards } = await parseApkg(
-            await withNotetypes(
-                11,
-                [{ id: 1, mid: CLOZE.id, flds: `${field}\x1f` }],
-                [{ nid: 1, did: 1 }]
-            )
-        );
-        expect(cards[0]?.definition).toBe(answer);
-    });
+    ])(
+        'keeps only the indentation of a cloze answer in %j',
+        async (field, answer) => {
+            const { cards } = await parseApkg(
+                await withNotetypes(
+                    11,
+                    [{ id: 1, mid: CLOZE.id, flds: `${field}\x1f` }],
+                    [{ nid: 1, did: 1 }]
+                )
+            );
+            expect(cards[0]?.definition).toBe(answer);
+        }
+    );
 
     it('strips a multi-line cloze answer and shows its hint', async () => {
         const { cards } = await parseApkg(
@@ -1509,13 +1511,7 @@ describe.each([
             'images inside and outside a cloze deletion',
             CLOZE.id,
             '<img src="dog.png">or {{c1::this <img src="cat.png">}}\x1f',
-            [
-                [
-                    'or [...]',
-                    'this',
-                    ['term: dog.png', 'definition: cat.png'],
-                ],
-            ],
+            [['or [...]', 'this', ['term: dog.png', 'definition: cat.png']]],
         ],
         [
             'a file only in a field the card never shows',

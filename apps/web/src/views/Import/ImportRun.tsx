@@ -1,17 +1,35 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Alert, Link, Typography } from '@mui/material';
+import { Alert, Box, LinearProgress, Link, Typography } from '@mui/material';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { VisuallyHidden } from 'components/VisuallyHidden/VisuallyHidden';
 import type { PlannedSet } from 'shared/utilities/importSets';
 import { useCreateStudyset } from 'state/api/studysetsAPI';
 import {
+    failedMediaCount,
+    hasMediaLeft,
     type ImportItem,
     type RunFormat,
     useImportSetsStore,
 } from 'state/stores/importSets';
 import ImportResults from './ImportResults';
 
-const CreatingProgress = ({ items }: { items: ImportItem[] }) => {
+type MediaProgress = { done: number; total: number };
+
+/** The progress rounded down to a quarter, so it's announced a few times. */
+const atLastQuarter = ({ done, total }: MediaProgress) => ({
+    done: Math.ceil((Math.floor((done * 4) / total) * total) / 4),
+    total,
+});
+
+const CreatingProgress = ({
+    items,
+    mediaProgress,
+}: {
+    items: ImportItem[];
+    mediaProgress: MediaProgress | null;
+}) => {
     const { t } = useTranslation();
     const headingRef = useRef<HTMLHeadingElement>(null);
     // The button that was pressed is gone, so focus would be lost.
@@ -27,14 +45,43 @@ const CreatingProgress = ({ items }: { items: ImportItem[] }) => {
                 tabIndex={-1}
                 sx={{ '&:focus': { outline: 'none' } }}
             >
-                {t('import.creatingHeading')}
+                {mediaProgress
+                    ? t('import.mediaHeading')
+                    : t('import.creatingHeading')}
             </Typography>
-            <Typography role="status">
-                {t('import.progress', {
-                    current: Math.min(finished + 1, items.length),
-                    total: items.length,
-                })}
-            </Typography>
+            <Box role="status">
+                {mediaProgress ? (
+                    <>
+                        <VisuallyHidden>
+                            {t('import.mediaHeading')}
+                        </VisuallyHidden>{' '}
+                        <VisuallyHidden>
+                            {t(
+                                'import.mediaProgress',
+                                atLastQuarter(mediaProgress)
+                            )}
+                        </VisuallyHidden>
+                    </>
+                ) : (
+                    t('import.progress', {
+                        current: Math.min(finished + 1, items.length),
+                        total: items.length,
+                    })
+                )}
+            </Box>
+            {mediaProgress && (
+                <>
+                    <Typography>
+                        {t('import.mediaProgress', mediaProgress)}
+                    </Typography>
+                    <LinearProgress
+                        variant="determinate"
+                        value={(mediaProgress.done / mediaProgress.total) * 100}
+                        aria-label={t('import.mediaHeading')}
+                        sx={{ mt: 1 }}
+                    />
+                </>
+            )}
         </>
     );
 };
@@ -55,10 +102,12 @@ type Props = {
 const ImportRun = ({ origin, source, moreLabel, children }: Props) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const { mutateAsync: createStudyset } = useCreateStudyset(source);
     const {
         status,
         items,
+        mediaProgress,
         origin: runOrigin,
         start,
         retry,
@@ -74,7 +123,7 @@ const ImportRun = ({ origin, source, moreLabel, children }: Props) => {
             setOpenPage(null);
             const state = useImportSetsStore.getState();
             const anyFailed = state.items.some(
-                (item) => item.status === 'failed'
+                (item) => item.status === 'failed' || failedMediaCount(item) > 0
             );
             if (state.status === 'done' && !anyFailed) state.reset();
         };
@@ -82,13 +131,19 @@ const ImportRun = ({ origin, source, moreLabel, children }: Props) => {
 
     // Whether the steps come after the results of a run.
     const [isRestart, setIsRestart] = useState(false);
+    // The sets were cached before their files were added.
+    const onFilesAdded = () =>
+        void queryClient.invalidateQueries({ queryKey: ['studysets'] });
     const startRun = (sets: PlannedSet[], format: RunFormat) =>
-        void start(sets, { format, origin }, createStudyset);
+        void start(sets, { format, origin }, createStudyset, onFilesAdded);
 
     const isOwn = runOrigin === origin;
     const onlySet = items.length === 1 ? items[0] : undefined;
     const openSetUUID =
-        isOwn && status === 'done' && onlySet?.status === 'created'
+        isOwn &&
+        status === 'done' &&
+        onlySet?.status === 'created' &&
+        !hasMediaLeft(onlySet)
             ? onlySet.studysetUUID
             : null;
     const hasNavigated = useRef(false);
@@ -113,11 +168,18 @@ const ImportRun = ({ origin, source, moreLabel, children }: Props) => {
             );
         }
         const count = items.filter((item) => item.status === 'failed').length;
+        const files = items.reduce(
+            (sum, item) => sum + failedMediaCount(item),
+            0
+        );
         return (
             <>
-                {count > 0 && (
+                {count + files > 0 && (
                     <Alert severity="warning" role="none" sx={{ mb: 3 }}>
-                        {t('import.elsewhereFailed', { count })} {link}
+                        {count > 0
+                            ? t('import.elsewhereFailed', { count })
+                            : t('import.elsewhereMedia', { count: files })}{' '}
+                        {link}
                     </Alert>
                 )}
                 {children(startRun, isRestart)}
@@ -128,13 +190,13 @@ const ImportRun = ({ origin, source, moreLabel, children }: Props) => {
         return children(startRun, isRestart);
     }
     if (status === 'creating' || openSetUUID) {
-        return <CreatingProgress items={items} />;
+        return <CreatingProgress items={items} mediaProgress={mediaProgress} />;
     }
     return (
         <ImportResults
             items={items}
             moreLabel={moreLabel}
-            onRetry={() => void retry(createStudyset)}
+            onRetry={() => void retry(createStudyset, onFilesAdded)}
             onMore={() => {
                 setIsRestart(true);
                 reset();

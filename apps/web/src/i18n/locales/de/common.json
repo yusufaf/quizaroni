@@ -865,7 +865,7 @@
         "dropTypes": "CSV, TXT, Markdown, JSON oder Anki (.apkg, .colpkg), bis zu 100 MB",
         "pasteHeading": "Oder füge deine Karten ein",
         "oneFileOnly": "Importiere immer nur eine Datei auf einmal.",
-        "fileTooLarge": "Diese Datei ist größer als 100 MB und damit zu groß für den Import. Exportiere eine Anki-Datei erneut, ohne Häkchen bei Medien einschließen.",
+        "fileTooLarge": "Diese Datei ist größer als 100 MB und damit zu groß für den Import. Exportiere bei Anki ein Deck nach dem anderen oder entferne das Häkchen bei Medien einschließen, um Bilder und Audio wegzulassen.",
         "unsupportedFile": "Dieser Dateityp kann nicht importiert werden. Verwende eine .csv-, .txt-, .md-, .json-, .apkg- oder .colpkg-Datei. Speichere eine Tabelle vor dem Import als CSV.",
         "setTitle": "Titel des Lernsets",
         "titleRequired": "Gib einen Titel ein",
@@ -903,6 +903,13 @@
         "nothingToCreate": "Nichts zu erstellen",
         "creatingHeading": "Deine Lernsets werden erstellt",
         "progress": "Lernset {{current}} von {{total}} wird erstellt",
+        "mediaHeading": "Bilder und Audio werden hinzugefügt",
+        "mediaProgress": "{{done}} von {{total}}",
+        "mediaLeft_one": "{{count}} Bild- oder Audiodatei wurde nicht hinzugefügt",
+        "mediaLeft_other": "{{count}} Bild- und Audiodateien wurden nicht hinzugefügt",
+        "mediaReasonSetFull": "das Lernset ist voll",
+        "mediaReasonGone": "die Karte oder ihr Lernset wurde gelöscht",
+        "mediaReasonOther": "etwas ist schiefgelaufen",
         "createdHeading_one": "{{count}} Lernset erstellt",
         "createdHeading_other": "{{count}} Lernsets erstellt",
         "failedHeading": "Deine Lernsets konnten nicht erstellt werden",
@@ -912,6 +919,8 @@
         "failedOther": "Beim Speichern dieses Lernsets ist etwas schiefgelaufen.",
         "leftFailed_one": "{{count}} Lernset wurde nicht erstellt. Öffne die Importseite, um den Grund zu sehen.",
         "leftFailed_other": "{{count}} Lernsets wurden nicht erstellt. Öffne die Importseite, um den Grund zu sehen.",
+        "leftMedia_one": "{{count}} Bild- oder Audiodatei wurde nicht hinzugefügt. Öffne die Importseite, um den Grund zu sehen.",
+        "leftMedia_other": "{{count}} Bild- und Audiodateien wurden nicht hinzugefügt. Öffne die Importseite, um den Grund zu sehen.",
         "retry": "Erneut versuchen",
         "goToSets": "Zu meinen Lernsets",
         "importMore": "Weitere importieren",
@@ -926,7 +935,7 @@
             "anki": {
                 "title": "Anki",
                 "steps": "Wähle in Anki Datei > Exportieren, dann Anki-Stapelpaket oder für alles Anki-Sammlungspaket als Format, und exportiere. Lege die Datei hier ab.",
-                "missing": "Bilder, Audio, dein Wiederholungsplan und Image-Occlusion-Notizen."
+                "missing": "Dein Wiederholungsplan und Image-Occlusion-Notizen."
             },
             "obsidian": {
                 "title": "Obsidian",
@@ -937,6 +946,8 @@
         "elsewhereCreating": "Deine Lernsets von einer anderen Seite werden noch erstellt.",
         "elsewhereFailed_one": "{{count}} Lernset von einer anderen Seite wurde nicht erstellt.",
         "elsewhereFailed_other": "{{count}} Lernsets von einer anderen Seite wurden nicht erstellt.",
+        "elsewhereMedia_one": "{{count}} Bild- oder Audiodatei von einer anderen Seite wurde nicht hinzugefügt.",
+        "elsewhereMedia_other": "{{count}} Bild- und Audiodateien von einer anderen Seite wurden nicht hinzugefügt.",
         "elsewhereLink": "Seite öffnen"
     },
     "textbooks": {

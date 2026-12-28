@@ -926,7 +926,7 @@
         "dropTypes": "CSV, TXT, Markdown, JSON o Anki (.apkg, .colpkg), hasta 100 MB",
         "pasteHeading": "O pega tus tarjetas",
         "oneFileOnly": "Importa los archivos de uno en uno.",
-        "fileTooLarge": "Este archivo supera los 100 MB y es demasiado grande para importarlo. Si es de Anki, vuelve a exportarlo sin marcar Incluir multimedia.",
+        "fileTooLarge": "Este archivo supera los 100 MB y es demasiado grande para importarlo. Si es de Anki, exporta un mazo cada vez o desmarca Incluir multimedia para dejar fuera las imágenes y el audio.",
         "unsupportedFile": "Este tipo de archivo no se puede importar. Usa un archivo .csv, .txt, .md, .json, .apkg o .colpkg. Para importar una hoja de cálculo, guárdala primero como CSV.",
         "setTitle": "Título del set",
         "titleRequired": "Escribe un título",
@@ -964,6 +964,13 @@
         "nothingToCreate": "Nada que crear",
         "creatingHeading": "Creando tus sets",
         "progress": "Creando el set {{current}} de {{total}}",
+        "mediaHeading": "Añadiendo imágenes y audio",
+        "mediaProgress": "{{done}} de {{total}}",
+        "mediaLeft_one": "{{count}} archivo de imagen o audio no se añadió",
+        "mediaLeft_other": "{{count}} archivos de imagen y audio no se añadieron",
+        "mediaReasonSetFull": "el set está lleno",
+        "mediaReasonGone": "se eliminó la tarjeta o su set",
+        "mediaReasonOther": "algo salió mal",
         "createdHeading_one": "{{count}} set creado",
         "createdHeading_other": "{{count}} sets creados",
         "failedHeading": "No se pudieron crear tus sets",
@@ -973,6 +980,8 @@
         "failedOther": "Algo salió mal al guardar este set.",
         "leftFailed_one": "{{count}} set no se creó. Abre la página de importación para ver por qué.",
         "leftFailed_other": "{{count}} sets no se crearon. Abre la página de importación para ver por qué.",
+        "leftMedia_one": "{{count}} archivo de imagen o audio no se añadió. Abre la página de importación para ver por qué.",
+        "leftMedia_other": "{{count}} archivos de imagen y audio no se añadieron. Abre la página de importación para ver por qué.",
         "retry": "Reintentar",
         "goToSets": "Ir a mis sets",
         "importMore": "Importar más",
@@ -987,7 +996,7 @@
             "anki": {
                 "title": "Anki",
                 "steps": "En Anki, elige Archivo > Exportar, selecciona Paquete de mazos Anki, o Paquete de colección Anki para exportarlo todo, y exporta. Suelta aquí el archivo.",
-                "missing": "Imágenes, audio, tu calendario de repasos y las notas de Image Occlusion."
+                "missing": "Tu calendario de repasos y las notas de Image Occlusion."
             },
             "obsidian": {
                 "title": "Obsidian",
@@ -998,6 +1007,8 @@
         "elsewhereCreating": "Todavía se están creando tus sets de otra página.",
         "elsewhereFailed_one": "{{count}} set de otra página no se creó.",
         "elsewhereFailed_other": "{{count}} sets de otra página no se crearon.",
+        "elsewhereMedia_one": "{{count}} archivo de imagen o audio de otra página no se añadió.",
+        "elsewhereMedia_other": "{{count}} archivos de imagen y audio de otra página no se añadieron.",
         "elsewhereLink": "Abrir esa página"
     },
     "textbooks": {

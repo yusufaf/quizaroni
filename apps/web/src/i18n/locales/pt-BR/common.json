@@ -866,7 +866,7 @@
         "dropTypes": "CSV, TXT, Markdown, JSON ou Anki (.apkg, .colpkg), até 100 MB",
         "pasteHeading": "Ou cole seus cartões",
         "oneFileOnly": "Importe um arquivo por vez.",
-        "fileTooLarge": "Este arquivo tem mais de 100 MB e é grande demais para importar. Se for do Anki, exporte de novo sem marcar Incluir mídia.",
+        "fileTooLarge": "Este arquivo tem mais de 100 MB e é grande demais para importar. Se for do Anki, exporte um baralho por vez ou desmarque Incluir mídia para deixar de fora imagens e áudio.",
         "unsupportedFile": "Este tipo de arquivo não pode ser importado. Use um arquivo .csv, .txt, .md, .json, .apkg ou .colpkg. Para importar uma planilha, salve-a primeiro como CSV.",
         "setTitle": "Título do conjunto",
         "titleRequired": "Digite um título",
@@ -904,6 +904,13 @@
         "nothingToCreate": "Nada para criar",
         "creatingHeading": "Criando seus conjuntos",
         "progress": "Criando o conjunto {{current}} de {{total}}",
+        "mediaHeading": "Adicionando imagens e áudio",
+        "mediaProgress": "{{done}} de {{total}}",
+        "mediaLeft_one": "{{count}} arquivo de imagem ou áudio não foi adicionado",
+        "mediaLeft_other": "{{count}} arquivos de imagem e áudio não foram adicionados",
+        "mediaReasonSetFull": "o conjunto está cheio",
+        "mediaReasonGone": "o cartão ou o conjunto foi excluído",
+        "mediaReasonOther": "algo deu errado",
         "createdHeading_one": "{{count}} conjunto criado",
         "createdHeading_other": "{{count}} conjuntos criados",
         "failedHeading": "Não foi possível criar seus conjuntos",
@@ -913,6 +920,8 @@
         "failedOther": "Algo deu errado ao salvar este conjunto.",
         "leftFailed_one": "{{count}} conjunto não foi criado. Abra a página de importação para ver o motivo.",
         "leftFailed_other": "{{count}} conjuntos não foram criados. Abra a página de importação para ver o motivo.",
+        "leftMedia_one": "{{count}} arquivo de imagem ou áudio não foi adicionado. Abra a página de importação para ver o motivo.",
+        "leftMedia_other": "{{count}} arquivos de imagem e áudio não foram adicionados. Abra a página de importação para ver o motivo.",
         "retry": "Tentar novamente",
         "goToSets": "Ir para meus conjuntos",
         "importMore": "Importar mais",
@@ -927,7 +936,7 @@
             "anki": {
                 "title": "Anki",
                 "steps": "No Anki, escolha Arquivo > Exportar, selecione Pacote de Baralho do Anki, ou Pacote de Coleção do Anki para exportar tudo, e exporte. Solte o arquivo aqui.",
-                "missing": "Imagens, áudio, sua agenda de revisões e notas de Image Occlusion."
+                "missing": "Sua agenda de revisões e notas de Image Occlusion."
             },
             "obsidian": {
                 "title": "Obsidian",
@@ -938,6 +947,8 @@
         "elsewhereCreating": "Seus conjuntos de outra página ainda estão sendo criados.",
         "elsewhereFailed_one": "{{count}} conjunto de outra página não foi criado.",
         "elsewhereFailed_other": "{{count}} conjuntos de outra página não foram criados.",
+        "elsewhereMedia_one": "{{count}} arquivo de imagem ou áudio de outra página não foi adicionado.",
+        "elsewhereMedia_other": "{{count}} arquivos de imagem e áudio de outra página não foram adicionados.",
         "elsewhereLink": "Abrir essa página"
     },
     "textbooks": {

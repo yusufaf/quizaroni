@@ -117,7 +117,8 @@ const canMatchExactly = (keys: Keys) =>
 const canMatchLoosely = (keys: Keys) =>
     !keys.hasFiles &&
     !keys.hasMediaNames &&
-    keys.looseTerm !== '' && keys.looseDefinition !== '';
+    keys.looseTerm !== '' &&
+    keys.looseDefinition !== '';
 
 /** Cards as the import's duplicate check sees them, with their media. */
 export const matchableCards = (

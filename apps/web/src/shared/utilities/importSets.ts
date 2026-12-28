@@ -1,6 +1,10 @@
-import { MAX_STUDYSET_BYTES, type TextbookCredit } from '@quizaroni/shared-types';
+import {
+    MAX_STUDYSET_BYTES,
+    type TextbookCredit,
+} from '@quizaroni/shared-types';
 import { DEFAULT_CATEGORIES } from 'shared/constants';
 import type { Card, StudysetMetadata } from 'shared/types';
+import type { OpenUpload } from 'state/api/uploadCardFile';
 import {
     type CardMedia,
     cardLabel,
@@ -18,11 +22,27 @@ export type SetDetails = {
     credits?: TextbookCredit[];
 };
 
+/**
+ * Why a file couldn't be added. `storageFull` and `other` may pass later. For
+ * `gone`, the card or its set was deleted in the meantime.
+ */
+export type MediaFailure =
+    | 'storageFull'
+    | 'setFull'
+    | 'gone'
+    | 'tooLarge'
+    | 'unsupported'
+    | 'unreadable'
+    | 'other';
+
 /** A file to add to a card once its set exists. */
 export type MediaJob = CardMedia & {
     cardUUID: string;
     /** What to call the card if the file can't be added. */
     label: string;
+    failure?: MediaFailure;
+    /** What a failed try left open, to carry on from. */
+    upload?: OpenUpload;
 };
 
 export type PlannedSet = {
@@ -90,11 +110,7 @@ export const setCategories = (cards: Card[]): string[] => {
 type ExtraBytes = (card: Card) => number;
 const noExtra: ExtraBytes = () => 0;
 
-const pack = (
-    cards: Card[],
-    cap: number,
-    extraBytes: ExtraBytes
-): Card[][] => {
+const pack = (cards: Card[], cap: number, extraBytes: ExtraBytes): Card[][] => {
     const parts: Card[][] = [];
     let seen = new Set<string>();
     let size = 0;
@@ -129,9 +145,7 @@ export const splitCards = (
     let biggest = 0;
     for (const card of cards) {
         const size =
-            cardBytes(card) +
-            extraBytes(card) +
-            addCategories(card, new Set());
+            cardBytes(card) + extraBytes(card) + addCategories(card, new Set());
         if (size > budget) {
             tooLarge.push(card);
         } else {

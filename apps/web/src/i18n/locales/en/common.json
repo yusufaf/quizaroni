@@ -925,7 +925,7 @@
         "dropTypes": "CSV, TXT, Markdown, JSON or Anki (.apkg, .colpkg), up to 100 MB",
         "pasteHeading": "Or paste your cards",
         "oneFileOnly": "Import one file at a time.",
-        "fileTooLarge": "This file is over 100 MB, which is too large to import. For an Anki file, export it again with Include media unticked.",
+        "fileTooLarge": "This file is over 100 MB, which is too large to import. For an Anki file, export one deck at a time, or untick Include media to leave out images and audio.",
         "unsupportedFile": "This file type can't be imported. Use a .csv, .txt, .md, .json, .apkg or .colpkg file. To import a spreadsheet, save it as CSV first.",
         "setTitle": "Set title",
         "titleRequired": "Enter a title",
@@ -963,6 +963,13 @@
         "nothingToCreate": "Nothing to create",
         "creatingHeading": "Creating your sets",
         "progress": "Creating set {{current}} of {{total}}",
+        "mediaHeading": "Adding images and audio",
+        "mediaProgress": "{{done}} of {{total}}",
+        "mediaLeft_one": "{{count}} image or audio file wasn't added",
+        "mediaLeft_other": "{{count}} images and audio files weren't added",
+        "mediaReasonSetFull": "the set is full",
+        "mediaReasonGone": "the card or its set was deleted",
+        "mediaReasonOther": "something went wrong",
         "createdHeading_one": "Created {{count}} set",
         "createdHeading_other": "Created {{count}} sets",
         "failedHeading": "Couldn't create your sets",
@@ -972,6 +979,8 @@
         "failedOther": "Something went wrong while saving this set.",
         "leftFailed_one": "{{count}} set wasn't created. Open the import page to see why.",
         "leftFailed_other": "{{count}} sets weren't created. Open the import page to see why.",
+        "leftMedia_one": "{{count}} image or audio file wasn't added. Open the import page to see why.",
+        "leftMedia_other": "{{count}} images and audio files weren't added. Open the import page to see why.",
         "retry": "Try again",
         "goToSets": "Go to my sets",
         "importMore": "Import more",
@@ -986,7 +995,7 @@
             "anki": {
                 "title": "Anki",
                 "steps": "In Anki, choose File > Export, pick Anki Deck Package, or Anki Collection Package for everything, and export. Drop the file here.",
-                "missing": "Images, audio, your review schedule, and Image Occlusion notes."
+                "missing": "Your review schedule and Image Occlusion notes."
             },
             "obsidian": {
                 "title": "Obsidian",
@@ -997,6 +1006,8 @@
         "elsewhereCreating": "Your sets from another page are still being created.",
         "elsewhereFailed_one": "{{count}} set from another page wasn't created.",
         "elsewhereFailed_other": "{{count}} sets from another page weren't created.",
+        "elsewhereMedia_one": "{{count}} image or audio file from another page wasn't added.",
+        "elsewhereMedia_other": "{{count}} images and audio files from another page weren't added.",
         "elsewhereLink": "Open that page"
     },
     "textbooks": {

@@ -2,7 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Link, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
-import { canRetry, type ImportItem } from 'state/stores/importSets';
+import type { ParseKeys } from 'i18next';
+import {
+    type MediaRow,
+    MediaRows,
+    skippedRows,
+} from 'components/ImportFlow/SkippedMediaList';
+import type { MediaFailure } from 'shared/utilities/importSets';
+import {
+    canRetry,
+    canRetryMedia,
+    failedMediaCount,
+    hasMediaLeft,
+    type ImportItem,
+} from 'state/stores/importSets';
 
 type Props = {
     items: ImportItem[];
@@ -17,6 +30,58 @@ const FAILURE_TEXT = {
     setLimit: 'errors.tooManySets',
     other: 'import.failedOther',
 } as const;
+
+// Null where one message stands for all the files.
+const MEDIA_FAILURE_KEY: Record<MediaFailure, ParseKeys<'common'> | null> = {
+    storageFull: null,
+    setFull: 'import.mediaReasonSetFull',
+    gone: 'import.mediaReasonGone',
+    tooLarge: 'create.mediaReasonTooLarge',
+    unsupported: 'create.mediaReasonUnsupported',
+    unreadable: 'create.mediaReasonUnreadable',
+    other: 'import.mediaReasonOther',
+};
+
+const failedRows = ({ media }: ImportItem): MediaRow[] => {
+    const rows = new Map<string, MediaRow>();
+    media.forEach(({ cardUUID, label, file, failure }) => {
+        if (!failure) return;
+        const row = rows.get(cardUUID) ?? { label, files: [] };
+        row.files.push({
+            name: file.name,
+            reasonKey: MEDIA_FAILURE_KEY[failure],
+        });
+        rows.set(cardUUID, row);
+    });
+    return [...rows.values()];
+};
+
+/** The images and audio a created set goes without. */
+const MediaLeft = ({ item }: { item: ImportItem }) => {
+    const { t } = useTranslation();
+    const count = item.skippedMedia.reduce(
+        (sum, { files }) => sum + files.length,
+        failedMediaCount(item)
+    );
+    return (
+        <>
+            {item.media.some(({ failure }) => failure === 'storageFull') && (
+                <Typography variant="body2">
+                    {t('errors.storageFull')}
+                </Typography>
+            )}
+            <Typography component="details" variant="body2">
+                <summary>{t('import.mediaLeft', { count })}</summary>
+                <MediaRows
+                    rows={[
+                        ...failedRows(item),
+                        ...skippedRows(item.skippedMedia),
+                    ]}
+                />
+            </Typography>
+        </>
+    );
+};
 
 /** What an import made, and what it couldn't. */
 const ImportResults = ({ items, onRetry, onMore, moreLabel }: Props) => {
@@ -71,6 +136,7 @@ const ImportResults = ({ items, onRetry, onMore, moreLabel }: Props) => {
                                     count: item.cardCount,
                                 })}
                             </Typography>
+                            {hasMediaLeft(item) && <MediaLeft item={item} />}
                         </Box>
                     ))}
                 </Box>
@@ -104,7 +170,7 @@ const ImportResults = ({ items, onRetry, onMore, moreLabel }: Props) => {
             </Box>
 
             <Stack direction="row" gap={1} flexWrap="wrap">
-                {failed.some(canRetry) && (
+                {(failed.some(canRetry) || created.some(canRetryMedia)) && (
                     <Button variant="contained" onClick={handleRetry}>
                         {t('import.retry')}
                     </Button>

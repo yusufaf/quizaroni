@@ -67,9 +67,7 @@ export const MediaRows = ({ rows }: { rows: MediaRow[] }) => {
                                     )
                                     .join(', ')}
                             </Typography>
-                            {leftOut && (
-                                <> {t('create.mediaCardLeftOut')}</>
-                            )}
+                            {leftOut && <> {t('create.mediaCardLeftOut')}</>}
                         </li>
                     ))}
             </Box>

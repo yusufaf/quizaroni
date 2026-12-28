@@ -150,7 +150,9 @@ describe('ImportFlow media on the import page', () => {
         );
 
         fireEvent.click(
-            screen.getByRole('checkbox', { name: 'create.previewSelectCard cat' })
+            screen.getByRole('checkbox', {
+                name: 'create.previewSelectCard cat',
+            })
         );
         expect(screen.getByText('create.apkgMediaFound 1')).toBeTruthy();
     });

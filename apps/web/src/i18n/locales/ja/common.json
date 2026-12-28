@@ -838,7 +838,7 @@
         "dropTypes": "CSV、TXT、Markdown、JSON、Anki（.apkg、.colpkg）、100 MBまで",
         "pasteHeading": "またはカードを貼り付け",
         "oneFileOnly": "ファイルは1つずつインポートしてください。",
-        "fileTooLarge": "このファイルは100 MBを超えているため、インポートできません。Ankiのファイルは、「メディアを含める」のチェックを外して書き出し直してください。",
+        "fileTooLarge": "このファイルは100 MBを超えているため、インポートできません。Ankiのファイルは、デッキを1つずつ書き出すか、「メディアを含める」のチェックを外して画像と音声を除いてください。",
         "unsupportedFile": "この種類のファイルはインポートできません。.csv、.txt、.md、.json、.apkg、.colpkgのいずれかを使用してください。スプレッドシートは先にCSVとして保存してください。",
         "setTitle": "セットのタイトル",
         "titleRequired": "タイトルを入力してください",
@@ -871,12 +871,19 @@
         "nothingToCreate": "作成するセットがありません",
         "creatingHeading": "セットを作成しています",
         "progress": "{{total}}個中{{current}}個目のセットを作成しています",
+        "mediaHeading": "画像と音声を追加しています",
+        "mediaProgress": "{{done}} / {{total}}",
+        "mediaLeft_other": "{{count}}個の画像・音声ファイルを追加できませんでした",
+        "mediaReasonSetFull": "セットの容量がいっぱいです",
+        "mediaReasonGone": "カードまたはセットが削除されました",
+        "mediaReasonOther": "問題が発生しました",
         "createdHeading_other": "{{count}}個のセットを作成しました",
         "failedHeading": "セットを作成できませんでした",
         "failedList_other": "{{count}}個のセットを作成できませんでした",
         "failedTooLarge": "このセットは大きすぎて保存できません。カードを減らしてインポートし直してください。",
         "failedOther": "このセットの保存中に問題が発生しました。",
         "leftFailed_other": "{{count}}個のセットを作成できませんでした。理由はインポートページで確認できます。",
+        "leftMedia_other": "{{count}}個の画像・音声ファイルを追加できませんでした。理由はインポートページで確認できます。",
         "retry": "再試行",
         "goToSets": "自分のセットへ",
         "importMore": "さらにインポート",
@@ -891,7 +898,7 @@
             "anki": {
                 "title": "Anki",
                 "steps": "Ankiで「ファイル」>「書き出す」を選び、形式に「Anki デッキパッケージ」（すべてを書き出す場合は「Anki コレクションパッケージ」）を選んで書き出します。ファイルをここにドロップします。",
-                "missing": "画像、音声、復習スケジュール、Image Occlusionのノート。"
+                "missing": "復習スケジュール、Image Occlusionのノート。"
             },
             "obsidian": {
                 "title": "Obsidian",
@@ -901,6 +908,7 @@
         },
         "elsewhereCreating": "別のページのセットをまだ作成しています。",
         "elsewhereFailed_other": "別のページの{{count}}個のセットを作成できませんでした。",
+        "elsewhereMedia_other": "別のページの{{count}}個の画像・音声ファイルを追加できませんでした。",
         "elsewhereLink": "そのページを開く"
     },
     "textbooks": {

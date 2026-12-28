@@ -866,7 +866,7 @@
         "dropTypes": "CSV, TXT, Markdown, JSON ou Anki (.apkg, .colpkg), jusqu'à 100 Mo",
         "pasteHeading": "Ou collez vos cartes",
         "oneFileOnly": "Importez un seul fichier à la fois.",
-        "fileTooLarge": "Ce fichier dépasse 100 Mo et est trop volumineux pour être importé. Pour un fichier Anki, exportez-le à nouveau en décochant Inclure les médias.",
+        "fileTooLarge": "Ce fichier dépasse 100 Mo et est trop volumineux pour être importé. Pour un fichier Anki, exportez un paquet à la fois, ou décochez Inclure les médias pour laisser de côté les images et l'audio.",
         "unsupportedFile": "Ce type de fichier ne peut pas être importé. Utilisez un fichier .csv, .txt, .md, .json, .apkg ou .colpkg. Pour importer une feuille de calcul, enregistrez-la d'abord au format CSV.",
         "setTitle": "Titre de la liste",
         "titleRequired": "Saisissez un titre",
@@ -904,6 +904,13 @@
         "nothingToCreate": "Rien à créer",
         "creatingHeading": "Création de vos listes",
         "progress": "Création de la liste {{current}} sur {{total}}",
+        "mediaHeading": "Ajout des images et de l'audio",
+        "mediaProgress": "{{done}} sur {{total}}",
+        "mediaLeft_one": "{{count}} fichier image ou audio n'a pas été ajouté",
+        "mediaLeft_other": "{{count}} fichiers image et audio n'ont pas été ajoutés",
+        "mediaReasonSetFull": "la liste est pleine",
+        "mediaReasonGone": "la carte ou sa liste a été supprimée",
+        "mediaReasonOther": "une erreur s'est produite",
         "createdHeading_one": "{{count}} liste créée",
         "createdHeading_other": "{{count}} listes créées",
         "failedHeading": "Impossible de créer vos listes",
@@ -913,6 +920,8 @@
         "failedOther": "Un problème est survenu lors de l'enregistrement de cette liste.",
         "leftFailed_one": "{{count}} liste n'a pas été créée. Ouvrez la page d'importation pour savoir pourquoi.",
         "leftFailed_other": "{{count}} listes n'ont pas été créées. Ouvrez la page d'importation pour savoir pourquoi.",
+        "leftMedia_one": "{{count}} fichier image ou audio n'a pas été ajouté. Ouvrez la page d'importation pour savoir pourquoi.",
+        "leftMedia_other": "{{count}} fichiers image et audio n'ont pas été ajoutés. Ouvrez la page d'importation pour savoir pourquoi.",
         "retry": "Réessayer",
         "goToSets": "Voir mes listes",
         "importMore": "Importer d'autres cartes",
@@ -927,7 +936,7 @@
             "anki": {
                 "title": "Anki",
                 "steps": "Dans Anki, choisissez Fichier > Exporter, sélectionnez le format Paquet de paquets Anki, ou Paquet de collection Anki pour tout exporter, et exportez. Déposez le fichier ici.",
-                "missing": "Les images, l'audio, votre calendrier de révision et les notes Image Occlusion."
+                "missing": "Votre calendrier de révision et les notes Image Occlusion."
             },
             "obsidian": {
                 "title": "Obsidian",
@@ -938,6 +947,8 @@
         "elsewhereCreating": "Vos listes d'une autre page sont encore en cours de création.",
         "elsewhereFailed_one": "{{count}} liste d'une autre page n'a pas été créée.",
         "elsewhereFailed_other": "{{count}} listes d'une autre page n'ont pas été créées.",
+        "elsewhereMedia_one": "{{count}} fichier image ou audio d'une autre page n'a pas été ajouté.",
+        "elsewhereMedia_other": "{{count}} fichiers image et audio d'une autre page n'ont pas été ajoutés.",
         "elsewhereLink": "Ouvrir cette page"
     },
     "textbooks": {
