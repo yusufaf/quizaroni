@@ -1,11 +1,40 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+import {
+    act,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { settleOfflineSetWrites, useGetStudyset } from 'state/api/studysetsAPI';
 import NotesDrawer from './NotesDrawer';
+import GlobalConfirmDialog from 'shared/components/GlobalConfirmDialog/GlobalConfirmDialog';
+
+const user = vi.hoisted(() => ({ confirm: undefined as boolean | undefined | null }));
+vi.mock('state/api/usersAPI', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('state/api/usersAPI')>()),
+    useGetUser: () => ({
+        data: {
+            user: { metadata: { confirmDestructiveActions: user.confirm } },
+        },
+    }),
+}));
+vi.mock('react-router-dom', () => ({
+    Link: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+    useNavigate: () => vi.fn(),
+    useLocation: () => ({ pathname: '/' }),
+}));
 
 const toastMock = vi.hoisted(() => ({
     success: vi.fn(),
@@ -216,6 +245,7 @@ describe('NotesDrawer failed note saves', () => {
 
     beforeEach(() => {
         pending = [];
+        user.confirm = false;
         vi.clearAllMocks();
         vi.stubGlobal(
             'fetch',
@@ -229,7 +259,13 @@ describe('NotesDrawer failed note saves', () => {
 
     const openCard = async () => {
         const client = new QueryClient();
-        renderWith(<LoadedDrawer />, client);
+        renderWith(
+            <>
+                <LoadedDrawer />
+                <GlobalConfirmDialog />
+            </>,
+            client
+        );
         fireEvent.click(await screen.findByText('cell'));
         return client;
     };
@@ -269,6 +305,30 @@ describe('NotesDrawer failed note saves', () => {
         await settled(client);
         expectOneError(message);
     });
+
+    it.each([true, undefined, null])(
+        'asks before deleting a note when confirmation is %s',
+        async (setting) => {
+            user.confirm = setting;
+            const client = await openCard();
+
+            deleteNote(0);
+            expect(screen.getByRole('dialog')).toBeTruthy();
+            expect(pending).toHaveLength(0);
+            fireEvent.click(
+                screen.getByRole('button', { name: 'buttons.cancel' })
+            );
+            expect(screen.getByText('middle')).toBeTruthy();
+            expect(pending).toHaveLength(0);
+
+            deleteNote(0);
+            fireEvent.click(
+                screen.getByRole('button', { name: 'buttons.delete' })
+            );
+            await answer(1, ok());
+            await settled(client);
+        }
+    );
 
     it('reports a failed edit when another note was edited meanwhile', async () => {
         const client = await openCard();

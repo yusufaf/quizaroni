@@ -302,6 +302,28 @@ describe('findEditorDuplicates', () => {
         expect(hints.has(other.cardUUID)).toBe(false);
     });
 
+    it('matches trimmed terms regardless of case and ignores whitespace-only terms', () => {
+        const first = card('  Photosynthesis  ', 'definition one');
+        const second = card('PHOTOSYNTHESIS', 'definition two');
+        const blank = card('  ', 'definition three');
+        const otherBlank = card('\t', 'definition four');
+
+        expect(
+            findEditorDuplicates([first, second, blank, otherBlank])
+        ).toEqual(
+            new Map([
+                [
+                    first.cardUUID,
+                    { matchUUID: second.cardUUID, kind: 'sameTerm' },
+                ],
+                [
+                    second.cardUUID,
+                    { matchUUID: first.cardUUID, kind: 'sameTerm' },
+                ],
+            ])
+        );
+    });
+
     it('keeps the strongest kind when a card has several twins', () => {
         const a = card('dog', 'perro');
         const b = card('perro', 'dog');

@@ -25,7 +25,7 @@ On a touch screen, swipe up to flip. After flipping, swipe left for **Again** or
 
 ![A flipped flashcard reading "the dog", with the Again, Hard, Good and Easy buttons below it showing 1d, 2d, 3d and 8d.](../../../assets/guide/flashcards.png)
 
-If a side has [audio](/guide/create-a-set/#add-audio), select its play button to hear it. To play it without selecting anything, select **Audio Off** so that it says **Audio On**. Audio on the front plays when the card appears, and audio on the back plays when you flip. Press R to hear the visible side again.
+If a side has [audio](/guide/create-a-set/#add-audio), select its play button to hear it. To play it without selecting anything, turn on **Audio** with the speaker button. The speaker is crossed out while audio is off. Audio on the front plays when the card appears, and audio on the back plays when you flip. Press R to hear the visible side again.
 
 ## Multiple Choice
 

@@ -166,7 +166,10 @@ test('card clips play while studying, resist drags and work offline', async ({
     await page.mouse.up();
     await playTerm.click({ trial: true });
 
-    await page.getByRole('button', { name: 'Audio Off' }).first().click();
+    await page
+        .getByRole('button', { name: 'Audio', exact: true })
+        .first()
+        .click();
     await expect.poll(async () => (await heard(page)).ended).toBe(1);
     await page.getByText('perro', { exact: true }).click();
     await expect.poll(async () => (await heard(page)).ended).toBe(2);

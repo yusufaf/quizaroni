@@ -146,15 +146,16 @@ const NewCardHeader = ({
                 <BoldTypography variant="h6" component="h3" color="primary">
                     {t('create.cardNumber', { number: index + 1 })}
                 </BoldTypography>
-                {duplicateKind && duplicateOfNumber !== undefined && (
-                    <Typography
-                        variant="caption"
-                        color="warning.main"
-                        sx={{ display: 'block' }}
-                    >
-                        {duplicateHintText(t, duplicateKind, duplicateOfNumber)}
-                    </Typography>
-                )}
+                <Typography
+                    role="status"
+                    variant="caption"
+                    color="warning.main"
+                    sx={{ display: 'block' }}
+                >
+                    {duplicateKind && duplicateOfNumber !== undefined
+                        ? duplicateHintText(t, duplicateKind, duplicateOfNumber)
+                        : null}
+                </Typography>
             </div>
             <CardActions>
                 <Tooltip title={t('create.changeTextColor')} placement="top">

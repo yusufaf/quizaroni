@@ -530,6 +530,7 @@
         "editNote": "Notiz bearbeiten",
         "saveNote": "Notiz speichern",
         "deleteNote": "Notiz löschen",
+        "deleteNoteConfirm": "Die Notiz wird dauerhaft gelöscht.",
         "addFailed": "Notiz konnte nicht hinzugefügt werden. Bitte versuche es erneut.",
         "editFailed": "Notiz konnte nicht gespeichert werden. Bitte versuche es erneut.",
         "deleteFailed": "Notiz konnte nicht gelöscht werden. Bitte versuche es erneut."
@@ -845,7 +846,8 @@
             "order": "Die Reihenfolge der Karten",
             "keepMine": "Meine Version behalten",
             "keepTheirs": "Andere Version behalten"
-        }
+        },
+        "tooLarge": "Dieses Lernset ist zu groß zum Speichern. Entferne einige Karten."
     },
     "import": {
         "title": "Karten importieren",
@@ -1061,7 +1063,8 @@
         "noMatches": "Keine Lernsets für \"{{searchTerm}}\" gefunden",
         "defaultTitle": "Kombiniertes Lernset",
         "defaultTitleFromSets": "Kombiniert: {{titles}}",
-        "defaultDescription": "Eine Kombination aus: {{titles}}"
+        "defaultDescription": "Eine Kombination aus: {{titles}}",
+        "tooLarge": "Diese Lernsets sind zu groß zum Kombinieren. Kombiniere weniger oder kleinere Lernsets."
     },
     "subjects": {
         "languages": "Sprachen",

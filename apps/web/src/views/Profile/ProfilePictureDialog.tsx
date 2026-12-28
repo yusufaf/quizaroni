@@ -9,8 +9,11 @@ import {
     CircularProgress,
     Alert,
 } from '@mui/material';
-import { CloudUpload as UploadIcon } from '@mui/icons-material';
-import { useState, useRef, useMemo } from 'react';
+import {
+    Check as CheckIcon,
+    CloudUpload as UploadIcon,
+} from '@mui/icons-material';
+import { useState, useRef, useMemo, useId } from 'react';
 import { StyledDialogActions } from 'styles/AppStyles';
 import StandardDialogTitle from 'components/StandardDialogTitle/StandardDialogTitle';
 import { User, AvatarMetadata } from 'shared/types';
@@ -44,6 +47,7 @@ const ProfilePictureDialog = ({ open, onClose, userData }: Props) => {
     const [uploading, setUploading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const presetGroupName = useId();
 
     const updateMetadataMutation = useUpdateUserMetadata();
     const uploadPictureMutation = useUploadProfilePicture();
@@ -178,7 +182,12 @@ const ProfilePictureDialog = ({ open, onClose, userData }: Props) => {
                         },
                     }}
                 >
-                    <Grid container spacing={2}>
+                    <Grid
+                        container
+                        spacing={2}
+                        role="radiogroup"
+                        aria-label={t('profilePictureDialog.presetAvatars')}
+                    >
                         {presetAvatars.map(({ preset, url }) => {
                             const isSelected = selectedPresetId === preset.id;
 
@@ -191,11 +200,11 @@ const ProfilePictureDialog = ({ open, onClose, userData }: Props) => {
                                     key={preset.id}
                                 >
                                     <Box
-                                        onClick={() =>
-                                            handlePresetSelect(preset, url)
-                                        }
+                                        component="label"
                                         sx={{
+                                            display: 'block',
                                             cursor: 'pointer',
+                                            position: 'relative',
                                             border: isSelected
                                                 ? '3px solid'
                                                 : '2px solid transparent',
@@ -205,14 +214,44 @@ const ProfilePictureDialog = ({ open, onClose, userData }: Props) => {
                                             borderRadius: '50%',
                                             overflow: 'hidden',
                                             transition: 'all 0.2s',
+                                            '&:has(:focus-visible)': {
+                                                outline: '2px solid',
+                                                outlineColor: 'primary.main',
+                                                outlineOffset: 2,
+                                            },
                                             '&:hover': {
                                                 transform: 'scale(1.05)',
                                             },
                                         }}
                                     >
+                                        <input
+                                            type="radio"
+                                            name={presetGroupName}
+                                            aria-label={preset.label}
+                                            checked={isSelected}
+                                            onChange={() =>
+                                                handlePresetSelect(preset, url)
+                                            }
+                                            style={{
+                                                position: 'absolute',
+                                                opacity: 0,
+                                            }}
+                                        />
+                                        {isSelected && (
+                                            <CheckIcon
+                                                aria-hidden="true"
+                                                sx={{
+                                                    position: 'absolute',
+                                                    top: '13%',
+                                                    right: '13%',
+                                                    bgcolor: 'background.paper',
+                                                    borderRadius: '50%',
+                                                }}
+                                            />
+                                        )}
                                         <img
                                             src={url}
-                                            alt={preset.label}
+                                            alt=""
                                             style={{
                                                 width: '100%',
                                                 height: 'auto',

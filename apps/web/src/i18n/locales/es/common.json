@@ -540,6 +540,7 @@
         "editNote": "Editar nota",
         "saveNote": "Guardar nota",
         "deleteNote": "Eliminar nota",
+        "deleteNoteConfirm": "La nota se eliminará de forma permanente.",
         "addFailed": "No se pudo añadir la nota. Inténtalo de nuevo.",
         "editFailed": "No se pudo guardar la nota. Inténtalo de nuevo.",
         "deleteFailed": "No se pudo eliminar la nota. Inténtalo de nuevo."
@@ -669,7 +670,10 @@
             "confirm": "Restablecer progreso",
             "success": "Progreso de estudio restablecido",
             "error": "No se pudo restablecer el progreso de estudio. Inténtalo de nuevo."
-        }
+        },
+        "searchCards": "Buscar tarjetas",
+        "clearSearch": "Borrar búsqueda",
+        "noCardsSearch": "Ninguna tarjeta coincide con la búsqueda."
     },
     "publicView": {
         "createdBy": "Creado por {{username}}",
@@ -882,7 +886,8 @@
             "order": "El orden de las tarjetas",
             "keepMine": "Conservar mi versión",
             "keepTheirs": "Conservar la otra versión"
-        }
+        },
+        "tooLarge": "Este set de estudio es demasiado grande para guardarlo. Prueba a quitar algunas tarjetas."
     },
     "import": {
         "title": "Importar tarjetas",
@@ -1098,7 +1103,8 @@
         "noMatches": "No se encontraron sets que coincidan con \"{{searchTerm}}\"",
         "defaultTitle": "Set de estudio combinado",
         "defaultTitleFromSets": "Combinado: {{titles}}",
-        "defaultDescription": "Una combinación de: {{titles}}"
+        "defaultDescription": "Una combinación de: {{titles}}",
+        "tooLarge": "Estos sets son demasiado grandes para combinarlos. Prueba con menos sets o con sets más pequeños."
     },
     "subjects": {
         "languages": "Idiomas",

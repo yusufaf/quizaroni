@@ -230,6 +230,8 @@ const CASES: [
         'ViewStudysetFilters.countPill',
         () => (
             <ViewStudysetFilters
+                searchTerm=""
+                setSearchTerm={noop}
                 selectedTab="all"
                 setSelectedTab={noop}
                 selectedStudyset={undefined}

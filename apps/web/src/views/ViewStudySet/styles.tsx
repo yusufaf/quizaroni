@@ -7,6 +7,7 @@ import {
     Paper,
     Tab,
     Tabs,
+    TextField,
     Typography,
 } from '@mui/material';
 import { styled } from '@mui/system';
@@ -232,6 +233,24 @@ export const CardFiltersContainer = styled(SpacedFlexContainer)({
     flexWrap: 'wrap',
     gap: '0.75rem 1rem',
 });
+
+// Search, sort and layout stay together when the filters wrap.
+export const CardControls = styled('div')({
+    display: 'flex',
+    flexWrap: 'wrap',
+    flexGrow: 1,
+    minWidth: 0,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: '0.75rem 1rem',
+});
+
+export const CardSearchField = styled(TextField)(({ theme }) => ({
+    flex: '1 1 12rem',
+    [theme.breakpoints.up('sm')]: {
+        maxWidth: '20rem',
+    },
+}));
 
 export const SortCardsDropdown = styled(FormControl)({
     width: '14rem',

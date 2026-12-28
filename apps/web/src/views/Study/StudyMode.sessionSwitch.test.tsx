@@ -266,15 +266,22 @@ describe('StudyMode session switching', () => {
         render(ui());
         await screen.findByText('Alpha three');
 
-        // The header and the bottom toolbar both have an audio toggle (#149).
-        fireEvent.click(
-            screen.getAllByRole('button', { name: 'header.audioOff' })[0]!
-        );
+        // Both controls expose the same name and reflect the same setting.
+        const audioButtons = (pressed: boolean) =>
+            screen.getAllByRole('button', { name: 'header.audio', pressed });
+        const disabled = audioButtons(false);
+        expect(disabled).toHaveLength(2);
+        fireEvent.click(disabled[0]!);
+        const enabled = audioButtons(true);
+        expect(enabled).toHaveLength(2);
 
         const session = useStudySessionStore.getState().activeSession;
         expect(session?.mode).toBe('review');
         expect(session?.settings.audioEnabled).toBe(true);
         expect(session?.cards.map((c) => c.cardUUID)).toEqual(['a3']);
+
+        fireEvent.click(enabled[1]!);
+        expect(audioButtons(false)).toHaveLength(2);
     });
 
     it.each(['multiple-choice', 'matching', 'type-write'])(
@@ -527,7 +534,7 @@ describe('StudyMode pending timers (#243)', () => {
     const toggleAudio = () => {
         const before = useStudySessionStore.getState().activeSession!;
         fireEvent.click(
-            screen.getAllByRole('button', { name: 'header.audioOff' })[0]!
+            screen.getAllByRole('button', { name: 'header.audio' })[0]!
         );
         const after = useStudySessionStore.getState().activeSession!;
         expect(after.settings.audioEnabled).toBe(true);

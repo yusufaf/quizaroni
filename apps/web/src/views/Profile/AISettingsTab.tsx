@@ -20,6 +20,8 @@ import {
 } from '@mui/icons-material';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
+import { useConfirmDestructiveAction } from 'hooks/useConfirmDestructiveAction';
 import { AIProvider, AI_PROVIDERS } from 'shared/ai/providers';
 import {
     saveApiKey,
@@ -52,6 +54,10 @@ const AISettingsTab = ({ userData }: Props) => {
     const [apiKey, setApiKey] = useState('');
     const [showApiKey, setShowApiKey] = useState(false);
     const [hasKey, setHasKey] = useState(false);
+    const confirmAction = useConfirmDestructiveAction(
+        provider,
+        userData.metadata.confirmDestructiveActions
+    );
 
     const [isTesting, setIsTesting] = useState(false);
     const [testResult, setTestResult] = useState<'success' | 'error' | null>(
@@ -131,12 +137,26 @@ const AISettingsTab = ({ userData }: Props) => {
         setTestResult(null);
     };
 
-    const handleDeleteKey = async () => {
+    const removeKey = async (selectedProvider: AIProvider) => {
+        try {
+            await deleteApiKey(selectedProvider);
+            setHasKey(false);
+            setApiKey('');
+            setTestResult(null);
+            toast.success(t('aiSettings.deleteKeySuccess'));
+        } catch {
+            toast.error(t('aiSettings.deleteKeyError'));
+        }
+    };
+
+    const handleDeleteKey = () => {
         if (!provider) return;
-        await deleteApiKey(provider as AIProvider);
-        setHasKey(false);
-        setApiKey('');
-        setTestResult(null);
+        confirmAction({
+            title: t('aiSettings.deleteKey'),
+            dialogMessage: t('aiSettings.deleteKeyConfirm'),
+            confirmButtonText: t('aiSettings.deleteKey'),
+            onConfirm: () => void removeKey(provider),
+        });
     };
 
     const handleTestConnection = async () => {

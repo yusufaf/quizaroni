@@ -143,8 +143,7 @@
         "streak": "Série : {{count}}",
         "score": "Score : {{score}}",
         "progress": "Carte {{current}} sur {{total}}",
-        "audioOn": "Audio activé",
-        "audioOff": "Audio désactivé",
+        "audio": "Audio",
         "settings": "Paramètres"
     },
     "matching": {

@@ -107,6 +107,10 @@ Anyone who can open the set can hear its audio. Copies that people save keep it,
 
 To take a label off one set, select **Edit Study Set** on its page and remove it from **Labels**.
 
+## Search within a set
+
+Open a set and type in **Search cards** to find a word in a term or definition. The search ignores capitalization and works in both the list and the grid. If you select a tab, only matching cards in that tab appear. Select **Clear search** to see all the cards in the current tab again.
+
 ## Mark cards as important
 
 On the set's page, select the star on a card (**Mark as important**). The **Important** tab then shows only those cards, and study modes opened from that tab use only them.

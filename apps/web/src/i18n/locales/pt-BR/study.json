@@ -143,8 +143,7 @@
         "streak": "Sequência: {{count}}",
         "score": "Pontos: {{score}}",
         "progress": "Cartão {{current}} de {{total}}",
-        "audioOn": "Áudio Ligado",
-        "audioOff": "Áudio Desligado",
+        "audio": "Áudio",
         "settings": "Configurações"
     },
     "matching": {

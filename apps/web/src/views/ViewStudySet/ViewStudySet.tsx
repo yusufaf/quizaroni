@@ -22,7 +22,7 @@ import useFooterOverlap from "hooks/useFooterOverlap";
 import useSortViewCards from "hooks/useSortViewCards";
 import SaveAnnouncement from "./SaveAnnouncement";
 import { SortDirection, Studyset } from "shared/types";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
@@ -244,6 +244,7 @@ const OwnedStudySet = (props: Props) => {
   const [selectedStudyMode, setSelectedStudyMode] = useState("");
 
   const [selectedTab, setSelectedTab] = useState(DEFAULT_CATEGORIES.ALL);
+  const [searchTerm, setSearchTerm] = useState("");
   const [selectedSort, setSelectedSort] = useState<string>("");
   const [sortDirection, setSortDirection] = useState<SortDirection>(
     SORT_DIRECTIONS.ASC,
@@ -278,6 +279,10 @@ const OwnedStudySet = (props: Props) => {
 
   // The notes and AI panels are viewport-fixed; keep them above the footer.
   useFooterOverlap();
+
+  useEffect(() => {
+    setSearchTerm("");
+  }, [studysetUUID]);
 
   // Sync view mode from metadata
   useEffect(() => {
@@ -316,7 +321,14 @@ const OwnedStudySet = (props: Props) => {
   const filteredViewFlashCards = useFilterViewCards({
     selectedTab,
     sortedViewFlashCards,
+    searchTerm,
   });
+
+  // Keyed by card, not UUID: older sets can hold cards that share one (#382).
+  const cardPositions = useMemo(
+    () => new Map(sortedViewFlashCards.map((card, index) => [card, index])),
+    [sortedViewFlashCards],
+  );
 
   /* #region Drag and Drop */
   const sensors = useSensors(
@@ -529,6 +541,8 @@ const OwnedStudySet = (props: Props) => {
         <ViewStudysetFilters
           selectedTab={selectedTab}
           setSelectedTab={setSelectedTab}
+          searchTerm={searchTerm}
+          setSearchTerm={setSearchTerm}
           selectedSort={selectedSort}
           setSelectedSort={setSelectedSort}
           selectedStudyset={selectedStudyset}
@@ -547,6 +561,10 @@ const OwnedStudySet = (props: Props) => {
                 totalCount={filteredViewFlashCards.length}
             /> */}
         {filteredViewFlashCards.length === 0 &&
+        (selectedStudyset.cards?.length ?? 0) > 0 &&
+        searchTerm.trim() ? (
+          <NoCardsMessage role="status">{t("viewStudySet.noCardsSearch")}</NoCardsMessage>
+        ) : filteredViewFlashCards.length === 0 &&
         selectedTab !== DEFAULT_CATEGORIES.ALL ? (
           <NoCardsMessage>{t("viewStudySet.noCardsCategory")}</NoCardsMessage>
         ) : filteredViewFlashCards.length === 0 ? (
@@ -557,7 +575,7 @@ const OwnedStudySet = (props: Props) => {
               <ViewStudySetCardGrid
                 key={card.cardUUID}
                 card={card}
-                index={index}
+                index={cardPositions.get(card) ?? index}
                 selectedStudyset={selectedStudyset}
               />
             ))}
@@ -578,7 +596,7 @@ const OwnedStudySet = (props: Props) => {
                   <ViewStudySetCard
                     key={cardUUID}
                     card={card}
-                    index={index}
+                    index={cardPositions.get(card) ?? index}
                     selectedStudyset={selectedStudyset}
                   />
                 );

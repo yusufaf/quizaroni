@@ -27,6 +27,8 @@ Pick a language under **Interface Language**. English and Español are complete.
 
 The **Customization** tab also has date and time formats, **Confirm Destructive Actions**, the **Default Download Format**, the **Text-to-Speech Voice** and **Haptic Feedback**. **Manage Labels** and **Manage Named Colors** let you edit your labels and saved card colors.
 
+With **Confirm Destructive Actions** on, Quizaroni asks before you delete a note, clear a saved AI chat, or remove a saved API key. With it off, those actions run immediately. Quizaroni reports whether deleting a saved API key succeeded.
+
 ## Accessibility
 
 Change **Font Size** to make text bigger or smaller everywhere in the app.

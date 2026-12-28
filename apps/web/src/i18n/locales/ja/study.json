@@ -137,8 +137,7 @@
         "streak": "{{count}}連続",
         "score": "スコア: {{score}}",
         "progress": "カード {{current}} / {{total}}",
-        "audioOn": "音声オン",
-        "audioOff": "音声オフ",
+        "audio": "音声",
         "settings": "設定"
     },
     "matching": {

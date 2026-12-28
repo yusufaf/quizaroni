@@ -5,25 +5,32 @@ import { Card } from 'shared/types';
 type UseFilterViewCardsProps = {
     selectedTab: string;
     sortedViewFlashCards: Card[];
+    searchTerm?: string;
 };
 
-export default function useFilterViewCards(props: UseFilterViewCardsProps) {
-    const { selectedTab, sortedViewFlashCards } = props;
-
-    const filteredViewFlashCards = useMemo(() => {
-        switch (selectedTab) {
-            case DEFAULT_CATEGORIES.ALL:
-                return sortedViewFlashCards;
-            case DEFAULT_CATEGORIES.IMPORTANT:
-                return [...sortedViewFlashCards].filter((value) => {
-                    return value.important;
-                });
-            default:
-                return [...sortedViewFlashCards].filter((value) => {
-                    return (value.categories ?? []).includes(selectedTab);
-                });
+export default function useFilterViewCards({
+    selectedTab,
+    sortedViewFlashCards,
+    searchTerm = '',
+}: UseFilterViewCardsProps) {
+    return useMemo(() => {
+        const query = searchTerm.trim().toLowerCase();
+        if (!query && selectedTab === DEFAULT_CATEGORIES.ALL) {
+            return sortedViewFlashCards;
         }
-    }, [selectedTab, sortedViewFlashCards]);
 
-    return filteredViewFlashCards;
+        return sortedViewFlashCards.filter((card) => {
+            const matchesTab =
+                selectedTab === DEFAULT_CATEGORIES.ALL ||
+                (selectedTab === DEFAULT_CATEGORIES.IMPORTANT
+                    ? card.important
+                    : card.categories?.includes(selectedTab));
+            return (
+                matchesTab &&
+                (!query ||
+                    card.term.toLowerCase().includes(query) ||
+                    card.definition.toLowerCase().includes(query))
+            );
+        });
+    }, [selectedTab, sortedViewFlashCards, searchTerm]);
 }

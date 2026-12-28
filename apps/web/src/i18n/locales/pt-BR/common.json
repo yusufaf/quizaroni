@@ -531,6 +531,7 @@
         "editNote": "Editar nota",
         "saveNote": "Salvar nota",
         "deleteNote": "Excluir nota",
+        "deleteNoteConfirm": "A nota será excluída permanentemente.",
         "addFailed": "Não foi possível adicionar a nota. Tente novamente.",
         "editFailed": "Não foi possível salvar a nota. Tente novamente.",
         "deleteFailed": "Não foi possível excluir a nota. Tente novamente."
@@ -846,7 +847,8 @@
             "order": "A ordem dos cartões",
             "keepMine": "Manter minha versão",
             "keepTheirs": "Manter a outra versão"
-        }
+        },
+        "tooLarge": "Este conjunto de estudo é grande demais para salvar. Remova alguns cartões."
     },
     "import": {
         "title": "Importar cartões",
@@ -1062,7 +1064,8 @@
         "noMatches": "Nenhum conjunto encontrado para \"{{searchTerm}}\"",
         "defaultTitle": "Conjunto de Estudo Combinado",
         "defaultTitleFromSets": "Combinado: {{titles}}",
-        "defaultDescription": "Uma combinação de: {{titles}}"
+        "defaultDescription": "Uma combinação de: {{titles}}",
+        "tooLarge": "Estes conjuntos são grandes demais para combinar. Combine menos conjuntos ou conjuntos menores."
     },
     "subjects": {
         "languages": "Idiomas",

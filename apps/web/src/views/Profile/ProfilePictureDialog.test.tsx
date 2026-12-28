@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import { createLightTheme } from 'shared/theme/themes';
 import { DEFAULT_USER_DATA } from 'shared/constants';
@@ -47,6 +47,24 @@ describe('ProfilePictureDialog', () => {
         ).toBeTruthy();
     });
 
+    it('offers the presets as one radio group and marks the choice with a check', () => {
+        renderDialog();
+        const group = screen.getByRole('radiogroup', {
+            name: 'profilePictureDialog.presetAvatars',
+        });
+        const radios = within(group).getAllByRole<HTMLInputElement>('radio');
+        expect(radios[0]!.name).not.toBe('');
+        expect(new Set(radios.map((radio) => radio.name)).size).toBe(1);
+        expect(radios.some((radio) => radio.checked)).toBe(false);
+
+        fireEvent.click(radios[1]!);
+
+        expect(radios.filter((radio) => radio.checked)).toEqual([radios[1]]);
+        const checks = within(group).getAllByTestId('CheckIcon');
+        expect(checks).toHaveLength(1);
+        expect(radios[1]!.closest('label')!.contains(checks[0]!)).toBe(true);
+    });
+
     it('generates avatar URLs once, not on every render', () => {
         const generateSpy = vi.spyOn(avatarUtils, 'generateDiceBearUrl');
         try {
@@ -56,7 +74,9 @@ describe('ProfilePictureDialog', () => {
 
             // Selecting a preset re-renders the dialog; no avatar
             // URLs should be regenerated.
-            fireEvent.click(screen.getByAltText('Adventurer 1'));
+            fireEvent.click(
+                screen.getByRole('radio', { name: 'Adventurer 1' })
+            );
             expect(generateSpy.mock.calls.length).toBe(40);
         } finally {
             generateSpy.mockRestore();

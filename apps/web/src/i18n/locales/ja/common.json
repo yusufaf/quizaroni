@@ -521,6 +521,7 @@
         "editNote": "メモを編集",
         "saveNote": "メモを保存",
         "deleteNote": "メモを削除",
+        "deleteNoteConfirm": "このメモは完全に削除されます。",
         "addFailed": "メモを追加できませんでした。もう一度お試しください。",
         "editFailed": "メモを保存できませんでした。もう一度お試しください。",
         "deleteFailed": "メモを削除できませんでした。もう一度お試しください。"
@@ -819,7 +820,8 @@
             "order": "カードの並び順",
             "keepMine": "自分のバージョンを残す",
             "keepTheirs": "もう一方のバージョンを残す"
-        }
+        },
+        "tooLarge": "この学習セットは大きすぎて保存できません。カードを減らしてください。"
     },
     "import": {
         "title": "カードをインポート",
@@ -1014,7 +1016,8 @@
         "noMatches": "「{{searchTerm}}」に一致するセットが見つかりませんでした",
         "defaultTitle": "組み合わせた学習セット",
         "defaultTitleFromSets": "組み合わせ: {{titles}}",
-        "defaultDescription": "組み合わせ元: {{titles}}"
+        "defaultDescription": "組み合わせ元: {{titles}}",
+        "tooLarge": "これらのセットは大きすぎて組み合わせられません。数を減らすか、小さいセットを選んでください。"
     },
     "subjects": {
         "languages": "語学",

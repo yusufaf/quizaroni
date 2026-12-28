@@ -170,9 +170,8 @@
         "streak": "Racha de {{count}}",
         "score": "Puntos: {{score}}",
         "progress": "Tarjeta {{current}} de {{total}}",
-        "audioOn": "Audio activado",
-        "audioOff": "Audio desactivado",
-        "settings": "Ajustes"
+        "settings": "Ajustes",
+        "audio": "Audio"
     },
     "matching": {
         "time": "Tiempo: {{time}}",

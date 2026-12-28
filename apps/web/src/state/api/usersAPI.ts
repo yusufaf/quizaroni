@@ -201,6 +201,8 @@ export const useUploadProfilePicture = () => {
 export const useUpdateNotificationPreferences = () => {
     const queryClient = useQueryClient();
     return useMutation({
+        // One at a time, so the last of several quick changes is the one kept.
+        scope: { id: 'notification-preferences' },
         mutationFn: async ({
             updates,
         }: UpdateNotificationPreferencesRequest) => {

@@ -109,24 +109,31 @@ vi.mock('./NotificationsDialog/NotificationsDialog', () => ({
 vi.mock('./PrintDialog/PrintDialog', () => ({ default: () => null }));
 vi.mock('./StudysetActions/StudysetActions', () => ({ default: () => null }));
 vi.mock('./StudysetSettings/StudysetSettings', () => ({ default: () => null }));
-vi.mock('./ViewStudySetCard', () => ({ default: () => null }));
-vi.mock('./ViewStudySetCardGrid', () => ({ default: () => null }));
-// Only the layout toggle, so a test can change the view mode.
-vi.mock('./ViewStudysetFilters/ViewStudysetFilters', () => ({
-    default: ({
-        viewMode,
-        setViewMode,
-    }: {
-        viewMode: string;
-        setViewMode: (mode: string) => void;
-    }) => (
-        <>
-            <span data-testid="view-mode">{viewMode}</span>
-            <button title="viewStudySet.listView" onClick={() => setViewMode('list')} />
-            <button title="viewStudySet.gridView" onClick={() => setViewMode('grid')} />
-        </>
+vi.mock('./ViewStudySetCard', () => ({
+    default: ({ card, index }: { card: typeof EMPTY_CARD; index: number }) => (
+        <div data-testid="list-card" data-number={index + 1}>{card.term}</div>
     ),
 }));
+vi.mock('./ViewStudySetCardGrid', () => ({
+    default: ({ card }: { card: typeof EMPTY_CARD }) => <div data-testid="grid-card">{card.term}</div>,
+}));
+let showRealFilters = false;
+vi.mock('./ViewStudysetFilters/ViewStudysetFilters', async (importOriginal) => {
+    const { default: Filters } =
+        await importOriginal<typeof import('./ViewStudysetFilters/ViewStudysetFilters')>();
+    return {
+        default: (props: React.ComponentProps<typeof Filters>) => {
+            const { viewMode, setViewMode } = props;
+            return showRealFilters ? <Filters {...props} /> : (
+                <>
+                    <span data-testid="view-mode">{viewMode}</span>
+                    <button title="viewStudySet.listView" onClick={() => setViewMode('list')} />
+                    <button title="viewStudySet.gridView" onClick={() => setViewMode('grid')} />
+                </>
+            );
+        },
+    };
+});
 vi.mock('./StudyModesGrid/StudyModesGrid', () => ({ default: () => null }));
 vi.mock('./NotesDrawer/NotesDrawer', () => ({ default: () => null }));
 vi.mock('./AIChatPanel/AIChatPanel', () => ({ default: () => null }));
@@ -372,6 +379,21 @@ describe('ViewStudySet lastViewed', () => {
             expect(qc.getQueryState(['studysets', ID1])?.status).toBe('error')
         );
         await screen.findByText('publicView.unavailableTitle');
+        expect(publicCalls()).toHaveLength(1);
+        expect(screen.queryByText('viewStudySet.backToStudySets')).toBeNull();
+        expect(qc.getMutationCache().getAll()).toHaveLength(0);
+        expect(updateCalls()).toHaveLength(0);
+    });
+
+    it('does not record lastViewed from a cached copy when the refetch fails with a server error', async () => {
+        getStudyset = () => json(500, { message: 'boom' });
+        const { qc } = renderView((client) =>
+            client.setQueryData(['studysets', ID1], { studyset: ownedSet(ID1) })
+        );
+
+        await waitFor(() =>
+            expect(qc.getQueryState(['studysets', ID1])?.status).toBe('error')
+        );
         expect(qc.getMutationCache().getAll()).toHaveLength(0);
         expect(updateCalls()).toHaveLength(0);
     });
@@ -723,6 +745,53 @@ describe('ViewStudySet for a class set', () => {
         await screen.findByText('publicView.unavailableTitle');
         expect(screen.queryByText('classSet.readOnly')).toBeNull();
         expect(await getDatabase().classSets.count()).toBe(0);
+    });
+});
+
+describe('ViewStudySet card search', () => {
+    it('filters both layouts, combines with a tab, and clears the search', async () => {
+        showRealFilters = true;
+        try {
+            getStudyset = (id) => json(200, {
+                studyset: ownedSet(id, {
+                    cards: [
+                        { ...EMPTY_CARD, cardUUID: '1', term: 'Apple', definition: 'Fruit', important: true },
+                        { ...EMPTY_CARD, cardUUID: '2', term: 'Pear', definition: 'Fruit' },
+                        { ...EMPTY_CARD, cardUUID: '3', term: 'Train', definition: 'Vehicle' },
+                    ],
+                }),
+            });
+            const { rerender } = renderView();
+            const search = await screen.findByRole('textbox', { name: 'viewStudySet.searchCards' });
+            fireEvent.change(search, { target: { value: 'FRUIT' } });
+            expect(screen.getAllByTestId('list-card').map((card) => card.textContent)).toEqual(['Apple', 'Pear']);
+
+            // A match keeps its number in the set.
+            fireEvent.change(search, { target: { value: 'train' } });
+            expect(screen.getByTestId('list-card').dataset.number).toBe('3');
+            fireEvent.change(search, { target: { value: 'FRUIT' } });
+
+            fireEvent.click(screen.getByRole('tab', { name: 'viewStudySet.important' }));
+            expect(screen.getAllByTestId('list-card').map((card) => card.textContent)).toEqual(['Apple']);
+            fireEvent.click(screen.getByTitle('viewStudySet.gridView'));
+            expect(screen.getAllByTestId('grid-card').map((card) => card.textContent)).toEqual(['Apple']);
+
+            fireEvent.change(search, { target: { value: 'vehicle' } });
+            expect(screen.queryAllByTestId('grid-card')).toHaveLength(0);
+            expect(screen.getByRole('status').textContent).toBe('viewStudySet.noCardsSearch');
+            fireEvent.click(screen.getByRole('button', { name: 'viewStudySet.clearSearch' }));
+            expect(screen.getAllByTestId('grid-card').map((card) => card.textContent)).toEqual(['Apple']);
+
+            fireEvent.change(search, { target: { value: 'apple' } });
+            routeId = ID2;
+            rerender();
+            const nextSearch = await screen.findByRole<HTMLInputElement>('textbox', {
+                name: 'viewStudySet.searchCards',
+            });
+            expect(nextSearch.value).toBe('');
+        } finally {
+            showRealFilters = false;
+        }
     });
 });
 

@@ -178,6 +178,18 @@ describe('CombineSets', () => {
         consoleSpy.mockRestore();
     });
 
+    it('shows a specific size error when the server rejects a large combination', async () => {
+        createMock.mockRejectedValue(new HttpError(413, 'too large', '{}'));
+        const consoleSpy = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => {});
+
+        combineBothSets();
+
+        await expectFailureHandled('combineSets.tooLarge');
+        consoleSpy.mockRestore();
+    });
+
     it('treats a response for a different set as a failure', async () => {
         createMock.mockResolvedValue({
             studyset: { studysetUUID: 'server-made-id' },

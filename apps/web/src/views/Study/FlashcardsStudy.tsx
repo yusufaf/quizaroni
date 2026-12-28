@@ -1188,15 +1188,11 @@ const FlashcardsStudy = ({
                         <Replay fontSize="inherit" />
                     </IconButton>
                 </Tooltip>
-                <Tooltip
-                    title={
-                        activeSession.settings.audioEnabled
-                            ? t('header.audioOn')
-                            : t('header.audioOff')
-                    }
-                >
+                <Tooltip title={t('header.audio')}>
                     <IconButton
                         onClick={handleAudioToggle}
+                        aria-label={t('header.audio')}
+                        aria-pressed={activeSession.settings.audioEnabled}
                         color="primary"
                         size="large"
                     >

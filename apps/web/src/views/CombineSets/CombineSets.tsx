@@ -28,6 +28,7 @@ import {
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { BoldTypography, SpacedFlexContainer } from 'styles/AppStyles';
 import { accountLimitMessage } from 'shared/utilities/accountLimit';
+import { isHttpStatus } from 'state/api/apiClient';
 import { randomUUID } from 'shared/utilities/uuid';
 import { shuffle } from 'shared/utilities/shuffle';
 
@@ -153,7 +154,12 @@ const CombineSets = () => {
             navigate(`/view/${newUUID}`);
         } catch (e) {
             console.error(e);
-            toast.error(t(accountLimitMessage(e) ?? 'combineSets.failed'), {
+            const message =
+                accountLimitMessage(e) ??
+                (isHttpStatus(e, 413)
+                    ? 'combineSets.tooLarge'
+                    : 'combineSets.failed');
+            toast.error(t(message), {
                 position: toast.POSITION.BOTTOM_LEFT,
                 toastId: 'combineSets:failed',
             });

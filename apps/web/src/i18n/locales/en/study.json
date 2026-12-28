@@ -170,9 +170,8 @@
         "streak": "{{count}} Streak",
         "score": "Score: {{score}}",
         "progress": "Card {{current}} of {{total}}",
-        "audioOn": "Audio On",
-        "audioOff": "Audio Off",
-        "settings": "Settings"
+        "settings": "Settings",
+        "audio": "Audio"
     },
     "matching": {
         "time": "Time: {{time}}",
