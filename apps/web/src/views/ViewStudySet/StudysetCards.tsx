@@ -15,7 +15,7 @@ import {
 import { memo, useDeferredValue, useMemo } from 'react';
 import { VIEWSET_LAYOUTS } from 'shared/constants';
 import type { Card } from 'shared/types';
-import useGradualCount from 'hooks/useGradualCount';
+import useGradualKeys from 'hooks/useGradualKeys';
 import { cardKeys } from 'shared/utilities/cardKeys';
 import { ViewCardsGridContainer } from './styles';
 import type { CardDisplay } from './useCardDisplay';
@@ -27,14 +27,14 @@ import ViewStudySetCardGrid from './ViewStudySetCardGrid';
 // every sortable card.
 const KEYBOARD_OPTIONS = { coordinateGetter: sortableKeyboardCoordinates };
 
+const NO_KEYS: string[] = [];
+
 type Props = {
     /** The cards that match the tab and the search, in the chosen order. */
     cards: Card[];
     /** Each card's place in the whole set. */
     positions: Map<Card, number>;
     viewMode: string;
-    /** Changes when a different list is shown: another tab, search, order or layout. */
-    view: string;
     display: CardDisplay;
     aiAllowed: boolean;
     saveCards: SaveCards;
@@ -44,7 +44,6 @@ const StudysetCards = ({
     cards,
     positions,
     viewMode,
-    view,
     display,
     aiAllowed,
     saveCards,
@@ -62,8 +61,8 @@ const StudysetCards = ({
     // so add those in steps too. Deferred, so that taking them away is split up
     // as well.
     const showExplain = useDeferredValue(aiAllowed);
-    const shown = cards.slice(0, useGradualCount(cards.length, view));
-    const explained = useGradualCount(cards.length, `${view}|${showExplain}`);
+    const shown = useGradualKeys(keys);
+    const explained = useGradualKeys(showExplain ? keys : NO_KEYS);
 
     const handleDragEnd = ({ active, over }: DragEndEvent) => {
         if (over && active.id !== over.id) {
@@ -74,14 +73,17 @@ const StudysetCards = ({
     if (viewMode === VIEWSET_LAYOUTS.GRID) {
         return (
             <ViewCardsGridContainer>
-                {shown.map((card, i) => (
-                    <ViewStudySetCardGrid
-                        key={keys[i]}
-                        card={card}
-                        display={display}
-                        saveCards={saveCards}
-                    />
-                ))}
+                {cards.map(
+                    (card, i) =>
+                        shown.has(keys[i]!) && (
+                            <ViewStudySetCardGrid
+                                key={keys[i]}
+                                card={card}
+                                display={display}
+                                saveCards={saveCards}
+                            />
+                        )
+                )}
             </ViewCardsGridContainer>
         );
     }
@@ -93,16 +95,19 @@ const StudysetCards = ({
             onDragEnd={handleDragEnd}
         >
             <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-                {shown.map((card, i) => (
-                    <ViewStudySetCard
-                        key={keys[i]}
-                        card={card}
-                        index={positions.get(card) ?? i}
-                        display={display}
-                        aiAllowed={showExplain && i < explained}
-                        saveCards={saveCards}
-                    />
-                ))}
+                {cards.map(
+                    (card, i) =>
+                        shown.has(keys[i]!) && (
+                            <ViewStudySetCard
+                                key={keys[i]}
+                                card={card}
+                                index={positions.get(card) ?? i}
+                                display={display}
+                                aiAllowed={explained.has(keys[i]!)}
+                                saveCards={saveCards}
+                            />
+                        )
+                )}
             </SortableContext>
         </DndContext>
     );

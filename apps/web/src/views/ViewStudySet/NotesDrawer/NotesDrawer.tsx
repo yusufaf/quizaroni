@@ -349,8 +349,8 @@ const NotesDrawer = (props: Props) => {
       {rows.length > 0 ? (
         <Box sx={{ pl: "0.5rem", pr: "1.5rem", pb: "1rem" }}>
           <NotesCardList
+            key={studysetUUID}
             rows={rows}
-            view={JSON.stringify([studysetUUID, searchQuery])}
             openNotes={openNotes}
             studysetUUID={studysetUUID}
             editKey={currentEditKey}

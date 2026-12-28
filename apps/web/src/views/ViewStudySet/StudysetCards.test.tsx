@@ -43,7 +43,6 @@ const show = (aiAllowed: boolean) =>
                     cards={cards}
                     positions={positions}
                     viewMode="list"
-                    view="all"
                     display={{} as CardDisplay}
                     aiAllowed={aiAllowed}
                     saveCards={saveCards}

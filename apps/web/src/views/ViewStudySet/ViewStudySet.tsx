@@ -529,17 +529,11 @@ const OwnedStudySet = (props: Props) => {
           <NoCardsMessage>{t("viewStudySet.noCardsInSet")}</NoCardsMessage>
         ) : (
           <StudysetCards
+            // Another set or layout mounts new cards, so its batches start over.
+            key={`${studysetUUID} ${viewMode}`}
             cards={filteredViewFlashCards}
             positions={cardPositions}
             viewMode={viewMode}
-            view={JSON.stringify([
-              studysetUUID,
-              viewMode,
-              selectedTab,
-              searchTerm,
-              selectedSort,
-              sortDirection,
-            ])}
             display={cardDisplay}
             aiAllowed={aiAllowed}
             saveCards={saveCards}

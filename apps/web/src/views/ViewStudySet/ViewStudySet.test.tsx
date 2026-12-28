@@ -1031,8 +1031,13 @@ describe('ViewStudySet with a large set', () => {
         const search = screen.getByRole('textbox', {
             name: 'viewStudySet.searchCards',
         });
-        fireEvent.change(search, { target: { value: 'term 1300' } });
-        await waitFor(() => expect(termsIn(testId)).toEqual(['term 1300']));
+        // A card that still matches stays, or its audio would stop.
+        const match = screen.getAllByTestId(testId)[1296];
+        fireEvent.change(search, { target: { value: 'term' } });
+        expect(termsIn(testId)).toEqual(allTerms);
+        fireEvent.change(search, { target: { value: 'term 1297' } });
+        await waitFor(() => expect(termsIn(testId)).toEqual(['term 1297']));
+        expect(screen.getByTestId(testId)).toBe(match);
         fireEvent.change(search, { target: { value: '' } });
         await hasAll(testId);
 

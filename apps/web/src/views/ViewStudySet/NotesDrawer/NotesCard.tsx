@@ -14,7 +14,7 @@ import {
     Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import useGradualCount from 'hooks/useGradualCount';
+import useGradualKeys from 'hooks/useGradualKeys';
 import {
     type ComponentProps,
     createContext,
@@ -50,8 +50,6 @@ type CardProps = SharedProps & { card: Card; expanded: boolean };
 type ListProps = SharedProps & {
     rows: NotesRow[];
     openNotes: OpenCardNotes;
-    /** Changes when a different list is shown: another set or search. */
-    view: string;
 };
 
 // Through context, because moving a card changes the number of every card it
@@ -230,25 +228,25 @@ const NotesCard = memo(function NotesCard({
 });
 
 /**
- * One row per card, mounted in batches. The count lives here, not in the
+ * One row per card, mounted in batches. What is mounted is tracked here, not in the
  * drawer, so it starts over each time the panel opens.
  */
 export const NotesCardList = memo(function NotesCardList({
     rows,
     openNotes,
-    view,
     editKey,
     isCreating,
     ...shared
 }: ListProps) {
     const deferredRows = useDeferredValue(rows);
-    const count = useGradualCount(deferredRows.length, view);
     const keys = useMemo(
         () => cardKeys(deferredRows.map(({ card }) => card)),
         [deferredRows]
     );
+    const shown = useGradualKeys(keys);
 
-    return deferredRows.slice(0, count).map(({ card, cardNumber }, i) => {
+    return deferredRows.map(({ card, cardNumber }, i) => {
+        if (!shown.has(keys[i]!)) return null;
         const expanded = openNotes.has(card.cardUUID);
         return (
             <CardNumberContext.Provider key={keys[i]} value={cardNumber}>
