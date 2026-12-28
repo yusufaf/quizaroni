@@ -43,7 +43,8 @@ https://beta.quizaroni.com runs the latest `main` (`.github/workflows/beta.yml`,
 - Sign in as `beta@example.com` with the `QZ_ADMIN_PASSWORD` Fly secret. Anyone can reach the site, but sign-up needs an invite. Use test content only, never a copy of quizaroni.com's data.
 - Its data stays between deploys, so use it now and then with sets, images and classes: that's what an upgrade is tested on. Use a normal browser window, so the web app's own stored data gets upgraded too.
 - Classes, the class stream, leaderboards and textbooks are on. No email, no Google or GitHub sign-in, no analytics.
-- A push deploys only if it's still the head of `main` once built. It doesn't wait for `ci`, so a commit that fails there can still reach the beta.
+- A push deploys only if it's still the head of `main` once built. It doesn't wait for `ci`, so a commit that fails there can still reach the beta. Re-running an old run can replace a waiting deploy; if the beta is then behind `main`, run the `beta` workflow by hand.
+- All visitors share one sign-in rate limit, as on the PR preview, so someone hammering it can lock you out until they stop.
 - Keep `--ha=false` in the deploy: a second machine would have its own database.
 - An older build refuses a database a newer one upgraded, so don't roll back. Fix `main` first, or the same migration runs again. Then, if the data is damaged:
   1. `fly volumes list -a quizaroni-beta`, then `fly volumes snapshots list <volume id>` to pick a daily snapshot (kept 14 days).
