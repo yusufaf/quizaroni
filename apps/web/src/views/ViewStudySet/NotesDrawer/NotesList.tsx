@@ -2,6 +2,8 @@ import { Tooltip, IconButton } from '@mui/material';
 import { SimpleFlexContainer, FlexColumn } from 'styles/AppStyles';
 import EditableTextField from 'components/EditableTextField/EditableTextField';
 import useCustomMutation from 'hooks/useCustomMutation';
+import { useConfirmDestructiveAction } from 'hooks/useConfirmDestructiveAction';
+import { useGetUser } from 'state/api/usersAPI';
 import { Card, Note } from 'shared/types';
 import { useDeleteNote } from 'state/api/studysetsAPI';
 import { EMPTY_NOTE_PLACEHOLDER } from 'shared/constants';
@@ -31,6 +33,11 @@ const NoteList = ({
     const { t } = useTranslation();
     const [noteBeingDeleted, setNoteBeingDeleted] = useState<string>('');
     const { cardUUID } = useMemo(() => card, [card]);
+    const { data: { user } = {} } = useGetUser();
+    const confirmAction = useConfirmDestructiveAction(
+        studysetUUID,
+        user?.metadata?.confirmDestructiveActions
+    );
 
     const {
         mutate: deleteNote,
@@ -49,15 +56,16 @@ const NoteList = ({
         },
     });
 
-    const handleDeleteNote = (noteUUID: string) => {
-        setNoteBeingDeleted(noteUUID);
-
-        deleteNote({
-            studysetUUID,
-            cardUUID,
-            noteUUID,
+    const handleDeleteNote = (noteUUID: string) =>
+        confirmAction({
+            title: t('notesDrawer.deleteNote'),
+            dialogMessage: t('notesDrawer.deleteNoteConfirm'),
+            confirmButtonText: t('buttons.delete'),
+            onConfirm: () => {
+                setNoteBeingDeleted(noteUUID);
+                deleteNote({ studysetUUID, cardUUID, noteUUID });
+            },
         });
-    };
 
     return (
         <FlexColumn sx={{ gap: '0.75rem' }}>

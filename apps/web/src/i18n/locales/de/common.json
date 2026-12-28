@@ -530,6 +530,7 @@
         "editNote": "Notiz bearbeiten",
         "saveNote": "Notiz speichern",
         "deleteNote": "Notiz löschen",
+        "deleteNoteConfirm": "Die Notiz wird dauerhaft gelöscht.",
         "addFailed": "Notiz konnte nicht hinzugefügt werden. Bitte versuche es erneut.",
         "editFailed": "Notiz konnte nicht gespeichert werden. Bitte versuche es erneut.",
         "deleteFailed": "Notiz konnte nicht gelöscht werden. Bitte versuche es erneut."

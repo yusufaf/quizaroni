@@ -539,6 +539,7 @@
         "editNote": "Edit note",
         "saveNote": "Save note",
         "deleteNote": "Delete note",
+        "deleteNoteConfirm": "This permanently deletes the note.",
         "addFailed": "Couldn't add the note. Please try again.",
         "editFailed": "Couldn't save your note. Please try again.",
         "deleteFailed": "Couldn't delete the note. Please try again."

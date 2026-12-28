@@ -521,6 +521,7 @@
         "editNote": "メモを編集",
         "saveNote": "メモを保存",
         "deleteNote": "メモを削除",
+        "deleteNoteConfirm": "このメモは完全に削除されます。",
         "addFailed": "メモを追加できませんでした。もう一度お試しください。",
         "editFailed": "メモを保存できませんでした。もう一度お試しください。",
         "deleteFailed": "メモを削除できませんでした。もう一度お試しください。"

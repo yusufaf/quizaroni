@@ -540,6 +540,7 @@
         "editNote": "Editar nota",
         "saveNote": "Guardar nota",
         "deleteNote": "Eliminar nota",
+        "deleteNoteConfirm": "La nota se eliminará de forma permanente.",
         "addFailed": "No se pudo añadir la nota. Inténtalo de nuevo.",
         "editFailed": "No se pudo guardar la nota. Inténtalo de nuevo.",
         "deleteFailed": "No se pudo eliminar la nota. Inténtalo de nuevo."

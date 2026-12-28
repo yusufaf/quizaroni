@@ -1,0 +1,224 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
+import { ThemeProvider } from '@mui/material/styles';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+import { toast } from 'react-toastify';
+import {
+    DEFAULT_USER_RESPONSE,
+    INITIAL_CONFIRM_DIALOG_PROPS,
+} from 'shared/constants';
+import GlobalConfirmDialog from 'shared/components/GlobalConfirmDialog/GlobalConfirmDialog';
+import { loadConversation, saveConversation } from 'shared/ai/aiChatStorage';
+import { hasApiKey } from 'shared/ai/aiKeyStorage';
+import { createLightTheme } from 'shared/theme/themes';
+import type { Studyset } from 'shared/types';
+import { useAIChatStore } from 'state/stores/aiChat';
+import { useGlobalStore } from 'state/stores/global';
+import AISettingsTab from 'views/Profile/AISettingsTab';
+import AIChatDrawer from './AIChatDrawer';
+
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({ t: (key: string) => key }),
+}));
+vi.mock('react-router-dom', () => ({
+    Link: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+    useNavigate: () => vi.fn(),
+    useLocation: () => ({ pathname: '/' }),
+}));
+vi.mock('react-toastify', () => ({
+    toast: { success: vi.fn(), error: vi.fn() },
+}));
+// Do not decrypt a credential or fetch models. Exercise the real storage deletion.
+vi.mock('shared/ai/aiKeyStorage', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('shared/ai/aiKeyStorage')>()),
+    getApiKey: async () => null,
+}));
+
+const studysetUUID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const studyset = { studysetUUID, cards: [] } as unknown as Studyset;
+const savedMessages = [
+    {
+        id: 'm1',
+        role: 'user' as const,
+        content: 'A saved message',
+        timestamp: '2026-01-01T00:00:00Z',
+    },
+];
+const storageKey = 'quizaroni-ai-keys';
+
+const renderActions = (
+    setting: boolean | undefined,
+    target: 'chat' | 'key'
+) => {
+    const user = {
+        ...DEFAULT_USER_RESPONSE.user,
+        userUUID: 'fake-user',
+        metadata: {
+            ...DEFAULT_USER_RESPONSE.user.metadata,
+            ...(target === 'key' ? { aiProvider: 'openai' as const } : {}),
+            confirmDestructiveActions: setting,
+        },
+    };
+    const client = new QueryClient({
+        defaultOptions: { queries: { staleTime: Infinity } },
+    });
+    client.setQueryData(['user'], { user });
+    render(
+        <ThemeProvider theme={createLightTheme()}>
+            <QueryClientProvider client={client}>
+                {target === 'key' ? (
+                    <AISettingsTab userData={user} />
+                ) : (
+                    <AIChatDrawer selectedStudyset={studyset} />
+                )}
+                <GlobalConfirmDialog />
+            </QueryClientProvider>
+        </ThemeProvider>
+    );
+};
+
+const openClearChat = async () => {
+    await waitFor(() =>
+        expect(useAIChatStore.getState().messages).toEqual(savedMessages)
+    );
+    fireEvent.click(screen.getByTitle('aiChat.messages.clearChat'));
+};
+
+const openDeleteKey = async () => {
+    const button = await screen.findByRole('button', {
+        name: 'aiSettings.deleteKey',
+    });
+    await act(async () => {
+        fireEvent.click(button);
+    });
+};
+
+const cancel = () =>
+    fireEvent.click(screen.getByRole('button', { name: 'buttons.cancel' }));
+
+beforeEach(() => {
+    useAIChatStore.getState().reset();
+    localStorage.setItem(
+        storageKey,
+        JSON.stringify({ openai: {}, google: {} })
+    );
+});
+
+afterEach(() => {
+    cleanup();
+    useGlobalStore
+        .getState()
+        .setConfirmDialogProps({ ...INITIAL_CONFIRM_DIALOG_PROPS });
+    localStorage.removeItem(storageKey);
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+});
+
+describe('clear AI chat', () => {
+    it('keeps the saved chat on cancel and deletes it on confirmation', async () => {
+        await saveConversation(studysetUUID, savedMessages);
+        renderActions(true, 'chat');
+
+        await openClearChat();
+        expect(screen.getByRole('dialog')).toBeTruthy();
+        cancel();
+        expect(await loadConversation(studysetUUID)).toEqual(savedMessages);
+        expect(useAIChatStore.getState().messages).toEqual(savedMessages);
+
+        await openClearChat();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'aiChat.messages.clearChat' })
+        );
+        await waitFor(async () =>
+            expect(await loadConversation(studysetUUID)).toEqual([])
+        );
+        expect(useAIChatStore.getState().messages).toEqual([]);
+    });
+
+    it('clears the saved chat immediately when confirmation is off', async () => {
+        await saveConversation(studysetUUID, savedMessages);
+        renderActions(false, 'chat');
+
+        await openClearChat();
+        expect(screen.queryByRole('dialog')).toBeNull();
+        await waitFor(async () =>
+            expect(await loadConversation(studysetUUID)).toEqual([])
+        );
+    });
+});
+
+describe('delete an AI key', () => {
+    it('keeps the key on cancel and reports successful deletion on confirmation', async () => {
+        renderActions(undefined, 'key');
+
+        await openDeleteKey();
+        expect(screen.getByRole('dialog')).toBeTruthy();
+        cancel();
+        expect(hasApiKey('openai')).toBe(true);
+        expect(toast.success).not.toHaveBeenCalled();
+
+        await openDeleteKey();
+        await act(async () => {
+            fireEvent.click(
+                within(screen.getByRole('dialog')).getByRole('button', {
+                    name: 'aiSettings.deleteKey',
+                })
+            );
+        });
+        await waitFor(() =>
+            expect(toast.success).toHaveBeenCalledWith(
+                'aiSettings.deleteKeySuccess'
+            )
+        );
+        expect(hasApiKey('openai')).toBe(false);
+        expect(hasApiKey('google')).toBe(true);
+    });
+
+    it('reports a storage failure and keeps the key available for retry', async () => {
+        renderActions(false, 'key');
+        const setItem = vi
+            .spyOn(Storage.prototype, 'setItem')
+            .mockImplementationOnce(() => {
+                throw new DOMException(
+                    'Storage write failed',
+                    'QuotaExceededError'
+                );
+            });
+
+        await openDeleteKey();
+        expect(screen.queryByRole('dialog')).toBeNull();
+        await waitFor(() =>
+            expect(toast.error).toHaveBeenCalledWith(
+                'aiSettings.deleteKeyError'
+            )
+        );
+        expect(hasApiKey('openai')).toBe(true);
+        expect(toast.success).not.toHaveBeenCalled();
+
+        setItem.mockRestore();
+        await openDeleteKey();
+        await waitFor(() =>
+            expect(toast.success).toHaveBeenCalledWith(
+                'aiSettings.deleteKeySuccess'
+            )
+        );
+        expect(hasApiKey('openai')).toBe(false);
+    });
+});

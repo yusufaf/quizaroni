@@ -531,6 +531,7 @@
         "editNote": "Modifier la note",
         "saveNote": "Enregistrer la note",
         "deleteNote": "Supprimer la note",
+        "deleteNoteConfirm": "Cette note sera supprimée définitivement.",
         "addFailed": "Impossible d'ajouter la note. Veuillez réessayer.",
         "editFailed": "Impossible d'enregistrer la note. Veuillez réessayer.",
         "deleteFailed": "Impossible de supprimer la note. Veuillez réessayer."

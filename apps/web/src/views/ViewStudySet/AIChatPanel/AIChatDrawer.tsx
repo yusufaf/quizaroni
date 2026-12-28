@@ -1,5 +1,7 @@
 import { Box } from '@mui/material';
 import { useCallback, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useConfirmDestructiveAction } from 'hooks/useConfirmDestructiveAction';
 import { toast } from 'react-toastify';
 import { Studyset } from 'shared/types';
 import { useAIChatStore } from 'state/stores/aiChat';
@@ -28,7 +30,12 @@ type SendOptions = {
 };
 
 const AIChatDrawer = ({ selectedStudyset }: Props) => {
+    const { t } = useTranslation('ai');
     const { data: { user } = {} } = useGetUser();
+    const confirmAction = useConfirmDestructiveAction(
+        selectedStudyset.studysetUUID,
+        user?.metadata?.confirmDestructiveActions
+    );
     const store = useAIChatStore();
     const abortControllerRef = useRef<AbortController | null>(null);
     const loadedSetRef = useRef<string | null>(null);
@@ -163,10 +170,17 @@ const AIChatDrawer = ({ selectedStudyset }: Props) => {
         store.setIsStreaming(false);
     };
 
-    const handleClear = () => {
-        store.clearMessages();
-        clearConversation(selectedStudyset.studysetUUID);
-    };
+    const handleClear = () =>
+        confirmAction({
+            title: t('aiChat.messages.clearChat'),
+            dialogMessage: t('aiChat.messages.clearChatConfirm'),
+            confirmButtonText: t('aiChat.messages.clearChat'),
+            onConfirm: () => {
+                handleStop();
+                store.clearMessages();
+                void clearConversation(selectedStudyset.studysetUUID);
+            },
+        });
 
     const isReady = store.provider && store.model && store.hasApiKey;
 
