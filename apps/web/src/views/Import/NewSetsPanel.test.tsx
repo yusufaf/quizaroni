@@ -15,6 +15,7 @@ import type { ImportPreview } from 'components/ImportFlow/ImportFlow';
 import en from 'i18n/locales/en/common.json';
 import type { Card } from 'shared/types';
 import type { PlannedSet } from 'shared/utilities/importSets';
+import { cardMedia } from '../../testing/ankiPackage';
 import { bookCredits } from '../../testing/textbookCredits';
 import NewSetsPanel from './NewSetsPanel';
 
@@ -105,6 +106,18 @@ describe('NewSetsPanel', () => {
         expect(
             onCreate.mock.calls[0]?.[0].map((set) => set.details?.credits)
         ).toEqual([credits, credits]);
+    });
+
+    it('hands on the images and audio of the cards', () => {
+        const files = new Map([['a', cardMedia('term', 'a.png')]]);
+        const { onCreate } = setup({
+            cards: [card('a', { cardUUID: 'a' })],
+            media: { files, skipped: [] },
+        });
+        click('Create set');
+        expect(onCreate.mock.calls[0]?.[0][0]?.media).toMatchObject([
+            { cardUUID: 'a', side: 'term', file: { name: 'a.png' } },
+        ]);
     });
 
     it('creates one set with the suggested title and the ticked cards', () => {

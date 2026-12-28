@@ -97,6 +97,15 @@ export const refLabel = (ref: string): string => {
     return label.slice(0, LABEL_LENGTH);
 };
 
+/** What to call a card in a list of files: its text, else a file's name. */
+export const cardLabel = (
+    { term, definition }: { term: string; definition: string },
+    fileName = ''
+): string =>
+    (term.trim() || definition.trim())
+        .replace(/\s+/g, ' ')
+        .slice(0, LABEL_LENGTH) || fileName;
+
 const isZstd = (bytes: Uint8Array) =>
     ZSTD_MAGIC.every((byte, i) => bytes[i] === byte);
 

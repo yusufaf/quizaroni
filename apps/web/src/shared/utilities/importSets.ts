@@ -1,7 +1,12 @@
 import { MAX_STUDYSET_BYTES, type TextbookCredit } from '@quizaroni/shared-types';
 import { DEFAULT_CATEGORIES } from 'shared/constants';
 import type { Card, StudysetMetadata } from 'shared/types';
-import type { ImportMedia } from './ankiMedia';
+import {
+    type CardMedia,
+    cardLabel,
+    type ImportMedia,
+    type SkippedMedia,
+} from './ankiMedia';
 import { findImportDuplicates, matchableCards } from './duplicateCards';
 
 /** What a restored set keeps besides its title, cards and categories. */
@@ -13,12 +18,22 @@ export type SetDetails = {
     credits?: TextbookCredit[];
 };
 
+/** A file to add to a card once its set exists. */
+export type MediaJob = CardMedia & {
+    cardUUID: string;
+    /** What to call the card if the file can't be added. */
+    label: string;
+};
+
 export type PlannedSet = {
     title: string;
     cards: Card[];
     categories: string[];
     details?: SetDetails;
     source?: number;
+    media?: MediaJob[];
+    /** Files left out before the import, kept to list them at the end. */
+    skippedMedia?: SkippedMedia[];
 };
 
 export const IMPORT_TITLE_MAX = 200;
@@ -71,23 +86,29 @@ export const setCategories = (cards: Card[]): string[] => {
     return [...seen];
 };
 
-const aloneBytes = (card: Card): number =>
-    cardBytes(card) + addCategories(card, new Set());
+/** Bytes a card will grow by after its set is made, such as its files. */
+type ExtraBytes = (card: Card) => number;
+const noExtra: ExtraBytes = () => 0;
 
-const pack = (cards: Card[], cap: number): Card[][] => {
+const pack = (
+    cards: Card[],
+    cap: number,
+    extraBytes: ExtraBytes
+): Card[][] => {
     const parts: Card[][] = [];
     let seen = new Set<string>();
     let size = 0;
     for (const card of cards) {
         const part = parts.at(-1);
-        const added = cardBytes(card) + addCategories(card, seen);
+        const own = cardBytes(card) + extraBytes(card);
+        const added = own + addCategories(card, seen);
         if (part && size + added <= cap) {
             part.push(card);
             size += added;
         } else {
             parts.push([card]);
             seen = new Set();
-            size = cardBytes(card) + addCategories(card, seen);
+            size = own + addCategories(card, seen);
         }
     }
     return parts;
@@ -100,13 +121,17 @@ const pack = (cards: Card[], cap: number): Card[][] => {
  */
 export const splitCards = (
     cards: Card[],
-    budget: number
+    budget: number,
+    extraBytes: ExtraBytes = noExtra
 ): { parts: Card[][]; tooLarge: Card[] } => {
     const fits: Card[] = [];
     const tooLarge: Card[] = [];
     let biggest = 0;
     for (const card of cards) {
-        const size = aloneBytes(card);
+        const size =
+            cardBytes(card) +
+            extraBytes(card) +
+            addCategories(card, new Set());
         if (size > budget) {
             tooLarge.push(card);
         } else {
@@ -115,7 +140,7 @@ export const splitCards = (
         }
     }
 
-    let parts = pack(fits, budget);
+    let parts = pack(fits, budget, extraBytes);
     const count = parts.length;
     if (count > 1) {
         // The smallest cap that still needs no more parts gives the most even
@@ -124,7 +149,7 @@ export const splitCards = (
         let high = budget;
         while (low < high) {
             const cap = Math.floor((low + high) / 2);
-            const attempt = pack(fits, cap);
+            const attempt = pack(fits, cap, extraBytes);
             if (attempt.length <= count) {
                 parts = attempt;
                 high = cap;
@@ -145,7 +170,11 @@ export const planSets = (
     title: string,
     cards: Card[],
     partTitle: (part: number, total: number) => string,
-    { categories = [], details }: Pick<DeckGroup, 'categories' | 'details'> = {}
+    {
+        categories = [],
+        details,
+    }: Pick<DeckGroup, 'categories' | 'details'> = {},
+    extraBytes: ExtraBytes = noExtra
 ): { sets: PlannedSet[]; tooLarge: Card[] } => {
     const keptBytes =
         categories.length > 0 || details
@@ -153,7 +182,8 @@ export const planSets = (
             : 0;
     const { parts, tooLarge } = splitCards(
         cards,
-        MAX_STUDYSET_BYTES - SET_OVERHEAD_BYTES - jsonBytes(title) - keptBytes
+        MAX_STUDYSET_BYTES - SET_OVERHEAD_BYTES - jsonBytes(title) - keptBytes,
+        extraBytes
     );
     return {
         sets: parts.map((part, index) => ({
@@ -181,7 +211,8 @@ export type DeckGroup = {
 /** Plans each deck as its own set, or numbered parts if it is too big. */
 export const planDeckSets = (
     groups: DeckGroup[],
-    partTitle: (title: string, part: number, total: number) => string
+    partTitle: (title: string, part: number, total: number) => string,
+    extraBytes: ExtraBytes = noExtra
 ): { sets: PlannedSet[]; tooLarge: Card[] } => {
     const sets: PlannedSet[] = [];
     const tooLarge: Card[] = [];
@@ -191,7 +222,8 @@ export const planDeckSets = (
             title,
             cards,
             (part, total) => partTitle(title, part, total),
-            group
+            group,
+            extraBytes
         );
         sets.push(
             ...planned.sets.map((set) =>
@@ -201,6 +233,28 @@ export const planDeckSets = (
         tooLarge.push(...planned.tooLarge);
     }
     return { sets, tooLarge };
+};
+
+/** Gives a planned set the media of its own cards. */
+export const withMedia = (
+    set: PlannedSet,
+    { files, skipped }: ImportMedia
+): PlannedSet => {
+    const cardUUIDs = new Set(set.cards.map((card) => card.cardUUID));
+    return {
+        ...set,
+        media: set.cards.flatMap((card) =>
+            (files.get(card.cardUUID) ?? []).map((entry) => ({
+                ...entry,
+                cardUUID: card.cardUUID,
+                label: cardLabel(card, entry.file.name),
+            }))
+        ),
+        // A card that was left out belongs to no set: the preview named it.
+        skippedMedia: skipped.filter(
+            ({ cardUUID }) => cardUUID !== null && cardUUIDs.has(cardUUID)
+        ),
+    };
 };
 
 /**

@@ -1,6 +1,7 @@
 import { Card } from 'shared/types';
 import { clozeNumbers, joinClozeAnswers, renderCloze } from './ankiCloze';
 import {
+    cardLabel,
     decodeEntities,
     type ImportMedia,
     type MediaFile,
@@ -568,12 +569,9 @@ export const parseApkg = async (
                         name: refLabel(ref),
                         reason,
                     }));
-                    const text = entry.term.trim() || entry.definition.trim();
                     media.skipped.push({
                         cardUUID,
-                        label:
-                            text.replace(/\s+/g, ' ').slice(0, 80) ||
-                            (files[0]?.name ?? ''),
+                        label: cardLabel(entry, files[0]?.name),
                         files,
                     });
                 };

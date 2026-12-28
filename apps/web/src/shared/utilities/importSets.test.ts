@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { MAX_STUDYSET_BYTES } from '@quizaroni/shared-types';
 import type { Card } from 'shared/types';
+import { cardMediaBytes } from './ankiMedia';
 import { cardMedia } from '../../testing/ankiPackage';
 import {
     jsonBytes,
@@ -9,6 +10,7 @@ import {
     planSets,
     setCategories,
     splitCards,
+    withMedia,
 } from './importSets';
 
 const card = (term: string, rest: Partial<Card> = {}): Card => ({
@@ -279,5 +281,73 @@ describe('mergeDeckGroups', () => {
                 files
             )
         ).toEqual([a, b]);
+    });
+});
+
+describe('sets with media', () => {
+    // 2,000 cards of about 150 bytes: one set as text, more with files.
+    const cards = Array.from({ length: 2000 }, (_, i) =>
+        card(`${i}`, { cardUUID: `card-${i}` })
+    );
+    const files = new Map(
+        cards.map((c) => [c.cardUUID, cardMedia('term', `${c.term}.png`)])
+    );
+    const plan = (extra?: (c: Card) => number) =>
+        planSets('Deck', cards, partTitle, {}, extra).sets;
+
+    it('leaves room for the files when it splits a deck', () => {
+        expect(plan()).toHaveLength(1);
+        const extra = (c: Card) => cardMediaBytes(files.get(c.cardUUID) ?? []);
+        const sets = plan(extra);
+        expect(sets.length).toBeGreaterThan(1);
+        sets.forEach((set) =>
+            expect(
+                bytesOf(set.cards) +
+                    set.cards.reduce((sum, c) => sum + extra(c), 0)
+            ).toBeLessThan(MAX_STUDYSET_BYTES)
+        );
+        expect(sets.flatMap((set) => set.cards)).toEqual(cards);
+    });
+
+    it("gives each set only its own cards' files", () => {
+        const [a, b] = [
+            card('Cat', { cardUUID: 'a' }),
+            card('', { cardUUID: 'b', definition: '' }),
+        ];
+        const skipped = ['a', 'b', null].map((cardUUID) => ({
+            cardUUID,
+            label: '',
+            files: [],
+        }));
+        const media = {
+            files: new Map([
+                ['a', cardMedia('term', 'a.png', 'a2.png')],
+                ['b', cardMedia('definition', 'b.png')],
+            ]),
+            skipped,
+        };
+        const planned = [a!, b!].map((c) =>
+            withMedia({ title: 'T', cards: [c], categories: [] }, media)
+        );
+        expect(
+            planned.map((set) =>
+                set.media!.map(({ cardUUID, label, side, file }) => [
+                    cardUUID,
+                    label,
+                    side,
+                    file.name,
+                ])
+            )
+        ).toEqual([
+            [
+                ['a', 'Cat', 'term', 'a.png'],
+                ['a', 'Cat', 'term', 'a2.png'],
+            ],
+            [['b', 'b.png', 'definition', 'b.png']],
+        ]);
+        expect(planned.map((set) => set.skippedMedia)).toEqual([
+            [skipped[0]],
+            [skipped[1]],
+        ]);
     });
 });

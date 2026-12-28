@@ -12,13 +12,16 @@ import {
 import { useTranslation } from 'react-i18next';
 import type { ImportPreview } from 'components/ImportFlow/ImportFlow';
 import { VisuallyHidden } from 'components/VisuallyHidden/VisuallyHidden';
+import { cardMediaBytes } from 'shared/utilities/ankiMedia';
 import { strictKey } from 'shared/utilities/duplicateCards';
 import {
     IMPORT_TITLE_MAX,
     planDeckSets,
     planSets,
     type PlannedSet,
+    withMedia,
 } from 'shared/utilities/importSets';
+import type { Card } from 'shared/types';
 import { useGetAllStudysets } from 'state/api/studysetsAPI';
 
 type Props = {
@@ -42,7 +45,7 @@ const choiceKey = ({ source, title }: PlannedSet) => `${source ?? ''}:${title}`;
 
 /** The last step before creating: names the new sets and says what they'll be. */
 const NewSetsPanel = ({ preview, takenDefault = 'copy', onCreate }: Props) => {
-    const { cards, suggestedTitle, onBack, decks, credits } = preview;
+    const { cards, suggestedTitle, onBack, decks, credits, media } = preview;
     const { t } = useTranslation();
     const listHeadingId = useId();
     const library = useGetAllStudysets();
@@ -56,12 +59,31 @@ const NewSetsPanel = ({ preview, takenDefault = 'copy', onCreate }: Props) => {
     >(new Map());
     const [isOffline, setIsOffline] = useState(false);
 
+    // Files are stored with their card, so they count towards the size of its
+    // set. Measured once: the plan is made again on every key in the title.
+    const extraBytes = useMemo(() => {
+        const sizes = new Map(
+            [...(media?.files ?? [])].map(([cardUUID, files]) => [
+                cardUUID,
+                cardMediaBytes(files),
+            ])
+        );
+        return (card: Card) => sizes.get(card.cardUUID) ?? 0;
+    }, [media]);
+
     const trimmedTitle = title.trim();
     const { sets, tooLarge } = useMemo(
         () =>
             decks
-                ? planDeckSets(decks, (deckTitle, part, total) =>
-                      t('import.partTitle', { title: deckTitle, part, total })
+                ? planDeckSets(
+                      decks,
+                      (deckTitle, part, total) =>
+                          t('import.partTitle', {
+                              title: deckTitle,
+                              part,
+                              total,
+                          }),
+                      extraBytes
                   )
                 : planSets(
                       trimmedTitle,
@@ -72,9 +94,10 @@ const NewSetsPanel = ({ preview, takenDefault = 'copy', onCreate }: Props) => {
                               part,
                               total,
                           }),
-                      credits && { details: { labels: [], credits } }
+                      credits && { details: { labels: [], credits } },
+                      extraBytes
                   ),
-        [decks, trimmedTitle, cards, credits, t]
+        [decks, trimmedTitle, cards, credits, extraBytes, t]
     );
 
     const studysets = library.data?.studysets;
@@ -126,7 +149,12 @@ const NewSetsPanel = ({ preview, takenDefault = 'copy', onCreate }: Props) => {
         // Offline, the first create would wait without saying why.
         setIsOffline(!navigator.onLine);
         if (!navigator.onLine) return;
-        onCreate(toCreate.map(({ set, name }) => ({ ...set, title: name })));
+        onCreate(
+            toCreate.map(({ set, name }) => {
+                const named = { ...set, title: name };
+                return media ? withMedia(named, media) : named;
+            })
+        );
     };
 
     let createLabel = t('import.createSets', { count: toCreate.length });
