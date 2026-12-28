@@ -27,12 +27,20 @@ import { decodeCsvBytes, parseCsv } from 'shared/utilities/csv';
 import { isHttpStatus } from 'state/api/apiClient';
 import { useCreateStudents } from 'state/api/classesAPI';
 import CredentialSlips from './CredentialSlips';
-import { rosterFromCsv } from './studentRoster';
+import { rosterFromCsv, type RosterResult } from './studentRoster';
+
+type FileError = Extract<RosterResult, { ok: false }>['reason'];
 
 type Step =
-    | { kind: 'choose'; fileError: 'empty' | 'too_many' | null }
+    | { kind: 'choose'; fileError: FileError | null }
     | { kind: 'preview'; rows: BulkStudentInput[] }
     | { kind: 'done'; students: CreatedStudent[] };
+
+const FILE_ERROR_KEY = {
+    empty: 'classes.people.addStudents.errors.empty',
+    too_many: 'classes.people.addStudents.errors.tooMany',
+    no_name: 'classes.people.addStudents.errors.noName',
+} as const;
 
 const ERROR_KEY = {
     'name:invalid': 'classes.people.addStudents.errors.invalidName',
@@ -146,11 +154,7 @@ const AddStudentsDialog = ({ classId, className, open, onClose }: Props) => {
                         </DialogContentText>
                         {step.fileError && (
                             <Alert severity="error" role="alert" sx={{ mb: 2 }}>
-                                {t(
-                                    step.fileError === 'empty'
-                                        ? 'classes.people.addStudents.errors.empty'
-                                        : 'classes.people.addStudents.errors.tooMany'
-                                )}
+                                {t(FILE_ERROR_KEY[step.fileError])}
                             </Alert>
                         )}
                         <Button variant="contained" component="label">

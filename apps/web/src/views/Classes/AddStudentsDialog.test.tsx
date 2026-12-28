@@ -175,6 +175,34 @@ describe('AddStudentsDialog', () => {
         ).toBeTruthy();
     });
 
+    it('explains a file whose name column is not known', async () => {
+        renderDialog();
+        fireEvent.change(fileInput(), {
+            target: {
+                files: [
+                    new File(
+                        [
+                            'Student ID,Pupil name,Username\n1001,Ava Nguyen,ava_n\n',
+                        ],
+                        'r.csv'
+                    ),
+                ],
+            },
+        });
+        expect(
+            await screen.findByText('classes.people.addStudents.errors.noName')
+        ).toBeTruthy();
+        expect(screen.queryByRole('table')).toBeNull();
+    });
+
+    it('joins last and first name columns', async () => {
+        renderDialog();
+        await upload('Last name,First name,Student ID\nNguyen,Ava,1\n');
+        expect(screen.getAllByRole('row')).toHaveLength(2);
+        expect(screen.getByText('Ava Nguyen')).toBeTruthy();
+        expect(screen.queryByRole('radiogroup')).toBeNull();
+    });
+
     it('says when there were too many uploads', async () => {
         mocks.create.mockRejectedValue(new HttpError(429, 'slow down'));
         renderDialog();

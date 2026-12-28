@@ -1539,7 +1539,7 @@
             "addStudents": {
                 "button": "Add students from CSV",
                 "title": "Add students from a CSV file",
-                "formatHint": "Use one row per student. A header row with name and username columns is optional; leave username blank to have one made from the name. Each student gets a temporary password to change on first sign-in. Up to 100 students at a time.",
+                "formatHint": "Use one row per student. Start with a header row: name, or first name and last name, and username if you like. Leave username out or blank to have one made from the name. Other columns are ignored. Each student gets a temporary password to change on first sign-in. Up to 100 students at a time.",
                 "chooseFile": "Choose CSV file",
                 "chooseAnother": "Choose another file",
                 "columns": {
@@ -1559,6 +1559,7 @@
                     "taken": "This username is already taken.",
                     "empty": "That file has no students in it.",
                     "tooMany": "That file has more than 100 students. Split it and upload each part.",
+                    "noName": "Quizaroni can't tell which column has the names. In the header row, call it name, or use first name and last name, then choose the file again.",
                     "failed": "Couldn't create the accounts. Try again.",
                     "rateLimited": "Too many uploads. Try again later."
                 },

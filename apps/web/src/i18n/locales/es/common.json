@@ -1540,7 +1540,7 @@
             "addStudents": {
                 "button": "Agregar estudiantes desde CSV",
                 "title": "Agregar estudiantes desde un archivo CSV",
-                "formatHint": "Usa una fila por estudiante. La fila de encabezado con las columnas name y username es opcional; deja username en blanco para crear uno a partir del nombre. Cada estudiante recibe una contraseña temporal que cambiará al iniciar sesión por primera vez. Hasta 100 estudiantes a la vez.",
+                "formatHint": "Usa una fila por estudiante. Empieza con una fila de encabezado en inglés: name, o first name y last name, y username si quieres. Omite username o déjalo en blanco para crear uno a partir del nombre. Las demás columnas se ignoran. Cada estudiante recibe una contraseña temporal que cambiará al iniciar sesión por primera vez. Hasta 100 estudiantes a la vez.",
                 "chooseFile": "Elegir archivo CSV",
                 "chooseAnother": "Elegir otro archivo",
                 "columns": {
@@ -1560,6 +1560,7 @@
                     "taken": "Este nombre de usuario ya está en uso.",
                     "empty": "Ese archivo no tiene estudiantes.",
                     "tooMany": "Ese archivo tiene más de 100 estudiantes. Divídelo y sube cada parte.",
+                    "noName": "Quizaroni no puede saber qué columna tiene los nombres. En la fila de encabezado, llámala name, o usa first name y last name, y vuelve a elegir el archivo.",
                     "failed": "No se pudieron crear las cuentas. Inténtalo de nuevo.",
                     "rateLimited": "Demasiadas cargas. Inténtalo más tarde."
                 },
