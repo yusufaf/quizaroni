@@ -35,7 +35,7 @@ Turn on **Enable Timed Mode** in the settings to get a countdown on each card.
 
 ## Matching Game
 
-Every term and every definition is on screen at once. Select a term, then the definition that goes with it. If two tiles say the same thing, either one counts. The exception is when that side of the cards has different images: those tiles don't count as the same, and the game doesn't show the images. The timer counts up, so try to beat your time.
+The game deals up to eight pairs at a time. A bigger set is played in rounds: clear the board and the next one appears, until you've matched every card. Select a term, then the definition that goes with it. If two tiles say the same thing, either one counts. The exception is when that side of the cards has different images: those tiles don't count as the same, and the game doesn't show the images. The timer counts up, so try to beat your time. The timer and score run across all the rounds, and **Round 2 of 5** above the board shows where you are.
 
 ![The Matching Game with Terms on the left and Definitions on the right, Time 0:00 and Matched 0/6 above them.](../../../assets/guide/matching.png)
 
