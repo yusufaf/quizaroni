@@ -11,6 +11,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The parent commit too: main for a PR, the commit before for a push.
+          fetch-depth: 2
+      # A database that already ran a migration never runs it again, so an edit
+      # would leave existing databases different from new ones.
+      - name: Check no existing migration changed
+        run: |
+          changed=$(git diff --no-renames --diff-filter=MDT --name-only HEAD^1 HEAD -- 'apps/server/drizzle/*.sql')
+          if [[ -n "$changed" ]]; then
+            echo "::error::Add a new migration instead of changing these: ${changed//$'\n'/, }"
+            exit 1
+          fi
       # No `version:` here on purpose — action-setup reads the pnpm version from
       # the root package.json "packageManager" field. Specifying both errors with
       # ERR_PNPM_BAD_PM_VERSION.
