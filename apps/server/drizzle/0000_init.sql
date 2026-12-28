@@ -3,3 +3,5 @@ CREATE TABLE `instance_settings` (
 	`value` text NOT NULL,
 	`updated_at` integer NOT NULL
 );
+
+-- temporary: CI must reject this
