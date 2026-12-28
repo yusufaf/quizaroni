@@ -31,6 +31,11 @@ export function openDatabase(
         strict: true,
     });
     try {
+        // Before configure(): journal_mode=WAL writes to the file.
+        sqlite.run('PRAGMA busy_timeout = 5000');
+        if (schemaState(sqlite, migrations) === 'ahead') {
+            throw new DatabaseStateError(newerDatabaseMessage(dataDir));
+        }
         configure(sqlite);
         const db = drizzle({ client: sqlite, schema });
         applyMigrations(db, migrations);
@@ -54,6 +59,9 @@ function configure(sqlite: Database): void {
 
 /** The DB can't be used as-is: missing, not set up, or on another version's schema. */
 export class DatabaseStateError extends Error {}
+
+const newerDatabaseMessage = (dataDir: string): string =>
+    `The database in ${dataDir} was upgraded by a newer Quizaroni; run that version's quizaroni instead.`;
 
 export type SchemaState = 'current' | 'behind' | 'ahead' | 'uninitialised';
 
@@ -108,7 +116,7 @@ export function openExistingDatabase(
                 {
                     uninitialised: `${file} has no Quizaroni schema; start the server once first.`,
                     behind: `The database in ${dataDir} is older than this quizaroni; start this version's server once to upgrade it, then retry.`,
-                    ahead: `The database in ${dataDir} was upgraded by a newer Quizaroni; run that version's quizaroni instead.`,
+                    ahead: newerDatabaseMessage(dataDir),
                 }[state]
             );
         }

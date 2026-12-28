@@ -148,6 +148,24 @@ describe('openDatabase', () => {
         ).toEqual({ name: 'registration_invite' });
     });
 
+    test('refuses a DB a newer version upgraded and leaves it unchanged', () => {
+        const all = readMigrationsFolder(DEFAULT_MIGRATIONS_FOLDER);
+        const dataDir = tempRoot();
+        closeDatabase(openDatabase(dataDir, all).sqlite);
+        const file = join(dataDir, DB_FILENAME);
+        const before = readFileSync(file);
+        let error: unknown;
+        try {
+            track(openDatabase(dataDir, all.slice(0, -1)));
+        } catch (err) {
+            error = err;
+        }
+        expect(error).toBeInstanceOf(DatabaseStateError);
+        expect((error as Error).message).toContain('newer Quizaroni');
+        expect(readFileSync(file).equals(before)).toBe(true);
+        expect(readdirSync(dataDir)).toEqual([DB_FILENAME]);
+    });
+
     test('keeps every file it creates inside the data dir', () => {
         const dataDir = tempRoot();
         const { db } = track(openDatabase(dataDir));
