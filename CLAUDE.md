@@ -35,3 +35,20 @@ Label a PR `preview` to deploy its full stack to https://quizaroni-preview.fly.d
 - All visitors share one sign-in rate limit (10 a minute), since the rightmost `X-Forwarded-For` entry on Fly is the app's own address.
 - No email, and no Google or GitHub sign-in.
 - Set up once by hand: the Fly app and its `QZ_ADMIN_PASSWORD` secret, the `preview` label, and the `preview` GitHub environment holding `FLY_PREVIEW_API_TOKEN` (an app-scoped deploy token) and `PREVIEW_ADMIN_PASSWORD` (the same value as the Fly secret).
+
+# Beta site
+
+https://beta.quizaroni.com runs the latest `main` (`.github/workflows/beta.yml`, `deploy/beta/`), to catch bugs before a release. quizaroni.com stays on tagged releases. `/version.json` says which commit is live.
+
+- Sign in as `beta@example.com` with the `QZ_ADMIN_PASSWORD` Fly secret. Anyone can reach the site, but sign-up needs an invite. Use test content only, never a copy of quizaroni.com's data.
+- Its data stays between deploys, so use it now and then with sets, images and classes: that's what an upgrade is tested on. Use a normal browser window, so the web app's own stored data gets upgraded too.
+- Classes, the class stream, leaderboards and textbooks are on. No email, no Google or GitHub sign-in, no analytics.
+- A push deploys only if it's still the head of `main` once built. It doesn't wait for `ci`, so a commit that fails there can still reach the beta.
+- Keep `--ha=false` in the deploy: a second machine would have its own database.
+- An older build refuses a database a newer one upgraded, so don't roll back. Fix `main` first, or the same migration runs again. Then, if the data is damaged:
+  1. `fly volumes list -a quizaroni-beta`, then `fly volumes snapshots list <volume id>` to pick a daily snapshot (kept 14 days).
+  2. `fly machine destroy <machine id> --force -a quizaroni-beta`.
+  3. `fly volumes create data --snapshot-id <snapshot id> -s 1 -r sjc --snapshot-retention 14 -a quizaroni-beta`, then `fly volumes destroy <old volume id>` (before deploying, so the deploy can only pick the new one).
+  4. Run the `beta` workflow by hand.
+- If the data doesn't matter, leave out `--snapshot-id` for an empty volume, then add the sample sets with `PREVIEW_URL=https://beta.quizaroni.com PREVIEW_ADMIN_EMAIL=beta@example.com PREVIEW_ADMIN_PASSWORD=... node deploy/preview/seed.mjs`.
+- Set up once by hand: the Fly app, its `data` volume and `QZ_ADMIN_PASSWORD` secret, the DNS record and certificate, and the `beta` GitHub environment (limited to `main`) holding `FLY_BETA_API_TOKEN`, an app-scoped deploy token.
