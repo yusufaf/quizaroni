@@ -6,17 +6,13 @@ import {
     VolumeUp,
 } from '@mui/icons-material';
 import { IconButton, Popover, Tooltip, Typography } from '@mui/material/';
+import { createContext, memo, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAIChatStore } from 'state/stores/aiChat';
 import { BoldTypography, SimpleFlexContainer } from 'styles/AppStyles';
 import { cardTextSx } from 'styles/cardText';
-import { Card, Studyset } from 'shared/types';
+import { Card } from 'shared/types';
 import { useTheme } from 'theme/useTheme';
-import {
-    DEFAULT_TERMINOLOGY,
-    FORMAT_TERMINOLOGIES,
-    LABEL_TERMINOLOGIES,
-} from 'shared/constants';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
@@ -28,77 +24,53 @@ import {
     ViewFlashsetCard,
 } from './styles';
 import CategoriesPopover from './CategoriesPopover';
-import { useUpdateStudyset } from 'state/api/studysetsAPI';
-import useAIAllowed from 'hooks/useAIAllowed';
+import type { CardDisplay } from './useCardDisplay';
+import { toggleImportant, type SaveCards } from './useSaveCards';
 import CardMedia from 'components/CardMedia/CardMedia';
 import { useReadCardAloud } from 'shared/audio/useReadCardAloud';
 
 type Props = {
     card: Card;
     index: number;
-    selectedStudyset: Studyset;
+    display: CardDisplay;
+    aiAllowed: boolean;
+    saveCards: SaveCards;
 };
 
-const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
+type BodyProps = Omit<Props, 'index'> &
+    Pick<
+        ReturnType<typeof useSortable>,
+        'attributes' | 'listeners' | 'isDragging'
+    >;
+
+// Through context, because dropping a card far away changes the number of
+// every card in between, and this way only their numbers re-render.
+const CardIndexContext = createContext(0);
+const CardNumber = () => <>{useContext(CardIndexContext) + 1}</>;
+
+const CardBody = memo(function CardBody({
+    card,
+    display,
+    aiAllowed,
+    saveCards,
+    attributes,
+    listeners,
+    isDragging,
+}: BodyProps) {
     const { muiTheme } = useTheme();
     const { t } = useTranslation(['ai', 'common']);
-    const { setOpen, setMode, setQueuedPrompt } = useAIChatStore();
-    const aiAllowed = useAIAllowed(selectedStudyset);
     const readAloud = useReadCardAloud(card);
 
-    const { mutate: updateStudySet } = useUpdateStudyset();
-
     const { categories = [] } = card;
-    const { cards, studysetUUID } = selectedStudyset;
-    const {
-        customTerminology,
-        customLabelTerminology,
-        labelTerminology,
-        terminology,
-        contentOnly,
-    } = selectedStudyset.metadata;
-
-    const selectedTerminology = terminology ?? DEFAULT_TERMINOLOGY;
-    const [terminology1, terminology2] =
-        selectedTerminology === FORMAT_TERMINOLOGIES.CUSTOM
-            ? (customTerminology?.split('/') ?? [])
-            : selectedTerminology.split('/');
-    const selectedLabelTerminology =
-        labelTerminology ?? LABEL_TERMINOLOGIES.CARD;
-    const currentLabelTerminology =
-        selectedLabelTerminology === LABEL_TERMINOLOGIES.CUSTOM
-            ? (customLabelTerminology ?? '')
-            : selectedLabelTerminology;
-
-    /**
-     * Marks a card as important
-     */
-    const markCardAsImportant = async () => {
-        let updatedCards = [...cards];
-        const indexToUpdate = updatedCards.findIndex(
-            (value) => value.cardUUID === card.cardUUID
-        );
-        if (indexToUpdate === -1) {
-            return;
-        }
-
-        updatedCards[indexToUpdate] = {
-            ...card,
-            important: !card.important,
-        };
-        updateStudySet({
-            studysetUUID,
-            updates: {
-                cards: updatedCards,
-            },
-            base: selectedStudyset,
-        });
-    };
+    const { termLabel, definitionLabel, cardLabel, contentOnly, indexVisible } =
+        display;
 
     /**
      * Opens the AI panel in Explain mode focused on this specific card.
      */
     const explainWithAI = () => {
+        // Not a subscription: the store changes on every streamed chunk (#414).
+        const { setOpen, setMode, setQueuedPrompt } = useAIChatStore.getState();
         setOpen(true);
         setMode('explain');
         setQueuedPrompt({
@@ -108,48 +80,24 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
         });
     };
 
-    const {
-        attributes,
-        listeners,
-        setNodeRef,
-        transform,
-        transition,
-        isDragging,
-    } = useSortable({ id: card.cardUUID });
-
-    const sortableStyle = {
-        transform: CSS.Transform.toString(transform),
-        transition,
-        opacity: isDragging ? 0.5 : 1,
-    };
-
     return (
         <ViewFlashsetCard
-            ref={setNodeRef}
-            style={sortableStyle}
             elevation={6}
-            key={index}
             sx={{
                 backgroundColor:
-                    card?.backgroundColor &&
-                    selectedStudyset?.metadata?.backgroundColorVisible
+                    card.backgroundColor && display.backgroundColorVisible
                         ? card.backgroundColor
                         : undefined,
             }}
         >
             {!contentOnly && (
                 <SimpleFlexContainer>
-                    {selectedStudyset?.metadata?.cardIndexVisible !== false && (
+                    {indexVisible && (
                         <BoldTypography variant="h5" component="h2">
-                            {currentLabelTerminology} {index + 1}
+                            {cardLabel} <CardNumber />
                         </BoldTypography>
                     )}
-                    <CategoryChips
-                        hasIndex={
-                            selectedStudyset?.metadata?.cardIndexVisible !==
-                            false
-                        }
-                    >
+                    <CategoryChips hasIndex={indexVisible}>
                         {categories.length > 3 ? (
                             <CategoriesPopover categories={categories} />
                         ) : (
@@ -206,7 +154,7 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
                                     'common:viewStudySet.markImportant'
                                 )}
                                 aria-pressed={!!card.important}
-                                onClick={markCardAsImportant}
+                                onClick={() => saveCards(toggleImportant(card))}
                             >
                                 {card.important ? (
                                     <Star
@@ -227,14 +175,13 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
                 <ViewCardInfo>
                     {!contentOnly && (
                         <Typography variant="h6" component="p" color="primary">
-                            {terminology1 ?? t('common:create.term')}
+                            {termLabel ?? t('common:create.term')}
                         </Typography>
                     )}
                     <Typography
                         sx={{
                             color:
-                                card?.textColor &&
-                                selectedStudyset?.metadata?.textColorVisible
+                                card.textColor && display.textColorVisible
                                     ? card.textColor
                                     : undefined,
                             ...cardTextSx,
@@ -247,7 +194,7 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
                         side="term"
                         maxHeight="7rem"
                         textColor={
-                            selectedStudyset?.metadata?.textColorVisible
+                            display.textColorVisible
                                 ? card.textColor || undefined
                                 : undefined
                         }
@@ -256,14 +203,13 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
                 <ViewCardInfo>
                     {!contentOnly && (
                         <Typography variant="h6" component="p" color="primary">
-                            {terminology2 ?? t('common:create.definition')}
+                            {definitionLabel ?? t('common:create.definition')}
                         </Typography>
                     )}
                     <Typography
                         sx={{
                             color:
-                                card?.textColor &&
-                                selectedStudyset?.metadata?.textColorVisible
+                                card.textColor && display.textColorVisible
                                     ? card.textColor
                                     : undefined,
                             ...cardTextSx,
@@ -276,7 +222,7 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
                         side="definition"
                         maxHeight="7rem"
                         textColor={
-                            selectedStudyset?.metadata?.textColorVisible
+                            display.textColorVisible
                                 ? card.textColor || undefined
                                 : undefined
                         }
@@ -285,6 +231,40 @@ const ViewStudySetCard = ({ card, index, selectedStudyset }: Props) => {
             </ViewCardContainer>
         </ViewFlashsetCard>
     );
+});
+
+/**
+ * Every sortable card re-renders whenever a drag starts, passes another card
+ * or ends. This wrapper takes those renders, so the card's body doesn't.
+ */
+const ViewStudySetCard = ({ index, ...body }: Props) => {
+    const {
+        attributes,
+        listeners,
+        setNodeRef,
+        transform,
+        transition,
+        isDragging,
+    } = useSortable({ id: body.card.cardUUID });
+
+    const sortableStyle = {
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.5 : 1,
+    };
+
+    return (
+        <div ref={setNodeRef} style={sortableStyle}>
+            <CardIndexContext.Provider value={index}>
+                <CardBody
+                    {...body}
+                    attributes={attributes}
+                    listeners={listeners}
+                    isDragging={isDragging}
+                />
+            </CardIndexContext.Provider>
+        </div>
+    );
 };
 
-export default ViewStudySetCard;
+export default memo(ViewStudySetCard);

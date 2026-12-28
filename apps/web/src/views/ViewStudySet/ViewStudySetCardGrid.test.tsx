@@ -17,8 +17,10 @@ import {
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DEFAULT_USER_RESPONSE, EMPTY_CARD } from 'shared/constants';
-import type { Card } from 'shared/types';
+import type { Card, Studyset } from 'shared/types';
 import { useGetStudyset } from 'state/api/studysetsAPI';
+import { useCardDisplay } from './useCardDisplay';
+import { useSaveCards } from './useSaveCards';
 import ViewStudySetCardGrid from './ViewStudySetCardGrid';
 
 const muiTheme = createTheme();
@@ -128,14 +130,16 @@ const releaseNext = async () => {
 const Harness = () => {
     const { data } = useGetStudyset({ studysetUUID: ID });
     const set = data?.studyset;
+    const saveCards = useSaveCards(set ?? ({} as Studyset));
+    const display = useCardDisplay(set?.metadata);
     return set ? (
         <>
-            {set.cards.map((card, index) => (
+            {set.cards.map((card) => (
                 <ViewStudySetCardGrid
                     key={card.cardUUID}
                     card={card}
-                    index={index}
-                    selectedStudyset={set}
+                    display={display}
+                    saveCards={saveCards}
                 />
             ))}
         </>

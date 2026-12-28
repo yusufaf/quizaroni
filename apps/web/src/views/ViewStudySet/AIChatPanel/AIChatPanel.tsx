@@ -15,7 +15,8 @@ type Props = {
 
 const AIChatPanel = ({ selectedStudyset, notesDrawerPosition }: Props) => {
     const { t } = useTranslation('ai');
-    const { isOpen, togglePanel } = useAIChatStore();
+    const isOpen = useAIChatStore((state) => state.isOpen);
+    const togglePanel = useAIChatStore((state) => state.togglePanel);
     const allowed = useAIAllowed(selectedStudyset);
 
     const aiPanelPosition =

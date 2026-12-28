@@ -1,61 +1,34 @@
 import { VolumeUp, Star, StarBorder } from '@mui/icons-material';
 import { IconButton, Tooltip, Typography } from '@mui/material';
-import { Card, Studyset } from 'shared/types';
+import { memo } from 'react';
+import { Card } from 'shared/types';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from 'theme/useTheme';
-import { DEFAULT_TERMINOLOGY, FORMAT_TERMINOLOGIES } from 'shared/constants';
 import { cardTextSx } from 'styles/cardText';
 import { ViewGridCard, GridCardContent, GridCardSection } from './styles';
-import { useUpdateStudyset } from 'state/api/studysetsAPI';
+import type { CardDisplay } from './useCardDisplay';
+import { toggleImportant, type SaveCards } from './useSaveCards';
 import CardMedia from 'components/CardMedia/CardMedia';
 import { useReadCardAloud } from 'shared/audio/useReadCardAloud';
 
 type Props = {
     card: Card;
-    index: number;
-    selectedStudyset: Studyset;
+    display: CardDisplay;
+    saveCards: SaveCards;
 };
 
-const ViewStudySetCardGrid = ({ card, index, selectedStudyset }: Props) => {
+const ViewStudySetCardGrid = ({ card, display, saveCards }: Props) => {
     const { t } = useTranslation();
     const { muiTheme } = useTheme();
     const readAloud = useReadCardAloud(card);
-    const { mutate: updateStudySet } = useUpdateStudyset();
-    const { cards, studysetUUID } = selectedStudyset;
-    const { customTerminology, terminology, contentOnly } =
-        selectedStudyset.metadata;
-
-    const selectedTerminology = terminology ?? DEFAULT_TERMINOLOGY;
-    const [terminology1, terminology2] =
-        selectedTerminology === FORMAT_TERMINOLOGIES.CUSTOM
-            ? (customTerminology?.split('/') ?? [])
-            : selectedTerminology.split('/');
-
-    const markCardAsImportant = async () => {
-        let updatedCards = [...cards];
-        const indexToUpdate = updatedCards.findIndex(
-            (value) => value.cardUUID === card.cardUUID
-        );
-        if (indexToUpdate === -1) return;
-
-        updatedCards[indexToUpdate] = {
-            ...card,
-            important: !card.important,
-        };
-        updateStudySet({
-            studysetUUID,
-            updates: { cards: updatedCards },
-            base: selectedStudyset,
-        });
-    };
+    const { termLabel, definitionLabel, contentOnly } = display;
 
     return (
         <ViewGridCard
             elevation={6}
             sx={{
                 backgroundColor:
-                    card?.backgroundColor &&
-                    selectedStudyset?.metadata?.backgroundColorVisible
+                    card.backgroundColor && display.backgroundColorVisible
                         ? card.backgroundColor
                         : undefined,
             }}
@@ -69,14 +42,13 @@ const ViewStudySetCardGrid = ({ card, index, selectedStudyset }: Props) => {
                             color="primary"
                             fontWeight={600}
                         >
-                            {terminology1 ?? t('create.term')}
+                            {termLabel ?? t('create.term')}
                         </Typography>
                     )}
                     <Typography
                         sx={{
                             color:
-                                card?.textColor &&
-                                selectedStudyset?.metadata?.textColorVisible
+                                card.textColor && display.textColorVisible
                                     ? card.textColor
                                     : undefined,
                             ...cardTextSx,
@@ -89,7 +61,7 @@ const ViewStudySetCardGrid = ({ card, index, selectedStudyset }: Props) => {
                         side="term"
                         maxHeight="5rem"
                         textColor={
-                            selectedStudyset?.metadata?.textColorVisible
+                            display.textColorVisible
                                 ? card.textColor || undefined
                                 : undefined
                         }
@@ -103,14 +75,13 @@ const ViewStudySetCardGrid = ({ card, index, selectedStudyset }: Props) => {
                             color="primary"
                             fontWeight={600}
                         >
-                            {terminology2 ?? t('create.definition')}
+                            {definitionLabel ?? t('create.definition')}
                         </Typography>
                     )}
                     <Typography
                         sx={{
                             color:
-                                card?.textColor &&
-                                selectedStudyset?.metadata?.textColorVisible
+                                card.textColor && display.textColorVisible
                                     ? card.textColor
                                     : undefined,
                             ...cardTextSx,
@@ -123,7 +94,7 @@ const ViewStudySetCardGrid = ({ card, index, selectedStudyset }: Props) => {
                         side="definition"
                         maxHeight="5rem"
                         textColor={
-                            selectedStudyset?.metadata?.textColorVisible
+                            display.textColorVisible
                                 ? card.textColor || undefined
                                 : undefined
                         }
@@ -149,7 +120,7 @@ const ViewStudySetCardGrid = ({ card, index, selectedStudyset }: Props) => {
                         <IconButton
                             aria-label={t('viewStudySet.markImportant')}
                             aria-pressed={!!card.important}
-                            onClick={markCardAsImportant}
+                            onClick={() => saveCards(toggleImportant(card))}
                             size="small"
                         >
                             {card.important ? (
@@ -170,4 +141,4 @@ const ViewStudySetCardGrid = ({ card, index, selectedStudyset }: Props) => {
     );
 };
 
-export default ViewStudySetCardGrid;
+export default memo(ViewStudySetCardGrid);

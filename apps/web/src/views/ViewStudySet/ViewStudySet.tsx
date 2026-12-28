@@ -41,34 +41,19 @@ import {
   NOTES_DRAWER_INITIAL_APPEARANCE,
   VIEWSET_LAYOUTS,
 } from "shared/constants";
-import {
-  DndContext,
-  closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
 import DownloadSetModal from "./DownloadSetModal/DownloadSetModal";
 import ManageCategoriesDialog from "./ManageCategoriesDialog/ManageCategoriesDialog";
 import NotificationsDialog from "./NotificationsDialog/NotificationsDialog";
 import PrintDialog from "./PrintDialog/PrintDialog";
 import StudysetActions from "./StudysetActions/StudysetActions";
 import StudysetSettings from "./StudysetSettings/StudysetSettings";
-import ViewStudySetCard from "./ViewStudySetCard";
-import ViewStudySetCardGrid from "./ViewStudySetCardGrid";
+import StudysetCards from "./StudysetCards";
+import { useCardDisplay } from "./useCardDisplay";
+import { useSaveCards } from "./useSaveCards";
 import ViewStudysetFilters from "./ViewStudysetFilters/ViewStudysetFilters";
 import StudyModesGrid from "./StudyModesGrid/StudyModesGrid";
 import {
   NoCardsMessage,
-  ViewCardsGridContainer,
   StudyModesSection,
   StudysetDescription,
   StudysetInfo,
@@ -330,34 +315,8 @@ const OwnedStudySet = (props: Props) => {
     [sortedViewFlashCards],
   );
 
-  /* #region Drag and Drop */
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-
-    if (over && active.id !== over.id) {
-      const cards = selectedStudyset.cards ?? [];
-      const oldIndex = cards.findIndex((item) => item.cardUUID === active.id);
-      const newIndex = cards.findIndex((item) => item.cardUUID === over.id);
-
-      const reorderedCards = arrayMove(cards, oldIndex, newIndex);
-
-      updateStudySet({
-        studysetUUID,
-        updates: {
-          cards: reorderedCards,
-        },
-        base: selectedStudyset,
-      });
-    }
-  };
-  // #endregion
+  const saveCards = useSaveCards(selectedStudyset);
+  const cardDisplay = useCardDisplay(selectedStudyset.metadata);
 
   const showManageLabelsDialog = () => {
     setLabelsDialogProps({
@@ -378,7 +337,7 @@ const OwnedStudySet = (props: Props) => {
     selectedStudyset?.metadata?.notesDrawerPosition || "right";
   // The AI panel docks on the opposite side from the notes drawer.
   const aiPanelPosition = notesDrawerPosition === "right" ? "left" : "right";
-  const { isOpen: isAIPanelOpen } = useAIChatStore();
+  const isAIPanelOpen = useAIChatStore((state) => state.isOpen);
   const aiEnabled = useAIChatEnabled();
   const aiAllowed = useAIAllowed(selectedStudyset);
   // Below `lg` the drawer is a temporary overlay, so it reserves no space and
@@ -553,13 +512,6 @@ const OwnedStudySet = (props: Props) => {
           cardCount={selectedStudyset?.cards?.length ?? 0}
           cardCountVisible={selectedStudyset?.metadata?.cardCountVisible}
         />
-        {/* Testing out virtual scrolling */}
-        {/* <Virtuoso
-                style={{
-                    height: "20rem",
-                }}
-                totalCount={filteredViewFlashCards.length}
-            /> */}
         {filteredViewFlashCards.length === 0 &&
         (selectedStudyset.cards?.length ?? 0) > 0 &&
         searchTerm.trim() ? (
@@ -569,40 +521,15 @@ const OwnedStudySet = (props: Props) => {
           <NoCardsMessage>{t("viewStudySet.noCardsCategory")}</NoCardsMessage>
         ) : filteredViewFlashCards.length === 0 ? (
           <NoCardsMessage>{t("viewStudySet.noCardsInSet")}</NoCardsMessage>
-        ) : viewMode === VIEWSET_LAYOUTS.GRID ? (
-          <ViewCardsGridContainer>
-            {filteredViewFlashCards.map((card, index) => (
-              <ViewStudySetCardGrid
-                key={card.cardUUID}
-                card={card}
-                index={cardPositions.get(card) ?? index}
-                selectedStudyset={selectedStudyset}
-              />
-            ))}
-          </ViewCardsGridContainer>
         ) : (
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext
-              items={filteredViewFlashCards.map((card) => card.cardUUID)}
-              strategy={verticalListSortingStrategy}
-            >
-              {filteredViewFlashCards.map((card, index) => {
-                const { cardUUID } = card;
-                return (
-                  <ViewStudySetCard
-                    key={cardUUID}
-                    card={card}
-                    index={cardPositions.get(card) ?? index}
-                    selectedStudyset={selectedStudyset}
-                  />
-                );
-              })}
-            </SortableContext>
-          </DndContext>
+          <StudysetCards
+            cards={filteredViewFlashCards}
+            positions={cardPositions}
+            viewMode={viewMode}
+            display={cardDisplay}
+            aiAllowed={aiAllowed}
+            saveCards={saveCards}
+          />
         )}
         <UpdateCardsButton
           variant="contained"

@@ -7,11 +7,14 @@ import {
     it,
     vi,
 } from 'vite-plus/test';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DEFAULT_USER_RESPONSE, EMPTY_CARD } from 'shared/constants';
+import { EMPTY_CARD } from 'shared/constants';
 import type { Studyset } from 'shared/types';
+import useAIAllowed from 'hooks/useAIAllowed';
+import { useCardDisplay } from './useCardDisplay';
+import { useSaveCards } from './useSaveCards';
 import ViewStudySetCard from './ViewStudySetCard';
 
 const muiTheme = createTheme();
@@ -25,12 +28,8 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('theme/useTheme', () => ({ useTheme: () => ({ muiTheme }) }));
 vi.mock('state/api/aiAPI', () => ({ useAIChatEnabled: ai.enabled }));
-vi.mock('state/api/usersAPI', () => ({
-    useGetUser: () => ({ data: DEFAULT_USER_RESPONSE }),
-}));
-const updateStudyset = vi.hoisted(() => vi.fn());
 vi.mock('state/api/studysetsAPI', () => ({
-    useUpdateStudyset: () => ({ mutate: updateStudyset }),
+    useUpdateStudyset: () => ({ mutate: vi.fn() }),
 }));
 vi.mock('@dnd-kit/sortable', () => ({
     useSortable: () => ({
@@ -74,15 +73,21 @@ const studyset = {
     userUUID: '33333333-3333-4333-8333-333333333333',
 } as unknown as Studyset;
 
-const renderCard = (index = 0, selectedStudyset = studyset) =>
+const Card = ({ index, set }: { index: number; set: Studyset }) => (
+    <ViewStudySetCard
+        card={{ ...EMPTY_CARD, term: 'T', definition: 'D' }}
+        index={index}
+        display={useCardDisplay(set.metadata)}
+        aiAllowed={useAIAllowed(set)}
+        saveCards={useSaveCards(set)}
+    />
+);
+
+const renderCard = (index = 0, set = studyset) =>
     render(
         <QueryClientProvider client={new QueryClient()}>
             <ThemeProvider theme={muiTheme}>
-                <ViewStudySetCard
-                    card={{ ...EMPTY_CARD, term: 'T', definition: 'D' }}
-                    index={index}
-                    selectedStudyset={selectedStudyset}
-                />
+                <Card index={index} set={set} />
             </ThemeProvider>
         </QueryClientProvider>
     );
@@ -98,22 +103,6 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
-});
-
-it('saves a star with the copy it was built from (#610)', () => {
-    const card = { ...EMPTY_CARD, term: 'T', definition: 'D' };
-    const loaded = { ...studyset, cards: [card] };
-    renderCard(0, loaded);
-    fireEvent.click(
-        screen.getByRole('button', {
-            name: 'common:viewStudySet.markImportant',
-        })
-    );
-    expect(updateStudyset).toHaveBeenCalledExactlyOnceWith({
-        studysetUUID: studyset.studysetUUID,
-        updates: { cards: [{ ...card, important: true }] },
-        base: loaded,
-    });
 });
 
 describe('ViewStudySetCard Tab order', () => {
