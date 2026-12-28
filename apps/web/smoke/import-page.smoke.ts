@@ -1,13 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { zipSync } from 'fflate';
 import { randomUUID } from 'node:crypto';
-import * as zlib from 'node:zlib';
 import initSqlJs from 'sql.js';
+import { mediaEntries, zstd } from '../src/testing/ankiPackage';
 import { post, signInOrSignUp } from './account';
 
 // The import page (#573): every kind of file becomes a new set without the
 // editor, a deck over the size limit becomes numbered sets, an Anki
-// collection with several decks becomes one set per deck (#576), an account
+// collection with several decks becomes one set per deck (#576), its images and
+// audio are added to their cards (#578), an account
 // download restores its sets (#575), and leaving the page doesn't stop the sets
 // still being made.
 
@@ -21,16 +22,6 @@ test.beforeEach(async ({ page }) => {
         name: 'Import Page',
     });
 });
-
-// @types/node 20 doesn't declare zstdCompressSync; Node 22.15+ has it.
-const zstd = (bytes: Uint8Array): Uint8Array =>
-    new Uint8Array(
-        (
-            zlib as unknown as {
-                zstdCompressSync(b: Uint8Array): Uint8Array;
-            }
-        ).zstdCompressSync(bytes)
-    );
 
 // An Anki collection: schema 11 keeps deck names in col.decks, schema 18 in
 // a decks table with levels separated by \x1f.
@@ -287,6 +278,109 @@ test('an Anki collection with two decks becomes two sets', async ({ page }) => {
     expect(sets.map((set) => set.title).sort()).toEqual(
         expect.arrayContaining(['Languages › French', 'Languages › German'])
     );
+});
+
+// A 1x1 image, and a tenth of a second of silence.
+const PNG = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64'
+);
+const silentWav = () => {
+    const header = Buffer.alloc(44);
+    header.write('RIFF', 0);
+    header.writeUInt32LE(36 + 800, 4);
+    header.write('WAVEfmt ', 8);
+    header.writeUInt32LE(16, 16);
+    header.writeUInt16LE(1, 20);
+    header.writeUInt16LE(1, 22);
+    header.writeUInt32LE(8000, 24);
+    header.writeUInt32LE(8000, 28);
+    header.writeUInt16LE(1, 32);
+    header.writeUInt16LE(8, 34);
+    header.write('data', 36);
+    header.writeUInt32LE(800, 40);
+    return Buffer.concat([header, Buffer.alloc(800, 128)]);
+};
+
+test('images and audio in an Anki package are added to their cards', async ({
+    page,
+}) => {
+    const collection = await buildCollection(
+        18,
+        [{ id: 1, name: 'Default' }],
+        [
+            { tags: '', flds: 'Katze <img src="cat.png">\x1fcat', did: 1 },
+            { tags: '', flds: 'Hund\x1fdog [sound:dog.wav]', did: 1 },
+            { tags: '', flds: '<img src="only.png">\x1fa picture', did: 1 },
+            { tags: '', flds: 'Karte <img src="map.svg">\x1fmap', did: 1 },
+        ]
+    );
+    const media = mediaEntries(
+        [
+            ['cat.png', PNG],
+            ['dog.wav', silentWav()],
+            ['only.png', PNG],
+            [
+                'map.svg',
+                Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'),
+            ],
+        ],
+        'current'
+    );
+    const title = `Media ${randomUUID()}`;
+
+    await page.goto('/import');
+    await chooseFile(
+        page,
+        `${title}.colpkg`,
+        Buffer.from(
+            zipSync({ 'collection.anki21b': zstd(collection), ...media })
+        )
+    );
+    await expect(
+        page.getByText('3 images and audio files will be added', {
+            exact: true,
+        })
+    ).toBeVisible();
+    const skipped = page.getByText('map.svg (file type not supported)');
+    await expect(skipped).toBeVisible();
+    await page.getByRole('button', { name: 'Create set' }).click();
+
+    // It stays here, since a file was left out.
+    await expect(
+        page.getByRole('heading', { name: 'Created 1 set' })
+    ).toBeFocused();
+    await page.getByText("1 image or audio file wasn't added").click();
+    await expect(skipped).toBeVisible();
+
+    const [set] = await setsTitled(page, title);
+    const { studysetUUID } = set as unknown as { studysetUUID: string };
+    const { studyset } = await post(page, 'studysets/get-studyset', {
+        studysetUUID,
+    });
+    type StoredCard = {
+        term: string;
+        files: { name: string; association: string }[];
+    };
+    expect(
+        (studyset.cards as StoredCard[]).map(({ term, files }) => [
+            term,
+            files.map(({ name, association }) => [name, association]),
+        ])
+    ).toEqual([
+        ['Katze', [['cat.png', 'term']]],
+        ['Hund', [['dog.wav', 'definition']]],
+        ['', [['only.png', 'term']]],
+        ['Karte', []],
+    ]);
+
+    await page.getByRole('link', { name: title }).click();
+    const image = page.locator('img[src*="/api/files/"]').first();
+    await expect
+        .poll(() =>
+            image.evaluate((img) => (img as HTMLImageElement).naturalWidth)
+        )
+        .toBe(1);
 });
 
 test('an account download restores the chosen sets', async ({ page }) => {

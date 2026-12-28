@@ -21,13 +21,13 @@ The import page turns a file or pasted text into one or more new study sets.
 
 A single new set opens on its own page. For several, you get a list with a link to each one, **Go to my sets** and **Import more**.
 
-You can go to another page in Quizaroni while the sets are being created, and a message tells you when they're done. Your browser asks before you close or reload the tab. If a set couldn't be created, the import page says why, and offers **Try again** when that can help.
+You can go to another page in Quizaroni while the sets are being created and their images and audio added, and a message tells you when they're done. Keep the tab open until then: your browser asks before you close or reload it. If a set couldn't be created, the import page says why, and offers **Try again** when that can help.
 
 On servers with [textbooks](/guide/textbooks/) turned on, the import page also has **Start from a textbook**, which makes sets from the key terms of free OpenStax books.
 
 ### Large decks
 
-A set can hold up to 400 KB of text, which is roughly 1,200 to 1,600 cards. A bigger deck is split into numbered sets, such as "Biology (1 of 3)". **New sets** lists them before anything is created.
+A set can hold up to 400 KB of text, which is roughly 1,200 to 1,600 cards. Each image or audio file takes up a little of that too, whatever its size. A bigger deck is split into numbered sets, such as "Biology (1 of 3)". **New sets** lists them before anything is created.
 
 ### If you already have a set with that title
 
@@ -60,7 +60,7 @@ There are three ways.
 - **A collection package.** To bring everything at once, pick **Anki Collection Package** instead and drop the `.colpkg` file. A backup that Anki made on its own works too.
 - **Plain text.** In Anki, export **Notes in Plain Text** with **Include tags** unticked, because any column after the first two ends up in the definition. Then drop or paste the result.
 
-A package is read in your browser, not uploaded. Each note's term is the field on the front of its card, and the definition is the first field on the back: in Anki's **Basic** note type, **Front** and **Back**. Any other field goes into the card's notes, labelled with its field name. The note's tags become categories, with a tab for each on the new set's page.
+A package is read in your browser, not uploaded. Only its cards, and the images and audio on them, are sent to the server when you create the set. Each note's term is the field on the front of its card, and the definition is the first field on the back: in Anki's **Basic** note type, **Front** and **Back**. Any other field goes into the card's notes, labelled with its field name. The note's tags become categories, with a tab for each on the new set's page.
 
 Formatting such as bold and color is dropped. List items and table rows go on separate lines, with `|` between the cells of a row. Code in a `<pre>` block keeps its first line’s indentation, including in cloze answers, unless the block is in a table.
 
@@ -68,9 +68,27 @@ A **Cloze** note becomes one card per cloze number. On each card, that number's 
 
 A note that Anki studies both ways, such as **Basic (and reversed card)**, becomes one card, since study can already ask either way when **Answer with** is set to **Mixed**. To also import the other cards Anki makes from each note, such as the back-to-front card, tick **Also make 2 reversed cards** in the preview (the number matches your file). Each one goes to the deck Anki keeps it in. A reversed card in the same deck as its original is flagged as a reversed duplicate.
 
-When a package holds more than one deck, **Decks** lists each deck with its card count. Untick a deck to leave it out, and choose one under **Deck to preview** to see its cards. Each deck becomes its own set, named with its full path, such as "Spanish › Verbs". Tick **Merge into one set** to make a single set instead; it leaves out an exact copy of a card from an earlier deck. Cards in a filtered deck go to their home deck.
+When a package holds more than one deck, **Decks** lists each deck with its card count. Untick a deck to leave it out, and choose one under **Deck to preview** to see its cards. Each deck becomes its own set, named with its full path, such as "Spanish › Verbs". Tick **Merge into one set** to make a single set instead; it leaves out an exact copy of a card from an earlier deck. Cards with the same text but different images or audio aren't exact copies. Cards in a filtered deck go to their home deck.
 
-Images, audio and your review schedule don't carry over, and **Image Occlusion** notes are skipped. For a package, Quizaroni tells you how many cards had images or audio and how many Image Occlusion notes it skipped. If the file is over 100 MB, export it again with **Include media** unticked. Anki's own backups have no images or audio, so they are usually small enough.
+Your review schedule doesn't carry over, and **Image Occlusion** notes are skipped. Quizaroni tells you how many it skipped.
+
+#### Images and audio from Anki
+
+Keep **Include media** ticked when you export the package. Images and audio on the front of a card go on the term, and all others go on the definition. The preview names each card's files and says how many will be added. They're added after the sets are created, and the page shows how far along it is.
+
+PNG, JPEG, GIF and WebP images work, and MP3, M4A, OGG and WAV audio, up to 25 MB each. These are left out:
+
+- Other types, such as SVG images and videos.
+- Images that load from a website instead of being in the package.
+- Files that are missing from the package, empty or damaged.
+
+A card with nothing else on one of its sides is left out too. The preview lists the cards that lose a file, with the reason, and the list is there again when the set is created. If a file couldn't be added because of a passing problem, such as a lost connection, select **Try again**.
+
+The files count towards your account's storage, if your server [limits it](/self-host/configuration/#limits).
+
+A package can be up to 100 MB. If yours is larger, export one deck at a time. You can also untick **Include media**, but then the cards come without images and audio. Anki's own backups never have them.
+
+Images and audio come over only from a package, and only on the import page. **Import Cards** in the [set editor](#add-cards-to-a-set-you-already-have) leaves them out and lists the cards that had them.
 
 For how the two apps differ, see [Quizaroni vs Anki](/compare/anki/).
 
