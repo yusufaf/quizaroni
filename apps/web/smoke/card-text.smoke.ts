@@ -18,6 +18,7 @@ let cookies: Cookie[] = [];
 let shortId = '';
 let tallId = '';
 let longId = '';
+let wordId = '';
 
 const threeLines = (p: string) =>
     ['one', 'two', 'three'].map((n) => `${p} line ${n}`).join('\n');
@@ -116,6 +117,7 @@ test.beforeAll(async ({ browser }) => {
         [long, long],
         ['x', 'y'],
     ]);
+    wordId = await seed(page, 'One word', [['Mitochondria', 'Mitochondria']]);
     cookies = await context.cookies();
     await context.close();
 });
@@ -240,4 +242,68 @@ test('a tall flashcard grows to hold its text', async ({ page }) => {
     }
     await page.keyboard.press('Space');
     await expectReachable(page, page.getByRole('button', { name: /^Good/ }));
+});
+
+for (const width of [320, 360, 430]) {
+    test(`flashcards: every rating can be tapped at ${width}px`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height: 667 });
+        await page.goto(`/study/${wordId}/flashcards`);
+        const words = cardText(page, /^Mitochondria$/);
+        await expect(words).toHaveCount(2);
+        for (const word of await words.all()) {
+            expect(await layout(word)).toEqual({ lines: 1, inside: true });
+        }
+        await page.keyboard.press('Space');
+        for (const name of [/^Again/, /^Hard/, /^Good/, /^Easy/]) {
+            const button = page.getByRole('button', { name });
+            // A trial click fails if anything covers or clips the centre.
+            await button.click({ trial: true });
+            await expect(button).toBeInViewport({ ratio: 1 });
+            const fits = await button.evaluate((el) => {
+                const box = el.getBoundingClientRect();
+                const card = el
+                    .closest('.MuiCard-root')!
+                    .getBoundingClientRect();
+                return (
+                    box.left >= card.left &&
+                    box.right <= card.right &&
+                    el.scrollWidth <= el.clientWidth
+                );
+            });
+            expect(fits).toBe(true);
+        }
+        await expect(
+            page.getByRole('button', { name: 'Finish' })
+        ).toBeInViewport({ ratio: 1 });
+    });
+}
+
+test.describe('on a touch screen', () => {
+    test.use({ hasTouch: true, viewport: { width: 320, height: 480 } });
+
+    test('swiping up on a flipped flashcard scrolls to the ratings', async ({
+        page,
+    }) => {
+        await page.goto(`/study/${wordId}/flashcards`);
+        await expect(cardText(page, /^Mitochondria$/)).toHaveCount(2);
+        await page.keyboard.press('Space');
+        const easy = page.getByRole('button', { name: /^Easy/ });
+        await expect(easy).toBeVisible();
+        await expect(easy).not.toBeInViewport({ ratio: 1 });
+        const cdp = await page.context().newCDPSession(page);
+        const touch = (type: 'touchStart' | 'touchMove', y: number) =>
+            cdp.send('Input.dispatchTouchEvent', {
+                type,
+                touchPoints: [{ x: 160, y }],
+            });
+        await touch('touchStart', 380);
+        for (let y = 370; y >= 130; y -= 10) await touch('touchMove', y);
+        await cdp.send('Input.dispatchTouchEvent', {
+            type: 'touchEnd',
+            touchPoints: [],
+        });
+        await expect(easy).toBeInViewport({ ratio: 1 });
+    });
 });

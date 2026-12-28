@@ -5,7 +5,6 @@ import {
     Card,
     CardContent,
     IconButton,
-    Stack,
     Typography,
     Stepper,
     Step,
@@ -819,8 +818,8 @@ const FlashcardsStudy = ({
                     width: '100%',
                     maxWidth: '50rem',
                     mx: 'auto',
-                    pt: '4rem',
-                    pb: '1.5rem',
+                    pt: { xs: '1rem', sm: '4rem' },
+                    pb: { xs: '1rem', sm: '1.5rem' },
                     px: '2rem',
                 }}
             >
@@ -843,16 +842,18 @@ const FlashcardsStudy = ({
                     display: 'flex',
                     alignItems: 'flex-start',
                     justifyContent: 'center',
-                    px: '2rem',
+                    px: { xs: '1rem', sm: '2rem' },
                 }}
             >
-                {/* Card Container */}
+                {/* Card Container. On phones the arrows wrap below the card,
+                    so it gets the full width. */}
                 <Box
                     sx={{
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: '2rem',
+                        flexWrap: { xs: 'wrap', sm: 'nowrap' },
+                        gap: { xs: '0.5rem 2rem', sm: '2rem' },
                         width: '100%',
                     }}
                 >
@@ -874,8 +875,11 @@ const FlashcardsStudy = ({
                             sx={{
                                 position: 'relative',
                                 perspective: '1000px',
-                                width: '50rem',
-                                minHeight: '30rem',
+                                width: { xs: '100%', sm: '50rem' },
+                                order: { xs: -1, sm: 0 },
+                                // Short enough on phones to keep the ratings
+                                // and arrows on screen.
+                                minHeight: { xs: '22rem', sm: '30rem' },
                                 display: 'grid',
                                 gridTemplateColumns: 'minmax(0, 1fr)',
                             }}
@@ -936,7 +940,13 @@ const FlashcardsStudy = ({
                                     y: dragY,
                                     rotate: prefersReducedMotion ? 0 : tilt,
                                 }}
-                                drag={!hasRated && !lightboxOpen}
+                                // Flipped cards only swipe sideways, so an
+                                // up or down swipe can scroll the page.
+                                drag={
+                                    !hasRated &&
+                                    !lightboxOpen &&
+                                    (flipped ? 'x' : true)
+                                }
                                 dragDirectionLock
                                 dragElastic={0.6}
                                 dragConstraints={{
@@ -1091,10 +1101,17 @@ const FlashcardsStudy = ({
                                             >
                                                 {t('review.ratePrompt')}
                                             </Typography>
-                                            <Stack
-                                                direction="row"
-                                                spacing="0.5rem"
-                                                justifyContent="center"
+                                            <Box
+                                                sx={{
+                                                    display: {
+                                                        xs: 'grid',
+                                                        sm: 'flex',
+                                                    },
+                                                    gridTemplateColumns:
+                                                        'repeat(2, minmax(0, 1fr))',
+                                                    justifyContent: 'center',
+                                                    gap: '0.5rem',
+                                                }}
                                             >
                                                 {GRADES.map((grade) => (
                                                     <Button
@@ -1132,7 +1149,7 @@ const FlashcardsStudy = ({
                                                         </Typography>
                                                     </Button>
                                                 ))}
-                                            </Stack>
+                                            </Box>
                                         </Box>
                                     </Fade>
                                 </Card>
