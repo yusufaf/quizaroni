@@ -244,10 +244,19 @@ export const NotesCardList = memo(function NotesCardList({
         [deferredRows]
     );
     const shown = useGradualKeys(keys);
+    // A search opens every match, so open those in steps too.
+    const openKeys = useMemo(
+        () =>
+            keys.filter((_, i) =>
+                openNotes.has(deferredRows[i]!.card.cardUUID)
+            ),
+        [keys, deferredRows, openNotes]
+    );
+    const opened = useGradualKeys(openKeys);
 
     return deferredRows.map(({ card, cardNumber }, i) => {
         if (!shown.has(keys[i]!)) return null;
-        const expanded = openNotes.has(card.cardUUID);
+        const expanded = opened.has(keys[i]!);
         return (
             <CardNumberContext.Provider key={keys[i]} value={cardNumber}>
                 <NotesCard
