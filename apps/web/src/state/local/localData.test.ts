@@ -598,6 +598,21 @@ describe('local data ownership', () => {
         expect(await getDatabase().cardProgress.count()).toBe(0);
     });
 
+    it('a different account signing in never gets a reset queued before the claim (#621)', async () => {
+        await claimLocalData('user-A');
+        setClaimedOwner(null);
+        await cardProgressRepository.deleteForStudyset('set-A');
+        const queued = await getDatabase().cardProgressResets.toArray();
+        expect(queued).toHaveLength(1);
+        expect(queued[0]).toMatchObject({
+            studysetUUID: 'set-A',
+            userId: 'user-A',
+        });
+
+        await claimLocalData('user-B');
+        expect(await getDatabase().cardProgressResets.count()).toBe(0);
+    });
+
     it('sign-out clears the offline set copies', async () => {
         await claimLocalData('user-A');
         await getDatabase().offlineSets.put(offlineCopy('user-A'));

@@ -470,6 +470,32 @@ describe('pullCardProgress', () => {
         expect(fake.calls).toEqual(['push', 'changes']);
     });
 
+    it('sends a reset made before the claim once the account is confirmed (#621)', async () => {
+        const old = wire('c1', 'S', iso(0));
+        await db().cardProgress.put(local(old, 'synced'));
+        // An offline reload: the device's data has an owner, but no claim yet.
+        setClaimedOwner(null);
+        await cardProgressRepository.deleteForStudyset('S');
+
+        const fake = fakeApi({
+            changes: async () =>
+                fake.pushes.some((p) => p.resets.length > 0)
+                    ? page()
+                    : page({ rows: [{ ...old, seq: 1 }], next: 1, latest: 1 }),
+        });
+        await pullCardProgress(fake.api);
+        expect(fake.calls).toEqual([]);
+
+        claim();
+        await pullCardProgress(fake.api);
+        expect(fake.calls).toEqual(['push', 'changes']);
+        expect(fake.pushes[0]!.resets).toEqual([
+            { studysetUUID: 'S', resetAt: expect.any(String) },
+        ]);
+        expect(await allRows()).toEqual([]);
+        expect(await db().cardProgressResets.count()).toBe(0);
+    });
+
     it('does not pull when the push fails', async () => {
         await graded('c1', 'S', 0);
         const fake = fakeApi({
