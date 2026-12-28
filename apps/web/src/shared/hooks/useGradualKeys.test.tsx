@@ -10,11 +10,16 @@ let root: Root;
 let mounted: string[];
 let unmounted: string[];
 let sizes: number[];
+let alive: number;
 
 const Item = ({ name }: { name: string }) => {
     useEffect(() => {
         mounted.push(name);
-        return () => void unmounted.push(name);
+        alive += 1;
+        return () => {
+            unmounted.push(name);
+            alive -= 1;
+        };
     }, [name]);
     return <li>{name}</li>;
 };
@@ -31,8 +36,12 @@ const show = (keys: string[]) =>
     flushSync(() => root.render(<List keys={keys} />));
 const onPage = () =>
     [...document.querySelectorAll('li')].map((item) => item.textContent);
+// Items report themselves in an effect, which can run after they are on the page.
 const settled = (keys: string[]) =>
-    vi.waitFor(() => expect(onPage()).toEqual(keys));
+    vi.waitFor(() => {
+        expect(onPage()).toEqual(keys);
+        expect(alive).toBe(keys.length);
+    });
 
 const ALL = Array.from({ length: 1000 }, (_, i) => `item ${i}`);
 
@@ -40,6 +49,7 @@ beforeEach(() => {
     mounted = [];
     unmounted = [];
     sizes = [];
+    alive = 0;
     root = createRoot(document.body.appendChild(document.createElement('div')));
 });
 
