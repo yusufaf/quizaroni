@@ -36,6 +36,7 @@ import {
 } from 'shared/utilities/matchingTiles';
 import { getSides } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
+import { shuffle } from 'shared/utilities/shuffle';
 import { pickCards } from 'shared/utilities/studyCardFilter';
 import { BasePage } from 'styles/AppStyles';
 import { cardTextSx } from 'styles/cardText';
@@ -200,7 +201,7 @@ const MatchingStudy = ({
         );
 
         setTermCards(terms);
-        setDefinitionCards([...definitions].sort(() => Math.random() - 0.5));
+        setDefinitionCards(shuffle(definitions));
         setMatchedPairs(new Set(matched));
         setSelectedCards([]);
     };

@@ -36,6 +36,7 @@ import { clipsOn } from 'shared/utilities/cardFiles';
 import { useScrollToTop } from './shared/useScrollToTop';
 import { sidesFor } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
+import { shuffle } from 'shared/utilities/shuffle';
 import { pickCards } from 'shared/utilities/studyCardFilter';
 import { BasePage } from 'styles/AppStyles';
 import { cardTextSx } from 'styles/cardText';
@@ -227,7 +228,7 @@ const MultipleChoiceStudy = ({
         const otherCards = pool.filter(
             (card) => card.cardUUID !== correctCard.cardUUID
         );
-        const shuffledOthers = [...otherCards].sort(() => Math.random() - 0.5);
+        const shuffledOthers = shuffle(otherCards);
 
         for (const card of shuffledOthers) {
             if (options.length === 4) break;
@@ -248,7 +249,7 @@ const MultipleChoiceStudy = ({
             });
         }
 
-        return options.sort(() => Math.random() - 0.5);
+        return shuffle(options);
     };
 
     const handleSubmit = useCallback(
