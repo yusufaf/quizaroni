@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { getDatabase, resetDatabase, type LocalCardProgress } from '../db';
 import { subscribeCardProgress } from '../cardProgressChanges';
 import {
+    rememberOwnerAtLoad,
     setClaimedOwner,
     LOCAL_DATA_OWNER_KEY,
     writeStoredOwner,
@@ -327,6 +328,7 @@ describe('CardProgressRepository reset queue', () => {
     it('keeps a signed-out reset local', async () => {
         writeStoredOwner('u1:signed-out');
         setClaimedOwner(null);
+        rememberOwnerAtLoad();
         await seed([row('a1', 'A', PAST)]);
         expect(await repo.deleteForStudyset('A')).toBe(1);
         expect(await getDatabase().cardProgressResets.count()).toBe(0);
@@ -334,6 +336,7 @@ describe('CardProgressRepository reset queue', () => {
 
     it('queues a reset made before the claim, for the stored owner', async () => {
         setClaimedOwner(null);
+        rememberOwnerAtLoad();
         await seed([row('a1', 'A', PAST)]);
         expect(await repo.deleteForStudyset('A')).toBe(1);
         const resets = await getDatabase().cardProgressResets.toArray();
@@ -341,9 +344,21 @@ describe('CardProgressRepository reset queue', () => {
         expect(resets[0]).toMatchObject({ studysetUUID: 'A', userId: 'u1' });
     });
 
+    it.each(['u2', 'u1:signed-out'])(
+        'queues nothing before the claim once another tab made the owner %s',
+        async (stored) => {
+            setClaimedOwner(null);
+            rememberOwnerAtLoad();
+            writeStoredOwner(stored);
+            await repo.deleteForStudyset('A');
+            expect(await getDatabase().cardProgressResets.count()).toBe(0);
+        }
+    );
+
     it('queues nothing when no account owns the data', async () => {
         localStorage.removeItem(LOCAL_DATA_OWNER_KEY);
         setClaimedOwner(null);
+        rememberOwnerAtLoad();
         await repo.deleteForStudyset('A');
         expect(await getDatabase().cardProgressResets.count()).toBe(0);
     });

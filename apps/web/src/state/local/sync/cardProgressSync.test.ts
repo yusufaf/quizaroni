@@ -20,6 +20,7 @@ import { getDatabase, hasPendingSync, type LocalCardProgress } from '../db';
 import { clearLocalData } from '../localData';
 import {
     LOCAL_DATA_OWNER_KEY,
+    rememberOwnerAtLoad,
     setClaimedOwner,
     writeStoredOwner,
 } from '../owner';
@@ -475,6 +476,7 @@ describe('pullCardProgress', () => {
         await db().cardProgress.put(local(old, 'synced'));
         // An offline reload: the device's data has an owner, but no claim yet.
         setClaimedOwner(null);
+        rememberOwnerAtLoad();
         await cardProgressRepository.deleteForStudyset('S');
 
         const fake = fakeApi({

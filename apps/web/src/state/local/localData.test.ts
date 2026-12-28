@@ -42,6 +42,7 @@ import {
     markStoredOwnerSignedOut,
     readStoredOwner,
     reloadPage,
+    rememberOwnerAtLoad,
     setClaimedOwner,
     storedOwnerId,
     writeStoredOwner,
@@ -601,6 +602,7 @@ describe('local data ownership', () => {
     it('a different account signing in never gets a reset queued before the claim (#621)', async () => {
         await claimLocalData('user-A');
         setClaimedOwner(null);
+        rememberOwnerAtLoad();
         await cardProgressRepository.deleteForStudyset('set-A');
         const queued = await getDatabase().cardProgressResets.toArray();
         expect(queued).toHaveLength(1);
