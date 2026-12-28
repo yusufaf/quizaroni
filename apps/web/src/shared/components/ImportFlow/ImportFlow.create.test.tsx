@@ -33,6 +33,7 @@ vi.mock('react-router-dom', () => ({
     Link: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
+const noMedia = () => ({ files: new Map(), skipped: [] });
 const parseApkgMock = vi.fn();
 vi.mock('utilities/ankiApkg', () => ({
     parseApkg: (...args: unknown[]) => parseApkgMock(...args),
@@ -118,7 +119,7 @@ beforeEach(() => {
     parseApkgMock.mockResolvedValue({
         cards: [ankiCard],
         decks: [{ id: 1, name: 'Default', cards: [ankiCard] }],
-        mediaSkippedCount: 0,
+        media: noMedia(),
     });
 });
 afterEach(cleanup);
@@ -414,7 +415,7 @@ describe('ImportFlow create mode Anki decks', () => {
                 name,
                 cards,
             })),
-            mediaSkippedCount: 0,
+            media: noMedia(),
         });
 
     const openDecks = async () => {
@@ -703,7 +704,7 @@ describe('ImportFlow create mode Anki options', () => {
         })),
         error: null,
         errorKey: null,
-        mediaSkippedCount: 0,
+        media: noMedia(),
         cardRefs: new Map(),
         reverseCardCount: 0,
         imageOcclusionSkipped: 0,

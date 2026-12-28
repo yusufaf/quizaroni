@@ -33,6 +33,7 @@ vi.mock('react-router-dom', () => ({
     Link: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
+const noMedia = () => ({ files: new Map(), skipped: [] });
 const parseApkgMock = vi.fn();
 vi.mock('utilities/ankiApkg', () => ({
     parseApkg: (...args: unknown[]) => parseApkgMock(...args),
@@ -268,7 +269,16 @@ describe('ImportFlow focus and announcements', () => {
 
         finish({
             cards: [makeCard('DNA', 'new'), makeCard('RNA', 'messenger')],
-            mediaSkippedCount: 1,
+            media: {
+                files: new Map(),
+                skipped: [
+                    {
+                        cardUUID: 'RNA-uuid',
+                        label: 'RNA',
+                        files: [{ name: 'rna.png', reason: 'notImported' }],
+                    },
+                ],
+            },
         });
         await screen.findByRole('table');
         expect(screen.getByRole('status')).toBe(status);
@@ -388,7 +398,7 @@ describe('ImportFlow Anki reversed cards', () => {
     it('parses the same package again with reversed cards', async () => {
         parseApkgMock.mockResolvedValue({
             cards: [makeCard('Hund', 'dog')],
-            mediaSkippedCount: 0,
+            media: noMedia(),
             reverseCardCount: 1,
             imageOcclusionSkipped: 0,
         });
@@ -398,7 +408,7 @@ describe('ImportFlow Anki reversed cards', () => {
 
         parseApkgMock.mockResolvedValue({
             cards: [makeCard('Hund', 'dog'), makeCard('dog', 'Hund')],
-            mediaSkippedCount: 0,
+            media: noMedia(),
             reverseCardCount: 1,
             imageOcclusionSkipped: 0,
         });
@@ -518,7 +528,7 @@ describe('ImportFlow while a file is being read', () => {
         vi.stubGlobal('FileReader', SlowReader);
         parseApkgMock.mockResolvedValue({
             cards: [makeCard('DNA', 'acid')],
-            mediaSkippedCount: 0,
+            media: noMedia(),
         });
     });
 

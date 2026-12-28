@@ -733,7 +733,7 @@ const ImportFlow = (props: Props) => {
                 setImageOcclusionSkipped(result.imageOcclusionSkipped);
                 setReversedCards(source.reversedCards ?? false);
                 lastApkgSourceRef.current = source;
-                showPreview(result.cards, result.mediaSkippedCount, {
+                showPreview(result.cards, result.media.skipped.length, {
                     decks: result.decks,
                 });
                 return;

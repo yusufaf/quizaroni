@@ -1,7 +1,16 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vite-plus/test';
 import { zipSync, type Zippable } from 'fflate';
-import { proto, zstd } from '../../testing/ankiPackage';
+import {
+    mediaEntries,
+    mp3Bytes,
+    packageOf,
+    type PackedFile,
+    pngBytes,
+    proto,
+    svgBytes,
+    zstd,
+} from '../../testing/ankiPackage';
 import {
     compareDeckNames,
     deckNameParts,
@@ -424,7 +433,7 @@ describe('parseApkg', () => {
         ]);
         const zipped = pkg({ 'collection.anki2': dbBytes });
 
-        const { cards, decks, error, mediaSkippedCount } =
+        const { cards, decks, error, media } =
             await parseApkg(zipped);
 
         expect(error).toBeNull();
@@ -441,7 +450,7 @@ describe('parseApkg', () => {
         expect(decks).toHaveLength(1);
         expect(decks[0]?.name).toBe('Default');
         expect(decks[0]?.cards).toEqual(cards);
-        expect(mediaSkippedCount).toBe(0);
+        expect(media.skipped).toEqual([]);
     });
 
     it('keeps the first indent on both sides after validation', async () => {
@@ -478,10 +487,17 @@ describe('parseApkg', () => {
         ]);
         const zipped = pkg({ 'collection.anki2': dbBytes });
 
-        const { cards, mediaSkippedCount } = await parseApkg(zipped);
+        const { cards, media } = await parseApkg(zipped);
 
         expect(cards[0]).toMatchObject({ term: 'Hola', definition: 'Hello' });
-        expect(mediaSkippedCount).toBe(1);
+        expect(media.files.size).toBe(0);
+        expect(media.skipped).toEqual([
+            {
+                cardUUID: cards[0]?.cardUUID,
+                label: 'Hola',
+                files: [{ name: 'hola.mp3', reason: 'notImported' }],
+            },
+        ]);
     });
 
     it('errors when the archive has no recognizable collection entry', async () => {
@@ -1397,6 +1413,201 @@ describe('parseApkg note types', () => {
             ['[...]', ['Back Extra: more']],
             ['gato', []],
         ]);
-        expect(result.mediaSkippedCount).toBe(2);
+        expect(result.media.skipped).toHaveLength(2);
+    });
+});
+
+describe.each([
+    [11, 'legacy'],
+    [18, 'current'],
+] as const)('parseApkg media (schema %i, %s list)', (schema, format) => {
+    const FILES: PackedFile[] = [
+        ['cat.png', pngBytes()],
+        ['dog.png', pngBytes(80)],
+        ['cat.mp3', mp3Bytes()],
+        ['map.svg', svgBytes()],
+    ];
+    const parse = async (
+        mid: number,
+        flds: string,
+        {
+            ords = [0],
+            ...options
+        }: { ords?: number[]; reversedCards?: boolean } = {}
+    ) => {
+        const db = await buildCollection({
+            schema,
+            decks: [{ id: 1, name: 'Default' }],
+            notes: [{ id: 1, mid, flds }],
+            cards: ords.map((ord) => ({ nid: 1, did: 1, ord })),
+            notetypes: ALL_NOTETYPES,
+        });
+        return parseApkg(
+            packageOf({
+                ...(schema === 18
+                    ? { 'collection.anki21b': zstd(db) }
+                    : { 'collection.anki2': db }),
+                ...mediaEntries(FILES, format),
+            }),
+            { includeMedia: true, ...options }
+        );
+    };
+    type Result = Awaited<ReturnType<typeof parse>>;
+    const summary = ({ cards, media }: Result) =>
+        cards.map((card) => [
+            card.term,
+            card.definition,
+            (media.files.get(card.cardUUID) ?? []).map(
+                ({ side, file }) => `${side}: ${file.name}`
+            ),
+        ]);
+
+    it.each([
+        [
+            'an image on the front and a sound on the back',
+            BASIC.id,
+            'Katze<img src="cat.png">\x1fcat[sound:cat.mp3]',
+            [['Katze', 'cat', ['term: cat.png', 'definition: cat.mp3']]],
+        ],
+        [
+            'an image-only front',
+            BASIC.id,
+            '<img src="cat.png">\x1fcat',
+            [['', 'cat', ['term: cat.png']]],
+        ],
+        [
+            'an image-only back',
+            BASIC.id,
+            'cat\x1f<img src="cat.png">',
+            [['cat', '', ['definition: cat.png']]],
+        ],
+        [
+            'an audio-only front',
+            BASIC.id,
+            '[sound:cat.mp3]\x1fcat',
+            [['', 'cat', ['term: cat.mp3']]],
+        ],
+        [
+            'audio its template plays on the front',
+            AUDIO_VOCAB.id,
+            'gato\x1fcat\x1f[sound:cat.mp3]',
+            [['gato', 'cat', ['term: cat.mp3']]],
+        ],
+        [
+            'an image in a field that becomes a card note',
+            VOCAB.id,
+            'cat\x1f猫\x1fねこ\x1f<img src="cat.png">',
+            [['猫', 'ねこ', ['definition: cat.png']]],
+        ],
+        [
+            'an image in the extra field of a cloze note',
+            CLOZE.id,
+            'A {{c1::cat}}\x1f<img src="cat.png">',
+            [['A [...]', 'cat', ['definition: cat.png']]],
+        ],
+        [
+            'images inside and outside a cloze deletion',
+            CLOZE.id,
+            '<img src="dog.png">or {{c1::this <img src="cat.png">}}\x1f',
+            [
+                [
+                    'or [...]',
+                    'this',
+                    ['term: dog.png', 'definition: cat.png'],
+                ],
+            ],
+        ],
+        [
+            'a file only in a field the card never shows',
+            OPTIONAL_REVERSED.id,
+            'a\x1fb\x1f<img src="cat.png">',
+            [['a', 'b', []]],
+        ],
+    ])('places %s', async (_name, mid, flds, expected) => {
+        const result = await parse(mid, flds);
+        expect(result.error).toBeNull();
+        expect(summary(result)).toEqual(expected);
+        expect(result.media.skipped).toEqual([]);
+    });
+
+    it('swaps the sides of a reversed card', async () => {
+        const result = await parse(
+            BASIC_REVERSED.id,
+            '<img src="cat.png">\x1fcat',
+            { ords: [0, 1], reversedCards: true }
+        );
+        expect(summary(result)).toEqual([
+            ['', 'cat', ['term: cat.png']],
+            ['cat', '', ['definition: cat.png']],
+        ]);
+    });
+
+    it('keeps a card that loses a file and says which', async () => {
+        const result = await parse(
+            BASIC.id,
+            'Map <img src="map.svg"><img src="none.png">\x1fcat[sound:cat.mp3]'
+        );
+        expect(summary(result)).toEqual([
+            ['Map', 'cat', ['definition: cat.mp3']],
+        ]);
+        expect(result.media.skipped).toEqual([
+            {
+                cardUUID: result.cards[0]?.cardUUID,
+                label: 'Map',
+                files: [
+                    { name: 'map.svg', reason: 'unsupported' },
+                    { name: 'none.png', reason: 'missing' },
+                ],
+            },
+        ]);
+    });
+
+    it('lists a card left out because its only image is unusable', async () => {
+        const result = await parse(BASIC.id, '<img src="map.svg">\x1fFrance');
+        expect(result.errorKey).toBe('noCards');
+        expect(result.media.skipped).toEqual([
+            {
+                cardUUID: null,
+                label: 'France',
+                files: [{ name: 'map.svg', reason: 'unsupported' }],
+            },
+        ]);
+    });
+
+    it('lists a reversible note once unless reversed cards are on', async () => {
+        const flds = '<img src="map.svg">\x1fFrance';
+        const once = await parse(BASIC_REVERSED.id, flds, { ords: [0, 1] });
+        expect(once.media.skipped).toHaveLength(1);
+        const twice = await parse(BASIC_REVERSED.id, flds, {
+            ords: [0, 1],
+            reversedCards: true,
+        });
+        expect(twice.media.skipped).toHaveLength(2);
+    });
+
+    it('does not list a card that is empty anyway', async () => {
+        const result = await parse(BASIC.id, '<img src="map.svg">text\x1f');
+        expect(result.errorKey).toBe('noCards');
+        expect(result.media.skipped).toEqual([]);
+    });
+});
+
+describe('parseApkg without media', () => {
+    it('names the cards an image-only side drops', async () => {
+        const result = await parseApkg(
+            await withNotetypes(
+                11,
+                [{ id: 1, mid: BASIC.id, flds: '<img src="a.png">\x1fcat' }],
+                [{ nid: 1, did: 1 }]
+            )
+        );
+        expect(result.errorKey).toBe('noCards');
+        expect(result.media.skipped).toEqual([
+            {
+                cardUUID: null,
+                label: 'cat',
+                files: [{ name: 'a.png', reason: 'notImported' }],
+            },
+        ]);
     });
 });

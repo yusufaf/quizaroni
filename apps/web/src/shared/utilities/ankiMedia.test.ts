@@ -19,6 +19,7 @@ import {
     refLabel,
 } from './ankiMedia';
 import { jsonBytes } from './importSets';
+import { randomUUID } from './uuid';
 
 const json = (value: unknown) =>
     new TextEncoder().encode(JSON.stringify(value));
@@ -293,7 +294,7 @@ describe('openMedia, damaged files', () => {
 
 describe('cardMediaBytes', () => {
     it('covers what the server stores for each file', () => {
-        const key = `${crypto.randomUUID()}/${crypto.randomUUID()}`;
+        const key = `${randomUUID()}/${randomUUID()}`;
         const stored: CardFileMetadata = {
             key,
             name: 'écran.png',

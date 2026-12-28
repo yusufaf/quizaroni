@@ -1,6 +1,15 @@
 import { Card } from 'shared/types';
 import { clozeNumbers, joinClozeAnswers, renderCloze } from './ankiCloze';
-import { decodeEntities } from './ankiMedia';
+import {
+    decodeEntities,
+    type ImportMedia,
+    type MediaFile,
+    type MediaProblem,
+    mediaRefs,
+    openMedia,
+    refLabel,
+    type SkippedReason,
+} from './ankiMedia';
 import {
     type AnkiNotetype,
     cardFields,
@@ -49,7 +58,8 @@ export type ApkgParseResult = {
     decks: AnkiDeck[];
     error: string | null;
     errorKey: ApkgErrorKey | null;
-    mediaSkippedCount: number;
+    /** The cards' images and audio, and the files that can't be imported. */
+    media: ImportMedia;
     /**
      * Each card's Anki note and template, keyed by `cardUUID`, for matching
      * Anki review history later (#579).
@@ -225,7 +235,7 @@ const failure = (error: string, errorKey: ApkgErrorKey): ApkgParseResult => ({
     decks: [],
     error,
     errorKey,
-    mediaSkippedCount: 0,
+    media: { files: new Map(), skipped: [] },
     cardRefs: new Map(),
     reverseCardCount: 0,
     imageOcclusionSkipped: 0,
@@ -245,6 +255,9 @@ type NoteCard = {
     term: string;
     definition: string;
     notes: number[];
+    /** The files each side refers to. */
+    termMedia: string[];
+    definitionMedia: string[];
     /** A card beyond the note's first, made only with `reversedCards`. */
     extra: boolean;
 };
@@ -256,6 +269,10 @@ type NotetypeLayout = {
     cards: Map<number, { front: number[]; back: number[] }>;
 };
 
+const fieldRefs = (fields: string[], ords: number[]): string[] => [
+    ...new Set(ords.flatMap((ord) => mediaRefs(fields[ord] ?? ''))),
+];
+
 const firstText = (fields: string[], ords: number[]) =>
     ords.find((ord) => stripAnkiHtml(fields[ord] ?? '').text !== '');
 
@@ -263,6 +280,8 @@ const firstText = (fields: string[], ords: number[]) =>
  * The cards a note makes, before validation: for a cloze note one per cloze
  * number, else one per card row whose template is known (only the first
  * when it isn't). Field ords in `notes` are the fields left for card notes.
+ * A file in a field the front doesn't show goes to the definition, even if
+ * the field becomes a card note, so the front never gives the answer away.
  */
 const noteCards = (note: NoteRows, layout: NotetypeLayout): NoteCard[] => {
     const fields = note.flds.split('\x1f');
@@ -279,6 +298,13 @@ const noteCards = (note: NoteRows, layout: NotetypeLayout): NoteCard[] => {
                 layout.cloze.flatMap((ord) => clozeNumbers(fields[ord] ?? ''))
             ),
         ].sort((a, b) => a - b);
+        const others = rest(layout.cloze);
+        const { front } = cardFields(
+            notetype,
+            Math.min(...notetype.templates.keys())
+        );
+        const otherFront = others.filter((ord) => front.includes(ord));
+        const otherBack = others.filter((ord) => !front.includes(ord));
         return numbers.map((n) => {
             const rendered = layout.cloze
                 .map((ord) => renderCloze(fields[ord] ?? '', n))
@@ -297,7 +323,21 @@ const noteCards = (note: NoteRows, layout: NotetypeLayout): NoteCard[] => {
                         .map((answer) => stripAnkiHtml(answer).text)
                         .filter(Boolean)
                 ),
-                notes: rest(layout.cloze),
+                notes: others,
+                termMedia: [
+                    ...new Set([
+                        ...rendered.flatMap((side) => mediaRefs(side.question)),
+                        ...fieldRefs(fields, otherFront),
+                    ]),
+                ],
+                definitionMedia: [
+                    ...new Set([
+                        ...rendered.flatMap((side) =>
+                            side.answers.flatMap(mediaRefs)
+                        ),
+                        ...fieldRefs(fields, otherBack),
+                    ]),
+                ],
                 extra: false,
             };
         });
@@ -325,6 +365,11 @@ const noteCards = (note: NoteRows, layout: NotetypeLayout): NoteCard[] => {
             term: stripAnkiHtml(fields[term ?? -1] ?? '').text,
             definition: stripAnkiHtml(fields[definition ?? -1] ?? '').text,
             notes: rest(used),
+            termMedia: fieldRefs(
+                fields,
+                sides.front.filter((ord) => !layout.hidden.has(ord))
+            ),
+            definitionMedia: fieldRefs(fields, rest(sides.front)),
             extra: i > 0,
         };
     });
@@ -332,16 +377,19 @@ const noteCards = (note: NoteRows, layout: NotetypeLayout): NoteCard[] => {
 
 /**
  * Parses an Anki `.apkg` or `.colpkg` file (already read into memory as
- * bytes) into validated Quizaroni cards, grouped by deck. Media embedded in
- * fields is stripped rather than imported; `mediaSkippedCount` reports how
- * many cards were affected so callers can surface that to the user instead
- * of silently dropping it. A note's cards beyond its first (such as the
+ * bytes) into validated Quizaroni cards, grouped by deck. With `includeMedia`,
+ * `media.files` holds the images and audio of each card; without it they are
+ * left out. Either way `media.skipped` names the cards that lose files, so
+ * callers can tell the user instead of dropping them silently. A note's cards beyond its first (such as the
  * back-to-front card of Basic (and reversed card)) are counted in
  * `reverseCardCount` and only imported with `reversedCards`.
  */
 export const parseApkg = async (
     bytes: Uint8Array,
-    { reversedCards = false }: { reversedCards?: boolean } = {}
+    {
+        reversedCards = false,
+        includeMedia = false,
+    }: { reversedCards?: boolean; includeMedia?: boolean } = {}
 ): Promise<ApkgParseResult> => {
     if (bytes.byteLength > MAX_APKG_BYTES) {
         return failure(
@@ -441,17 +489,13 @@ export const parseApkg = async (
         const deckCards = new Map<number, Card[]>();
         const cardRefs = new Map<string, AnkiCardRef>();
         const layouts = new Map<number | null, NotetypeLayout>();
-        let mediaSkippedCount = 0;
+        const media: ImportMedia = { files: new Map(), skipped: [] };
         let reverseCardCount = 0;
         let imageOcclusionSkipped = 0;
 
-        notes.forEach((note) => {
+        const layoutOf = (note: NoteRows): NotetypeLayout => {
             const notetype =
                 note.mid === null ? undefined : notetypes.get(note.mid);
-            if (notetype?.imageOcclusion) {
-                imageOcclusionSkipped += 1;
-                return;
-            }
             const key = notetype ? note.mid : null;
             let layout = layouts.get(key);
             if (!layout) {
@@ -465,22 +509,94 @@ export const parseApkg = async (
                 };
                 layouts.set(key, layout);
             }
+            return layout;
+        };
+
+        let opened = new Map<string, MediaFile | MediaProblem>();
+        if (includeMedia) {
+            const refs = new Set<string>();
+            notes.forEach((note) => {
+                const { notetype, hidden } = layoutOf(note);
+                if (notetype?.imageOcclusion) return;
+                note.flds.split('\x1f').forEach((field, ord) => {
+                    if (hidden.has(ord)) return;
+                    mediaRefs(field).forEach((ref) => refs.add(ref));
+                });
+            });
+            opened = await openMedia(bytes, refs);
+        }
+        /** Splits a side's refs into its files and those left out. */
+        const sideMedia = (refs: string[]) => {
+            const files = new Set<MediaFile>();
+            const skipped = new Map<string, SkippedReason>();
+            refs.forEach((ref) => {
+                const result = includeMedia
+                    ? (opened.get(ref) ?? 'missing')
+                    : 'notImported';
+                if (typeof result === 'string') skipped.set(ref, result);
+                else files.add(result);
+            });
+            return { files: [...files], skipped };
+        };
+
+        notes.forEach((note) => {
+            const layout = layoutOf(note);
+            const { notetype } = layout;
+            if (notetype?.imageOcclusion) {
+                imageOcclusionSkipped += 1;
+                return;
+            }
             const fields = note.flds.split('\x1f');
             const names = notetype?.fieldNames ?? [];
-            const hadMedia = fields.some(
-                (field, ord) =>
-                    !layout.hidden.has(ord) && stripAnkiHtml(field).hadMedia
-            );
             const categories = (note.tags ?? '')
                 .split(/\s+/)
                 .map((tag) => tag.trim())
                 .filter(Boolean);
 
             let keptCard = false;
+            let listedDropped = false;
             noteCards(note, layout).forEach((entry) => {
+                const term = sideMedia(entry.termMedia);
+                const definition = sideMedia(entry.definitionMedia);
+                const skipped = new Map([
+                    ...term.skipped,
+                    ...definition.skipped,
+                ]);
+                const listSkipped = (cardUUID: string | null) => {
+                    if (skipped.size === 0) return;
+                    const files = [...skipped].map(([ref, reason]) => ({
+                        name: refLabel(ref),
+                        reason,
+                    }));
+                    const text = entry.term.trim() || entry.definition.trim();
+                    media.skipped.push({
+                        cardUUID,
+                        label:
+                            text.replace(/\s+/g, ' ').slice(0, 80) ||
+                            (files[0]?.name ?? ''),
+                        files,
+                    });
+                };
                 // HTML conversion already removed padding. Trimming the sides
                 // again would strip indentation from a leading code block.
-                if (!entry.term.trim() || !entry.definition.trim()) return;
+                const lacksTerm = !entry.term.trim() && !term.files.length;
+                const lacksDefinition =
+                    !entry.definition.trim() && !definition.files.length;
+                if (lacksTerm || lacksDefinition) {
+                    const lostToMedia =
+                        (lacksTerm && term.skipped.size > 0) ||
+                        (lacksDefinition && definition.skipped.size > 0);
+                    // Without reversed cards, a note is one card to the user.
+                    const listed =
+                        entry.extra &&
+                        !reversedCards &&
+                        (keptCard || listedDropped);
+                    if (lostToMedia && !listed) {
+                        listSkipped(null);
+                        listedDropped = true;
+                    }
+                    return;
+                }
                 const normalized = normalizeCard(
                     {
                         categories,
@@ -511,7 +627,20 @@ export const parseApkg = async (
                     noteId: note.noteId,
                     ord: entry.ord,
                 });
-                if (hadMedia) mediaSkippedCount += 1;
+                listSkipped(normalized.cardUUID);
+                const files = [
+                    ...term.files.map((file) => ({
+                        side: 'term' as const,
+                        file,
+                    })),
+                    ...definition.files.map((file) => ({
+                        side: 'definition' as const,
+                        file,
+                    })),
+                ];
+                if (files.length > 0) {
+                    media.files.set(normalized.cardUUID, files);
+                }
             });
         });
 
@@ -535,7 +664,7 @@ export const parseApkg = async (
                     'No valid cards found in this Anki package.',
                     'noCards'
                 ),
-                mediaSkippedCount,
+                media,
                 imageOcclusionSkipped,
             };
         }
@@ -544,7 +673,7 @@ export const parseApkg = async (
             decks,
             error: null,
             errorKey: null,
-            mediaSkippedCount,
+            media,
             cardRefs,
             reverseCardCount,
             imageOcclusionSkipped,
