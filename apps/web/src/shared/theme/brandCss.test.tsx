@@ -234,7 +234,7 @@ const CASES: [
                 setSearchTerm={noop}
                 selectedTab="all"
                 setSelectedTab={noop}
-                selectedStudyset={undefined}
+                categories={undefined}
                 sortDirection="asc"
                 setSortDirection={noop}
                 selectedSort="term"

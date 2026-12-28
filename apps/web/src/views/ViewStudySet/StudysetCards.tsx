@@ -58,11 +58,12 @@ const StudysetCards = ({
     // sortable card.
     const idList = cards.map((card) => card.cardUUID).join();
     const ids = useMemo(() => cards.map((card) => card.cardUUID), [idList]);
-    // Changes for every card at once when the AI status arrives, so let React
-    // split that render up.
+    // The AI status can arrive after the cards. Every card then gets a button,
+    // so add those in steps too. Deferred, so that taking them away is split up
+    // as well.
     const showExplain = useDeferredValue(aiAllowed);
-
     const shown = cards.slice(0, useGradualCount(cards.length, view));
+    const explained = useGradualCount(cards.length, `${view}|${showExplain}`);
 
     const handleDragEnd = ({ active, over }: DragEndEvent) => {
         if (over && active.id !== over.id) {
@@ -98,7 +99,7 @@ const StudysetCards = ({
                         card={card}
                         index={positions.get(card) ?? i}
                         display={display}
-                        aiAllowed={showExplain}
+                        aiAllowed={showExplain && i < explained}
                         saveCards={saveCards}
                     />
                 ))}

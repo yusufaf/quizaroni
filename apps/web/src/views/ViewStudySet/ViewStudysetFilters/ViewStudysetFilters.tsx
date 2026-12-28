@@ -1,4 +1,4 @@
-import { Dispatch, SetStateAction, SyntheticEvent, useMemo } from 'react';
+import { Dispatch, memo, SetStateAction, SyntheticEvent, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     CardControls,
@@ -15,7 +15,7 @@ import {
     VIEW_SET_DIALOGS,
     VIEWSET_LAYOUTS,
 } from 'shared/constants';
-import { Studyset, SortDirection } from 'shared/types';
+import { SortDirection } from 'shared/types';
 import {
     Box,
     IconButton,
@@ -45,7 +45,7 @@ import { useViewSetsStore } from 'state/stores/viewSets';
 type Props = {
     selectedTab: string;
     setSelectedTab: Dispatch<SetStateAction<string>>;
-    selectedStudyset: Studyset | undefined;
+    categories: string[] | undefined;
     sortDirection: SortDirection;
     setSortDirection: Dispatch<SetStateAction<SortDirection>>;
     selectedSort: string;
@@ -61,7 +61,7 @@ type Props = {
 const ViewStudysetFilters = ({
     selectedTab,
     setSelectedTab,
-    selectedStudyset,
+    categories,
     sortDirection,
     setSortDirection,
     selectedSort,
@@ -87,7 +87,7 @@ const ViewStudysetFilters = ({
     const categoryTabs = useMemo(() => {
         const jointCategories = [
             ...Object.values(DEFAULT_CATEGORIES),
-            ...(selectedStudyset?.categories ?? []),
+            ...(categories ?? []),
         ];
         return jointCategories.map((tab, index) => {
             return (
@@ -98,7 +98,7 @@ const ViewStudysetFilters = ({
                 />
             );
         });
-    }, [selectedStudyset, t]);
+    }, [categories, t]);
 
     const onTabChange = (_e: SyntheticEvent, newTab: string) => {
         setSelectedTab(newTab);
@@ -270,4 +270,6 @@ const ViewStudysetFilters = ({
     );
 };
 
-export default ViewStudysetFilters;
+// The tabs measure themselves after every render, which makes the browser lay
+// out every card, so a save must not render them.
+export default memo(ViewStudysetFilters);

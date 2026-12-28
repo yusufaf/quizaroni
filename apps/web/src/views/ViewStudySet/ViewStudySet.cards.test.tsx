@@ -40,6 +40,7 @@ const muiTheme = createTheme();
 const log = vi.hoisted(() => ({
     cards: [] as string[],
     pages: 0,
+    tabs: 0,
     drop: undefined as ((event: DragEndEvent) => void) | undefined,
 }));
 
@@ -88,8 +89,12 @@ vi.mock('./NotificationsDialog/NotificationsDialog', () => ({
 vi.mock('./PrintDialog/PrintDialog', () => ({ default: () => null }));
 vi.mock('./StudysetActions/StudysetActions', () => ({ default: () => null }));
 vi.mock('./StudysetSettings/StudysetSettings', () => ({ default: () => null }));
-vi.mock('./ViewStudysetFilters/ViewStudysetFilters', () => ({
-    default: () => null,
+vi.mock('./styles', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('./styles')>()),
+    CategoryTabs: () => {
+        log.tabs += 1;
+        return null;
+    },
 }));
 vi.mock('./NotesDrawer/NotesDrawer', () => ({ default: () => null }));
 vi.mock('./AIChatPanel/AIChatPanel', () => ({ default: () => null }));
@@ -146,6 +151,11 @@ const serve = async (input: RequestInfo | URL, init?: RequestInit) => {
 };
 
 const stars = () => screen.getAllByRole('button', { name: /markImportant$/ });
+// The tabs measure themselves after a render, which lays out every card.
+const expectNoTabs = () => {
+    expect(log.pages).toBeGreaterThan(0);
+    expect(log.tabs).toBe(0);
+};
 const cardsSaved = () => updates.filter((update) => update.cards);
 
 const openSet = async (layout: ViewSetLayout) => {
@@ -176,6 +186,7 @@ const openSet = async (layout: ViewSetLayout) => {
     await settle();
     log.cards = [];
     log.pages = 0;
+    log.tabs = 0;
     return settle;
 };
 
@@ -226,6 +237,7 @@ describe.each<ViewSetLayout>(['list', 'grid'])(
             await settle();
 
             expect(new Set(log.cards)).toEqual(new Set(['B']));
+            expectNoTabs();
             expect(server.cards.map((card) => card.important)).toEqual([
                 false,
                 true,
@@ -292,6 +304,7 @@ describe('reordering in the list', () => {
             ['Card 6', 'A'],
         ]);
         expect(log.cards).toEqual([]);
+        expectNoTabs();
     });
 
     it('picking a card up renders only that card', async () => {
