@@ -164,11 +164,36 @@ describe('rosterFromCsv', () => {
         });
     });
 
-    it('without a header reads name then username', () => {
-        expect(rosterFromCsv([[' Ada ', ' ada_l '], ['Bo']])).toEqual({
+    it('without a header asks what two columns are', () => {
+        const rows = [[' Ada ', ' ada_l '], ['Bo']];
+        expect(rosterFromCsv(rows)).toEqual({ ok: false, reason: 'columns' });
+        expect(rosterFromCsv(rows, 'name_username')).toEqual({
             ok: true,
             students: [
                 { name: 'Ada', username: 'ada_l' },
+                { name: 'Bo', username: null },
+            ],
+        });
+    });
+
+    it('without a header joins the names in the order given', () => {
+        const ava = {
+            ok: true,
+            students: [{ name: 'Ava Nguyen', username: null }],
+        };
+        expect(rosterFromCsv([['Nguyen', 'Ava']])).toEqual({
+            ok: false,
+            reason: 'columns',
+        });
+        expect(rosterFromCsv([['Nguyen', 'Ava']], 'last_first')).toEqual(ava);
+        expect(rosterFromCsv([['Ava', 'Nguyen']], 'first_last')).toEqual(ava);
+    });
+
+    it('without a header reads one column as names', () => {
+        expect(rosterFromCsv([['Ada'], ['Bo', ' ']])).toEqual({
+            ok: true,
+            students: [
+                { name: 'Ada', username: null },
                 { name: 'Bo', username: null },
             ],
         });
@@ -194,5 +219,9 @@ describe('rosterFromCsv', () => {
         const many = Array.from({ length: 101 }, (_, i) => [`S${i}`]);
         expect(rosterFromCsv(many)).toEqual({ ok: false, reason: 'too_many' });
         expect(rosterFromCsv(many.slice(1)).ok).toBe(true);
+        expect(rosterFromCsv(many.map((row) => [...row, 'x']))).toEqual({
+            ok: false,
+            reason: 'too_many',
+        });
     });
 });

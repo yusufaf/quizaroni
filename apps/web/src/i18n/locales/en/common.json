@@ -1547,6 +1547,13 @@
                     "name": "Name",
                     "username": "Username"
                 },
+                "columnsHint": "This file doesn't start with a header row that Quizaroni knows, so say what its first two columns are. If none of these fit, make the first row a header row and choose the file again.",
+                "columnsLabel": "The first two columns are",
+                "layouts": {
+                    "name_username": "Name, then username (name: {{name}}, username: {{username}})",
+                    "last_first": "Last name, then first name ({{name}})",
+                    "first_last": "First name, then last name ({{name}})"
+                },
                 "autoUsername": "Assigned automatically",
                 "submit_one": "Create {{count}} account",
                 "submit_other": "Create {{count}} accounts",

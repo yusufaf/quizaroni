@@ -4,9 +4,17 @@ import {
     normalizeBulkStudentRows,
 } from '@quizaroni/shared-types';
 
+// What the first two columns can be in a file without a header row.
+export const ROSTER_LAYOUTS = [
+    'name_username',
+    'last_first',
+    'first_last',
+] as const;
+export type RosterLayout = (typeof ROSTER_LAYOUTS)[number];
+
 export type RosterResult =
     | { ok: true; students: BulkStudentInput[] }
-    | { ok: false; reason: 'empty' | 'too_many' | 'no_name' };
+    | { ok: false; reason: 'empty' | 'too_many' | 'no_name' | 'columns' };
 
 // The "Student" prefix stays in this one pattern: stripped on its own, it
 // would also take the s from "Student Surname".
@@ -17,6 +25,7 @@ const squash = (cell: string) => cell.toLowerCase().replace(/[\s_-]+/g, '');
 const headerKey = (cell: string) => HEADER.exec(squash(cell))?.[1] ?? null;
 
 const cellAt = (row: string[], col: number) => (row[col] ?? '').trim();
+const hasCell = (row: string[], col: number) => cellAt(row, col) !== '';
 
 const words = (text: string) =>
     text
@@ -45,6 +54,12 @@ const joinUnlessRepeated =
         );
         return repeated ? cellAt(row, nameCol) : join(row);
     };
+
+const LAYOUT_NAME: Record<RosterLayout, NameReader> = {
+    name_username: joinCols(0),
+    last_first: joinCols(1, 0),
+    first_last: joinCols(0, 1),
+};
 
 // How to read the name under this header, or null when a column that holds
 // part of it isn't recognised: better to refuse the file than to create
@@ -92,17 +107,19 @@ const nameReader = (
     // Only a username header: another column is the name if it's the only one.
     const width = Math.max(headerRow.length, ...data.map((row) => row.length));
     const others = Array.from({ length: width }, (_, i) => i).filter(
-        (i) =>
-            header[i] !== 'username' &&
-            data.some((row) => cellAt(row, i) !== '')
+        (i) => header[i] !== 'username' && data.some((row) => hasCell(row, i))
     );
     return others.length === 1 ? joinCols(others[0]!) : null;
 };
 
 // The header row is optional. With one, the name and username columns are
-// found by their headings, and a first and last name are joined; without one,
-// the name is column 1 and the username column 2.
-export const rosterFromCsv = (rows: string[][]): RosterResult => {
+// found by their headings, and a first and last name are joined. Without one,
+// a single column is the names, but two can't be told apart (Ava is a valid
+// username), so the caller has to ask and pass the layout.
+export const rosterFromCsv = (
+    rows: string[][],
+    layout?: RosterLayout
+): RosterResult => {
     const headerRow = rows[0] ?? [];
     const keys = headerRow.map(headerKey).filter((key) => key !== null);
     // A lone "First" or "Last" could be a student's name.
@@ -115,11 +132,19 @@ export const rosterFromCsv = (rows: string[][]): RosterResult => {
         return { ok: false, reason: 'too_many' };
     }
 
-    const readName = hasHeader ? nameReader(headerRow, data) : joinCols(0);
+    if (!hasHeader && !layout && data.some((row) => hasCell(row, 1))) {
+        return { ok: false, reason: 'columns' };
+    }
+
+    const readName = hasHeader
+        ? nameReader(headerRow, data)
+        : LAYOUT_NAME[layout ?? 'name_username'];
     if (!readName) return { ok: false, reason: 'no_name' };
     const usernameCol = hasHeader
         ? headerRow.findIndex((cell) => headerKey(cell) === 'username')
-        : 1;
+        : layout === 'name_username'
+          ? 1
+          : -1;
     return {
         ok: true,
         students: normalizeBulkStudentRows(
@@ -129,4 +154,11 @@ export const rosterFromCsv = (rows: string[][]): RosterResult => {
             }))
         ),
     };
+};
+
+// For showing what each layout does to a file: a row with both columns filled
+// in, or else one with a second column.
+export const sampleRowIndex = (rows: string[][]): number => {
+    const both = rows.findIndex((row) => hasCell(row, 0) && hasCell(row, 1));
+    return both !== -1 ? both : rows.findIndex((row) => hasCell(row, 1));
 };

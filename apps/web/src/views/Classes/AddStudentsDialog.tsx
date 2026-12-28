@@ -8,6 +8,11 @@ import {
     DialogContent,
     DialogContentText,
     DialogTitle,
+    FormControl,
+    FormControlLabel,
+    FormLabel,
+    Radio,
+    RadioGroup,
     Table,
     TableBody,
     TableCell,
@@ -27,19 +32,41 @@ import { decodeCsvBytes, parseCsv } from 'shared/utilities/csv';
 import { isHttpStatus } from 'state/api/apiClient';
 import { useCreateStudents } from 'state/api/classesAPI';
 import CredentialSlips from './CredentialSlips';
-import { rosterFromCsv, type RosterResult } from './studentRoster';
+import {
+    ROSTER_LAYOUTS,
+    rosterFromCsv,
+    type RosterLayout,
+    type RosterResult,
+    sampleRowIndex,
+} from './studentRoster';
 
-type FileError = Extract<RosterResult, { ok: false }>['reason'];
+type FileError = Exclude<
+    Extract<RosterResult, { ok: false }>['reason'],
+    'columns'
+>;
+
+// A file without a header row, whose columns the teacher has to name.
+type UnknownColumns = { raw: string[][]; layout: RosterLayout | null };
 
 type Step =
     | { kind: 'choose'; fileError: FileError | null }
-    | { kind: 'preview'; rows: BulkStudentInput[] }
+    | {
+          kind: 'preview';
+          rows: BulkStudentInput[] | null;
+          columns: UnknownColumns | null;
+      }
     | { kind: 'done'; students: CreatedStudent[] };
 
 const FILE_ERROR_KEY = {
     empty: 'classes.people.addStudents.errors.empty',
     too_many: 'classes.people.addStudents.errors.tooMany',
     no_name: 'classes.people.addStudents.errors.noName',
+} as const;
+
+const LAYOUT_KEY = {
+    name_username: 'classes.people.addStudents.layouts.name_username',
+    last_first: 'classes.people.addStudents.layouts.last_first',
+    first_last: 'classes.people.addStudents.layouts.first_last',
 } as const;
 
 const ERROR_KEY = {
@@ -75,6 +102,23 @@ const AddStudentsDialog = ({ classId, className, open, onClose }: Props) => {
     }, [printSeq]);
 
     const rows = step.kind === 'preview' ? step.rows : null;
+    const columns = step.kind === 'preview' ? step.columns : null;
+    const raw = columns?.raw;
+    // What each layout makes of one row. The whole file is read, since a row on
+    // its own could be taken for a header.
+    const layoutExamples = useMemo(() => {
+        if (!raw) return [];
+        const sample = sampleRowIndex(raw);
+        return ROSTER_LAYOUTS.map((layout) => {
+            const roster = rosterFromCsv(raw, layout);
+            const student = roster.ok ? roster.students[sample] : undefined;
+            return {
+                layout,
+                name: student?.name ?? '',
+                username: student?.username ?? '',
+            };
+        });
+    }, [raw]);
     const clientErrors = useMemo(
         () => (rows ? validateBulkStudentRows(rows) : []),
         [rows]
@@ -103,15 +147,31 @@ const AddStudentsDialog = ({ classId, className, open, onClose }: Props) => {
         const file = event.target.files?.[0];
         event.target.value = '';
         if (!file) return;
-        const roster = rosterFromCsv(
-            parseCsv(decodeCsvBytes(await file.arrayBuffer()))
-        );
+        const raw = parseCsv(decodeCsvBytes(await file.arrayBuffer()));
+        const roster = rosterFromCsv(raw);
         setServerErrors([]);
-        setStep(
-            roster.ok
-                ? { kind: 'preview', rows: roster.students }
-                : { kind: 'choose', fileError: roster.reason }
-        );
+        if (roster.ok) {
+            setStep({ kind: 'preview', rows: roster.students, columns: null });
+        } else if (roster.reason === 'columns') {
+            setStep({
+                kind: 'preview',
+                rows: null,
+                columns: { raw, layout: null },
+            });
+        } else {
+            setStep({ kind: 'choose', fileError: roster.reason });
+        }
+    };
+
+    const chooseLayout = (raw: string[][], layout: RosterLayout) => {
+        const roster = rosterFromCsv(raw, layout);
+        if (!roster.ok) return;
+        setServerErrors([]);
+        setStep({
+            kind: 'preview',
+            rows: roster.students,
+            columns: { raw, layout },
+        });
     };
 
     const submit = async () => {
@@ -170,6 +230,54 @@ const AddStudentsDialog = ({ classId, className, open, onClose }: Props) => {
                 )}
                 {step.kind === 'preview' && (
                     <>
+                        {columns && (
+                            <>
+                                <Alert
+                                    severity="warning"
+                                    role="alert"
+                                    sx={{ mb: 2 }}
+                                >
+                                    {t(
+                                        'classes.people.addStudents.columnsHint'
+                                    )}
+                                </Alert>
+                                <FormControl
+                                    sx={{ mb: 2 }}
+                                    disabled={create.isPending}
+                                >
+                                    <FormLabel id="roster-columns-label">
+                                        {t(
+                                            'classes.people.addStudents.columnsLabel'
+                                        )}
+                                    </FormLabel>
+                                    <RadioGroup
+                                        aria-labelledby="roster-columns-label"
+                                        name="roster-columns"
+                                        value={columns.layout ?? ''}
+                                        onChange={(e) =>
+                                            chooseLayout(
+                                                columns.raw,
+                                                e.target.value as RosterLayout
+                                            )
+                                        }
+                                    >
+                                        {layoutExamples.map(
+                                            ({ layout, name, username }) => (
+                                                <FormControlLabel
+                                                    key={layout}
+                                                    value={layout}
+                                                    control={<Radio />}
+                                                    label={t(
+                                                        LAYOUT_KEY[layout],
+                                                        { name, username }
+                                                    )}
+                                                />
+                                            )
+                                        )}
+                                    </RadioGroup>
+                                </FormControl>
+                            </>
+                        )}
                         {rowErrorCount > 0 && (
                             <Alert severity="error" role="alert" sx={{ mb: 2 }}>
                                 {t('classes.people.addStudents.rowErrors', {
@@ -177,62 +285,68 @@ const AddStudentsDialog = ({ classId, className, open, onClose }: Props) => {
                                 })}
                             </Alert>
                         )}
-                        <Table size="small">
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell>
-                                        {t(
-                                            'classes.people.addStudents.columns.row'
-                                        )}
-                                    </TableCell>
-                                    <TableCell>
-                                        {t(
-                                            'classes.people.addStudents.columns.name'
-                                        )}
-                                    </TableCell>
-                                    <TableCell>
-                                        {t(
-                                            'classes.people.addStudents.columns.username'
-                                        )}
-                                    </TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {step.rows.map((row, i) => {
-                                    const errors = errorsByRow.get(i) ?? [];
-                                    return (
-                                        <TableRow key={i}>
-                                            <TableCell>{i + 1}</TableCell>
-                                            <TableCell>
-                                                {row.name}
-                                                {errors.length > 0 && (
-                                                    <Typography
-                                                        variant="body2"
-                                                        color="error"
-                                                    >
-                                                        {errors
-                                                            .map((e) =>
-                                                                t(errorKey(e))
-                                                            )
-                                                            .join(' ')}
-                                                    </Typography>
-                                                )}
-                                            </TableCell>
-                                            <TableCell>
-                                                {row.username ?? (
-                                                    <Chip
-                                                        size="small"
-                                                        label={t(
-                                                            'classes.people.addStudents.autoUsername'
-                                                        )}
-                                                    />
-                                                )}
-                                            </TableCell>
-                                        </TableRow>
-                                    );
-                                })}
-                            </TableBody>
-                        </Table>
+                        {rows && (
+                            <Table size="small">
+                                <TableHead>
+                                    <TableRow>
+                                        <TableCell>
+                                            {t(
+                                                'classes.people.addStudents.columns.row'
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
+                                            {t(
+                                                'classes.people.addStudents.columns.name'
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
+                                            {t(
+                                                'classes.people.addStudents.columns.username'
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                    {rows.map((row, i) => {
+                                        const errors = errorsByRow.get(i) ?? [];
+                                        return (
+                                            <TableRow key={i}>
+                                                <TableCell>{i + 1}</TableCell>
+                                                <TableCell>
+                                                    {row.name}
+                                                    {errors.length > 0 && (
+                                                        <Typography
+                                                            variant="body2"
+                                                            color="error"
+                                                        >
+                                                            {errors
+                                                                .map((e) =>
+                                                                    t(
+                                                                        errorKey(
+                                                                            e
+                                                                        )
+                                                                    )
+                                                                )
+                                                                .join(' ')}
+                                                        </Typography>
+                                                    )}
+                                                </TableCell>
+                                                <TableCell>
+                                                    {row.username ?? (
+                                                        <Chip
+                                                            size="small"
+                                                            label={t(
+                                                                'classes.people.addStudents.autoUsername'
+                                                            )}
+                                                        />
+                                                    )}
+                                                </TableCell>
+                                            </TableRow>
+                                        );
+                                    })}
+                                </TableBody>
+                            </Table>
+                        )}
                     </>
                 )}
                 {step.kind === 'done' && (
@@ -281,11 +395,13 @@ const AddStudentsDialog = ({ classId, className, open, onClose }: Props) => {
                             variant="contained"
                             onClick={() => void submit()}
                             disabled={
-                                create.isPending || clientErrors.length > 0
+                                create.isPending ||
+                                !rows ||
+                                clientErrors.length > 0
                             }
                         >
                             {t('classes.people.addStudents.submit', {
-                                count: step.rows.length,
+                                count: (rows ?? columns?.raw ?? []).length,
                             })}
                         </Button>
                     </>

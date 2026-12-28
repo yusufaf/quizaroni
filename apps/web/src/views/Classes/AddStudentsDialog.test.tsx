@@ -53,6 +53,19 @@ const upload = async (content: string | Uint8Array) => {
     await screen.findByRole('table');
 };
 
+// Without a header row the dialog asks about the columns before any table.
+const uploadHeaderless = async (content: string) => {
+    fireEvent.change(fileInput(), {
+        target: { files: [new File([content], 'roster.csv')] },
+    });
+    await screen.findByRole('radiogroup');
+};
+
+const layoutRadio = (layout: string) =>
+    screen.getByRole('radio', {
+        name: new RegExp(`addStudents\\.layouts\\.${layout}`),
+    }) as HTMLInputElement;
+
 const submitButton = () =>
     screen.getByRole('button', {
         name: /classes\.people\.addStudents\.submit/,
@@ -129,7 +142,7 @@ describe('AddStudentsDialog', () => {
 
     it('marks a duplicate in the file and blocks submitting', async () => {
         renderDialog();
-        await upload('Ada,same_one\nBo,Same_One\n');
+        await upload('name,username\nAda,same_one\nBo,Same_One\n');
         expect(
             screen.getByText('classes.people.addStudents.errors.duplicate')
         ).toBeTruthy();
@@ -142,7 +155,7 @@ describe('AddStudentsDialog', () => {
             errors: [{ row: 1, field: 'username', reason: 'taken' }],
         });
         renderDialog();
-        await upload('Ada,ada_l\nBo,bo_b\n');
+        await upload('name,username\nAda,ada_l\nBo,bo_b\n');
         fireEvent.click(submitButton());
         const message = await screen.findByText(
             'classes.people.addStudents.errors.taken'
@@ -151,6 +164,70 @@ describe('AddStudentsDialog', () => {
         expect(screen.getByRole('alert').textContent).toContain(
             'classes.people.addStudents.rowErrors'
         );
+    });
+
+    it('asks what the columns are when there is no header row', async () => {
+        mocks.create.mockResolvedValue(CREATED);
+        renderDialog();
+        await uploadHeaderless('Nguyen,Ava\nLee,Bo\n');
+
+        expect(screen.getByRole('alert').textContent).toBe(
+            'classes.people.addStudents.columnsHint'
+        );
+        const radios = screen.getAllByRole('radio') as HTMLInputElement[];
+        expect(radios.map((radio) => radio.checked)).toEqual([
+            false,
+            false,
+            false,
+        ]);
+        expect(screen.queryByRole('table')).toBeNull();
+        expect(submitButton().disabled).toBe(true);
+        fireEvent.click(submitButton());
+        expect(mocks.create).not.toHaveBeenCalled();
+
+        fireEvent.click(layoutRadio('name_username'));
+        expect(screen.getByText('Nguyen')).toBeTruthy();
+        expect(screen.getByText('Ava')).toBeTruthy();
+
+        fireEvent.click(layoutRadio('last_first'));
+        expect(screen.getByText('Ava Nguyen')).toBeTruthy();
+        expect(submitButton().disabled).toBe(false);
+        fireEvent.click(submitButton());
+        await screen.findByText('classes.people.addStudents.onlyOnce');
+        expect(mocks.create).toHaveBeenCalledWith([
+            { name: 'Ava Nguyen', username: null },
+            { name: 'Bo Lee', username: null },
+        ]);
+    });
+
+    it('clears the server errors when the columns change', async () => {
+        mocks.create.mockResolvedValue({
+            kind: 'invalid',
+            errors: [{ row: 0, field: 'username', reason: 'taken' }],
+        });
+        renderDialog();
+        await uploadHeaderless('Ada,ada_l\n');
+        fireEvent.click(layoutRadio('name_username'));
+        fireEvent.click(submitButton());
+        await screen.findByText('classes.people.addStudents.errors.taken');
+        fireEvent.click(layoutRadio('first_last'));
+        expect(
+            screen.queryByText('classes.people.addStudents.errors.taken')
+        ).toBeNull();
+    });
+
+    it('shows an example row that has both columns', async () => {
+        renderDialog();
+        await uploadHeaderless('Ada,"   "\nBo,bo_l\n');
+        screen.getByRole('radio', {
+            name: 'classes.people.addStudents.layouts.name_username:{"name":"Bo","username":"bo_l"}',
+        });
+    });
+
+    it('asks about the columns when a title comes before the header', async () => {
+        renderDialog();
+        await uploadHeaderless('Period 3\nLast name,First name\nNguyen,Ava\n');
+        expect(screen.getAllByRole('radio')).toHaveLength(3);
     });
 
     it('can go back and choose another file', async () => {

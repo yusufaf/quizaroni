@@ -1548,6 +1548,13 @@
                     "name": "Nombre",
                     "username": "Nombre de usuario"
                 },
+                "columnsHint": "Este archivo no empieza con una fila de encabezado que Quizaroni conozca, así que indica qué son sus dos primeras columnas. Si ninguna opción encaja, pon en la primera fila los encabezados en inglés (name, first name, last name, username) y vuelve a elegir el archivo.",
+                "columnsLabel": "Las dos primeras columnas son",
+                "layouts": {
+                    "name_username": "Nombre y luego nombre de usuario (nombre: {{name}}, nombre de usuario: {{username}})",
+                    "last_first": "Apellido y luego nombre ({{name}})",
+                    "first_last": "Nombre y luego apellido ({{name}})"
+                },
                 "autoUsername": "Asignado automáticamente",
                 "submit_one": "Crear {{count}} cuenta",
                 "submit_other": "Crear {{count}} cuentas",
