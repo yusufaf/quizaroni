@@ -11,7 +11,8 @@ type TooltipIconButtonProps = Omit<IconButtonProps, 'aria-label'> & {
  * The `<span>` keeps hover working while the button is disabled (a disabled
  * button fires no mouse events), and `describeChild` stops the Tooltip from
  * putting its own `aria-label` on that `<span>`: the button is the only thing
- * that gets named, and the name is not announced twice (#118).
+ * that gets named, and the name is not announced twice (#118). The empty
+ * `title` overrides the native one `describeChild` adds while closed.
  */
 const TooltipIconButton = ({
     label,
@@ -19,7 +20,7 @@ const TooltipIconButton = ({
     ...iconButtonProps
 }: TooltipIconButtonProps) => (
     <Tooltip title={label} describeChild>
-        <span>
+        <span title="">
             <IconButton {...iconButtonProps} aria-label={label}>
                 {children}
             </IconButton>

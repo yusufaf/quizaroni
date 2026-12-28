@@ -30,6 +30,7 @@ describe('TooltipIconButton', () => {
         const wrapper = button.parentElement!;
         expect(wrapper.tagName).toBe('SPAN');
         expect(wrapper.getAttribute('aria-label')).toBeNull();
+        expect(wrapper.getAttribute('title')).toBe('');
         // One element in the tree is named at all: a second aria-label is
         // what screen readers read out twice.
         expect(container.querySelectorAll('[aria-label]')).toHaveLength(1);
