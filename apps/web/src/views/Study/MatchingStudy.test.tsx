@@ -106,7 +106,7 @@ describe('MatchingStudy with cards that share text (#616)', () => {
         useStudySettingsStore.setState({ byMode: {} });
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         // Keeps the answer column in card order.
-        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        vi.spyOn(Math, 'random').mockReturnValue(0.999);
     });
 
     afterEach(() => {

@@ -24,7 +24,7 @@ describe('shuffle', () => {
 
 // Sorting with a random comparator favours some orders: with four options it
 // left the first one at either end about two times in three.
-it('is what the app uses instead of sorting at random', () => {
+it('is what the app uses instead of a random inline comparator', () => {
     const sources = import.meta.glob<string>(
         ['/src/**/*.{ts,tsx}', '!/src/**/*.test.*'],
         { query: '?raw', import: 'default', eager: true }
@@ -32,7 +32,7 @@ it('is what the app uses instead of sorting at random', () => {
     expect(Object.keys(sources).length).toBeGreaterThan(200);
     const offenders = Object.entries(sources)
         .filter(([, source]) =>
-            /\bsort\([^)]*\)\s*=>\s*[^;]*Math\.random/.test(source)
+            /\b(?:sort|toSorted)\([^)]*\)\s*=>\s*[^;]*Math\.random/.test(source)
         )
         .map(([path]) => path);
     expect(offenders).toEqual([]);
