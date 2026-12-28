@@ -21,7 +21,7 @@ import { settleOfflineSetWrites, useGetStudyset } from 'state/api/studysetsAPI';
 import NotesDrawer from './NotesDrawer';
 import GlobalConfirmDialog from 'shared/components/GlobalConfirmDialog/GlobalConfirmDialog';
 
-const user = vi.hoisted(() => ({ confirm: undefined as boolean | undefined }));
+const user = vi.hoisted(() => ({ confirm: undefined as boolean | undefined | null }));
 vi.mock('state/api/usersAPI', async (importOriginal) => ({
     ...(await importOriginal<typeof import('state/api/usersAPI')>()),
     useGetUser: () => ({
@@ -306,7 +306,7 @@ describe('NotesDrawer failed note saves', () => {
         expectOneError(message);
     });
 
-    it.each([true, undefined])(
+    it.each([true, undefined, null])(
         'asks before deleting a note when confirmation is %s',
         async (setting) => {
             user.confirm = setting;

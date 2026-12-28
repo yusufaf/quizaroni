@@ -63,19 +63,33 @@ const AIChatDrawer = ({ selectedStudyset }: Props) => {
         loadedSetRef.current = null;
         // The view renders with an empty set while the set loads.
         if (!studysetUUID) return;
-        loadConversation(studysetUUID).then((messages) => {
-            store.setMessages(messages);
+        let outdated = false;
+        void loadConversation(studysetUUID).then((messages) => {
+            if (outdated || loadedSetRef.current === studysetUUID) return;
             loadedSetRef.current = studysetUUID;
+            store.setMessages(messages);
         });
+        return () => {
+            outdated = true;
+        };
     }, [selectedStudyset.studysetUUID]);
 
     const handleSend = useCallback(
         async (content: string, options: SendOptions = {}) => {
             const mode = options.mode ?? store.mode;
             if (!store.provider || !store.model || !user?.userUUID) return;
+            if (abortControllerRef.current) return;
+
+            const controller = new AbortController();
+            const { signal } = controller;
+            abortControllerRef.current = controller;
+            store.setIsStreaming(true);
 
             const apiKey = await getApiKey(store.provider, user.userUUID);
+            if (signal.aborted) return;
             if (!apiKey) {
+                abortControllerRef.current = null;
+                store.setIsStreaming(false);
                 toast.error('API Key not found');
                 return;
             }
@@ -89,12 +103,9 @@ const AIChatDrawer = ({ selectedStudyset }: Props) => {
             };
 
             store.addMessage(newUserMessage);
-            store.setIsStreaming(true);
             store.setError(null);
 
             const allMessages = [...store.messages, newUserMessage];
-
-            abortControllerRef.current = new AbortController();
 
             await streamAIChat({
                 provider: store.provider,
@@ -112,9 +123,11 @@ const AIChatDrawer = ({ selectedStudyset }: Props) => {
                 },
                 mode,
                 onChunk: (chunk) => {
-                    store.appendStreamingContent(chunk);
+                    if (!signal.aborted) store.appendStreamingContent(chunk);
                 },
                 onDone: () => {
+                    if (signal.aborted) return;
+                    abortControllerRef.current = null;
                     const finalContent =
                         useAIChatStore.getState().streamingContent;
                     if (finalContent) {
@@ -136,17 +149,19 @@ const AIChatDrawer = ({ selectedStudyset }: Props) => {
                     store.setStreamingContent('');
                     store.setIsStreaming(false);
                     // Persist the updated conversation
-                    saveConversation(
+                    void saveConversation(
                         selectedStudyset.studysetUUID,
                         useAIChatStore.getState().messages
                     );
                 },
                 onError: (err) => {
+                    if (signal.aborted) return;
+                    abortControllerRef.current = null;
                     store.setError(err.message);
                     store.setIsStreaming(false);
                     toast.error(err.message);
                 },
-                signal: abortControllerRef.current.signal,
+                signal,
             });
         },
         [store, user?.userUUID, selectedStudyset]
@@ -176,6 +191,8 @@ const AIChatDrawer = ({ selectedStudyset }: Props) => {
             dialogMessage: t('aiChat.messages.clearChatConfirm'),
             confirmButtonText: t('aiChat.messages.clearChat'),
             onConfirm: () => {
+                loadedSetRef.current = selectedStudyset.studysetUUID;
+                store.clearQueuedPrompt();
                 handleStop();
                 store.clearMessages();
                 void clearConversation(selectedStudyset.studysetUUID);

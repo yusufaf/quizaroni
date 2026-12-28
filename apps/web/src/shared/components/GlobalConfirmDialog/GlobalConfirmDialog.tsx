@@ -2,7 +2,6 @@ import {
     Button,
     Dialog,
     DialogContentText,
-    Typography,
     DialogContent,
 } from '@mui/material/';
 import { useGlobalStore } from 'state/stores/global';
@@ -178,7 +177,7 @@ const ConfirmDialog = (props: Props) => {
                 }}
             >
                 <DialogContentText>
-                    <Typography>{dialogProps?.dialogMessage}</Typography>
+                    {dialogProps?.dialogMessage}
                 </DialogContentText>
                 {isTableMultiAction && (
                     <DialogContentText>

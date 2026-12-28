@@ -83,7 +83,7 @@ const CustomizationTab = ({ userData }: Props) => {
             preferredDateFormat,
             preferredTimeFormat = TIME_FORMATS.TWELVE_HOUR,
             showSeconds = false,
-            confirmDestructiveActions = true,
+            confirmDestructiveActions,
             defaultDownloadFormat = DOWNLOAD_FILE_TYPES.JSON,
             ttsVoice = '',
             hapticsEnabled = true,
@@ -376,7 +376,7 @@ const CustomizationTab = ({ userData }: Props) => {
                     style={{ gap: '1rem', alignItems: 'center' }}
                 >
                     <Switch
-                        checked={confirmDestructiveActions}
+                        checked={confirmDestructiveActions !== false}
                         onChange={handleConfirmDestructiveToggle}
                         disabled={confirmDestructiveLoading}
                         inputProps={{

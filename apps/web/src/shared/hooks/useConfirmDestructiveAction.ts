@@ -10,7 +10,7 @@ type Action = Pick<
 
 export const useConfirmDestructiveAction = (
     contextKey: string,
-    confirm = true
+    confirm?: boolean
 ) => {
     const pending = useRef<ConfirmDialogProps | null>(null);
 
@@ -28,7 +28,7 @@ export const useConfirmDestructiveAction = (
     );
 
     return (action: Action) => {
-        if (!confirm) {
+        if (confirm === false) {
             action.onConfirm();
             return;
         }
