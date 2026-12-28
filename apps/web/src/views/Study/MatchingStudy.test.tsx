@@ -93,7 +93,11 @@ const open = async (
             <MatchingStudy
                 studysetId={SET}
                 studyset={
-                    { studysetUUID: SET, title: 'Set', cards: setCards } as Studyset
+                    {
+                        studysetUUID: SET,
+                        title: 'Set',
+                        cards: setCards,
+                    } as Studyset
                 }
                 cards={cards}
                 cardFilter={cardFilter}
