@@ -128,6 +128,9 @@ const routeFetch = (
             return json({ enabled: o.publish ?? true });
         }
         if (url === '/api/admin/reports') return json({ reports });
+        if (url.startsWith('/api/admin/users?')) {
+            return json({ users: [], total: 0 });
+        }
         if (url.startsWith('/api/admin/reports/')) {
             if (o.reportAction) return o.reportAction();
             reports = [];

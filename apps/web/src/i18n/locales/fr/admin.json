@@ -77,5 +77,44 @@
         "invite": "Invitation"
     },
     "createdExpires": "Créé {{created}} · expire {{expires}}",
-    "smtpDocsLink": "Configurer l'e-mail (en anglais)"
+    "smtpDocsLink": "Configurer l'e-mail (en anglais)",
+    "users": {
+        "title": "Utilisateurs",
+        "intro": "Toutes les personnes qui ont un compte sur ce serveur. Les comptes administrateur ne peuvent pas être supprimés ici.",
+        "search": "Rechercher un nom, un e-mail ou un nom d'utilisateur",
+        "empty": "Aucun utilisateur ne correspond à « {{query}} ».",
+        "loadFailed": "Impossible de charger les utilisateurs.",
+        "loadMoreFailed": "Impossible de charger plus d'utilisateurs. Réessayez.",
+        "admin": "Administrateur",
+        "joined": "Inscription le {{date}}",
+        "methods": {
+            "password": "Mot de passe",
+            "google": "Google",
+            "github": "GitHub"
+        },
+        "sets_one": "{{count}} liste",
+        "sets_other": "{{count}} listes",
+        "publicSets": "Publiques : {{total}}",
+        "delete": "Supprimer",
+        "deleteFor": "Supprimer {{target}}",
+        "deleted": "{{target}} : compte supprimé.",
+        "dialog": {
+            "title": "Supprimer {{target}} ?",
+            "titleLoading": "Supprimer l'utilisateur",
+            "intro": "Cela supprime définitivement le compte et ne peut pas être annulé.",
+            "handedOver": "Listes attribuées dans les classes d'autres enseignants : {{total}}. Elles sont transmises aux propriétaires de ces classes, afin que les élèves conservent leurs résultats.",
+            "classesDeleted": "Ses classes sont aussi supprimées, avec les résultats de tous les élèves. Classes : {{classes}}. Élèves : {{students}}.",
+            "whatStays": "Une copie de ses listes peut rester dans son propre navigateur jusqu'à ce qu'elle y soit effacée. Cette personne peut aussi se réinscrire, si ce serveur le permet.",
+            "passwordLabel": "Votre mot de passe administrateur",
+            "recentSignIn": "Vous vous êtes connecté récemment, vous pouvez donc supprimer ce compte sans vous reconnecter.",
+            "reauthIntro": "Pour supprimer ce compte, confirmez que c'est bien vous en vous reconnectant.",
+            "reauthUnavailable": "Vous ne pouvez pas vous reconnecter avec un fournisseur ici. Définissez d'abord un mot de passe : choisissez « Mot de passe oublié ? » sur la page de connexion, puis revenez et utilisez ce mot de passe.",
+            "loadFailed": "Impossible de charger les détails de ce compte. Fermez cette fenêtre et réessayez.",
+            "errors": {
+                "adminAccount": "Les comptes administrateur ne peuvent pas être supprimés ici.",
+                "notFound": "Ce compte n'existe plus.",
+                "failed": "Un problème est survenu lors de la suppression de ce compte. Réessayez."
+            }
+        }
+    }
 }

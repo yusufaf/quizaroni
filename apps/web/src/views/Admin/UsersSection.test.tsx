@@ -1,0 +1,446 @@
+// @vitest-environment jsdom
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import type { AdminUser } from 'state/api/adminAPI';
+import UsersSection from './UsersSection';
+
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({
+        t: (k: string, o?: Record<string, unknown>) =>
+            o ? `${k}:${JSON.stringify(o)}` : k,
+        i18n: { language: 'en' },
+    }),
+}));
+
+vi.mock('shared/auth/session/SessionProvider', () => ({
+    useSession: () => ({ user: { id: 'a1', email: 'admin@example.com' } }),
+}));
+
+const startSocialSignIn = vi.hoisted(() => vi.fn());
+vi.mock('shared/auth/session/sessionClient', async (original) => ({
+    ...(await original<object>()),
+    startSocialSignIn,
+}));
+
+const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+    });
+
+const person = (id: string, o: Partial<AdminUser> = {}): AdminUser => ({
+    id,
+    name: id,
+    username: null,
+    email: `${id}@example.com`,
+    role: 'user',
+    joinedAt: '2026-11-14T10:00:00.000Z',
+    methods: ['password'],
+    studysets: 2,
+    listedSets: 0,
+    ...o,
+});
+
+const INFO = {
+    name: 'Bea',
+    username: 'bea',
+    email: 'bea@example.com',
+    studysets: 3,
+    publishedStudysets: 1,
+    handedOverStudysets: 0,
+    ownedClasses: 0,
+    classStudents: 0,
+    reauth: 'password',
+    recentSignInSecondsLeft: 0,
+    providers: [] as string[],
+};
+
+const BEA = person('u-bea', { name: 'Bea', username: 'bea' });
+const DELETE_BEA = 'users.deleteFor:{"target":"Bea (@bea)"}';
+
+const fetchMock = vi.fn<typeof fetch>();
+
+const routeFetch = (
+    o: {
+        users?: (params: URLSearchParams) => Response;
+        info?: () => Response;
+        remove?: () => Response;
+        providers?: string[];
+    } = {}
+) =>
+    fetchMock.mockImplementation(async (input) => {
+        const url = new URL(String(input), 'http://localhost');
+        if (url.pathname === '/api/admin/users') {
+            return (
+                o.users?.(url.searchParams) ?? json({ users: [BEA], total: 1 })
+            );
+        }
+        if (url.pathname === '/api/admin/users/u-bea/deletion') {
+            return o.info?.() ?? json(INFO);
+        }
+        if (url.pathname === '/api/admin/users/u-bea/delete') {
+            return o.remove?.() ?? json({ status: 'deleted' });
+        }
+        if (url.pathname === '/api/auth/providers') {
+            return json({
+                providers: o.providers ?? [],
+                registrationOpen: true,
+                ageCheck: 'off',
+            });
+        }
+        return json({ message: 'Not found' }, 404);
+    });
+
+const Where = () => {
+    const { pathname, search } = useLocation();
+    return <output data-testid="where">{pathname + search}</output>;
+};
+
+const renderSection = (url = '/admin') =>
+    render(
+        <QueryClientProvider
+            client={
+                new QueryClient({
+                    defaultOptions: { queries: { retry: false } },
+                })
+            }
+        >
+            <MemoryRouter initialEntries={[url]}>
+                <UsersSection />
+                <Where />
+            </MemoryRouter>
+        </QueryClientProvider>
+    );
+
+const deleteBodies = () =>
+    fetchMock.mock.calls
+        .filter(([url]) => String(url).endsWith('/delete'))
+        .map(([, init]) => JSON.parse(String(init?.body)));
+
+const openDialog = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: DELETE_BEA }));
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByText('users.dialog.intro');
+    return dialog;
+};
+
+const passwordField = (dialog: HTMLElement) =>
+    within(dialog).getByLabelText(
+        'users.dialog.passwordLabel'
+    ) as HTMLInputElement;
+
+const submit = (dialog: HTMLElement) =>
+    fireEvent.click(
+        within(dialog).getByRole('button', { name: 'users.delete' })
+    );
+
+beforeEach(() => {
+    fetchMock.mockReset();
+    startSocialSignIn.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
+describe('user list', () => {
+    it('shows each user, and no delete button for admins', async () => {
+        routeFetch({
+            users: () =>
+                json({
+                    users: [
+                        { ...BEA, methods: ['google'], listedSets: 1 },
+                        person('boss', { role: 'admin' }),
+                        person('pupil', { email: null }),
+                    ],
+                    total: 3,
+                }),
+        });
+        renderSection();
+        expect(await screen.findByText('Bea (@bea)')).toBeTruthy();
+        const details = screen.getByText(/bea@example\.com/).textContent;
+        expect(details).toContain('users.methods.google');
+        expect(details).toContain('users.sets:{"count":2}');
+        expect(details).toContain('users.publicSets:{"total":1}');
+        expect(screen.getByText('users.admin')).toBeTruthy();
+        expect(
+            screen
+                .getAllByRole('button', { name: /^users\.deleteFor/ })
+                .map((b) => b.getAttribute('aria-label'))
+        ).toEqual([DELETE_BEA, 'users.deleteFor:{"target":"pupil"}']);
+    });
+
+    it('searches after a pause, announces the result and keeps it out of the URL', async () => {
+        routeFetch({
+            users: (params) =>
+                params.get('q')
+                    ? json({ users: [], total: 0 })
+                    : json({ users: [BEA], total: 1 }),
+        });
+        renderSection();
+        await screen.findByText('Bea (@bea)');
+        fireEvent.change(screen.getByLabelText('users.search'), {
+            target: { value: ' zoe@x.test ' },
+        });
+        await waitFor(() =>
+            expect(
+                screen
+                    .getAllByRole('status')
+                    .some(
+                        (s) =>
+                            s.textContent ===
+                            'users.empty:{"query":"zoe@x.test"}'
+                    )
+            ).toBe(true)
+        );
+        expect(screen.queryByText('Bea (@bea)')).toBeNull();
+        expect(screen.getByTestId('where').textContent).toBe('/admin');
+        fireEvent.click(
+            screen.getByRole('button', { name: 'explore:search.clear' })
+        );
+        expect(await screen.findByText('Bea (@bea)')).toBeTruthy();
+        expect(document.activeElement).toBe(
+            screen.getByLabelText('users.search')
+        );
+    });
+
+    it('loads more and moves focus to the first new user', async () => {
+        routeFetch({
+            users: (params) =>
+                params.get('cursor') === 'c1'
+                    ? json({ users: [person('next')], total: 2 })
+                    : json({ users: [BEA], total: 2, nextCursor: 'c1' }),
+        });
+        renderSection();
+        fireEvent.click(
+            await screen.findByRole('button', {
+                name: 'explore:community.loadMore',
+            })
+        );
+        const added = await screen.findByRole('heading', { name: 'next' });
+        await waitFor(() => expect(document.activeElement).toBe(added));
+        expect(
+            screen.queryByRole('button', { name: 'explore:community.loadMore' })
+        ).toBeNull();
+    });
+
+    it('keeps the list and offers another try when more cannot load', async () => {
+        routeFetch({
+            users: (params) =>
+                params.get('cursor')
+                    ? json({}, 500)
+                    : json({ users: [BEA], total: 2, nextCursor: 'c1' }),
+        });
+        renderSection();
+        const more = await screen.findByRole('button', {
+            name: 'explore:community.loadMore',
+        });
+        fireEvent.click(more);
+        expect(
+            (await screen.findAllByText('users.loadMoreFailed')).length
+        ).toBeGreaterThan(0);
+        expect(screen.getByText('Bea (@bea)')).toBeTruthy();
+        expect(more.isConnected).toBe(true);
+    });
+
+    it('offers a retry when the list cannot load', async () => {
+        let fail = true;
+        routeFetch({
+            users: () =>
+                fail ? json({}, 500) : json({ users: [BEA], total: 1 }),
+        });
+        renderSection();
+        expect((await screen.findByRole('alert')).textContent).toContain(
+            'users.loadFailed'
+        );
+        fail = false;
+        fireEvent.click(
+            screen.getByRole('button', { name: 'explore:community.retry' })
+        );
+        expect(await screen.findByText('Bea (@bea)')).toBeTruthy();
+    });
+});
+
+describe('deleting a user', () => {
+    it('says what goes, then deletes with the admin password', async () => {
+        let gone = false;
+        routeFetch({
+            users: () =>
+                gone
+                    ? json({ users: [], total: 0 })
+                    : json({ users: [BEA], total: 1 }),
+            info: () => json({ ...INFO, ownedClasses: 2, classStudents: 31 }),
+            remove: () => {
+                gone = true;
+                return json({ status: 'deleted' });
+            },
+        });
+        renderSection();
+        const dialog = await openDialog();
+        expect(
+            within(dialog).getByRole('heading', {
+                name: 'users.dialog.title:{"target":"Bea (@bea)"}',
+            })
+        ).toBeTruthy();
+        expect(
+            within(dialog).getByText(
+                'users.dialog.classesDeleted:{"classes":2,"students":31}'
+            )
+        ).toBeTruthy();
+        expect(
+            dialog.querySelector<HTMLInputElement>(
+                'input[autocomplete="username"]'
+            )?.value
+        ).toBe('admin@example.com');
+        const confirm = within(dialog).getByRole('button', {
+            name: 'users.delete',
+        }) as HTMLButtonElement;
+        expect(confirm.disabled).toBe(true);
+        fireEvent.change(passwordField(dialog), {
+            target: { value: 'admin-pass-1' },
+        });
+        fireEvent.submit(dialog.querySelector('form')!);
+        expect(
+            await screen.findByText('users.deleted:{"target":"Bea (@bea)"}')
+        ).toBeTruthy();
+        expect(deleteBodies()).toEqual([{ password: 'admin-pass-1' }]);
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                screen.getByRole('heading', { name: 'users.title' })
+            )
+        );
+        expect(screen.queryByText('Bea (@bea)')).toBeNull();
+    });
+
+    it('stays open after a wrong password and returns to the field', async () => {
+        routeFetch({
+            remove: () => json({ code: 'INVALID_PASSWORD' }, 403),
+        });
+        renderSection();
+        const dialog = await openDialog();
+        fireEvent.change(passwordField(dialog), { target: { value: 'nope' } });
+        submit(dialog);
+        expect(
+            await within(dialog).findByText(
+                'profile:deleteAccountDialog.errors.wrongPassword'
+            )
+        ).toBeTruthy();
+        await waitFor(() =>
+            expect(document.activeElement).toBe(passwordField(dialog))
+        );
+        expect(passwordField(dialog).value).toBe('');
+    });
+
+    it.each([
+        [429, {}, 'profile:deleteAccountDialog.errors.rateLimited'],
+        [404, {}, 'users.dialog.errors.notFound'],
+        [403, { code: 'ADMIN_ACCOUNT' }, 'users.dialog.errors.adminAccount'],
+        [500, {}, 'users.dialog.errors.failed'],
+    ])('explains a %i', async (status, body, message) => {
+        routeFetch({ remove: () => json(body, status) });
+        renderSection();
+        const dialog = await openDialog();
+        fireEvent.change(passwordField(dialog), { target: { value: 'pass' } });
+        submit(dialog);
+        expect(await within(dialog).findByText(message)).toBeTruthy();
+    });
+
+    it('needs no password right after signing in without one', async () => {
+        routeFetch({
+            info: () =>
+                json({
+                    ...INFO,
+                    reauth: 'recent-sign-in',
+                    recentSignInSecondsLeft: 60,
+                }),
+        });
+        renderSection();
+        const dialog = await openDialog();
+        expect(
+            within(dialog).getByText('users.dialog.recentSignIn')
+        ).toBeTruthy();
+        submit(dialog);
+        await screen.findByText('users.deleted:{"target":"Bea (@bea)"}');
+        expect(deleteBodies()).toEqual([{}]);
+    });
+
+    it('sends an old sign-in to the provider and back to this user', async () => {
+        startSocialSignIn.mockRejectedValue(new Error('offline'));
+        routeFetch({
+            providers: ['google'],
+            info: () =>
+                json({
+                    ...INFO,
+                    reauth: 'recent-sign-in',
+                    providers: ['google'],
+                }),
+        });
+        renderSection();
+        const dialog = await openDialog();
+        expect(
+            within(dialog).queryByRole('button', { name: 'users.delete' })
+        ).toBeNull();
+        fireEvent.click(
+            await within(dialog).findByRole('button', {
+                name: /reauthButton/,
+            })
+        );
+        expect(
+            await within(dialog).findByText(
+                'profile:deleteAccountDialog.errors.reauthFailed'
+            )
+        ).toBeTruthy();
+        expect(startSocialSignIn).toHaveBeenCalledWith({
+            provider: 'google',
+            callbackURL: '/admin?deleteUser=u-bea',
+            errorCallbackURL: '/admin?deleteUser=u-bea',
+        });
+    });
+
+    it('reopens for the user after a provider sign-in', async () => {
+        routeFetch();
+        renderSection('/admin?deleteUser=u-bea&error=access_denied');
+        const dialog = await screen.findByRole('dialog');
+        expect(
+            await within(dialog).findByText(
+                'profile:deleteAccountDialog.errors.reauthFailed'
+            )
+        ).toBeTruthy();
+        expect(screen.getByTestId('where').textContent).toBe('/admin');
+        expect(deleteBodies()).toEqual([]);
+    });
+
+    it('returns focus to the button when cancelled', async () => {
+        routeFetch();
+        renderSection();
+        const dialog = await openDialog();
+        fireEvent.click(
+            within(dialog).getByRole('button', {
+                name: 'common:buttons.cancel',
+            })
+        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                screen.getByRole('button', { name: DELETE_BEA })
+            )
+        );
+    });
+});

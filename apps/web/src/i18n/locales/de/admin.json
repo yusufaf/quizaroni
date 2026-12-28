@@ -77,5 +77,44 @@
         "invite": "Einladung"
     },
     "createdExpires": "Erstellt {{created}} · läuft ab {{expires}}",
-    "smtpDocsLink": "E-Mail einrichten (Englisch)"
+    "smtpDocsLink": "E-Mail einrichten (Englisch)",
+    "users": {
+        "title": "Benutzer",
+        "intro": "Alle, die ein Konto auf diesem Server haben. Admin-Konten können hier nicht gelöscht werden.",
+        "search": "Name, E-Mail oder Benutzername suchen",
+        "empty": "Keine Benutzer passen zu „{{query}}“.",
+        "loadFailed": "Die Benutzer konnten nicht geladen werden.",
+        "loadMoreFailed": "Weitere Benutzer konnten nicht geladen werden. Versuche es erneut.",
+        "admin": "Admin",
+        "joined": "Beigetreten am {{date}}",
+        "methods": {
+            "password": "Passwort",
+            "google": "Google",
+            "github": "GitHub"
+        },
+        "sets_one": "{{count}} Lernset",
+        "sets_other": "{{count}} Lernsets",
+        "publicSets": "{{total}} öffentlich",
+        "delete": "Löschen",
+        "deleteFor": "{{target}} löschen",
+        "deleted": "{{target}} wurde gelöscht.",
+        "dialog": {
+            "title": "{{target}} löschen?",
+            "titleLoading": "Benutzer löschen",
+            "intro": "Dadurch wird das Konto dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden.",
+            "handedOver": "In Klassen anderer Lehrkräfte zugewiesene Lernsets: {{total}}. Sie gehen an die Besitzer der Klassen, damit die Ergebnisse der Lernenden erhalten bleiben.",
+            "classesDeleted": "Auch die Klassen dieses Kontos werden gelöscht, mit den Ergebnissen aller Lernenden. Klassen: {{classes}}. Lernende: {{students}}.",
+            "whatStays": "Eine Kopie der Lernsets kann im Browser der Person bleiben, bis sie dort gelöscht wird. Die Person kann sich auch erneut registrieren, wenn dieser Server das zulässt.",
+            "passwordLabel": "Dein Admin-Passwort",
+            "recentSignIn": "Du hast dich kürzlich angemeldet und kannst dieses Konto daher ohne erneute Anmeldung löschen.",
+            "reauthIntro": "Um dieses Konto zu löschen, bestätige durch erneutes Anmelden, dass du es bist.",
+            "reauthUnavailable": "Hier kannst du dich nicht erneut über einen Anbieter anmelden. Lege zuerst ein Passwort fest: Wähle auf der Anmeldeseite „Passwort vergessen?“, komm dann zurück und verwende dieses Passwort.",
+            "loadFailed": "Die Details dieses Kontos konnten nicht geladen werden. Schließe dieses Fenster und versuche es erneut.",
+            "errors": {
+                "adminAccount": "Admin-Konten können hier nicht gelöscht werden.",
+                "notFound": "Dieses Konto existiert nicht mehr.",
+                "failed": "Beim Löschen dieses Kontos ist etwas schiefgelaufen. Versuche es erneut."
+            }
+        }
+    }
 }

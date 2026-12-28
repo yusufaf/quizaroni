@@ -88,5 +88,44 @@
     "approveFor": "Approve {{target}}",
     "declineFor": "Decline {{target}}",
     "decideFailed": "Couldn't save that decision. Refresh and try again.",
-    "smtpDocsLink": "How to set up email"
+    "smtpDocsLink": "How to set up email",
+    "users": {
+        "title": "Users",
+        "intro": "Everyone with an account on this server. Admin accounts can't be deleted here.",
+        "search": "Search name, email or username",
+        "empty": "No users match \"{{query}}\".",
+        "loadFailed": "Could not load the users.",
+        "loadMoreFailed": "Could not load more users. Try again.",
+        "admin": "Admin",
+        "joined": "Joined {{date}}",
+        "methods": {
+            "password": "Password",
+            "google": "Google",
+            "github": "GitHub"
+        },
+        "sets_one": "{{count}} set",
+        "sets_other": "{{count}} sets",
+        "publicSets": "{{total}} public",
+        "delete": "Delete",
+        "deleteFor": "Delete {{target}}",
+        "deleted": "{{target}} is deleted.",
+        "dialog": {
+            "title": "Delete {{target}}?",
+            "titleLoading": "Delete user",
+            "intro": "This permanently deletes the account and can't be undone.",
+            "handedOver": "Study sets assigned in other teachers' classes: {{total}}. They go to the class owners, so students keep their results.",
+            "classesDeleted": "Their classes are deleted too, with every student's results. Classes: {{classes}}. Students: {{students}}.",
+            "whatStays": "A copy of their sets can stay in their own browser until they clear it. They can also sign up again, if this server lets them.",
+            "passwordLabel": "Your admin password",
+            "recentSignIn": "You signed in recently, so you can delete this account without signing in again.",
+            "reauthIntro": "To delete this account, confirm it's you by signing in again.",
+            "reauthUnavailable": "You can't sign in again with a provider here. Set a password first: choose \"Forgot password?\" on the sign-in page, then come back and use that password.",
+            "loadFailed": "Could not load the details of this account. Close this window and try again.",
+            "errors": {
+                "adminAccount": "Admin accounts can't be deleted here.",
+                "notFound": "This account no longer exists.",
+                "failed": "Something went wrong deleting this account. Try again."
+            }
+        }
+    }
 }

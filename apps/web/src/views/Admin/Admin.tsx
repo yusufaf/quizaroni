@@ -40,6 +40,7 @@ import {
 } from 'state/api/adminAPI';
 import { useTeacherStatus } from 'state/api/teacherAPI';
 import ReportsSection from './ReportsSection';
+import UsersSection from './UsersSection';
 
 const EXPIRY_DAYS = [1, 7, 30] as const;
 const USES_MAX = 100;
@@ -472,6 +473,7 @@ const Admin = () => {
                     </Typography>
                     <Outbox />
                 </Stack>
+                <UsersSection />
             </Stack>
         </Container>
     );

@@ -22,7 +22,7 @@ import type { Mailer } from '../mail/mailer';
 import { passwordResetMessage } from '../mail/messages';
 import type { SignupEvent, SignupMethod } from '../mail/signup-notice';
 import { getSetting, SETTING } from '../settings';
-import { deleteAccountData, hasPassword } from '../users/delete-account';
+import { accountRemover, hasPassword } from '../users/delete-account';
 import { isPlaceholderEmail } from '../users/placeholder-email';
 import type { AgeCheck } from './age-check';
 import { displayName, NAME_MAX } from './display-name';
@@ -401,6 +401,7 @@ function socialProviders(social: SocialConfig) {
 }
 
 export function createAuth(cfg: AuthConfig) {
+    const removeAccount = accountRemover(cfg);
     return betterAuth({
         appName: 'Quizaroni',
         baseURL: cfg.publicUrl,
@@ -474,24 +475,12 @@ export function createAuth(cfg: AuthConfig) {
                 // last-admin check; Better Auth's own deletes then find
                 // nothing left to remove.
                 beforeDelete: async (u) => {
-                    const result = deleteAccountData(cfg.db, u.id);
-                    if (result.status === 'last_admin') {
+                    if (removeAccount(u.id) === 'last_admin') {
                         throw APIError.from('FORBIDDEN', {
                             code: 'LAST_ADMIN',
                             message:
                                 'You are the only admin of this server, so this account cannot be deleted.',
                         });
-                    }
-                    if (result.status === 'deleted') {
-                        cfg.files.deleteStudysetFiles(result.studysetIds);
-                        for (const set of result.handedOver) {
-                            cfg.files.pruneStudysetFiles(
-                                set.studysetUUID,
-                                set.keepKeys
-                            );
-                        }
-                        cfg.files.deleteAvatars(u.id);
-                        cfg.onAccountDeleted?.(u.id);
                     }
                 },
             },

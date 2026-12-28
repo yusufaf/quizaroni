@@ -47,6 +47,7 @@ import { studysetRoutes } from './studysets/routes';
 import { StudysetTooLargeError } from './studysets/store';
 import { isStudysetUUID } from './studysets/updates';
 import { teacherRoutes } from './teachers/routes';
+import { accountRemover } from './users/delete-account';
 import { userRoutes } from './users/routes';
 import type { WebAssets } from './web-assets';
 
@@ -211,7 +212,20 @@ export function createApp({
 
     app.route('/api/public', publicRoutes({ db, publish }));
 
-    app.route('/api/admin', adminRoutes({ db, auth, mailer, classes }));
+    app.route(
+        '/api/admin',
+        adminRoutes({
+            db,
+            auth,
+            mailer,
+            classes,
+            removeAccount: accountRemover({
+                db,
+                files,
+                onAccountDeleted: (userId) => driveBackups.cancel(userId),
+            }),
+        })
+    );
 
     // Mounted even while off: they answer 404, and the client-endpoints test
     // needs every route the web app calls to exist.

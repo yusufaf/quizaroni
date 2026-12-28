@@ -1,14 +1,16 @@
-import { and, count, eq, ne } from 'drizzle-orm';
+import { and, count, countDistinct, eq, inArray, ne } from 'drizzle-orm';
 import { deleteOwnedClasses } from '../classes/classes';
 import type { Db } from '../db';
 import {
     account,
+    classroomMember,
     mailOutbox,
     resetEmailLog,
     studyset,
     user,
     verification,
 } from '../db/schema';
+import type { FileStore } from '../files/store';
 import { LISTED } from '../studysets/gate';
 import {
     countSetsToHandOver,
@@ -42,7 +44,7 @@ type Reader = Pick<Db, 'select'>;
 
 const DELETION_PROVIDERS: readonly string[] = ['google', 'github'];
 
-export function hasPassword(db: Reader, userId: string): boolean {
+export function passwordHash(db: Reader, userId: string): string | undefined {
     const row = db
         .select({ password: account.password })
         .from(account)
@@ -53,7 +55,11 @@ export function hasPassword(db: Reader, userId: string): boolean {
             )
         )
         .get();
-    return row?.password != null && row.password !== '';
+    return row?.password || undefined;
+}
+
+export function hasPassword(db: Reader, userId: string): boolean {
+    return passwordHash(db, userId) !== undefined;
 }
 
 export function isLastAdmin(db: Reader, userId: string): boolean {
@@ -105,6 +111,36 @@ export function accountDeletionSummary(
     };
 }
 
+// The classes that go with the user, and the students who lose their results.
+export function ownedClassCounts(
+    db: Reader,
+    userId: string
+): { classes: number; students: number } {
+    const owned = db
+        .select({ id: classroomMember.classroomId })
+        .from(classroomMember)
+        .where(
+            and(
+                eq(classroomMember.userId, userId),
+                eq(classroomMember.role, 'owner')
+            )
+        )
+        .all()
+        .map((row) => row.id);
+    if (owned.length === 0) return { classes: 0, students: 0 };
+    const students = db
+        .select({ n: countDistinct(classroomMember.userId) })
+        .from(classroomMember)
+        .where(
+            and(
+                inArray(classroomMember.classroomId, owned),
+                eq(classroomMember.role, 'student')
+            )
+        )
+        .get();
+    return { classes: owned.length, students: students?.n ?? 0 };
+}
+
 // BEGIN IMMEDIATE takes the write lock before the last-admin check, so two
 // admins deleting themselves at once can't both pass it.
 export function deleteAccountData(
@@ -142,4 +178,25 @@ export function deleteAccountData(
         },
         { behavior: 'immediate' }
     );
+}
+
+export type AccountRemover = (userId: string) => DeleteAccountResult['status'];
+
+// The whole deletion, files included, whether the user or an admin asked.
+export function accountRemover(deps: {
+    db: Db;
+    files: FileStore;
+    onAccountDeleted?: (userId: string) => void;
+}): AccountRemover {
+    return (userId) => {
+        const result = deleteAccountData(deps.db, userId);
+        if (result.status !== 'deleted') return result.status;
+        deps.files.deleteStudysetFiles(result.studysetIds);
+        for (const set of result.handedOver) {
+            deps.files.pruneStudysetFiles(set.studysetUUID, set.keepKeys);
+        }
+        deps.files.deleteAvatars(userId);
+        deps.onAccountDeleted?.(userId);
+        return result.status;
+    };
 }

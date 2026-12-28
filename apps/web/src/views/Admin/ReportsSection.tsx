@@ -24,15 +24,9 @@ import {
     useUnpublishReportedSet,
 } from 'state/api/adminAPI';
 import { usePublishEnabled } from 'state/api/publishAPI';
+import { ownerLabel } from './ownerLabel';
 
 const NAMESPACES = ['admin', 'common', 'explore'] as const;
-
-// Display names aren't unique, and hiding everything by the wrong owner is
-// slow to undo.
-const ownerLabel = ({ name, username, email }: ReportedSet['owner']) => {
-    const handle = username ? `@${username}` : email;
-    return handle ? `${name} (${handle})` : name;
-};
 
 type ItemProps = {
     set: ReportedSet;

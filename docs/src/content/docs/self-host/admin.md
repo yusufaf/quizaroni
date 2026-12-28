@@ -1,6 +1,6 @@
 ---
 title: Admin panel and tools
-description: Invite people, read the outbox, approve teachers, handle reports and moderate Explore.
+description: Invite people, read the outbox, approve teachers, handle reports, manage users and moderate Explore.
 sidebar:
   label: Admin panel
   order: 9
@@ -49,6 +49,30 @@ If nobody has reported an account's sets, use `quizaroni hide <set> --owner` wit
 **Not public** next to a title means nobody can open the set's public page right now: its owner unpublished it, it has too few complete cards, or publishing is off.
 
 To get an email when a set is reported, set [`QZ_REPORT_NOTIFY_EMAIL`](/self-host/email/#report-notices).
+
+## Users
+
+**Users**, at the bottom of the page, lists everyone with an account, newest first: their name, username, email, when they joined, how they sign in, and how many study sets they have. It doesn't show what's in their sets. To find someone, type part of a name, email or username in **Search name, email or username**.
+
+Student accounts that a teacher created have no email of their own, so none is shown.
+
+### Delete an account
+
+1. Select **Delete** next to the person. Admin accounts don't have this button.
+2. Read what will be deleted. If they own classes, those classes are deleted too, with every student's results.
+3. Enter **Your admin password**, then select **Delete**. If your own account has no password, you need to have signed in within the last 10 minutes instead.
+
+This deletes the account, its study sets with their images and audio, and its progress. It can't be undone. Study sets assigned in another teacher's class go to that class's owner, so students keep their results.
+
+Some things stay:
+
+- A copy of the person's sets can remain in their own browser until they clear the site's data there.
+- Copies that other people saved of their public sets.
+- Your backups, until you replace them.
+
+The person can create a new account if registration is open or they have an invite.
+
+The server log keeps a line for each deletion, with your account id and theirs.
 
 ## Command-line tools
 

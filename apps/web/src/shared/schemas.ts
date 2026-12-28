@@ -1169,6 +1169,44 @@ export const ReportDecisionResponseSchema = z.object({
 });
 // #endregion
 
+// #region Admin User Schemas
+export const AdminUsersResponseSchema = z.object({
+    users: z.array(
+        z.object({
+            id: z.string(),
+            name: z.string(),
+            username: z.string().nullable(),
+            email: z.string().nullable(),
+            role: z.string(),
+            joinedAt: TimestampSchema,
+            methods: z.array(z.enum(['password', 'google', 'github'])),
+            studysets: z.number().int(),
+            listedSets: z.number().int(),
+        })
+    ),
+    total: z.number().int(),
+    nextCursor: z.string().optional(),
+});
+
+export const UserDeletionInfoSchema = z.object({
+    name: z.string(),
+    username: z.string().nullable(),
+    email: z.string().nullable(),
+    studysets: z.number().int(),
+    publishedStudysets: z.number().int(),
+    handedOverStudysets: z.number().int(),
+    ownedClasses: z.number().int(),
+    classStudents: z.number().int(),
+    reauth: z.enum(['password', 'recent-sign-in']),
+    recentSignInSecondsLeft: z.number(),
+    providers: z.array(z.enum(['google', 'github'])),
+});
+
+export const DeleteUserResponseSchema = z.object({
+    status: z.literal('deleted'),
+});
+// #endregion
+
 // #region Self-host Account Deletion Schemas
 export const AccountDeletionInfoSchema = z.object({
     email: z.string(),

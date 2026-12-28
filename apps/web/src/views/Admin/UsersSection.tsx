@@ -1,0 +1,372 @@
+import {
+    Alert,
+    Box,
+    Button,
+    Chip,
+    IconButton,
+    InputAdornment,
+    Paper,
+    Stack,
+    TextField,
+    Typography,
+} from '@mui/material';
+import { CloseRounded, Search as SearchIcon } from '@mui/icons-material';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
+import { EXPLORE_QUERY_MAX_CHARS } from '@quizaroni/shared-types';
+import { VisuallyHidden } from 'shared/components/VisuallyHidden/VisuallyHidden';
+import { type AdminUser, useAdminUsers } from 'state/api/adminAPI';
+import { activeQuery, SEARCH_DEBOUNCE_MS } from 'views/Explore/searchQuery';
+import DeleteUserDialog from './DeleteUserDialog';
+import { ownerLabel } from './ownerLabel';
+
+const NAMESPACES = ['admin', 'common', 'explore'] as const;
+const DELETE_PARAM = 'deleteUser';
+
+type ItemProps = {
+    user: AdminUser;
+    onDelete: (button: HTMLElement) => void;
+};
+
+const UserItem = ({ user, onDelete }: ItemProps) => {
+    const { t } = useTranslation(NAMESPACES);
+    const { name, username, email, methods, studysets, listedSets } = user;
+    const isAdmin = user.role === 'admin';
+    const details = [
+        email,
+        t('users.joined', {
+            date: new Date(user.joinedAt).toLocaleDateString(),
+        }),
+        ...methods.map((method) => t(`users.methods.${method}`)),
+        t('users.sets', { count: studysets }),
+        ...(listedSets > 0
+            ? [t('users.publicSets', { total: listedSets })]
+            : []),
+    ].filter(Boolean);
+
+    return (
+        <Paper variant="outlined" sx={{ p: 2 }} component="li">
+            <Stack spacing={1}>
+                <Stack
+                    direction="row"
+                    spacing={1}
+                    alignItems="center"
+                    flexWrap="wrap"
+                    useFlexGap
+                >
+                    <Typography
+                        variant="subtitle1"
+                        component="h3"
+                        tabIndex={-1}
+                        sx={{ overflowWrap: 'anywhere', outline: 'none' }}
+                    >
+                        {username ? `${name} (@${username})` : name}
+                    </Typography>
+                    {isAdmin && <Chip size="small" label={t('users.admin')} />}
+                </Stack>
+                <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ overflowWrap: 'anywhere' }}
+                >
+                    {details.join(' · ')}
+                </Typography>
+                {!isAdmin && (
+                    <Stack direction="row" spacing={1}>
+                        <Button
+                            size="small"
+                            variant="outlined"
+                            color="error"
+                            aria-label={t('users.deleteFor', {
+                                target: ownerLabel(user),
+                            })}
+                            onClick={(e) => onDelete(e.currentTarget)}
+                        >
+                            {t('users.delete')}
+                        </Button>
+                    </Stack>
+                )}
+            </Stack>
+        </Paper>
+    );
+};
+
+type Target = { userId: string; reauthFailed: boolean };
+
+const UsersSection = () => {
+    const { t } = useTranslation(NAMESPACES);
+    const [searchParams, setSearchParams] = useSearchParams();
+    const headingRef = useRef<HTMLHeadingElement>(null);
+    const listRef = useRef<HTMLUListElement>(null);
+    const searchRef = useRef<HTMLInputElement>(null);
+    const deleteButtonRef = useRef<HTMLElement | null>(null);
+    // Index of the first user a Load more is expected to add, and its search.
+    const pendingFocusRef = useRef<{ index: number; query: string } | null>(
+        null
+    );
+    // Kept out of the URL: people's emails don't belong in browser history.
+    const [draft, setDraft] = useState('');
+    const [query, setQuery] = useState('');
+    const [done, setDone] = useState('');
+    // Back from a provider sign-in made to confirm a deletion, reopen it.
+    const [target, setTarget] = useState<Target | null>(() => {
+        const userId = searchParams.get(DELETE_PARAM);
+        return userId
+            ? { userId, reauthFailed: searchParams.has('error') }
+            : null;
+    });
+    const [confirming, setConfirming] = useState(target !== null);
+    const deletedRef = useRef(false);
+
+    useEffect(() => {
+        const stale = [DELETE_PARAM, 'error', 'error_description'];
+        if (!stale.some((name) => searchParams.has(name))) return;
+        const rest = new URLSearchParams(searchParams);
+        stale.forEach((name) => rest.delete(name));
+        setSearchParams(rest, { replace: true });
+    }, [searchParams, setSearchParams]);
+
+    useEffect(() => {
+        const id = setTimeout(
+            () => setQuery(activeQuery(draft)),
+            SEARCH_DEBOUNCE_MS
+        );
+        return () => clearTimeout(id);
+    }, [draft]);
+
+    const {
+        data,
+        isError,
+        refetch,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isFetchNextPageError,
+        isPlaceholderData,
+    } = useAdminUsers(query);
+    // A page refetched after a deletion can overlap the one before it.
+    const users = useMemo(() => {
+        const all = data?.pages.flatMap((page) => page.users) ?? [];
+        return [...new Map(all.map((user) => [user.id, user])).values()];
+    }, [data]);
+    const shown = users.length;
+    const total = data?.pages.at(-1)?.total ?? 0;
+    const isBusy = isFetchingNextPage || isPlaceholderData;
+
+    // As on Explore: focus goes to the first new user once the page lands.
+    useEffect(() => {
+        const pending = pendingFocusRef.current;
+        if (pending === null || isFetchingNextPage) return;
+        pendingFocusRef.current = null;
+        if (pending.query !== query) return;
+        const added =
+            listRef.current?.children[pending.index]?.querySelector<HTMLElement>(
+                'h3'
+            );
+        if (added) added.focus();
+        else if (!hasNextPage && !isFetchNextPageError) {
+            headingRef.current?.focus();
+        }
+    }, [shown, isFetchingNextPage, hasNextPage, isFetchNextPageError, query]);
+
+    const onLoadMore = () => {
+        if (isBusy) return;
+        pendingFocusRef.current = { index: shown, query };
+        void fetchNextPage();
+    };
+
+    const onClear = () => {
+        setDraft('');
+        setQuery('');
+        searchRef.current?.focus();
+    };
+
+    const askDelete = (userId: string, button: HTMLElement) => {
+        deleteButtonRef.current = button;
+        deletedRef.current = false;
+        setDone('');
+        setTarget({ userId, reauthFailed: false });
+        setConfirming(true);
+    };
+
+    const counts = query
+        ? t('explore:community.showingQueryOf', { shown, total, query })
+        : t('explore:community.showingOf', { shown, total });
+    const summary =
+        shown === 0 && query ? t('users.empty', { query }) : counts;
+    let status = '';
+    if (isPlaceholderData) status = t('loading');
+    else if (data === undefined) status = isError ? '' : t('loading');
+    else if (isFetchNextPageError) status = t('users.loadMoreFailed');
+    else status = summary;
+
+    const list = () => {
+        if (data === undefined) {
+            return isError ? (
+                <Alert
+                    severity="error"
+                    role="alert"
+                    action={
+                        <Button
+                            color="inherit"
+                            size="small"
+                            onClick={() => void refetch()}
+                        >
+                            {t('explore:community.retry')}
+                        </Button>
+                    }
+                >
+                    {t('users.loadFailed')}
+                </Alert>
+            ) : (
+                <Typography aria-hidden="true">{t('loading')}</Typography>
+            );
+        }
+        return (
+            <Stack
+                spacing={2}
+                sx={
+                    isPlaceholderData
+                        ? { opacity: 0.6, transition: 'opacity 0.2s 0.3s' }
+                        : undefined
+                }
+            >
+                {/* The status region already announces this line. */}
+                <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    aria-hidden="true"
+                    sx={{ overflowWrap: 'anywhere' }}
+                >
+                    {isPlaceholderData ? t('loading') : summary}
+                </Typography>
+                {shown > 0 && (
+                    <Stack
+                        component="ul"
+                        ref={listRef}
+                        spacing={2}
+                        aria-labelledby="admin-users"
+                        sx={{ listStyle: 'none', p: 0, m: 0 }}
+                    >
+                        {users.map((user) => (
+                            <UserItem
+                                key={user.id}
+                                user={user}
+                                onDelete={(button) =>
+                                    askDelete(user.id, button)
+                                }
+                            />
+                        ))}
+                    </Stack>
+                )}
+                {isFetchNextPageError && (
+                    <Alert severity="error" aria-hidden="true">
+                        {t('users.loadMoreFailed')}
+                    </Alert>
+                )}
+                {hasNextPage && (
+                    // aria-disabled, not disabled: disabling the focused
+                    // button would drop focus to the body mid-load.
+                    <Box>
+                        <Button
+                            variant="contained"
+                            onClick={onLoadMore}
+                            aria-disabled={isBusy}
+                        >
+                            {t('explore:community.loadMore')}
+                        </Button>
+                    </Box>
+                )}
+            </Stack>
+        );
+    };
+
+    return (
+        <Stack spacing={2} component="section" aria-labelledby="admin-users">
+            <Typography
+                variant="h5"
+                component="h2"
+                id="admin-users"
+                ref={headingRef}
+                tabIndex={-1}
+                sx={{ outline: 'none' }}
+            >
+                {t('users.title')}
+            </Typography>
+            <Typography variant="body2">{t('users.intro')}</Typography>
+            <Typography
+                role="status"
+                variant="body2"
+                sx={{ overflowWrap: 'anywhere' }}
+            >
+                {done}
+            </Typography>
+            <TextField
+                type="search"
+                size="small"
+                label={t('users.search')}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                inputRef={searchRef}
+                autoComplete="off"
+                inputProps={{
+                    maxLength: EXPLORE_QUERY_MAX_CHARS,
+                    enterKeyHint: 'search',
+                }}
+                InputProps={{
+                    startAdornment: (
+                        <InputAdornment position="start">
+                            <SearchIcon />
+                        </InputAdornment>
+                    ),
+                    endAdornment: draft ? (
+                        <InputAdornment position="end">
+                            <IconButton
+                                size="small"
+                                aria-label={t('explore:search.clear')}
+                                onClick={onClear}
+                            >
+                                <CloseRounded />
+                            </IconButton>
+                        </InputAdornment>
+                    ) : null,
+                }}
+                sx={{
+                    maxWidth: '26rem',
+                    // Our labelled clear button replaces the native one.
+                    '& input::-webkit-search-cancel-button': {
+                        display: 'none',
+                    },
+                }}
+            />
+            <VisuallyHidden role="status">{status}</VisuallyHidden>
+            {list()}
+            {target && (
+                <DeleteUserDialog
+                    key={target.userId}
+                    open={confirming}
+                    userId={target.userId}
+                    reauthFailed={target.reauthFailed}
+                    onClose={() => setConfirming(false)}
+                    onDeleted={(label) => {
+                        deletedRef.current = true;
+                        setDone(t('users.deleted', { target: label }));
+                        setConfirming(false);
+                    }}
+                    onExited={() => {
+                        // After a deletion the button that opened it is gone.
+                        if (deletedRef.current || !deleteButtonRef.current) {
+                            headingRef.current?.focus();
+                        } else {
+                            deleteButtonRef.current.focus();
+                        }
+                        setTarget(null);
+                    }}
+                />
+            )}
+        </Stack>
+    );
+};
+
+export default UsersSection;

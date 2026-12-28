@@ -27,6 +27,8 @@ import {
     declineTeacher,
     listTeacherRequests,
 } from '../teachers/teachers';
+import type { AccountRemover } from '../users/delete-account';
+import { adminUserRoutes } from './user-routes';
 
 const BODY_LIMIT_BYTES = 16 * 1024;
 
@@ -41,6 +43,7 @@ export function adminRoutes(deps: {
     auth: AuthHandle;
     mailer: Mailer;
     classes: boolean;
+    removeAccount: AccountRemover;
 }): Hono<SessionEnv> {
     const { db, mailer } = deps;
     const routes = new Hono<SessionEnv>();
@@ -57,6 +60,8 @@ export function adminRoutes(deps: {
             onError: (c) => c.json({ message: 'Payload too large' }, 413),
         })
     );
+
+    routes.route('/users', adminUserRoutes(deps));
 
     routes.get('/invites', (c) => c.json({ invites: listInvites(db) }));
 

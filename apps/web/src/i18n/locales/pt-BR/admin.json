@@ -77,5 +77,44 @@
         "invite": "Convite"
     },
     "createdExpires": "Criado {{created}} · expira {{expires}}",
-    "smtpDocsLink": "Como configurar o e-mail (em inglês)"
+    "smtpDocsLink": "Como configurar o e-mail (em inglês)",
+    "users": {
+        "title": "Usuários",
+        "intro": "Todas as pessoas com uma conta neste servidor. Contas de administrador não podem ser excluídas aqui.",
+        "search": "Buscar por nome, e-mail ou nome de usuário",
+        "empty": "Nenhum usuário corresponde a “{{query}}”.",
+        "loadFailed": "Não foi possível carregar os usuários.",
+        "loadMoreFailed": "Não foi possível carregar mais usuários. Tente novamente.",
+        "admin": "Administrador",
+        "joined": "Entrou em {{date}}",
+        "methods": {
+            "password": "Senha",
+            "google": "Google",
+            "github": "GitHub"
+        },
+        "sets_one": "{{count}} conjunto",
+        "sets_other": "{{count}} conjuntos",
+        "publicSets": "Públicos: {{total}}",
+        "delete": "Excluir",
+        "deleteFor": "Excluir {{target}}",
+        "deleted": "{{target}}: conta excluída.",
+        "dialog": {
+            "title": "Excluir {{target}}?",
+            "titleLoading": "Excluir usuário",
+            "intro": "Isso exclui a conta permanentemente e não pode ser desfeito.",
+            "handedOver": "Conjuntos atribuídos em turmas de outros professores: {{total}}. Eles passam para os proprietários dessas turmas, para que os alunos mantenham seus resultados.",
+            "classesDeleted": "As turmas dessa pessoa também são excluídas, com os resultados de todos os alunos. Turmas: {{classes}}. Alunos: {{students}}.",
+            "whatStays": "Uma cópia dos conjuntos pode ficar no navegador da própria pessoa até que ela a apague. Ela também pode se cadastrar de novo, se este servidor permitir.",
+            "passwordLabel": "Sua senha de administrador",
+            "recentSignIn": "Você entrou há pouco tempo, então pode excluir esta conta sem entrar novamente.",
+            "reauthIntro": "Para excluir esta conta, confirme que é você entrando novamente.",
+            "reauthUnavailable": "Aqui você não pode entrar novamente com um provedor. Defina uma senha primeiro: escolha \"Esqueceu a senha?\" na página de login, depois volte e use essa senha.",
+            "loadFailed": "Não foi possível carregar os detalhes desta conta. Feche esta janela e tente novamente.",
+            "errors": {
+                "adminAccount": "Contas de administrador não podem ser excluídas aqui.",
+                "notFound": "Esta conta não existe mais.",
+                "failed": "Algo deu errado ao excluir esta conta. Tente novamente."
+            }
+        }
+    }
 }
