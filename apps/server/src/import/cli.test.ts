@@ -210,6 +210,18 @@ describe('real run', () => {
         }
     }, 20_000);
 
+    test('refuses a data dir a newer version upgraded', async () => {
+        const f = fixture();
+        const { sqlite } = openDatabase(f.dataDir);
+        sqlite.run(
+            "INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('future', 9999999999999)"
+        );
+        closeDatabase(sqlite);
+        const r = await run(f.argv);
+        expect(r.code).toBe(1);
+        expect(r.err).toContain('newer Quizaroni');
+    });
+
     test('applyImport removes the files it copied when the insert fails', async () => {
         const f = fixture();
         const plan = planFor(f);

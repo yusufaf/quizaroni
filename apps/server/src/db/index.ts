@@ -61,7 +61,7 @@ function configure(sqlite: Database): void {
 export class DatabaseStateError extends Error {}
 
 const newerDatabaseMessage = (dataDir: string): string =>
-    `The database in ${dataDir} was upgraded by a newer Quizaroni; run that version's quizaroni instead.`;
+    `The database in ${dataDir} was upgraded by a newer Quizaroni; run that version or a newer one, or restore the backup made before upgrading.`;
 
 export type SchemaState = 'current' | 'behind' | 'ahead' | 'uninitialised';
 

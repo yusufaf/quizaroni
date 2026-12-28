@@ -31,7 +31,12 @@ import {
     type DataDirLock,
     DataDirLockedError,
 } from './data-dir-lock';
-import { closeDatabase, type Db, openDatabase } from './db';
+import {
+    closeDatabase,
+    DatabaseStateError,
+    type Db,
+    openDatabase,
+} from './db';
 import { CALLBACK_PATH, DriveBackups } from './drive-backup/backups';
 import { driveBackupClient } from './drive-backup/config';
 import { embeddedBundle } from './embedded';
@@ -196,7 +201,9 @@ try {
     ({ sqlite, db } = openDatabase(config.dataDir, bundle?.migrations));
 } catch (err) {
     failStartup(
-        `Could not open the database in ${config.dataDir}: ${(err as Error).message}`
+        err instanceof DatabaseStateError
+            ? err.message
+            : `Could not open the database in ${config.dataDir}: ${(err as Error).message}`
     );
 }
 startupCleanup.push(() => closeDatabase(sqlite));

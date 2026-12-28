@@ -13,6 +13,7 @@ import { type ConfigDefaults, ConfigError, resolveDataDir } from '../config';
 import { acquireDataDirLock, DataDirLockedError } from '../data-dir-lock';
 import {
     closeDatabase,
+    DatabaseStateError,
     type Migration,
     openDatabase,
     openMemoryDatabase,
@@ -259,6 +260,10 @@ export async function runImport(
         } finally {
             closeDatabase(sqlite);
         }
+    } catch (err) {
+        if (!(err instanceof DatabaseStateError)) throw err;
+        out.error(err.message);
+        return 1;
     } finally {
         lock.release();
     }
