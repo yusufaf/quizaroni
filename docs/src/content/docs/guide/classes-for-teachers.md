@@ -50,7 +50,7 @@ Invite links work even when the class code is off. Select **Revoke** next to a l
 For students who don't have accounts yet:
 
 1. On the **People** tab, select **Add students from CSV**.
-2. Select **Choose CSV file**. Put one student per row, with a name and, if you like, a username. Quizaroni makes up usernames you leave blank. Up to 100 students at a time.
+2. Select **Choose CSV file**. Put one student per row, up to 100 students at a time. Start the file with a header row, as described in [Columns in the file](#columns-in-the-file).
 3. Check the preview, then select **Create 25 accounts** (the number matches your file).
 4. Select **Print slips**. Each slip has a username and a temporary password.
 
@@ -59,6 +59,25 @@ The temporary passwords are shown only once. Print the slips before you close th
 :::
 
 Students choose their own password the first time they sign in.
+
+#### Columns in the file
+
+The header row says what each column is. These headings work, in any order, and capitals don't matter:
+
+| Column | Headings |
+|---|---|
+| Whole name | `Name` or `Full name` |
+| First name | `First name`, `First`, `Given name` or `Forename` |
+| Last name | `Last name`, `Last`, `Surname`, `Family name` or `Last initial` |
+| Username (optional) | `Username` |
+
+- Use either a whole name column, or first name and last name columns. Quizaroni joins the two into one name, such as "Ava Nguyen". A last name column needs a first name column too, or the file is refused.
+- `Name` next to only a first name or only a last name column is read as the other half of the name.
+- A heading can start with "Student", as in `Student last name`, or be plural, as in `Given names`.
+- Quizaroni makes up a username when it's blank or there's no `Username` column.
+- Other columns, such as a student ID, are ignored.
+
+Without a header row, a file with one column is read as names. If there's a second column, choose what they are under **The first two columns are**. Each choice shows an example from your file.
 
 ## Share sets
 
