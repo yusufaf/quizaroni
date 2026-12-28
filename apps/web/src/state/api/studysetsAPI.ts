@@ -15,6 +15,7 @@ import {
     isHttpStatus,
     UNKNOWN_REVISION,
 } from './apiClient';
+import { shareStudyset } from './shareStudyset';
 import { accountLimitMessage } from 'shared/utilities/accountLimit';
 import { safeValidate, validate } from 'shared/validation';
 import {
@@ -164,10 +165,15 @@ export const useGetAllStudysets = (
 
 export const useGetStudyset = (
     { studysetUUID }: GetStudysetRequest,
-    options?: Omit<UseQueryOptions<GetStudysetResponse>, 'queryKey' | 'queryFn'>
+    options?: Omit<
+        UseQueryOptions<GetStudysetResponse>,
+        'queryKey' | 'queryFn' | 'structuralSharing'
+    >
 ) => {
     return useQuery({
         queryKey: ['studysets', studysetUUID],
+        // For every caller: they share one query, and the last to set this wins.
+        structuralSharing: shareStudyset,
         // The context isn't destructured: reading signal up front would make
         // React Query cancel this read on unmount.
         queryFn: async (context) => {

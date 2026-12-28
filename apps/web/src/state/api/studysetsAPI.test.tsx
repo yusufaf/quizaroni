@@ -257,6 +257,51 @@ describe('useGetStudyset', () => {
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(fetchMock).toHaveBeenCalledTimes(3);
     });
+
+    // Every mounted read of the set shares one query, so all of them must
+    // match cards by UUID, whichever mounted last.
+    it('keeps card objects when a card moves and another read of the set is mounted', async () => {
+        const cards = ['a', 'b', 'c'].map((cardUUID) => ({
+            ...EMPTY_CARD,
+            cardUUID,
+        }));
+        const studyset = { ...validSet, cards };
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => Response.json({ message: 'ok', studyset }))
+        );
+        const qc = new QueryClient();
+        const wrapper = ({ children }: { children: React.ReactNode }) => (
+            <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+        );
+        const page = renderHook(() => useGetStudyset({ studysetUUID: ID }), {
+            wrapper,
+        });
+        await waitFor(() => expect(page.result.current.data).toBeDefined());
+        const other = renderHook(
+            () => useGetStudyset({ studysetUUID: ID }, { enabled: false }),
+            { wrapper }
+        );
+
+        const key = ['studysets', ID];
+        const cached = () =>
+            qc.getQueryData<{ studyset: Studyset }>(key)!.studyset.cards;
+        const moveFirstToEnd = () => {
+            const [first, ...rest] = cached();
+            qc.setQueryData(key, {
+                message: 'ok',
+                studyset: { ...studyset, cards: [...rest, first] },
+            });
+            return [...rest, first];
+        };
+        const expectSameObjects = (expected: unknown[]) =>
+            expected.forEach((card, i) => expect(cached()[i]).toBe(card));
+
+        expectSameObjects(moveFirstToEnd());
+        page.unmount();
+        other.unmount();
+        expectSameObjects(moveFirstToEnd());
+    });
 });
 
 describe('usePublishStudyset', () => {
