@@ -265,6 +265,7 @@ for (const turned of [false, true]) {
                 const bottom = (card: Element) =>
                     card.getBoundingClientRect().bottom;
                 scrollTo({ top: document.documentElement.scrollHeight * 0.6 });
+                document.body.dataset.waiting = 'true';
                 while (innerWidth !== 800) await frame();
                 // Turning draws other cards, which moves things once.
                 for (let i = 0; i < 6; i++) await frame();
@@ -273,6 +274,7 @@ for (const turned of [false, true]) {
                 await new Promise((resolve) => setTimeout(resolve, 1000));
                 return Math.abs(bottom(card) - from);
             });
+            await page.locator('body[data-waiting]').waitFor();
             await page.setViewportSize({ width: 800, height: 390 });
             expect(await drift).toBeLessThanOrEqual(2);
         }
