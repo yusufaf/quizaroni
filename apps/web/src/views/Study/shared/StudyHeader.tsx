@@ -86,11 +86,21 @@ const StudyHeader = ({
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    gap: '1rem',
+                    gap: { xs: '0.25rem 1rem', md: '1rem' },
+                    // Below md the score and card count get their own row, so
+                    // the buttons always fit (#764).
+                    flexWrap: { xs: 'wrap', md: 'nowrap' },
+                    py: { xs: '0.5rem', md: 0 },
                 }}
             >
                 <Box
-                    sx={{ display: 'flex', alignItems: 'center', gap: '1rem' }}
+                    sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: { xs: '0.5rem', md: '1rem' },
+                        flex: { xs: '1 1 0', md: '0 1 auto' },
+                        minWidth: 0,
+                    }}
                 >
                     <Tooltip title={t('header.backToStudySet')}>
                         <IconButton onClick={handleBack} color="primary">
@@ -116,8 +126,10 @@ const StudyHeader = ({
                     sx={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '2rem',
-                        flex: 1,
+                        gap: { xs: '0.5rem 1rem', md: '2rem' },
+                        order: { xs: 1, md: 0 },
+                        flex: { xs: '1 0 100%', md: 1 },
+                        flexWrap: { xs: 'wrap', md: 'nowrap' },
                         justifyContent: 'center',
                     }}
                 >
@@ -127,8 +139,8 @@ const StudyHeader = ({
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '0.5rem',
-                                px: '1rem',
-                                py: '0.5rem',
+                                px: { xs: '0.75rem', md: '1rem' },
+                                py: { xs: '0.25rem', md: '0.5rem' },
                                 borderRadius: '1.5rem',
                                 backgroundColor: (theme) =>
                                     alpha(theme.palette.error.main, 0.1),
@@ -154,8 +166,8 @@ const StudyHeader = ({
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '0.5rem',
-                                px: '1rem',
-                                py: '0.5rem',
+                                px: { xs: '0.75rem', md: '1rem' },
+                                py: { xs: '0.25rem', md: '0.5rem' },
                                 borderRadius: '1.5rem',
                                 backgroundColor: (theme) =>
                                     alpha(theme.palette.primary.main, 0.1),
@@ -205,6 +217,10 @@ const StudyHeader = ({
             <LinearProgress
                 variant="determinate"
                 value={progress}
+                aria-label={t('header.progress', {
+                    current: currentCard,
+                    total: totalCards,
+                })}
                 sx={{
                     height: '0.25rem',
                     '& .MuiLinearProgress-bar': {

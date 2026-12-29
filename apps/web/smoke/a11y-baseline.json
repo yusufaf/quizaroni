@@ -18,20 +18,12 @@
         }
     },
     "flashcards-flipped": {
-        "aria-progressbar-name": {
-            "max": 1,
-            "issue": "#501"
-        },
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
         }
     },
     "flashcards": {
-        "aria-progressbar-name": {
-            "max": 1,
-            "issue": "#501"
-        },
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
@@ -103,7 +95,7 @@
     },
     "matching": {
         "aria-progressbar-name": {
-            "max": 2,
+            "max": 1,
             "issue": "#501"
         },
         "label-content-name-mismatch": {
@@ -112,10 +104,6 @@
         }
     },
     "multiple-choice": {
-        "aria-progressbar-name": {
-            "max": 1,
-            "issue": "#501"
-        },
         "label-content-name-mismatch": {
             "max": 1,
             "issue": "#514"
