@@ -35,19 +35,30 @@ import type { NewStudyset } from 'state/api/studysetsAPI';
 import { useImportSetsStore } from 'state/stores/importSets';
 import Import from 'views/Import/Import';
 import { testBook, testBookList } from '../../testing/textbooks';
-import TextbookPage from './TextbookPage';
+import AddChapters from './AddChapters';
 import Textbooks from './Textbooks';
 
 const createSet = vi.hoisted(() => vi.fn());
 const createSource = vi.hoisted(() => vi.fn());
-const library = vi.hoisted(() => ({ titles: [] as string[] }));
+const library = vi.hoisted(() => ({
+    titles: [] as string[],
+    chapters: [] as number[],
+}));
 vi.mock('state/api/studysetsAPI', () => ({
     useCreateStudyset: (source: string) => {
         createSource(source);
         return { mutateAsync: createSet };
     },
     useGetAllStudysets: () => ({
-        data: { studysets: library.titles.map((title) => ({ title })) },
+        data: {
+            studysets: [
+                ...library.titles.map((title) => ({ title })),
+                ...library.chapters.map((chapter) => ({
+                    title: 'Renamed',
+                    metadata: { textbook: { slug: 'pond-life-2e', chapter } },
+                })),
+            ],
+        },
         isFetching: false,
         isError: false,
         isPaused: false,
@@ -75,7 +86,7 @@ const Where = () => {
         <>
             <p data-testid="where">{pathname + search}</p>
             <Link to="/import">to import</Link>
-            <Link to="/textbooks/shop-sums">to shop sums</Link>
+            <Link to="/textbooks/shop-sums/add">to shop sums</Link>
         </>
     );
 };
@@ -94,8 +105,8 @@ const renderAt = (
                         <Routes>
                             <Route path="/textbooks" element={<Textbooks />} />
                             <Route
-                                path="/textbooks/:slug"
-                                element={<TextbookPage />}
+                                path="/textbooks/:slug/add"
+                                element={<AddChapters />}
                             />
                             <Route path="/import" element={<Import />} />
                             <Route path="*" element={null} />
@@ -107,13 +118,14 @@ const renderAt = (
     );
 
 const bookPath = `/textbooks/${testBook.slug}`;
+const addPath = `${bookPath}/add`;
 const where = () => screen.getByTestId('where').textContent;
 const click = (name: string | RegExp) =>
     fireEvent.click(screen.getByRole('button', { name }));
 const box = (name: string | RegExp) =>
     screen.getByRole<HTMLInputElement>('checkbox', { name });
 const openBook = async () => {
-    renderAt(bookPath);
+    renderAt(addPath);
     await screen.findByRole('heading', { name: 'Choose chapters' });
 };
 
@@ -134,6 +146,7 @@ beforeEach(() => {
         vi.fn(async (url: string) => (replies[url] ?? missing)())
     );
     library.titles = [];
+    library.chapters = [];
     createSet.mockReset();
     createSet.mockImplementation(async (set: NewStudyset) => ok(set));
     useImportSetsStore.setState({
@@ -249,15 +262,14 @@ describe('Textbooks', () => {
     });
 });
 
-describe('TextbookPage', () => {
-    it('credits the book and says how many terms are left out', async () => {
+describe('AddChapters', () => {
+    it('links back to the book', async () => {
         await openBook();
-        expect(screen.getByText(/Access for free at/)).toBeTruthy();
         expect(
-            screen.getByText(
-                '3 terms with equations or special formatting are left out.'
-            )
-        ).toBeTruthy();
+            screen
+                .getByRole('link', { name: testBook.title })
+                .getAttribute('href')
+        ).toBe(bookPath);
     });
 
     it('starts with nothing ticked and shows a mixed state', async () => {
@@ -315,6 +327,7 @@ describe('TextbookPage', () => {
         expect(sets[0]).toMatchObject({
             labels: ['Pond Life 2e'],
             credits: [testBook.credit],
+            metadata: { textbook: { slug: testBook.slug, chapter: 1 } },
             cards: [
                 { term: 'Term 1a', definition: 'Definition 1a' },
                 { term: 'Term 1b', definition: 'Definition 1b' },
@@ -328,7 +341,7 @@ describe('TextbookPage', () => {
 
     it('keeps a tick when the book changes on the server', async () => {
         const client = new QueryClient();
-        renderAt(bookPath, client);
+        renderAt(addPath, client);
         await screen.findByRole('heading', { name: 'Choose chapters' });
         fireEvent.click(box(/Ducks/));
         const [ducks, ...rest] = testBook.chapters;
@@ -371,8 +384,21 @@ describe('TextbookPage', () => {
         );
     });
 
+    it('skips a chapter whose set was renamed', async () => {
+        library.chapters = [2];
+        await openBook();
+        expect(box(/Newts.*Already in your sets/)).toBeTruthy();
+        fireEvent.click(box('Select all chapters'));
+        click('Continue');
+        click('Create 2 sets');
+        await screen.findByRole('heading', { name: 'Created 2 sets' });
+        expect(
+            createSet.mock.calls.map(([set]) => (set as NewStudyset).title)
+        ).toEqual(['Pond Life 2e, Ch. 1: Ducks', 'Pond Life 2e, Ch. 3: Reeds']);
+    });
+
     it('is not found when the book is unknown', async () => {
-        renderAt('/textbooks/nope');
+        renderAt('/textbooks/nope/add');
         await vi.waitFor(() =>
             expect(screen.queryByRole('link', { name: 'All textbooks' })).toBe(
                 null
@@ -399,7 +425,7 @@ describe('a run started from a textbook', () => {
             screen
                 .getByRole('link', { name: 'Open that page' })
                 .getAttribute('href')
-        ).toBe(bookPath);
+        ).toBe(addPath);
         expect(screen.queryByLabelText('Text to import')).toBeNull();
 
         await act(async () => finish[0]!());
@@ -448,13 +474,13 @@ describe('a run started from a textbook', () => {
         });
 
         fireEvent.click(screen.getByText('to shop sums'));
-        await screen.findByRole('heading', { name: 'Shop Sums' });
+        await screen.findByRole('link', { name: 'Shop Sums' });
         expect(box(/Ducks/).checked).toBe(false);
         expect(
             screen
                 .getByRole('link', { name: 'Open that page' })
                 .getAttribute('href')
-        ).toBe(bookPath);
+        ).toBe(addPath);
     });
 
     it('is offered on the import page only when the server has it on', async () => {

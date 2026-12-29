@@ -80,7 +80,8 @@ export function SyncStatusIndicator() {
           aria-label={tooltip}
         >
           <Badge
-            badgeContent={pendingCount > 0 ? pendingCount : 0}
+            // A 0 would be hidden but still in the button's text.
+            badgeContent={pendingCount > 0 ? pendingCount : null}
             color="error"
           >
             <Icon

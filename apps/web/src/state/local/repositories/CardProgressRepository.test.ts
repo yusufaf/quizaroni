@@ -41,6 +41,29 @@ const cardsOf = (...ids: string[]) => ids.map((cardUUID) => ({ cardUUID }));
 const seed = (rows: LocalCardProgress[]) =>
     getDatabase().cardProgress.bulkPut(rows);
 
+describe('CardProgressRepository.getStudyStats', () => {
+    afterEach(async () => {
+        await resetDatabase();
+    });
+
+    it('counts studied and due cards that are still in each set', async () => {
+        await seed([
+            { ...row('a1', 'A', PAST), lastStudied: OLDER },
+            { ...row('a2', 'A', FUTURE), lastStudied: PAST },
+            row('removed', 'A', OLDER),
+            row('b1', 'B', PAST),
+        ]);
+        const stats = await new CardProgressRepository().getStudyStats(
+            [set('A', cardsOf('a1', 'a2', 'a3')), set('C', cardsOf('c1'))],
+            now
+        );
+        expect(Object.fromEntries(stats)).toEqual({
+            A: { studied: 2, due: 1, lastStudied: PAST, nextReview: PAST },
+            C: { studied: 0, due: 0, lastStudied: null, nextReview: null },
+        });
+    });
+});
+
 describe('CardProgressRepository.getDueCountsBySet', () => {
     let repo: CardProgressRepository;
 

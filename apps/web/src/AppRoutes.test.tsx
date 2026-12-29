@@ -158,15 +158,19 @@ describe('AppRoutes', () => {
         expect(await screen.findByText('import page')).toBeTruthy();
     });
 
-    it.each(['/import', '/create', '/textbooks', '/textbooks/algae'])(
-        'sends a logged-out visitor to login and remembers %s',
-        async (path) => {
-            renderAt(path);
+    it.each([
+        '/import',
+        '/create',
+        '/textbooks',
+        '/textbooks/algae',
+        '/textbooks/algae/add',
+        '/textbooks/algae/4',
+    ])('sends a logged-out visitor to login and remembers %s', async (path) => {
+        renderAt(path);
 
-            expect(await screen.findByText('login page')).toBeTruthy();
-            expect(screen.getByText(`from:${path}`)).toBeTruthy();
-        }
-    );
+        expect(await screen.findByText('login page')).toBeTruthy();
+        expect(screen.getByText(`from:${path}`)).toBeTruthy();
+    });
 
     it('serves the admin page when signed in', async () => {
         auth.isAuthenticated = true;

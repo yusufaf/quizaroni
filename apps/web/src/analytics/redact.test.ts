@@ -19,6 +19,7 @@ describe('redactUrl: /join paths', () => {
 describe('redactUrl: textbooks', () => {
     test.each([
         ['https://h/textbooks/algae-2e', 'https://h/textbooks'],
+        ['https://h/textbooks/algae-2e/4', 'https://h/textbooks'],
         ['/textbooks?q=algae&subject=science', '/textbooks?subject=science'],
         ['/textbooks', '/textbooks'],
     ])('%s -> %s', (input, expected) => {

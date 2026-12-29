@@ -48,6 +48,8 @@ export type StudysetMetadata = {
     publiclyViewable: boolean;
     terminology: string;
     textColorVisible: boolean;
+    /** The textbook chapter the set was made from. */
+    textbook?: { slug: string; chapter: number };
     viewSetLayout?: ViewSetLayout;
 };
 

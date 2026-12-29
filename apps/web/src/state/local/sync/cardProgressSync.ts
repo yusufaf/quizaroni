@@ -362,6 +362,32 @@ export function pullCardProgress(
     return run;
 }
 
+// For pages that show how far someone has got. Resolves to whether this device
+// now has the account's progress. Offline it does, as far as anyone can tell.
+export async function loadCardProgress(
+    opts: { api?: CardProgressApi; timeoutMs?: number } = {}
+): Promise<boolean> {
+    const timeoutMs = opts.timeoutMs ?? CARD_PROGRESS_PULL_WAIT_MS;
+    const deadline = Date.now() + timeoutMs;
+    // A page opened directly renders before the account claims its data, and
+    // nothing can be pulled until then.
+    while (navigator.onLine && !isClaimCurrent() && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    // Switching tabs during a pull makes its result count as old, so it takes
+    // another one.
+    let before: number;
+    do {
+        before = returns;
+        await ensureCardProgressPulled(opts);
+    } while (
+        returns !== before &&
+        !isCardProgressFresh() &&
+        Date.now() < deadline
+    );
+    return !navigator.onLine || isCardProgressFresh();
+}
+
 // For callers that don't await: never rejects.
 export function flushCardProgress(): Promise<void> {
     return pushPendingCardProgress().catch(() => {});

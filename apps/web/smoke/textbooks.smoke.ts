@@ -3,7 +3,8 @@ import { signInOrSignUp } from './account';
 import { stubTextbooks } from './textbookStubs';
 
 // Sets from an open textbook: two chapters become two sets, and the credit to
-// the book stays with them after a reload and in a study mode.
+// the book stays with them after a reload and in a study mode. The book's page
+// then shows how far they've been studied, and starts the next chapter.
 
 // Its own address, for its own sign-up and session checks (see
 // signInOrSignUp).
@@ -22,6 +23,7 @@ test('turns chapters into credited sets', async ({ page }) => {
     await page.getByRole('link', { name: 'Browse textbooks' }).click();
     await page.getByLabel('Search books').fill('pond');
     await page.getByRole('link', { name: 'Pond Life 2e' }).click();
+    await page.getByRole('link', { name: 'Add several chapters' }).click();
 
     await page.getByRole('checkbox', { name: /^1\. Ducks/ }).check();
     await page.getByRole('checkbox', { name: /^2\. Newts/ }).check();
@@ -45,16 +47,38 @@ test('turns chapters into credited sets', async ({ page }) => {
     await page.goto(`/study/${id}/flashcards`);
     await expect(credit.first()).toBeVisible();
 
-    // The book knows which chapters are done.
-    await page.goto('/textbooks/pond-life-2e');
+    await page.goto('/textbooks/pond-life-2e/add');
     await expect(
         page.getByRole('checkbox', { name: /^1\. Ducks.*Already in your sets/ })
     ).toBeVisible();
 });
 
+test('starts a chapter from its page and shows the progress', async ({
+    page,
+}) => {
+    await page.goto('/textbooks/pond-life-2e');
+    await page.getByRole('link', { name: /^4\. Frogs.*Not started/ }).click();
+    await expect(page.getByText('Chapter 4 · 3 Cards')).toBeVisible();
+    await page.getByRole('button', { name: 'Study' }).click();
+    await expect(page).toHaveURL(/\/study\/[0-9a-f-]+\/review$/);
+    const studyUrl = page.url();
+
+    await page.getByText('Term 4a').first().click();
+    await page.getByRole('button', { name: /^Good/ }).click();
+    await expect(page.getByText('Term 4b').first()).toBeVisible();
+
+    await page.goto('/textbooks/pond-life-2e');
+    await expect(
+        page.getByRole('link', { name: /^4\. Frogs.*1 of 3 cards studied/ })
+    ).toBeVisible();
+    await page.getByRole('link', { name: /^Continue: 4\. Frogs/ }).click();
+    await page.getByRole('button', { name: 'Study' }).click();
+    await expect(page).toHaveURL(studyUrl);
+});
+
 test('keeps a tabbed-to chapter clear of the bar', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 600 });
-    await page.goto('/textbooks/pond-life-2e');
+    await page.goto('/textbooks/pond-life-2e/add');
     await page.getByRole('checkbox', { name: /^1\. Ducks/ }).check();
     const bar = page.getByText('1 chapter selected · 3 Cards').locator('..');
     await expect(bar).toBeInViewport({ ratio: 1 });

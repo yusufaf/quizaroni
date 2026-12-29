@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useState } from 'react';
 import {
     Box,
     Button,
@@ -10,9 +10,7 @@ import {
 } from '@mui/material';
 import type { Textbook, TextbookChapter } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
-import { strictKey } from 'shared/utilities/duplicateCards';
-import { useGetAllStudysets } from 'state/api/studysetsAPI';
-import { chapterSetTitle } from './textbookSets';
+import ChapterCards from './ChapterCards';
 
 // The bar's height with a wrapped line, and a little space.
 const BAR_SPACE = '7rem';
@@ -83,31 +81,11 @@ const ChapterRow = ({ chapter, checked, inLibrary, onToggle }: RowProps) => {
                 </Button>
             </Box>
             {open && (
-                <Box
-                    component="dl"
+                <ChapterCards
                     id={previewId}
-                    lang="en"
-                    sx={{ m: 0, pl: { xs: 1, sm: 4 }, pb: 1 }}
-                >
-                    {cards.map(({ term, definition }, index) => (
-                        <Box key={index} sx={{ py: 0.75 }}>
-                            <Typography
-                                component="dt"
-                                variant="body2"
-                                fontWeight={600}
-                            >
-                                {term}
-                            </Typography>
-                            <Typography
-                                component="dd"
-                                variant="body2"
-                                sx={{ m: 0 }}
-                            >
-                                {definition}
-                            </Typography>
-                        </Box>
-                    ))}
-                </Box>
+                    cards={cards}
+                    sx={{ pl: { xs: 1, sm: 4 }, pb: 1 }}
+                />
             )}
         </Box>
     );
@@ -118,6 +96,8 @@ type Props = {
     headingId: string;
     /** Chapter numbers, which outlast a refetch of the book. */
     selected: ReadonlySet<number>;
+    /** The numbers of chapters the library has a set for. */
+    owned: ReadonlySet<number>;
     onChange: (selected: ReadonlySet<number>) => void;
     onContinue: () => void;
 };
@@ -126,24 +106,15 @@ const ChapterPicker = ({
     book,
     headingId,
     selected,
+    owned,
     onChange,
     onContinue,
 }: Props) => {
     const { t } = useTranslation();
-    const studysets = useGetAllStudysets().data?.studysets;
-    const libraryTitles = useMemo(
-        () => new Set(studysets?.map((set) => strictKey(set.title))),
-        [studysets]
-    );
-
     const { chapters } = book;
     const ticked = chapters.filter(({ number }) => selected.has(number));
     const cardTotal = ticked.reduce(
         (total, chapter) => total + chapter.cards.length,
-        0
-    );
-    const skipped = chapters.reduce(
-        (total, chapter) => total + chapter.skipped,
         0
     );
     const allSelected = ticked.length === chapters.length;
@@ -165,11 +136,6 @@ const ChapterPicker = ({
                     },
                 }}
             />
-            {skipped > 0 && (
-                <Typography variant="body2" color="text.secondary">
-                    {t('textbooks.skipped', { count: skipped })}
-                </Typography>
-            )}
             <Box role="group" aria-labelledby={headingId}>
                 <FormControlLabel
                     control={
@@ -201,9 +167,7 @@ const ChapterPicker = ({
                             key={chapter.number}
                             chapter={chapter}
                             checked={selected.has(chapter.number)}
-                            inLibrary={libraryTitles.has(
-                                strictKey(chapterSetTitle(book, chapter))
-                            )}
+                            inLibrary={owned.has(chapter.number)}
                             onToggle={() => handleToggle(chapter)}
                         />
                     ))}

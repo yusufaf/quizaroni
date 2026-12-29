@@ -27,5 +27,11 @@ export const chapterDecks = (
             notes: [],
             important: false,
         })),
-        details: { labels: [book.title], credits: [book.credit] },
+        details: {
+            labels: [book.title],
+            credits: [book.credit],
+            metadata: {
+                textbook: { slug: book.slug, chapter: chapter.number },
+            },
+        },
     }));

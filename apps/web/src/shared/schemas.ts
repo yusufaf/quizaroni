@@ -116,6 +116,10 @@ export const StudysetMetadataSchema = z.object({
     publiclyViewable: z.boolean(),
     terminology: z.string(),
     textColorVisible: z.boolean(),
+    textbook: z
+        .object({ slug: z.string(), chapter: z.number() })
+        .optional()
+        .catch(undefined),
     viewSetLayout: z.enum(['list', 'grid']).optional().catch(undefined),
 });
 

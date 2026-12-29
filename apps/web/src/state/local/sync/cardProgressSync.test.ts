@@ -32,6 +32,8 @@ import {
     ensureCardProgressPulled,
     flushCardProgress,
     isCardProgressFresh,
+    loadCardProgress,
+    markCardProgressStale,
     pullCardProgress,
     pushPendingCardProgress,
 } from './cardProgressSync';
@@ -876,6 +878,51 @@ describe('stored grades (#643)', () => {
         expect(isCardProgressFresh()).toBe(true);
         expect(await waiting()).toEqual(['c1']);
         expect(error).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('loadCardProgress', () => {
+    it('waits for the account to claim the data, then pulls', async () => {
+        const fake = fakeApi();
+        setClaimedOwner(null);
+        const loading = loadCardProgress({ api: fake.api });
+        await new Promise((r) => setTimeout(r, 5));
+        expect(fake.calls).toEqual([]);
+        claim();
+        expect(await loading).toBe(true);
+        expect(fake.sinces).toEqual([0]);
+    });
+
+    it('says when the progress could not be loaded', async () => {
+        const failing = fakeApi({
+            changes: () => Promise.reject(new TypeError('Failed to fetch')),
+        });
+        expect(await loadCardProgress({ api: failing.api })).toBe(false);
+        setClaimedOwner(null);
+        expect(await loadCardProgress({ timeoutMs: 20 })).toBe(false);
+    });
+
+    it('pulls again when the page was returned to during the pull', async () => {
+        const gate = deferred<CardProgressChanges>();
+        let first = true;
+        const fake = fakeApi({
+            changes: () => {
+                if (!first) return Promise.resolve(page());
+                first = false;
+                return gate.promise;
+            },
+        });
+        const loading = loadCardProgress({ api: fake.api });
+        await vi.waitFor(() => expect(fake.sinces).toHaveLength(1));
+        markCardProgressStale();
+        gate.resolve(page());
+        expect(await loading).toBe(true);
+        expect(fake.sinces).toHaveLength(2);
+    });
+
+    it("settles for this device's progress offline", async () => {
+        vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+        expect(await loadCardProgress({ api: fakeApi().api })).toBe(true);
     });
 });
 
