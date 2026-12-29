@@ -577,4 +577,41 @@ describe('CardProgressRepository pending grades (#643)', () => {
         await repo.deleteForStudyset('A');
         expect(await waiting()).toEqual(['b1']);
     });
+
+    it("does not store a grade for B or delete B's progress from an unclaimed tab opened as A (#802)", async () => {
+        setClaimedOwner(null);
+        rememberOwnerAtLoad();
+
+        // Another tab signs in as u2 and stores progress + a pending grade for u2.
+        writeStoredOwner('u2');
+        await seed([reviewed('b1', PAST)]);
+        await getDatabase().pendingGrades.add({
+            cardUUID: 'b1',
+            studysetUUID: 'A',
+            grade: 'good',
+            gradedAt: GRADED,
+            userId: 'u2',
+        });
+
+        expect(await store('a1', GRADED, 'A')).toBe(0);
+        expect(await waiting()).toEqual(['b1']);
+
+        expect(await repo.deleteForStudyset('A')).toBe(0);
+        expect(await progress('b1')).toBeDefined();
+        expect(await waiting()).toEqual(['b1']);
+        expect(await getDatabase().cardProgressResets.count()).toBe(0);
+    });
+
+    it('still tags grades for the same account after a sign-out and sign-in in another tab (#802)', async () => {
+        setClaimedOwner(null);
+        rememberOwnerAtLoad();
+
+        writeStoredOwner('u1:signed-out');
+        writeStoredOwner('u1');
+
+        const id = await store('c1', GRADED, 'A');
+        expect(id).toBeGreaterThan(0);
+        const stored = await getDatabase().pendingGrades.get(id);
+        expect(stored?.userId).toBe('u1');
+    });
 });

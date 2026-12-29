@@ -14,6 +14,12 @@ import { DEFAULT_USER_DATA } from 'shared/constants';
 import type { User } from 'shared/types';
 import { useGamificationStore } from 'state/stores/gamification';
 import { claimLocalData } from 'state/local/localData';
+import {
+    LOCAL_DATA_OWNER_KEY,
+    rememberOwnerAtLoad,
+    setClaimedOwner,
+    writeStoredOwner,
+} from 'state/local/owner';
 import { pullCardProgress } from 'state/local/sync/cardProgressSync';
 import { GamificationSyncInitializer } from './GamificationSyncInitializer';
 
@@ -53,6 +59,9 @@ describe('GamificationSyncInitializer', () => {
         vi.mocked(claimLocalData).mockReset();
         vi.mocked(pullCardProgress).mockReset();
         vi.mocked(pullCardProgress).mockResolvedValue(undefined);
+        setClaimedOwner(null);
+        localStorage.removeItem(LOCAL_DATA_OWNER_KEY);
+        rememberOwnerAtLoad();
         useGamificationStore.setState(
             useGamificationStore.getInitialState(),
             true
@@ -126,5 +135,22 @@ describe('GamificationSyncInitializer', () => {
             )
         );
         consoleError.mockRestore();
+    });
+
+    it('does not pull or sync when another tab already switched accounts (#802)', async () => {
+        writeStoredOwner('user-A');
+        setClaimedOwner(null);
+        rememberOwnerAtLoad();
+        writeStoredOwner('user-B');
+        vi.mocked(claimLocalData).mockResolvedValue(false);
+
+        render(<GamificationSyncInitializer />);
+
+        await waitFor(() =>
+            expect(claimLocalData).toHaveBeenCalledExactlyOnceWith('user-B')
+        );
+        expect(hydrateFromDb).not.toHaveBeenCalled();
+        expect(pullCardProgress).not.toHaveBeenCalled();
+        expect(syncFromServer).not.toHaveBeenCalled();
     });
 });

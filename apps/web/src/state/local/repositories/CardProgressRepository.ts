@@ -5,7 +5,12 @@ import {
     type LocalCardProgressReset,
     type PendingGrade,
 } from '../db';
-import { getClaimedOwner, resetOwner, storedOwnerId } from '../owner';
+import {
+    getClaimedOwner,
+    isOwnerSuperseded,
+    resetOwner,
+    storedOwnerId,
+} from '../owner';
 import type { CardProgress, Studyset, UUID } from 'shared/types';
 import {
     masteryLevelOf,
@@ -152,6 +157,7 @@ export class CardProgressRepository {
     async addPendingGrade(
         input: Omit<PendingGrade, 'id' | 'userId'>
     ): Promise<number> {
+        if (isOwnerSuperseded()) return 0;
         return await this.db.pendingGrades.add({
             ...input,
             userId: getClaimedOwner() ?? storedOwnerId() ?? '',
@@ -235,7 +241,7 @@ export class CardProgressRepository {
     // only saw signed-out reviews, and it mustn't delete the account's history
     // when that account signs back in.
     async deleteForStudyset(studysetUUID: UUID): Promise<number> {
-        if (!studysetUUID) return 0;
+        if (!studysetUUID || isOwnerSuperseded()) return 0;
         await this.ensureMigrated();
         const deleted = await this.db.transaction(
             'rw',
@@ -245,6 +251,7 @@ export class CardProgressRepository {
                 this.db.pendingGrades,
             ],
             async () => {
+                if (isOwnerSuperseded()) return null;
                 // Applied later, a stored grade would bring the set back.
                 await this.db.pendingGrades
                     .where('studysetUUID')
@@ -265,6 +272,7 @@ export class CardProgressRepository {
                 return count;
             }
         );
+        if (deleted === null) return 0;
         notifyCardProgressChanged();
         return deleted;
     }

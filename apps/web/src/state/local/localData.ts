@@ -15,9 +15,11 @@ import { syncPendingAnswers } from './sync/answerSync';
 import { pushPendingCardProgress } from './sync/cardProgressSync';
 import { leaveWithoutAsking } from 'shared/utilities/guardUnload';
 import {
-    handleOwnerStorageEvent,
+    installOwnerStorageListener,
+    isOwnerSuperseded,
     markStoredOwnerSignedOut,
     reloadPage,
+    rememberOwnerAtLoad,
     setClaimedOwner,
     storedOwnerId,
     writeStoredOwner,
@@ -32,6 +34,7 @@ import {
 export async function clearLocalData(): Promise<void> {
     setClaimedOwner(null);
     markStoredOwnerSignedOut();
+    rememberOwnerAtLoad();
 
     const db = getDatabase();
     await db.transaction('rw', db.tables, () =>
@@ -67,7 +70,16 @@ export async function resetLocalGamification(): Promise<void> {
 // How long signing out waits for leaderboard activity after the rest is done.
 const ACTIVITY_SIGN_OUT_MS = 1000;
 
-let storageListenerInstalled = false;
+// Without asking about unsaved changes: staying would let this tab save the
+// old account's edits as the new one.
+const reloadOnOwnerChange = (): void => {
+    leaveWithoutAsking();
+    reloadPage();
+};
+
+export const ensureOwnerStorageListener = (): void => {
+    installOwnerStorageListener(reloadOnOwnerChange);
+};
 
 /**
  * Makes the device's local data belong to `userUUID` for this page load,
@@ -75,6 +87,13 @@ let storageListenerInstalled = false;
  * blocked until this resolves. Returns whether anything was wiped.
  */
 export async function claimLocalData(userUUID: string): Promise<boolean> {
+    ensureOwnerStorageListener();
+
+    if (isOwnerSuperseded()) {
+        reloadOnOwnerChange();
+        return false;
+    }
+
     const owner = storedOwnerId();
     let wiped = false;
     if (owner === null) {
@@ -87,18 +106,7 @@ export async function claimLocalData(userUUID: string): Promise<boolean> {
 
     writeStoredOwner(userUUID);
     setClaimedOwner(userUUID);
-
-    if (!storageListenerInstalled) {
-        storageListenerInstalled = true;
-        // Without asking about unsaved changes: staying would let this tab
-        // save the old account's edits as the new one.
-        window.addEventListener('storage', (event) =>
-            handleOwnerStorageEvent(event, () => {
-                leaveWithoutAsking();
-                reloadPage();
-            })
-        );
-    }
+    rememberOwnerAtLoad();
 
     return wiped;
 }

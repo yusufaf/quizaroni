@@ -15,7 +15,11 @@ import { gradeFromQuality } from 'shared/utilities/srs';
 import { cardProgressRepository } from 'state/local/repositories';
 import { recordActivity } from 'state/local/activityQueue';
 import { completeAnswerSession, enqueueAnswer } from 'state/local/answerQueue';
-import { getClaimedOwner, isClaimCurrent } from 'state/local/owner';
+import {
+    getClaimedOwner,
+    isClaimCurrent,
+    isOwnerSuperseded,
+} from 'state/local/owner';
 import { flushActivity } from 'state/local/sync/activitySync';
 import { flushPendingAnswers } from 'state/local/sync/answerSync';
 import { ensureCardProgressPulled } from 'state/local/sync/cardProgressSync';
@@ -428,7 +432,7 @@ export const useStudySessionStore = create<StudySessionStore>()(
             // persisted to Dexie via cardProgressRepository (local-first).
             updateCardProgress: (cardUUID, quality) => {
                 const studysetUUID = get().activeSession?.studysetUUID;
-                if (!studysetUUID) return;
+                if (!studysetUUID || isOwnerSuperseded()) return;
 
                 const owner = isClaimCurrent() ? getClaimedOwner() : null;
                 // Stored before the wait, so closing the app can't lose it (#643).
@@ -443,14 +447,16 @@ export const useStudySessionStore = create<StudySessionStore>()(
                 const pulled = ensureCardProgressPulled();
                 const save = async () => {
                     const id = await stored;
+                    if (id === 0 || isOwnerSuperseded()) return;
                     await pulled;
                     // Signing out while this waited wiped the card's row and
                     // the stored grade. A grade stored just after the wipe
                     // would start the card over, and that would replace its
                     // history on the server at the next sign-in.
                     if (
-                        owner !== null &&
-                        !(isClaimCurrent() && getClaimedOwner() === owner)
+                        isOwnerSuperseded() ||
+                        (owner !== null &&
+                            !(isClaimCurrent() && getClaimedOwner() === owner))
                     ) {
                         return;
                     }

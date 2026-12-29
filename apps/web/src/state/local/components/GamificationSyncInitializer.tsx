@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useGetUser } from 'state/api/usersAPI';
 import { useGamificationStore } from 'state/stores/gamification';
 import { claimLocalData } from 'state/local/localData';
+import { isOwnerSuperseded } from 'state/local/owner';
 import { pullCardProgress } from 'state/local/sync/cardProgressSync';
 
 /**
@@ -25,6 +26,9 @@ export function GamificationSyncInitializer() {
         void (async () => {
             try {
                 const wiped = await claimLocalData(user.userUUID);
+                // Another tab switched accounts and triggered a reload (#802);
+                // don't push or merge this tab's stale state before it reloads.
+                if (isOwnerSuperseded()) return;
                 if (wiped) {
                     // Another initializer may have loaded the wiped state into
                     // memory before the claim cleared it.

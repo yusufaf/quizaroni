@@ -33,12 +33,15 @@ import {
 import {
     claimLocalData,
     clearLocalData,
+    ensureOwnerStorageListener,
     hasUnsyncedLocalChanges,
 } from './localData';
 import {
     LOCAL_DATA_OWNER_KEY,
+    answerOwner,
     handleOwnerStorageEvent,
     isClaimCurrent,
+    isOwnerSuperseded,
     markStoredOwnerSignedOut,
     readStoredOwner,
     reloadPage,
@@ -664,6 +667,7 @@ describe('another account claiming this device', () => {
         await clearLocalData();
         localStorage.clear();
         setClaimedOwner(null);
+        rememberOwnerAtLoad();
         vi.mocked(reloadPage).mockReset();
         vi.mocked(leaveWithoutAsking).mockReset();
     });
@@ -682,5 +686,85 @@ describe('another account claiming this device', () => {
         expect(
             vi.mocked(leaveWithoutAsking).mock.invocationCallOrder[0]
         ).toBeLessThan(vi.mocked(reloadPage).mock.invocationCallOrder[0]!);
+    });
+
+    // A tab opened offline has not claimed yet, so it tracks the account that
+    // owned local data when it loaded (#802).
+    it('reloads an unclaimed tab without asking when another tab switches accounts (#802)', () => {
+        writeStoredOwner('user-A');
+        setClaimedOwner(null);
+        rememberOwnerAtLoad();
+        ensureOwnerStorageListener();
+
+        window.dispatchEvent(
+            new StorageEvent('storage', {
+                key: LOCAL_DATA_OWNER_KEY,
+                newValue: 'user-B',
+            })
+        );
+
+        expect(reloadPage).toHaveBeenCalledOnce();
+        expect(
+            vi.mocked(leaveWithoutAsking).mock.invocationCallOrder[0]
+        ).toBeLessThan(vi.mocked(reloadPage).mock.invocationCallOrder[0]!);
+    });
+
+    it('does not reload an unclaimed tab when the same account signs out and back in (#802)', () => {
+        writeStoredOwner('user-A');
+        setClaimedOwner(null);
+        rememberOwnerAtLoad();
+        const reload = vi.fn();
+
+        handleOwnerStorageEvent(
+            new StorageEvent('storage', {
+                key: LOCAL_DATA_OWNER_KEY,
+                newValue: 'user-A:signed-out',
+            }),
+            reload
+        );
+        handleOwnerStorageEvent(
+            new StorageEvent('storage', {
+                key: LOCAL_DATA_OWNER_KEY,
+                newValue: 'user-A',
+            }),
+            reload
+        );
+
+        expect(reload).not.toHaveBeenCalled();
+        expect(isOwnerSuperseded()).toBe(false);
+        expect(answerOwner()).toBe('user-A');
+    });
+
+    it('reloads instead of claiming or wiping when another tab switched accounts before reconnect (#802)', async () => {
+        writeStoredOwner('user-A');
+        setClaimedOwner(null);
+        rememberOwnerAtLoad();
+
+        // Another tab signs in as B and stores B's progress before this tab claims.
+        writeStoredOwner('user-B');
+        await cardProgressRepository.upsert(newProgress('card-B'), 'set-B');
+
+        expect(isOwnerSuperseded()).toBe(true);
+        expect(answerOwner()).toBeNull();
+        expect(await claimLocalData('user-B')).toBe(false);
+
+        expect(reloadPage).toHaveBeenCalledOnce();
+        expect(leaveWithoutAsking).toHaveBeenCalledOnce();
+        expect(isClaimCurrent()).toBe(false);
+        expect(readStoredOwner()).toBe('user-B');
+        expect(await cardProgressRepository.getByCard('card-B')).toBeDefined();
+    });
+
+    it('still allows a single-tab account switch without reloading', async () => {
+        writeStoredOwner('user-A');
+        setClaimedOwner(null);
+        rememberOwnerAtLoad();
+        await cardProgressRepository.upsert(newProgress('card-A'), 'set-A');
+
+        expect(await claimLocalData('user-B')).toBe(true);
+        expect(reloadPage).not.toHaveBeenCalled();
+        expect(isClaimCurrent()).toBe(true);
+        expect(readStoredOwner()).toBe('user-B');
+        expect(await cardProgressRepository.getByCard('card-A')).toBeUndefined();
     });
 });
