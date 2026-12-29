@@ -10,7 +10,7 @@ let setId = '';
 test.use({
     reducedMotion: 'reduce',
     viewport: { width: 320, height: 640 },
-    extraHTTPHeaders: { 'x-forwarded-for': '192.0.2.26' },
+    extraHTTPHeaders: { 'x-forwarded-for': '192.0.2.28' },
 });
 
 test.beforeAll(async ({ browser }) => {
