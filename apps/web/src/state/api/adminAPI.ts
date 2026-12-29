@@ -15,6 +15,7 @@ import {
 import { validate } from 'shared/validation';
 import {
     AdminUsersResponseSchema,
+    BanUserResponseSchema,
     CreateInviteResponseSchema,
     DeleteUserResponseSchema,
     HideOwnerSetsResponseSchema,
@@ -25,6 +26,7 @@ import {
     RevokeInviteResponseSchema,
     TeacherDecisionResponseSchema,
     TeacherRequestsResponseSchema,
+    UnbanUserResponseSchema,
     UserDeletionInfoSchema,
 } from 'shared/schemas';
 import { TEACHER_STATUS_KEY } from './teacherAPI';
@@ -403,5 +405,59 @@ export const useDeleteUser = () => {
                 void queryClient.invalidateQueries({ queryKey: USERS_KEY });
             }
         },
+    });
+};
+
+export const useBanUser = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async ({
+            userId,
+            hideSets,
+        }: {
+            userId: string;
+            hideSets: boolean;
+        }) =>
+            validate({
+                schema: BanUserResponseSchema,
+                data: await fetchJson(
+                    `${BASE_API_URL}/admin/users/${encodeURIComponent(userId)}/ban`,
+                    {
+                        ...(await getCommonPostRequestProps()),
+                        body: JSON.stringify({ hideSets }),
+                    }
+                ),
+                type: 'response',
+                context: 'BanUser',
+                reThrow: true,
+            }),
+        onSuccess: ({ hidden }) => {
+            if (hidden === 0) return;
+            for (const queryKey of [REPORTS_KEY, ...PUBLIC_SET_KEYS]) {
+                void queryClient.invalidateQueries({ queryKey });
+            }
+        },
+        // After a failure too: the row may be out of date.
+        onSettled: () =>
+            queryClient.invalidateQueries({ queryKey: USERS_KEY }),
+    });
+};
+
+export const useUnbanUser = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (userId: string) =>
+            validate({
+                schema: UnbanUserResponseSchema,
+                data: await fetchJson(
+                    `${BASE_API_URL}/admin/users/${encodeURIComponent(userId)}/unban`,
+                    { ...(await getCommonPostRequestProps()), body: '{}' }
+                ),
+                type: 'response',
+                context: 'UnbanUser',
+                reThrow: true,
+            }),
+        onSettled: () =>
+            queryClient.invalidateQueries({ queryKey: USERS_KEY }),
     });
 };

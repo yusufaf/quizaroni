@@ -83,29 +83,42 @@ export function hideSet(
 
 // hideSet for every set the owner has listed now. Their other sets, and the
 // reports on those, stay as they are. Returns the ids: nothing else tells
-// these sets apart from ones hidden earlier.
+// these sets apart from ones hidden earlier. Call it inside a transaction.
+export function hideListedSets(
+    tx: Pick<Db, 'update' | 'delete'>,
+    ownerId: string,
+    now: Date
+): string[] {
+    const hidden = tx
+        .update(studyset)
+        .set({
+            hiddenAt: now,
+            isPublic: false,
+            featuredAt: null,
+            updatedAt: now,
+        })
+        .where(and(eq(studyset.ownerId, ownerId), LISTED))
+        .returning({ id: studyset.studysetUUID })
+        .all();
+    for (const { id } of hidden) deleteReports(tx, id);
+    return hidden.map(({ id }) => id);
+}
+
 export function hideOwnerSets(
     db: Db,
     ownerId: string,
     now = new Date()
 ): string[] {
-    return db.transaction(
-        (tx) => {
-            const hidden = tx
-                .update(studyset)
-                .set({
-                    hiddenAt: now,
-                    isPublic: false,
-                    featuredAt: null,
-                    updatedAt: now,
-                })
-                .where(and(eq(studyset.ownerId, ownerId), LISTED))
-                .returning({ id: studyset.studysetUUID })
-                .all();
-            for (const { id } of hidden) deleteReports(tx, id);
-            return hidden.map(({ id }) => id);
-        },
-        { behavior: 'immediate' }
+    return db.transaction((tx) => hideListedSets(tx, ownerId, now), {
+        behavior: 'immediate',
+    });
+}
+
+// Undoing it takes the ids, and no page lists them.
+export function logHiddenSets(ids: string[]): void {
+    if (ids.length === 0) return;
+    console.log(
+        `Hid ${ids.length} listed set(s) by one owner from the admin page. Undo each with quizaroni hide --clear <id>: ${ids.join(', ')}`
     );
 }
 

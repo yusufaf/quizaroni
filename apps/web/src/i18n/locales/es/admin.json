@@ -91,7 +91,7 @@
     "smtpDocsLink": "Cómo configurar el correo (en inglés)",
     "users": {
         "title": "Usuarios",
-        "intro": "Todas las personas con una cuenta en este servidor. Las cuentas de administrador no se pueden eliminar aquí.",
+        "intro": "Todas las personas con una cuenta en este servidor. Las cuentas de administrador no se pueden bloquear ni eliminar aquí.",
         "search": "Buscar por nombre, correo o nombre de usuario",
         "empty": "Ningún usuario coincide con \"{{query}}\".",
         "loadFailed": "No se pudieron cargar los usuarios.",
@@ -115,7 +115,7 @@
             "intro": "Esto elimina la cuenta de forma permanente y no se puede deshacer.",
             "handedOver": "Sets asignados en clases de otros docentes: {{total}}. Pasan a los propietarios de esas clases, para que los estudiantes conserven sus resultados.",
             "classesDeleted": "También se eliminan sus clases, con los resultados de todos los estudiantes. Clases: {{classes}}. Estudiantes: {{students}}.",
-            "whatStays": "Una copia de sus sets puede quedarse en su propio navegador hasta que la borre. También puede volver a registrarse, si este servidor lo permite.",
+            "whatStays": "Una copia de sus sets puede quedarse en su propio navegador hasta que la borre. También puede volver a registrarse, si este servidor lo permite. Para impedirle el acceso, bloquéala en su lugar.",
             "passwordLabel": "Tu contraseña de administrador",
             "recentSignIn": "Iniciaste sesión hace poco, así que puedes eliminar esta cuenta sin volver a iniciar sesión.",
             "reauthIntro": "Para eliminar esta cuenta, confirma que eres tú volviendo a iniciar sesión.",
@@ -126,6 +126,21 @@
                 "notFound": "Esta cuenta ya no existe.",
                 "failed": "Algo salió mal al eliminar esta cuenta. Inténtalo de nuevo."
             }
+        },
+        "banned": "Bloqueado",
+        "ban": "Bloquear",
+        "banFor": "Bloquear a {{target}}",
+        "unban": "Desbloquear",
+        "unbanFor": "Desbloquear a {{target}}",
+        "bannedDone": "Se bloqueó a {{target}}.",
+        "unbannedDone": "{{target}} puede volver a iniciar sesión.",
+        "unbanFailed": "No se pudo desbloquear a este usuario. Inténtalo de nuevo.",
+        "banDialog": {
+            "title": "¿Bloquear a {{target}}?",
+            "body": "Se cierra su sesión en todas partes y no puede volver a iniciarla. Su cuenta y sus sets se conservan, y puedes desbloquear a esta persona en cualquier momento.",
+            "hideSets": "Ocultar también sus sets públicos ({{total}})",
+            "hideSetsHelp": "Los sets salen de Explorar, sus enlaces públicos dejan de funcionar y las clases que los usan pierden el acceso. Desbloquear no los recupera: solo se puede con quizaroni hide --clear en el servidor, set por set. Los ID de los sets aparecen en el registro del servidor.",
+            "failed": "No se pudo bloquear a este usuario. Inténtalo de nuevo."
         }
     }
 }

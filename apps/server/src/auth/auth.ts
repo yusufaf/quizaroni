@@ -22,6 +22,7 @@ import type { Mailer } from '../mail/mailer';
 import { passwordResetMessage } from '../mail/messages';
 import type { SignupEvent, SignupMethod } from '../mail/signup-notice';
 import { getSetting, SETTING } from '../settings';
+import { isBanned } from '../users/ban';
 import { accountRemover, hasPassword } from '../users/delete-account';
 import { isPlaceholderEmail } from '../users/placeholder-email';
 import type { AgeCheck } from './age-check';
@@ -88,6 +89,13 @@ function ageCheckRequired(): APIError {
     return APIError.from('FORBIDDEN', {
         code: 'AGE_CHECK_REQUIRED',
         message: 'Answer the birth date question on the sign-up page first.',
+    });
+}
+
+function accountBanned(): APIError {
+    return APIError.from('FORBIDDEN', {
+        code: 'ACCOUNT_BANNED',
+        message: 'This account is banned on this server.',
     });
 }
 
@@ -581,6 +589,26 @@ export function createAuth(cfg: AuthConfig) {
                                 sanitizeLogArg(err)
                             );
                         }
+                    },
+                },
+            },
+            // Every way of signing in creates a session, and only after the
+            // password or the provider's answer has been checked, so this
+            // doesn't tell a stranger who is banned.
+            session: {
+                create: {
+                    before: async (s) => {
+                        if (isBanned(cfg.db, s.userId)) throw accountBanned();
+                    },
+                    // A ban that landed between that check and the insert
+                    // had no session to delete yet.
+                    after: async (s) => {
+                        if (!isBanned(cfg.db, s.userId)) return;
+                        cfg.db
+                            .delete(session)
+                            .where(eq(session.userId, s.userId))
+                            .run();
+                        throw accountBanned();
                     },
                 },
             },

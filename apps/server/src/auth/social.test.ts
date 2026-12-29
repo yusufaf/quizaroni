@@ -19,6 +19,7 @@ import { Mailer } from '../mail/mailer';
 import { createSignupNotifier } from '../mail/signup-notice';
 import { SETTING } from '../settings';
 import { completeSetup, SetupGate } from '../setup/setup';
+import { banUser } from '../users/ban';
 import { hashPassword } from './auth';
 import {
     parseSocialConfig,
@@ -1108,5 +1109,26 @@ describe('GET /callback', () => {
             call(h, '/callback/google?code=abc', { method: 'GET', ip });
         for (let i = 0; i < 30; i++) expect((await send()).status).toBe(302);
         expect((await send()).status).toBe(429);
+    });
+});
+
+describe('a banned user', () => {
+    test('is sent back to the login page with the reason and no session', async () => {
+        const h = await harness({ social: BOTH });
+        const id = seedUser(h, {
+            email: 'grace@example.com',
+            emailVerified: true,
+            link: { providerId: 'google', accountId: GOOGLE_SUB },
+        });
+        banUser(h.db, id, { hideSets: false });
+        stubProviders({ google: googleProfile('grace@example.com') });
+
+        const started = await startSignIn(h, 'google');
+        const res = await callback(h, 'google', started);
+
+        expect(redirectOf(res).pathname).toBe('/login');
+        expect(errorOf(res)).toBe('ACCOUNT_BANNED');
+        expect(sessionCookie(res)).toBeUndefined();
+        expect(rowCount(h, session)).toBe(0);
     });
 });

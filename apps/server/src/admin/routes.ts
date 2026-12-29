@@ -20,7 +20,12 @@ import {
 } from '../invites/invites';
 import type { Mailer } from '../mail/mailer';
 import { inviteMessage } from '../mail/messages';
-import { hideOwnerSets, hideSet, unpublishSet } from '../moderation/moderation';
+import {
+    hideOwnerSets,
+    hideSet,
+    logHiddenSets,
+    unpublishSet,
+} from '../moderation/moderation';
 import { deleteReports, listReportedSets } from '../reports/reports';
 import {
     approveTeacher,
@@ -112,12 +117,7 @@ export function adminRoutes(deps: {
             .get();
         if (!owner) return c.json({ message: 'Not found' }, 404);
         const hidden = hideOwnerSets(db, id);
-        if (hidden.length > 0) {
-            // The admin needs the ids to undo this, and no page lists them.
-            console.log(
-                `Hid ${hidden.length} listed set(s) by one owner from the admin page. Undo each with quizaroni hide --clear <id>: ${hidden.join(', ')}`
-            );
-        }
+        logHiddenSets(hidden);
         return c.json({ status: 'hidden', count: hidden.length });
     });
 

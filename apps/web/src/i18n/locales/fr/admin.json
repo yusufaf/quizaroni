@@ -80,7 +80,7 @@
     "smtpDocsLink": "Configurer l'e-mail (en anglais)",
     "users": {
         "title": "Utilisateurs",
-        "intro": "Toutes les personnes qui ont un compte sur ce serveur. Les comptes administrateur ne peuvent pas être supprimés ici.",
+        "intro": "Toutes les personnes qui ont un compte sur ce serveur. Les comptes administrateur ne peuvent être ni bannis ni supprimés ici.",
         "search": "Rechercher un nom, un e-mail ou un nom d'utilisateur",
         "empty": "Aucun utilisateur ne correspond à « {{query}} ».",
         "loadFailed": "Impossible de charger les utilisateurs.",
@@ -104,7 +104,7 @@
             "intro": "Cela supprime définitivement le compte et ne peut pas être annulé.",
             "handedOver": "Listes attribuées dans les classes d'autres enseignants : {{total}}. Elles sont transmises aux propriétaires de ces classes, afin que les élèves conservent leurs résultats.",
             "classesDeleted": "Ses classes sont aussi supprimées, avec les résultats de tous les élèves. Classes : {{classes}}. Élèves : {{students}}.",
-            "whatStays": "Une copie de ses listes peut rester dans son propre navigateur jusqu'à ce qu'elle y soit effacée. Cette personne peut aussi se réinscrire, si ce serveur le permet.",
+            "whatStays": "Une copie de ses listes peut rester dans son propre navigateur jusqu'à ce qu'elle y soit effacée. Cette personne peut aussi se réinscrire, si ce serveur le permet. Pour l'en empêcher, bannissez-la plutôt.",
             "passwordLabel": "Votre mot de passe administrateur",
             "recentSignIn": "Vous vous êtes connecté récemment, vous pouvez donc supprimer ce compte sans vous reconnecter.",
             "reauthIntro": "Pour supprimer ce compte, confirmez que c'est bien vous en vous reconnectant.",
@@ -115,6 +115,21 @@
                 "notFound": "Ce compte n'existe plus.",
                 "failed": "Un problème est survenu lors de la suppression de ce compte. Réessayez."
             }
+        },
+        "banned": "Banni",
+        "ban": "Bannir",
+        "banFor": "Bannir {{target}}",
+        "unban": "Débannir",
+        "unbanFor": "Débannir {{target}}",
+        "bannedDone": "{{target}} : compte banni.",
+        "unbannedDone": "{{target}} peut de nouveau se connecter.",
+        "unbanFailed": "Impossible de débannir cet utilisateur. Réessayez.",
+        "banDialog": {
+            "title": "Bannir {{target}} ?",
+            "body": "Cette personne est déconnectée partout et ne peut plus se connecter. Son compte et ses listes sont conservés, et vous pouvez la débannir à tout moment.",
+            "hideSets": "Masquer aussi ses listes publiques ({{total}})",
+            "hideSetsHelp": "Les listes disparaissent d'Explorer, leurs liens publics ne fonctionnent plus et les classes qui les utilisent perdent l'accès. Débannir ne les rétablit pas : seule la commande quizaroni hide --clear sur le serveur le permet, une liste à la fois. Les identifiants des listes figurent dans le journal du serveur.",
+            "failed": "Impossible de bannir cet utilisateur. Réessayez."
         }
     }
 }

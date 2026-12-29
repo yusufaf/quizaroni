@@ -19,7 +19,7 @@ import {
     signIn,
     signUp,
 } from '../testing/route-harness';
-
+import { banUser } from '../users/ban';
 import { createStreamPost } from './stream';
 import { STREAM_CONNECTIONS_PER_USER } from './stream-routes';
 
@@ -679,6 +679,16 @@ describe('live stream', () => {
             cookie: student.cookie,
         });
         expect(out.status).toBe(200);
+        expect(await s.next({ timeoutMs: 500 })).toBeNull();
+    });
+
+    test('a banned user gets no further post, even before a heartbeat', async () => {
+        const { h, teacher, student, classId } = await setup();
+        const s = await openStream(h, classId, { cookie: student.cookie });
+        banUser(h.db, userIdOf(h, student.email), { hideSets: false });
+        await createdPost(
+            await postAs(h, teacher.cookie, classId, { body: 'secret' })
+        );
         expect(await s.next({ timeoutMs: 500 })).toBeNull();
     });
 

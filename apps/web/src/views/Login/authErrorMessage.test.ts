@@ -14,6 +14,7 @@ describe('oauthErrorMessage', () => {
         ['REGISTRATION_CLOSED', 'errors.registrationClosed'],
         ['INVITE_INVALID', 'errors.inviteInvalid'],
         ['AGE_CHECK_REQUIRED', 'errors.birthDate'],
+        ['ACCOUNT_BANNED', 'errors.accountBanned'],
     ])('maps %s', (code, key) => {
         expect(oauthErrorMessage(code, t)).toBe(key);
     });
@@ -46,6 +47,11 @@ describe('authErrorMessage', () => {
     ])('maps %i %s to the birth date message', (status, code) => {
         const err = new AuthRequestError(status, 'x', code);
         expect(authErrorMessage(err, t)).toBe('errors.birthDate');
+    });
+
+    it('says that an account is banned', () => {
+        const err = new AuthRequestError(403, 'x', 'ACCOUNT_BANNED');
+        expect(authErrorMessage(err, t)).toBe('errors.accountBanned');
     });
 
     it('still maps a known code', () => {

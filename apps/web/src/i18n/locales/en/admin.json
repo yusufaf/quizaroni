@@ -91,7 +91,7 @@
     "smtpDocsLink": "How to set up email",
     "users": {
         "title": "Users",
-        "intro": "Everyone with an account on this server. Admin accounts can't be deleted here.",
+        "intro": "Everyone with an account on this server. Admin accounts can't be banned or deleted here.",
         "search": "Search name, email or username",
         "empty": "No users match \"{{query}}\".",
         "loadFailed": "Could not load the users.",
@@ -115,7 +115,7 @@
             "intro": "This permanently deletes the account and can't be undone.",
             "handedOver": "Study sets assigned in other teachers' classes: {{total}}. They go to the class owners, so students keep their results.",
             "classesDeleted": "Their classes are deleted too, with every student's results. Classes: {{classes}}. Students: {{students}}.",
-            "whatStays": "A copy of their sets can stay in their own browser until they clear it. They can also sign up again, if this server lets them.",
+            "whatStays": "A copy of their sets can stay in their own browser until they clear it. They can also sign up again, if this server lets them. To keep them out, ban them instead.",
             "passwordLabel": "Your admin password",
             "recentSignIn": "You signed in recently, so you can delete this account without signing in again.",
             "reauthIntro": "To delete this account, confirm it's you by signing in again.",
@@ -126,6 +126,21 @@
                 "notFound": "This account no longer exists.",
                 "failed": "Something went wrong deleting this account. Try again."
             }
+        },
+        "banned": "Banned",
+        "ban": "Ban",
+        "banFor": "Ban {{target}}",
+        "unban": "Unban",
+        "unbanFor": "Unban {{target}}",
+        "bannedDone": "{{target}} is banned.",
+        "unbannedDone": "{{target}} can sign in again.",
+        "unbanFailed": "Could not unban this user. Try again.",
+        "banDialog": {
+            "title": "Ban {{target}}?",
+            "body": "They're signed out everywhere and can't sign in. Their account and study sets are kept, and you can unban them at any time.",
+            "hideSets": "Also hide their public sets ({{total}})",
+            "hideSetsHelp": "The sets come off Explore, their public links stop working and any classes using them lose access. Unbanning doesn't bring them back: only quizaroni hide --clear on the server can, one set at a time. The server log lists the set ids.",
+            "failed": "Could not ban this user. Try again."
         }
     }
 }

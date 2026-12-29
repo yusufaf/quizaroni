@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { and, asc, eq, isNotNull, lte } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, lte } from 'drizzle-orm';
 import type { SocialProviderConfig } from '../auth/social-config';
 import type { Db } from '../db';
 import { sanitizeLogArg } from '../db/errors';
@@ -115,8 +115,11 @@ export class DriveBackups {
             const due = this.db
                 .select({ userId: driveBackup.userId })
                 .from(driveBackup)
+                // A banned user can't disconnect, so theirs wait for the unban.
+                .innerJoin(user, eq(user.id, driveBackup.userId))
                 .where(
                     and(
+                        isNull(user.bannedAt),
                         isNotNull(driveBackup.nextAttemptAt),
                         lte(driveBackup.nextAttemptAt, this.now())
                     )

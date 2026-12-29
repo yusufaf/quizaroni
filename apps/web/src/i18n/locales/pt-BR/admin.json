@@ -80,7 +80,7 @@
     "smtpDocsLink": "Como configurar o e-mail (em inglês)",
     "users": {
         "title": "Usuários",
-        "intro": "Todas as pessoas com uma conta neste servidor. Contas de administrador não podem ser excluídas aqui.",
+        "intro": "Todas as pessoas com uma conta neste servidor. Contas de administrador não podem ser banidas nem excluídas aqui.",
         "search": "Buscar por nome, e-mail ou nome de usuário",
         "empty": "Nenhum usuário corresponde a “{{query}}”.",
         "loadFailed": "Não foi possível carregar os usuários.",
@@ -104,7 +104,7 @@
             "intro": "Isso exclui a conta permanentemente e não pode ser desfeito.",
             "handedOver": "Conjuntos atribuídos em turmas de outros professores: {{total}}. Eles passam para os proprietários dessas turmas, para que os alunos mantenham seus resultados.",
             "classesDeleted": "As turmas dessa pessoa também são excluídas, com os resultados de todos os alunos. Turmas: {{classes}}. Alunos: {{students}}.",
-            "whatStays": "Uma cópia dos conjuntos pode ficar no navegador da própria pessoa até que ela a apague. Ela também pode se cadastrar de novo, se este servidor permitir.",
+            "whatStays": "Uma cópia dos conjuntos pode ficar no navegador da própria pessoa até que ela a apague. Ela também pode se cadastrar de novo, se este servidor permitir. Para impedir o acesso, bana a pessoa em vez de excluir a conta.",
             "passwordLabel": "Sua senha de administrador",
             "recentSignIn": "Você entrou há pouco tempo, então pode excluir esta conta sem entrar novamente.",
             "reauthIntro": "Para excluir esta conta, confirme que é você entrando novamente.",
@@ -115,6 +115,21 @@
                 "notFound": "Esta conta não existe mais.",
                 "failed": "Algo deu errado ao excluir esta conta. Tente novamente."
             }
+        },
+        "banned": "Banido",
+        "ban": "Banir",
+        "banFor": "Banir {{target}}",
+        "unban": "Remover banimento",
+        "unbanFor": "Remover o banimento de {{target}}",
+        "bannedDone": "{{target}}: conta banida.",
+        "unbannedDone": "{{target}} pode entrar de novo.",
+        "unbanFailed": "Não foi possível remover o banimento. Tente novamente.",
+        "banDialog": {
+            "title": "Banir {{target}}?",
+            "body": "A pessoa sai de todos os dispositivos e não pode mais entrar. A conta e os conjuntos dela são mantidos, e você pode remover o banimento a qualquer momento.",
+            "hideSets": "Ocultar também os conjuntos públicos ({{total}})",
+            "hideSetsHelp": "Os conjuntos saem de Explorar, seus links públicos deixam de funcionar e as turmas que os usam perdem o acesso. Remover o banimento não os traz de volta: só dá para fazer isso com quizaroni hide --clear no servidor, um conjunto por vez. Os IDs dos conjuntos ficam no log do servidor.",
+            "failed": "Não foi possível banir este usuário. Tente novamente."
         }
     }
 }

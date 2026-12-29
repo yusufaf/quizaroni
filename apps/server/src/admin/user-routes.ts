@@ -9,6 +9,8 @@ import type { Db } from '../db';
 import { INVALID_JSON, readJsonBody } from '../http/json-body';
 import { FixedWindowLimiter } from '../http/rate-limit';
 import type { SessionEnv } from '../http/session';
+import { logHiddenSets } from '../moderation/moderation';
+import { banUser, unbanUser } from '../users/ban';
 import {
     accountDeletionSummary,
     type AccountRemover,
@@ -25,6 +27,7 @@ import {
 
 export const DELETE_USER_LIMIT = { windowMs: 10 * 60_000, max: 10 };
 
+const BanUserSchema = z.strictObject({ hideSets: z.boolean() });
 const DeleteUserSchema = z.strictObject({ password: z.string().optional() });
 
 // Mounted inside the admin routes, after their admin check.
@@ -42,6 +45,9 @@ export function adminUserRoutes(deps: {
         c.json({ code, message }, 403);
     const notFound = (c: Context) => c.json({ message: 'Not found' }, 404);
 
+    const adminAccount = (c: Context) =>
+        refuse(c, 'ADMIN_ACCOUNT', 'Admin accounts cannot be changed here.');
+
     // Admins can't be managed here, which also covers the caller's own account.
     const manageable = (
         c: Context,
@@ -49,15 +55,7 @@ export function adminUserRoutes(deps: {
     ): { user: ManagedUser } | { refusal: Response } => {
         const user = findUser(db, id);
         if (!user) return { refusal: notFound(c) };
-        if (user.role === 'admin') {
-            return {
-                refusal: refuse(
-                    c,
-                    'ADMIN_ACCOUNT',
-                    'Admin accounts cannot be changed here.'
-                ),
-            };
-        }
+        if (user.role === 'admin') return { refusal: adminAccount(c) };
         return { user };
     };
 
@@ -148,6 +146,30 @@ export function adminUserRoutes(deps: {
         if (deps.removeAccount(id) !== 'deleted') return notFound(c);
         console.log(`Admin ${adminId} deleted account ${id}.`);
         return c.json({ status: 'deleted' });
+    });
+
+    routes.post('/:userId/ban', async (c) => {
+        const body = await readJsonBody(c);
+        const parsed =
+            body === INVALID_JSON ? undefined : BanUserSchema.safeParse(body);
+        if (!parsed?.success) {
+            return c.json({ message: 'Invalid request' }, 400);
+        }
+        const id = c.req.param('userId');
+        const result = banUser(db, id, parsed.data);
+        if (result.status !== 'banned') {
+            return result.status === 'admin' ? adminAccount(c) : notFound(c);
+        }
+        console.log(`Admin ${c.get('userId')} banned account ${id}.`);
+        logHiddenSets(result.hiddenSets);
+        return c.json({ status: 'banned', hidden: result.hiddenSets.length });
+    });
+
+    routes.post('/:userId/unban', (c) => {
+        const id = c.req.param('userId');
+        if (!unbanUser(db, id)) return notFound(c);
+        console.log(`Admin ${c.get('userId')} unbanned account ${id}.`);
+        return c.json({ status: 'unbanned' });
     });
 
     return routes;

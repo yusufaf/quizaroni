@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { RECENT_SIGN_IN_SECONDS } from '../auth/auth';
 import {
     account,
@@ -83,6 +83,19 @@ const remove = (
     body: unknown = { password: ADMIN_PASSWORD }
 ) => apiRequest(h, `/api/admin/users/${id}/delete`, { cookie, body });
 
+const ban = (
+    h: RouteHarness,
+    cookie: string | undefined,
+    id: string,
+    body: unknown = { hideSets: false }
+) => apiRequest(h, `/api/admin/users/${id}/ban`, { cookie, body });
+
+const unban = (h: RouteHarness, cookie: string | undefined, id: string) =>
+    apiRequest(h, `/api/admin/users/${id}/unban`, { cookie });
+
+const bannedAt = (h: RouteHarness, id: string) =>
+    h.db.select().from(user).where(eq(user.id, id)).get()?.bannedAt ?? null;
+
 const exists = (h: RouteHarness, id: string) =>
     h.db.select().from(user).where(eq(user.id, id)).get() !== undefined;
 
@@ -101,12 +114,15 @@ test('the user routes need an admin session', async () => {
         apiGet(h, '/api/admin/users', { cookie: as }),
         apiGet(h, `/api/admin/users/${id}/deletion`, { cookie: as }),
         remove(h, as, id),
+        ban(h, as, id),
+        unban(h, as, id),
     ];
     for (const res of await Promise.all(calls())) expect(res.status).toBe(401);
     for (const res of await Promise.all(calls(cookie))) {
         expect(res.status).toBe(403);
     }
     expect(exists(h, id)).toBe(true);
+    expect(bannedAt(h, id)).toBeNull();
 });
 
 describe('listing users', () => {
@@ -145,6 +161,7 @@ describe('listing users', () => {
             methods: ['password', 'github'],
             studysets: 2,
             listedSets: 1,
+            bannedAt: null,
         });
         expect(page.users.find((u) => u.id === adminId)).toMatchObject({
             role: 'admin',
@@ -390,5 +407,152 @@ describe('deleting a user', () => {
         expect(limited.status).toBe(429);
         expect(limited.headers.get('Retry-After')).not.toBeNull();
         expect(exists(h, 'last')).toBe(true);
+    });
+});
+
+describe('banning a user', () => {
+    const signInAs = (h: RouteHarness, email: string, password: string) =>
+        apiRequest(h, '/api/auth/sign-in/email', { body: { email, password } });
+
+    async function withUser() {
+        const { h, admin, adminId } = await setup();
+        const account = await signUp(h);
+        return { h, admin, adminId, ...account, id: userIdOf(h, account.email) };
+    }
+
+    const publish = (h: RouteHarness, id: string) =>
+        h.db
+            .update(studyset)
+            .set({ isPublic: true, publishedAt: new Date() })
+            .where(eq(studyset.ownerId, id))
+            .run();
+
+    test('ends every session at once and refuses new ones until the unban', async () => {
+        const { h, admin, adminId, cookie, email, password, id } =
+            await withUser();
+        const other = await signIn(h, email, password);
+        const log = spyOn(console, 'log').mockImplementation(() => {});
+        try {
+            const res = await ban(h, admin, id);
+            expect(await res.json()).toEqual({ status: 'banned', hidden: 0 });
+            for (const as of [cookie, other]) {
+                const res = await apiGet(h, '/api/users/account-deletion', {
+                    cookie: as,
+                });
+                expect(res.status).toBe(401);
+            }
+            const refused = await signInAs(h, email, password);
+            expect(refused.status).toBe(403);
+            expect(await refused.json()).toMatchObject({
+                code: 'ACCOUNT_BANNED',
+            });
+            expect(refused.headers.getSetCookie().join()).not.toContain(
+                'session_token'
+            );
+            // Only someone with the password learns about the ban.
+            expect((await signInAs(h, email, 'wrong-one-1')).status).toBe(401);
+            expect((await list(h, admin, '?q=ada')).users).toMatchObject([
+                { id, bannedAt: expect.any(String) },
+            ]);
+
+            expect((await unban(h, admin, id)).status).toBe(200);
+            expect((await signInAs(h, email, password)).status).toBe(200);
+            expect(log.mock.calls).toEqual([
+                [`Admin ${adminId} banned account ${id}.`],
+                [`Admin ${adminId} unbanned account ${id}.`],
+            ]);
+        } finally {
+            log.mockRestore();
+        }
+    });
+
+    test('a ban that lands while someone signs in still wins', async () => {
+        const { h, email, password, id } = await withUser();
+        h.db.delete(session).where(eq(session.userId, id)).run();
+        // Bans them between Better Auth's two session hooks.
+        h.db.run(sql`
+            create trigger ban_mid_sign_in after insert on session begin
+                update user set banned_at = 1 where id = new.user_id;
+            end`);
+        const res = await signInAs(h, email, password);
+        expect(res.status).toBe(403);
+        expect(await res.json()).toMatchObject({ code: 'ACCOUNT_BANNED' });
+        expect(res.headers.getSetCookie().join()).not.toContain('session_token');
+        expect(
+            h.db.select().from(session).where(eq(session.userId, id)).all()
+        ).toEqual([]);
+    });
+
+    test('a password reset does not get around it', async () => {
+        const { h, admin, email, id } = await withUser();
+        await ban(h, admin, id);
+        await apiRequest(h, '/api/auth/request-password-reset', {
+            body: { email, redirectTo: '/reset-password' },
+        });
+        await h.mailer.flush();
+        const link = h.mailer.listOutbox().find((m) => m.to === email)!.link;
+        const reset = await apiRequest(h, '/api/auth/reset-password', {
+            body: {
+                newPassword: 'brand-new-pass-1',
+                token: new URL(link).searchParams.get('token'),
+            },
+        });
+        expect(reset.status).toBe(200);
+        expect((await signInAs(h, email, 'brand-new-pass-1')).status).toBe(403);
+    });
+
+    test('hides public sets only when asked, and the unban leaves them hidden', async () => {
+        const { h, admin, cookie, id } = await withUser();
+        const { studysetUUID } = await createSet(h, cookie);
+        publish(h, id);
+        const row = () => h.db.select().from(studyset).get()!;
+        await ban(h, admin, id);
+        expect(row()).toMatchObject({ isPublic: true, hiddenAt: null });
+
+        const log = spyOn(console, 'log').mockImplementation(() => {});
+        try {
+            const res = await ban(h, admin, id, { hideSets: true });
+            expect(await res.json()).toEqual({ status: 'banned', hidden: 1 });
+            expect(log.mock.calls.flat().join()).toContain(studysetUUID);
+        } finally {
+            log.mockRestore();
+        }
+        expect(row()).toMatchObject({
+            isPublic: false,
+            hiddenAt: expect.any(Date),
+        });
+        await unban(h, admin, id);
+        expect(row()).toMatchObject({
+            isPublic: false,
+            hiddenAt: expect.any(Date),
+        });
+    });
+
+    test('banning again keeps the first time', async () => {
+        const { h, admin, id } = await withUser();
+        await ban(h, admin, id);
+        const first = bannedAt(h, id);
+        await Bun.sleep(5);
+        expect((await ban(h, admin, id)).status).toBe(200);
+        expect(bannedAt(h, id)).toEqual(first);
+    });
+
+    test('refuses admins, unknown users and a body without hideSets', async () => {
+        const { h, admin, adminId, id } = await withUser();
+        const self = await ban(h, admin, adminId);
+        expect(self.status).toBe(403);
+        expect(await self.json()).toMatchObject({ code: 'ADMIN_ACCOUNT' });
+        expect((await ban(h, admin, 'nobody')).status).toBe(404);
+        expect((await unban(h, admin, 'nobody')).status).toBe(404);
+        expect((await ban(h, admin, id, {})).status).toBe(400);
+        expect(bannedAt(h, id)).toBeNull();
+        expect((await list(h, admin)).total).toBe(2);
+    });
+
+    test('the ban time never reaches a session response', async () => {
+        const { h, cookie } = await withUser();
+        const res = await apiGet(h, '/api/auth/get-session', { cookie });
+        expect(res.status).toBe(200);
+        expect(await res.text()).not.toMatch(/banned/i);
     });
 });

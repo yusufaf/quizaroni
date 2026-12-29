@@ -11,6 +11,7 @@ import {
     signUp,
 } from '../testing/route-harness';
 import { createSet, okJson, studysetPost } from '../testing/studysets';
+import { banUser, unbanUser } from '../users/ban';
 import { updateMetadata } from '../users/profile';
 import { FOLDER_NAME, KEEP_FILES, STATE_TTL_MS } from './backups';
 import { DAY_MS, WEEK_MS } from './retry';
@@ -470,6 +471,21 @@ describe('ending the connection', () => {
         expect(res.status).toBe(200);
         await finish();
         expect(s.row()).toBeUndefined();
+    });
+
+    test('waits while the user is banned and resumes after', async () => {
+        const s = await setup();
+        await s.connect();
+        await s.edit('salut');
+        banUser(s.h.db, s.userId, { hideSets: true });
+        const before = s.row();
+        await s.later(WEEK_MS + DAY_MS);
+        expect(s.row()).toEqual(before);
+        unbanUser(s.h.db, s.userId);
+        await s.later(0);
+        expect(s.row()!.lastSuccessAt!.getTime()).toBeGreaterThan(
+            before!.lastSuccessAt!.getTime()
+        );
     });
 
     test('changing the password ends it and tells the user', async () => {

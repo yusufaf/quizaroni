@@ -14,10 +14,12 @@ import { CloseRounded, Search as SearchIcon } from '@mui/icons-material';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { EXPLORE_QUERY_MAX_CHARS } from '@quizaroni/shared-types';
 import { VisuallyHidden } from 'shared/components/VisuallyHidden/VisuallyHidden';
-import { type AdminUser, useAdminUsers } from 'state/api/adminAPI';
+import { type AdminUser, useAdminUsers, useUnbanUser } from 'state/api/adminAPI';
 import { activeQuery, SEARCH_DEBOUNCE_MS } from 'views/Explore/searchQuery';
+import BanUserDialog from './BanUserDialog';
 import DeleteUserDialog from './DeleteUserDialog';
 import { ownerLabel } from './ownerLabel';
 
@@ -26,13 +28,24 @@ const DELETE_PARAM = 'deleteUser';
 
 type ItemProps = {
     user: AdminUser;
+    unbanning: boolean;
+    onBan: (button: HTMLElement) => void;
+    onUnban: () => void;
     onDelete: (button: HTMLElement) => void;
 };
 
-const UserItem = ({ user, onDelete }: ItemProps) => {
+const UserItem = ({
+    user,
+    unbanning,
+    onBan,
+    onUnban,
+    onDelete,
+}: ItemProps) => {
     const { t } = useTranslation(NAMESPACES);
     const { name, username, email, methods, studysets, listedSets } = user;
     const isAdmin = user.role === 'admin';
+    const isBanned = user.bannedAt !== null;
+    const label = ownerLabel(user);
     const details = [
         email,
         t('users.joined', {
@@ -64,6 +77,9 @@ const UserItem = ({ user, onDelete }: ItemProps) => {
                         {username ? `${name} (@${username})` : name}
                     </Typography>
                     {isAdmin && <Chip size="small" label={t('users.admin')} />}
+                    {isBanned && (
+                        <Chip size="small" label={t('users.banned')} />
+                    )}
                 </Stack>
                 <Typography
                     variant="body2"
@@ -74,12 +90,30 @@ const UserItem = ({ user, onDelete }: ItemProps) => {
                 </Typography>
                 {!isAdmin && (
                     <Stack direction="row" spacing={1}>
+                        {/* One button for both, so it keeps the focus when
+                            the ban changes; aria-disabled for that too. */}
+                        <Button
+                            size="small"
+                            variant="outlined"
+                            aria-label={t(
+                                isBanned ? 'users.unbanFor' : 'users.banFor',
+                                { target: label }
+                            )}
+                            aria-disabled={unbanning}
+                            onClick={(e) => {
+                                if (unbanning) return;
+                                if (isBanned) onUnban();
+                                else onBan(e.currentTarget);
+                            }}
+                        >
+                            {t(isBanned ? 'users.unban' : 'users.ban')}
+                        </Button>
                         <Button
                             size="small"
                             variant="outlined"
                             color="error"
                             aria-label={t('users.deleteFor', {
-                                target: ownerLabel(user),
+                                target: label,
                             })}
                             onClick={(e) => onDelete(e.currentTarget)}
                         >
@@ -118,6 +152,10 @@ const UsersSection = () => {
     });
     const [confirming, setConfirming] = useState(target !== null);
     const deletedRef = useRef(false);
+    const banButtonRef = useRef<HTMLElement | null>(null);
+    const [banTarget, setBanTarget] = useState<AdminUser | null>(null);
+    const [banning, setBanning] = useState(false);
+    const unban = useUnbanUser();
 
     useEffect(() => {
         const stale = [DELETE_PARAM, 'error', 'error_description'];
@@ -190,6 +228,24 @@ const UsersSection = () => {
         setConfirming(true);
     };
 
+    const askBan = (user: AdminUser, button: HTMLElement) => {
+        banButtonRef.current = button;
+        setDone('');
+        setBanTarget(user);
+        setBanning(true);
+    };
+
+    const onUnban = (user: AdminUser) => {
+        setDone('');
+        unban.mutate(user.id, {
+            onSuccess: () =>
+                toast.success(
+                    t('users.unbannedDone', { target: ownerLabel(user) })
+                ),
+            onError: () => toast.error(t('users.unbanFailed')),
+        });
+    };
+
     const counts = query
         ? t('explore:community.showingQueryOf', { shown, total, query })
         : t('explore:community.showingOf', { shown, total });
@@ -253,6 +309,12 @@ const UsersSection = () => {
                             <UserItem
                                 key={user.id}
                                 user={user}
+                                unbanning={
+                                    unban.isPending &&
+                                    unban.variables === user.id
+                                }
+                                onBan={(button) => askBan(user, button)}
+                                onUnban={() => onUnban(user)}
                                 onDelete={(button) =>
                                     askDelete(user.id, button)
                                 }
@@ -342,6 +404,26 @@ const UsersSection = () => {
             />
             <VisuallyHidden role="status">{status}</VisuallyHidden>
             {list()}
+            {banTarget && (
+                <BanUserDialog
+                    key={banTarget.id}
+                    open={banning}
+                    user={banTarget}
+                    onClose={() => setBanning(false)}
+                    onBanned={(label) => {
+                        toast.success(t('users.bannedDone', { target: label }));
+                        setBanning(false);
+                    }}
+                    onExited={() => {
+                        const button = banButtonRef.current;
+                        (button?.isConnected
+                            ? button
+                            : headingRef.current
+                        )?.focus();
+                        setBanTarget(null);
+                    }}
+                />
+            )}
             {target && (
                 <DeleteUserDialog
                     key={target.userId}

@@ -176,6 +176,13 @@
       "when": 1798266915597,
       "tag": "0024_textbook_credits",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1798501564538,
+      "tag": "0025_user_ban",
+      "breakpoints": true
     }
   ]
 }

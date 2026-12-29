@@ -14,6 +14,7 @@ const BY_CODE: Record<string, ParseKeys<'auth'>> = {
     PASSWORD_TOO_LONG: 'errors.passwordLength',
     PASSWORD_UNCHANGED: 'changePassword.unchanged',
     INVALID_PASSWORD: 'changePassword.wrongCurrent',
+    ACCOUNT_BANNED: 'errors.accountBanned',
 };
 
 // Codes the OAuth callback puts in ?error=: Better Auth's own (lowercase) and
@@ -24,6 +25,7 @@ const OAUTH_BY_CODE: Record<string, ParseKeys<'auth'>> = {
     signup_disabled: 'errors.noLinkedAccount',
     SOCIAL_EMAIL_UNVERIFIED: 'errors.socialEmailUnverified',
     access_denied: 'errors.socialCancelled',
+    ACCOUNT_BANNED: 'errors.accountBanned',
     REGISTRATION_CLOSED: 'errors.registrationClosed',
     INVITE_INVALID: 'errors.inviteInvalid',
     AGE_CHECK_REQUIRED: 'errors.birthDate',

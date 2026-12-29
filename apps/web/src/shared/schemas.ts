@@ -1182,10 +1182,20 @@ export const AdminUsersResponseSchema = z.object({
             methods: z.array(z.enum(['password', 'google', 'github'])),
             studysets: z.number().int(),
             listedSets: z.number().int(),
+            bannedAt: TimestampSchema.nullable(),
         })
     ),
     total: z.number().int(),
     nextCursor: z.string().optional(),
+});
+
+export const BanUserResponseSchema = z.object({
+    status: z.literal('banned'),
+    hidden: z.number().int(),
+});
+
+export const UnbanUserResponseSchema = z.object({
+    status: z.literal('unbanned'),
 });
 
 export const UserDeletionInfoSchema = z.object({

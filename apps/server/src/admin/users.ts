@@ -23,6 +23,7 @@ export type AdminUserView = {
     studysets: number;
     /** How many of those are public now; QZ_PUBLISH being off isn't counted. */
     listedSets: number;
+    bannedAt: string | null;
 };
 
 export type UserCursor = { createdAt: number; id: string };
@@ -78,6 +79,7 @@ export function listUsers(
                 email: user.email,
                 role: user.role,
                 createdAt: user.createdAt,
+                bannedAt: user.bannedAt,
                 username: userProfile.username,
             })
             .from(user)
@@ -88,6 +90,7 @@ export function listUsers(
                 ...row,
                 email: publicEmail(row.email),
                 createdAt: row.createdAt.getTime(),
+                bannedAt: row.bannedAt?.toISOString() ?? null,
             }))
             .filter(
                 (row) =>

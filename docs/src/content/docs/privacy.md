@@ -25,7 +25,8 @@ If the person who runs quizaroni.com learns that a child under 13 has an account
 - **Your studying:** your review schedule, streaks, goals, achievements and how often you studied each set. Your individual answers stay in your browser.
 - **Invites:** if someone invited you by email, the invite keeps the address it was sent to.
 - **Reports:** if you report a public set, your account, the reason and anything you write.
-- **Server logs:** a line with your account ID if the person who runs quizaroni.com deletes your account.
+- **Bans:** if the person who runs quizaroni.com bans your account, when that happened.
+- **Server logs:** a line with your account ID if the person who runs quizaroni.com bans, unbans or deletes your account. If they hide your public sets, the IDs of those sets too.
 
 Classes are turned off on quizaroni.com, so this policy doesn't cover them.
 
@@ -98,6 +99,8 @@ Your data may also be shared if the law requires it.
 - **Delete:** in the same tab, select **Delete Account**. This deletes your account, study sets, progress and any Drive backup connection.
 
 If the person who runs quizaroni.com deletes your account, for example because you asked by email, the same data is deleted. They can't reach the copy in your browser: to remove it, clear the site data for quizaroni.com there.
+
+If your account is banned, you can't sign in to do this yourself. Email [privacy@quizaroni.com](mailto:privacy@quizaroni.com) to get a copy of your data or have it deleted.
 
 Your data is kept until you or the person who runs quizaroni.com deletes it. Deleted data can remain in server backups until those are replaced or removed. Copies that other people made of your published sets, emails already sent, files in your Google Drive and the address on an invite you received aren't deleted.
 

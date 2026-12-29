@@ -16,6 +16,7 @@ import {
 } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import type { AdminUser } from 'state/api/adminAPI';
 import UsersSection from './UsersSection';
 
@@ -29,6 +30,10 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('shared/auth/session/SessionProvider', () => ({
     useSession: () => ({ user: { id: 'a1', email: 'admin@example.com' } }),
+}));
+
+vi.mock('react-toastify', () => ({
+    toast: { success: vi.fn(), error: vi.fn() },
 }));
 
 const startSocialSignIn = vi.hoisted(() => vi.fn());
@@ -53,6 +58,7 @@ const person = (id: string, o: Partial<AdminUser> = {}): AdminUser => ({
     methods: ['password'],
     studysets: 2,
     listedSets: 0,
+    bannedAt: null,
     ...o,
 });
 
@@ -80,6 +86,8 @@ const routeFetch = (
         users?: (params: URLSearchParams) => Response;
         info?: () => Response;
         remove?: () => Response;
+        ban?: () => Response;
+        unban?: () => Response;
         providers?: string[];
     } = {}
 ) =>
@@ -95,6 +103,12 @@ const routeFetch = (
         }
         if (url.pathname === '/api/admin/users/u-bea/delete') {
             return o.remove?.() ?? json({ status: 'deleted' });
+        }
+        if (url.pathname === '/api/admin/users/u-bea/ban') {
+            return o.ban?.() ?? json({ status: 'banned', hidden: 0 });
+        }
+        if (url.pathname === '/api/admin/users/u-bea/unban') {
+            return o.unban?.() ?? json({ status: 'unbanned' });
         }
         if (url.pathname === '/api/auth/providers') {
             return json({
@@ -127,10 +141,11 @@ const renderSection = (url = '/admin') =>
         </QueryClientProvider>
     );
 
-const deleteBodies = () =>
+const bodiesTo = (path: string) =>
     fetchMock.mock.calls
-        .filter(([url]) => String(url).endsWith('/delete'))
+        .filter(([url]) => String(url).endsWith(path))
         .map(([, init]) => JSON.parse(String(init?.body)));
+const deleteBodies = () => bodiesTo('/delete');
 
 const openDialog = async () => {
     fireEvent.click(await screen.findByRole('button', { name: DELETE_BEA }));
@@ -152,6 +167,8 @@ const submit = (dialog: HTMLElement) =>
 beforeEach(() => {
     fetchMock.mockReset();
     startSocialSignIn.mockReset();
+    vi.mocked(toast.success).mockReset();
+    vi.mocked(toast.error).mockReset();
     vi.stubGlobal('fetch', fetchMock);
 });
 
@@ -493,6 +510,136 @@ describe('deleting a user', () => {
             expect(document.activeElement).toBe(
                 screen.getByRole('button', { name: DELETE_BEA })
             )
+        );
+    });
+});
+
+describe('banning a user', () => {
+    const BAN_BEA = 'users.banFor:{"target":"Bea (@bea)"}';
+    const UNBAN_BEA = 'users.unbanFor:{"target":"Bea (@bea)"}';
+
+    // A server that remembers the ban, as the list is loaded again after it.
+    const routeBans = (listedSets: number, banned = false) => {
+        const state = { banned };
+        routeFetch({
+            users: () =>
+                json({
+                    users: [
+                        {
+                            ...BEA,
+                            listedSets,
+                            bannedAt: state.banned
+                                ? '2026-12-01T10:00:00.000Z'
+                                : null,
+                        },
+                    ],
+                    total: 1,
+                }),
+            ban: () => {
+                state.banned = true;
+                return json({ status: 'banned', hidden: listedSets });
+            },
+            unban: () => {
+                state.banned = false;
+                return json({ status: 'unbanned' });
+            },
+        });
+    };
+
+    const openBan = async () => {
+        fireEvent.click(await screen.findByRole('button', { name: BAN_BEA }));
+        return screen.findByRole('dialog');
+    };
+    const confirmBan = (dialog: HTMLElement) =>
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'users.ban' })
+        );
+
+    it('hides public sets by default and leaves focus on the same button', async () => {
+        routeBans(3);
+        renderSection();
+        const dialog = await openBan();
+        const box = within(dialog).getByRole('checkbox', {
+            name: 'users.banDialog.hideSets:{"total":3}',
+        }) as HTMLInputElement;
+        expect(box.checked).toBe(true);
+        confirmBan(dialog);
+        const unban = await screen.findByRole('button', {
+            name: UNBAN_BEA,
+            hidden: true,
+        });
+        expect(bodiesTo('/ban')).toEqual([{ hideSets: true }]);
+        expect(screen.getByText('users.banned')).toBeTruthy();
+        expect(toast.success).toHaveBeenCalledWith(
+            'users.bannedDone:{"target":"Bea (@bea)"}'
+        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        await waitFor(() => expect(document.activeElement).toBe(unban));
+    });
+
+    it('leaves the sets alone when unticked', async () => {
+        routeBans(3);
+        renderSection();
+        const dialog = await openBan();
+        fireEvent.click(within(dialog).getByRole('checkbox'));
+        confirmBan(dialog);
+        await waitFor(() =>
+            expect(bodiesTo('/ban')).toEqual([{ hideSets: false }])
+        );
+    });
+
+    it('has no checkbox for someone without public sets', async () => {
+        routeBans(0);
+        renderSection();
+        const dialog = await openBan();
+        expect(within(dialog).queryByRole('checkbox')).toBeNull();
+        confirmBan(dialog);
+        await waitFor(() =>
+            expect(bodiesTo('/ban')).toEqual([{ hideSets: false }])
+        );
+    });
+
+    it.each([
+        [500, {}, 'users.banDialog.failed'],
+        [403, { code: 'ADMIN_ACCOUNT' }, 'users.dialog.errors.adminAccount'],
+    ])('stays open and explains a %i', async (status, body, message) => {
+        routeFetch({ ban: () => json(body, status) });
+        renderSection();
+        const dialog = await openBan();
+        confirmBan(dialog);
+        expect(await within(dialog).findByText(message)).toBeTruthy();
+        expect(toast.success).not.toHaveBeenCalled();
+    });
+
+    it('unbans without a dialog', async () => {
+        routeBans(0, true);
+        renderSection();
+        const button = await screen.findByRole('button', { name: UNBAN_BEA });
+        button.focus();
+        fireEvent.click(button);
+        expect(await screen.findByRole('button', { name: BAN_BEA })).toBe(
+            button
+        );
+        expect(document.activeElement).toBe(button);
+        expect(screen.queryByText('users.banned')).toBeNull();
+        expect(toast.success).toHaveBeenCalledWith(
+            'users.unbannedDone:{"target":"Bea (@bea)"}'
+        );
+    });
+
+    it('says when an unban failed', async () => {
+        routeFetch({
+            users: () =>
+                json({
+                    users: [{ ...BEA, bannedAt: '2026-12-01T10:00:00.000Z' }],
+                    total: 1,
+                }),
+            unban: () => json({}, 500),
+        });
+        renderSection();
+        fireEvent.click(await screen.findByRole('button', { name: UNBAN_BEA }));
+        await waitFor(() =>
+            expect(toast.error).toHaveBeenCalledWith('users.unbanFailed')
         );
     });
 });

@@ -9,6 +9,7 @@ import { requireFeature } from '../http/feature-gate';
 import { disableIdleTimeout } from '../http/idle-timeout';
 import { INVALID_JSON, readJsonBody } from '../http/json-body';
 import { requireSession, type SessionEnv } from '../http/session';
+import { isBanned } from '../users/ban';
 import { memberRole } from './classes';
 import {
     createStreamComment,
@@ -206,12 +207,16 @@ export function streamRoutes(deps: {
                     sentId = event.id;
                 }
             }
-            const isMember = () => memberRole(db, classId, userId) !== null;
+            // A ban deletes the session, but a busy stream may not reach the
+            // heartbeat that checks it.
+            const mayRead = () =>
+                memberRole(db, classId, userId) !== null &&
+                !isBanned(db, userId);
             while (!stream.aborted && !closing) {
                 if (overflowed) {
                     overflowed = false;
                     pending.length = 0;
-                    if (!isMember()) return;
+                    if (!mayRead()) return;
                     const latest = latestStreamId(db, classId);
                     await stream.writeSSE({
                         event: 'reset',
@@ -227,7 +232,7 @@ export function streamRoutes(deps: {
                     if (message.event === 'post' && message.id <= sentId) {
                         continue;
                     }
-                    if (!isMember()) return;
+                    if (!mayRead()) return;
                     if (message.event === 'post') {
                         await stream.writeSSE({
                             event: 'post',
@@ -252,7 +257,7 @@ export function streamRoutes(deps: {
                 clearTimeout(timer);
                 wakeUp = () => {};
                 if (why === 'beat') {
-                    if (!isMember()) return;
+                    if (!mayRead()) return;
                     // The session was checked only at connect: end the
                     // stream after a sign-out or a password reset.
                     const found = await auth().auth.api.getSession({ headers });

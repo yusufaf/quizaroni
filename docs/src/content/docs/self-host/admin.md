@@ -56,6 +56,18 @@ To get an email when a set is reported, set [`QZ_REPORT_NOTIFY_EMAIL`](/self-hos
 
 Student accounts that a teacher created have no email of their own, so none is shown.
 
+### Ban an account
+
+1. Select **Ban** next to the person. Admin accounts don't have this button.
+2. If they have public sets, **Also hide their public sets** is ticked. Clear it to leave those sets on Explore.
+3. Select **Ban**.
+
+They're signed out everywhere at once and can't sign in, with a password or with Google or GitHub. After entering the right password, they see a message that the account is banned and to contact you. Their account, study sets and classes are kept, and their Google Drive backups pause.
+
+To let them back in, select **Unban**. Sets you hid stay hidden: bring each one back with `quizaroni hide --clear`, using the ids in the server log.
+
+A ban applies to the account, not the person. If registration is open or they have an invite, they can sign up with another email address.
+
 ### Delete an account
 
 1. Select **Delete** next to the person. Admin accounts don't have this button.
@@ -70,9 +82,9 @@ Some things stay:
 - Copies that other people saved of their public sets.
 - Your backups, until you replace them.
 
-The person can create a new account if registration is open or they have an invite.
+The person can create a new account if registration is open or they have an invite, even if they were banned. To keep an account out, ban it instead.
 
-The server log keeps a line for each deletion, with your account id and theirs.
+The server log keeps a line for each ban, unban and deletion, with your account id and theirs.
 
 ## Command-line tools
 

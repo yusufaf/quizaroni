@@ -80,7 +80,7 @@
     "smtpDocsLink": "E-Mail einrichten (Englisch)",
     "users": {
         "title": "Benutzer",
-        "intro": "Alle, die ein Konto auf diesem Server haben. Admin-Konten können hier nicht gelöscht werden.",
+        "intro": "Alle, die ein Konto auf diesem Server haben. Admin-Konten können hier nicht gesperrt oder gelöscht werden.",
         "search": "Name, E-Mail oder Benutzername suchen",
         "empty": "Keine Benutzer passen zu „{{query}}“.",
         "loadFailed": "Die Benutzer konnten nicht geladen werden.",
@@ -104,7 +104,7 @@
             "intro": "Dadurch wird das Konto dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden.",
             "handedOver": "In Klassen anderer Lehrkräfte zugewiesene Lernsets: {{total}}. Sie gehen an die Besitzer der Klassen, damit die Ergebnisse der Lernenden erhalten bleiben.",
             "classesDeleted": "Auch die Klassen dieses Kontos werden gelöscht, mit den Ergebnissen aller Lernenden. Klassen: {{classes}}. Lernende: {{students}}.",
-            "whatStays": "Eine Kopie der Lernsets kann im Browser der Person bleiben, bis sie dort gelöscht wird. Die Person kann sich auch erneut registrieren, wenn dieser Server das zulässt.",
+            "whatStays": "Eine Kopie der Lernsets kann im Browser der Person bleiben, bis sie dort gelöscht wird. Die Person kann sich auch erneut registrieren, wenn dieser Server das zulässt. Um sie fernzuhalten, sperre sie stattdessen.",
             "passwordLabel": "Dein Admin-Passwort",
             "recentSignIn": "Du hast dich kürzlich angemeldet und kannst dieses Konto daher ohne erneute Anmeldung löschen.",
             "reauthIntro": "Um dieses Konto zu löschen, bestätige durch erneutes Anmelden, dass du es bist.",
@@ -115,6 +115,21 @@
                 "notFound": "Dieses Konto existiert nicht mehr.",
                 "failed": "Beim Löschen dieses Kontos ist etwas schiefgelaufen. Versuche es erneut."
             }
+        },
+        "banned": "Gesperrt",
+        "ban": "Sperren",
+        "banFor": "{{target}} sperren",
+        "unban": "Entsperren",
+        "unbanFor": "{{target}} entsperren",
+        "bannedDone": "{{target}} wurde gesperrt.",
+        "unbannedDone": "{{target}} kann sich wieder anmelden.",
+        "unbanFailed": "Diese Person konnte nicht entsperrt werden. Versuche es erneut.",
+        "banDialog": {
+            "title": "{{target}} sperren?",
+            "body": "Die Person wird überall abgemeldet und kann sich nicht mehr anmelden. Ihr Konto und ihre Lernsets bleiben erhalten, und du kannst sie jederzeit entsperren.",
+            "hideSets": "Auch ihre öffentlichen Lernsets ausblenden ({{total}})",
+            "hideSetsHelp": "Die Lernsets verschwinden aus „Entdecken“, ihre öffentlichen Links funktionieren nicht mehr und Kurse, die sie verwenden, verlieren den Zugriff. Durch das Entsperren kommen sie nicht zurück: Das geht nur mit quizaroni hide --clear auf dem Server, für jedes Lernset einzeln. Die IDs der Lernsets stehen im Serverprotokoll.",
+            "failed": "Diese Person konnte nicht gesperrt werden. Versuche es erneut."
         }
     }
 }
