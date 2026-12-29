@@ -53,7 +53,7 @@ The iPhone price is a one-time purchase on the US App Store, checked on December
 - **Control over scheduling.** Both apps use FSRS to decide when you see a card. Anki also lets you choose how much you want to remember, fit the schedule to your own review history, and set steps of minutes. Quizaroni uses FSRS's standard settings, and a card you miss comes back [tomorrow at the earliest](/guide/spaced-repetition/#how-cards-get-scheduled).
 - **Customization.** Anki has card templates, several cards from one note, and add-ons made by its community. Quizaroni cards have a term, a definition, notes, images and audio.
 - **Video.** Anki cards can play video. Quizaroni cards can have [audio](/guide/create-a-set/#add-audio), but not video.
-- **Very large collections.** Anki says it handles decks of 100,000 cards or more. A Quizaroni set holds roughly 1,200 to 1,600 cards, and sets that size can be [slow to open](https://github.com/yusufaf/quizaroni/issues/618).
+- **Very large collections.** Anki says it handles decks of 100,000 cards or more. A Quizaroni set holds roughly 1,200 to 1,600 cards.
 - **Offline.** Anki's desktop and phone apps keep your collection on your device. Quizaroni can study sets you've already opened there, but creating, editing and importing need a connection.
 - **Shared decks.** AnkiWeb has a long-running library of them. Quizaroni's **Explore** is much smaller.
 
