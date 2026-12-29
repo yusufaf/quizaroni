@@ -121,6 +121,17 @@ it('picks a card up and puts it down without rendering any card', async () => {
     expect(fieldRenders.count).toBe(0);
 });
 
+// dnd-kit measures the dragged card again when anything around it is added or
+// removed, and after a scroll it then draws it in the wrong place.
+it("opens a handle's tooltip outside everything around the cards", async () => {
+    render(list(makeCards('a', 'b')));
+    fireEvent.mouseOver(handles()[0]!);
+    const popper = (await screen.findByRole('tooltip')).closest(
+        '.MuiTooltip-popper'
+    )!;
+    expect(popper.parentElement!.contains(handles()[0]!)).toBe(false);
+});
+
 it('moves cards without replacing them', () => {
     const [a, b, c] = makeCards('a', 'b', 'c') as [Card, Card, Card];
     const { rerender } = render(list([a, b, c]));

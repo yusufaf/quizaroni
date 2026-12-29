@@ -19,6 +19,16 @@ import { memo, useLayoutEffect } from 'react';
 /** The id of dnd-kit's hidden instructions, which every handle points at. */
 export const DRAG_HINT_ID = 'card-drag-hint';
 
+/**
+ * Where the handles' tooltips go. In <body>, a tooltip that closes makes
+ * dnd-kit measure the dragged card again, and after a scroll it then draws the
+ * card in the wrong place until the pointer moves.
+ */
+const TOOLTIPS_ID = 'card-drag-tooltips';
+export const HANDLE_POPPER_PROPS = {
+    container: () => document.getElementById(TOOLTIPS_ID),
+};
+
 // dnd-kit compares sensor options by identity, and a new object re-renders
 // every sortable card.
 const KEYBOARD_OPTIONS = { coordinateGetter: sortableKeyboardCoordinates };
@@ -107,24 +117,34 @@ const CardSorting = ({ ids, keys, shown, slots, onDragEnd }: Props) => {
         useSensor(KeyboardSensor, KEYBOARD_OPTIONS)
     );
     return (
-        <DndContext
-            id={DRAG_HINT_ID}
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={onDragEnd}
-        >
-            <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-                {keys.map((key, i) => {
-                    const slot = slots.get(key);
-                    return (
-                        slot &&
-                        shown.has(key) && (
-                            <SortableCard key={key} id={ids[i]!} slot={slot} />
-                        )
-                    );
-                })}
-            </SortableContext>
-        </DndContext>
+        <>
+            <div id={TOOLTIPS_ID} style={{ position: 'absolute' }} />
+            <DndContext
+                id={DRAG_HINT_ID}
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={onDragEnd}
+            >
+                <SortableContext
+                    items={ids}
+                    strategy={verticalListSortingStrategy}
+                >
+                    {keys.map((key, i) => {
+                        const slot = slots.get(key);
+                        return (
+                            slot &&
+                            shown.has(key) && (
+                                <SortableCard
+                                    key={key}
+                                    id={ids[i]!}
+                                    slot={slot}
+                                />
+                            )
+                        );
+                    })}
+                </SortableContext>
+            </DndContext>
+        </>
     );
 };
 

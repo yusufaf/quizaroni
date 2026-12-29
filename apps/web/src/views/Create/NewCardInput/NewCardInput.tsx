@@ -50,7 +50,11 @@ import {
     CardNumberText,
     DuplicateContext,
 } from './cardNumber';
-import { DRAG_HINT_ID, type SortSlot } from '../CardSorting';
+import {
+    DRAG_HINT_ID,
+    HANDLE_POPPER_PROPS,
+    type SortSlot,
+} from '../CardSorting';
 import { accountLimitMessage } from 'shared/utilities/accountLimit';
 import {
     addCard,
@@ -463,7 +467,11 @@ const CardBody = memo(function CardBody({
                     padding: '0 1.5rem',
                 }}
             >
-                <Tooltip title={t('create.dragToReorder')} placement="left">
+                <Tooltip
+                    title={t('create.dragToReorder')}
+                    placement="left"
+                    PopperProps={HANDLE_POPPER_PROPS}
+                >
                     <IconButton
                         ref={setHandle}
                         // What useSortable would add. CardSorting sets
