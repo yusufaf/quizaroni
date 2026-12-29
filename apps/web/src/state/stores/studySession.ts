@@ -175,11 +175,11 @@ const sameCard = (a: Card, b: Card) =>
  * card content when only content changed, and null when the cards changed,
  * so the caller starts a new session.
  *
- * `expectedCards` is what a new session would hold: the set's cards, or in
- * review the cards due today. Answered cards are left out on both sides:
- * grading a card in review moves its next review out, so it leaves the due
- * list by design. Unanswered cards that are no longer due, and cards that
- * became due, restart the session.
+ * `expectedCards` is what the session should still hold: the set's cards, or
+ * in review its own cards that are still due or new. Answered cards are left
+ * out on both sides: grading a card in review moves its next review out, so it
+ * leaves the due list by design. An unanswered card that is no longer due
+ * restarts the session; one that became due waits for the next.
  */
 export const reconcileSessionCards = (
     session: StudySessionState,

@@ -22,10 +22,13 @@ Gaps are always whole days. A card you get wrong comes back tomorrow, not later 
 ## Review what's due
 
 1. Open a set. The **Review Due** tile shows how many cards are due and how many are new.
-2. Select it. You get every due card first, then new cards.
-3. When nothing is left, you'll see **All caught up!**.
+2. Select it. You get due cards first, the most overdue ones at the front, then new cards.
+3. When the session is done, you'll see how many cards are still to do. Select **Study 40 more** (or however many come next) to keep going, or **Back to Set** to stop.
+4. When nothing is left, you'll see **All caught up!**.
 
-The number of new cards per session is 20. Change it with **New cards per session** in the [study settings](/guide/study-modes/#study-settings).
+A session has at most 40 cards, so coming back after a break doesn't mean hundreds in one go. The rest stay due for the next session.
+
+The number of new cards per session is 20. Change it with **New cards per session** in the [study settings](/guide/study-modes/#study-settings). If you set it above 40, a session can hold that many cards.
 
 Sets with cards due also show up on **Explore**, under **Due for review**, with a **Review** button.
 

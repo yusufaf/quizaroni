@@ -706,7 +706,6 @@ const MultipleChoiceStudy = ({
                 open={showResults}
                 result={sessionResult}
                 credits={studyset.credits}
-                onClose={() => setShowResults(false)}
                 onStudyAgain={handleStudyAgain}
                 // Assignment accuracy is per session, so no partial retries.
                 onRetryMissed={assignmentId ? undefined : handleRetryMissed}

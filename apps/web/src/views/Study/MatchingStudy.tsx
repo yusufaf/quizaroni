@@ -807,9 +807,6 @@ const MatchingStudy = ({
                 open={showResults}
                 result={sessionResult}
                 credits={studyset.credits}
-                // Not just hiding them: the session waiting behind the results
-                // started when they opened.
-                onClose={handleStudyAgain}
                 onStudyAgain={handleStudyAgain}
                 // Assignment accuracy is per session, so no partial retries.
                 onRetryMissed={assignmentId ? undefined : handleRetryMissed}

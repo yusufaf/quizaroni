@@ -47,7 +47,7 @@ Stuck? Select **Use Hint** for up to three hints: the first letter, then the fir
 
 ## Review Due
 
-Shows the cards that are due today, then some cards you haven't studied yet. The tile shows how many of each are waiting. See [Spaced repetition](/guide/spaced-repetition/).
+Shows the cards that are due today, then some cards you haven't studied yet, up to 40 at a time. The tile shows how many of each are waiting. See [Spaced repetition](/guide/spaced-repetition/).
 
 ## Study settings
 
@@ -66,4 +66,6 @@ Select **Save Settings** to keep them.
 
 ## When you finish
 
-The results show your score, how many you got right, your accuracy and your time. Select **Study Again** to go again, or study only the cards you missed.
+The results show your score, how many you got right, your accuracy and your time. Select **Study Again** to go again, or study only the cards you missed. **Back to Set** opens the set's page.
+
+**Review Due** shows how many cards are still to do instead of a score, and a button to study the next ones.

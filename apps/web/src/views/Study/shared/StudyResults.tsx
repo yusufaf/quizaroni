@@ -24,25 +24,35 @@ import { useGamificationStore } from 'state/stores/gamification';
 import { useAssignmentSession } from './AssignmentSessionContext';
 import StudyCredit from './StudyCredit';
 
+type ReviewCounts = { dueCount: number; newCount: number };
+
+// What a finished Review leaves in the set, and what of it the next session
+// takes. 'loading' while the last grades save and the queue reloads.
+export type ReviewLeft =
+    | 'loading'
+    | 'failed'
+    | (ReviewCounts & { next: ReviewCounts });
+
 type Props = {
     open: boolean;
     result: StudySessionResult | null;
-    onClose: () => void;
     onStudyAgain: () => void;
     // Offered only when the result has missed cards (#427).
     onRetryMissed?: () => void;
     credits: Studyset['credits'];
+    // Review only: says what is left instead of giving a score.
+    reviewLeft?: ReviewLeft;
 };
 
 const StudyResults = ({
     open,
     result,
-    onClose,
     onStudyAgain,
     onRetryMissed,
     credits,
+    reviewLeft,
 }: Props) => {
-    const { t } = useTranslation(['study', 'profile']);
+    const { t, i18n } = useTranslation(['study', 'profile']);
     const navigate = useNavigate();
     // An assignment's settings (#280): hidden results leave out every score,
     // and after the last attempt the only way on is home, so the session
@@ -51,7 +61,6 @@ const StudyResults = ({
     const hideResults = assignment?.settings.hideResults ?? false;
     const target = assignment?.settings.targetAccuracy ?? null;
     const lastAttempt = assignment?.attemptsLeft === 0;
-    const close = lastAttempt ? () => navigate('/') : onClose;
     const getAchievementById = useGamificationStore(
         (s) => s.getAchievementById
     );
@@ -91,6 +100,10 @@ const StudyResults = ({
 
     if (!result) return null;
 
+    // Escape and a click outside do the same as the button (#763).
+    const close = () =>
+        navigate(lastAttempt ? '/' : `/view/${result.studysetUUID}`);
+
     const {
         totalCards,
         correctAnswers,
@@ -111,6 +124,29 @@ const StudyResults = ({
         if (accuracy >= 60) return t('results.goodWork');
         return t('results.keepPracticing');
     };
+
+    const left = typeof reviewLeft === 'object' ? reviewLeft : null;
+    const nextSize = left ? left.next.dueCount + left.next.newCount : 0;
+    const describeCounts = ({ dueCount, newCount }: ReviewCounts) =>
+        new Intl.ListFormat(i18n.language, {
+            type: 'unit',
+            style: 'short',
+        }).format([
+            ...(dueCount > 0
+                ? [t('review.dueCount', { count: dueCount })]
+                : []),
+            ...(newCount > 0
+                ? [t('review.newCount', { count: newCount })]
+                : []),
+        ]);
+    const getReviewStatus = () => {
+        if (reviewLeft === 'loading') return t('loading');
+        if (!left) return '';
+        return nextSize > 0
+            ? t('results.stillToDo', { cards: describeCounts(left) })
+            : t('review.caughtUp');
+    };
+    const canStudyAgain = !lastAttempt && reviewLeft !== 'loading';
 
     const formatTime = (seconds: number) => {
         const mins = Math.floor(seconds / 60);
@@ -146,7 +182,9 @@ const StudyResults = ({
                     <Typography variant="h5" sx={{ fontWeight: 700 }}>
                         {hideResults
                             ? t('results.hiddenTitle')
-                            : getPerformanceMessage()}
+                            : reviewLeft
+                              ? t('results.sessionDone')
+                              : getPerformanceMessage()}
                     </Typography>
                 </Box>
             </DialogTitle>
@@ -165,8 +203,20 @@ const StudyResults = ({
                             {t('results.hiddenBody')}
                         </Typography>
                     )}
+                    {reviewLeft && (
+                        <Box sx={{ textAlign: 'center' }}>
+                            <Typography variant="h6" component="p">
+                                {t('results.cardsStudied', {
+                                    count: totalCards,
+                                })}
+                            </Typography>
+                            <Typography role="status" color="text.secondary">
+                                {getReviewStatus()}
+                            </Typography>
+                        </Box>
+                    )}
                     {/* Score Display */}
-                    {!hideResults && (
+                    {!hideResults && !reviewLeft && (
                         <Box
                             sx={{
                                 display: 'flex',
@@ -387,8 +437,22 @@ const StudyResults = ({
                 <StudyCredit credits={credits} />
             </DialogContent>
 
-            <DialogActions sx={{ px: '1.5rem', pb: '1rem' }}>
-                <Button onClick={close} variant="outlined" size="large">
+            {/* Stacked on phones, where up to three buttons don't fit. */}
+            <DialogActions
+                disableSpacing
+                sx={{
+                    px: '1.5rem',
+                    pb: '1rem',
+                    gap: '0.5rem',
+                    flexDirection: { xs: 'column-reverse', sm: 'row' },
+                    alignItems: 'stretch',
+                }}
+            >
+                <Button
+                    onClick={close}
+                    variant={left && nextSize === 0 ? 'contained' : 'outlined'}
+                    size="large"
+                >
                     {t(lastAttempt ? 'unavailable.home' : 'results.backToSet')}
                 </Button>
                 {onRetryMissed && missedCount > 0 && (
@@ -400,13 +464,28 @@ const StudyResults = ({
                         {t('results.studyMissed', { count: missedCount })}
                     </Button>
                 )}
-                {!lastAttempt && (
+                {canStudyAgain && !left && (
                     <Button
                         onClick={onStudyAgain}
                         variant="contained"
                         size="large"
                     >
                         {t('results.studyAgain')}
+                    </Button>
+                )}
+                {left && nextSize > 0 && (
+                    <Button
+                        onClick={onStudyAgain}
+                        variant="contained"
+                        size="large"
+                        sx={{ flexDirection: 'column', lineHeight: 1.3 }}
+                    >
+                        <span>
+                            {t('results.studyMore', { number: nextSize })}
+                        </span>
+                        <Typography variant="caption">
+                            {describeCounts(left.next)}
+                        </Typography>
                     </Button>
                 )}
             </DialogActions>

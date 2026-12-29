@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Card } from 'shared/types';
-import { buildReviewQueue } from './reviewQueue';
+import {
+    buildReviewQueue,
+    pickReviewSession,
+    REVIEW_SESSION_SIZE,
+} from './reviewQueue';
 
 const card = (cardUUID: string): Card => ({
     cardUUID,
@@ -69,4 +73,49 @@ describe('buildReviewQueue', () => {
         expect(queue.dueCards).toEqual([]);
         expect(ids(queue.newCards)).toEqual(['c1', 'c2', 'c3']);
     });
+});
+
+describe('pickReviewSession', () => {
+    const many = (prefix: string, n: number) =>
+        Array.from({ length: n }, (_, i) => card(`${prefix}${i}`));
+    const pick = (dueCount: number, newCount: number, newLimit: number) => {
+        const dueCards = many('d', dueCount);
+        const session = pickReviewSession(
+            { dueCards, newCards: many('n', Math.min(newCount, newLimit)) },
+            new Set(ids(dueCards)),
+            newLimit
+        );
+        return [session.dueCards.length, session.newCards.length];
+    };
+
+    it('orders due cards by the due list, and leaves new ones in set order', () => {
+        const session = pickReviewSession(
+            {
+                dueCards: ['c1', 'c2', 'c4'].map(card),
+                newCards: ['c3', 'c5'].map(card),
+            },
+            new Set(['c4', 'gone', 'c1', 'c2']),
+            20
+        );
+        expect(ids(session.dueCards)).toEqual(['c4', 'c1', 'c2']);
+        expect(ids(session.newCards)).toEqual(['c3', 'c5']);
+    });
+
+    it.each([
+        // due, new, limit, then the session's due and new
+        [0, 0, 20, 0, 0],
+        [5, 0, 20, 5, 0],
+        [5, 100, 20, 5, 20],
+        [30, 100, 20, 30, 10],
+        [45, 100, 20, REVIEW_SESSION_SIZE, 0],
+        [300, 0, 20, REVIEW_SESSION_SIZE, 0],
+        [0, 100, 5, 0, 5],
+        [300, 100, 100, 100, 0],
+        [10, 100, 100, 10, 90],
+    ])(
+        '%i due and %i new with a limit of %i gives %i due and %i new',
+        (dueCount, newCount, limit, wantDue, wantNew) => {
+            expect(pick(dueCount, newCount, limit)).toEqual([wantDue, wantNew]);
+        }
+    );
 });

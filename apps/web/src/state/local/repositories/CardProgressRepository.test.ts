@@ -188,6 +188,16 @@ describe('CardProgressRepository.getReviewState', () => {
         expect([...studied].sort()).toEqual(['a1', 'a2', 'a3']);
     });
 
+    it('lists due cards most overdue first', async () => {
+        await seed([
+            row('a1', 'A', now.toISOString()),
+            row('a2', 'A', OLDER),
+            row('a3', 'A', PAST),
+        ]);
+        const { due } = await repo.getReviewState('A', now);
+        expect([...due]).toEqual(['a2', 'a3', 'a1']);
+    });
+
     it('returns empty sets for a set with no progress', async () => {
         await seed([row('b1', 'B', PAST)]);
         const { due, studied } = await repo.getReviewState('A', now);

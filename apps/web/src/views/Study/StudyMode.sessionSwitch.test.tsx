@@ -87,12 +87,16 @@ let dueByStudyset: Record<string, string[]> = {};
 // Cards with no progress row, i.e. new to Review (#428). Every other card of
 // the set counts as studied.
 let unstudiedBySet: Record<string, string[]> = {};
+const navigate = vi.hoisted(() => vi.fn());
 
 vi.mock('react-i18next', () => ({
-    useTranslation: () => ({ t: (k: string) => k }),
+    useTranslation: () => ({
+        t: (k: string) => k,
+        i18n: { language: 'en' },
+    }),
 }));
 vi.mock('react-router-dom', () => ({
-    useNavigate: () => vi.fn(),
+    useNavigate: () => navigate,
     useParams: () => routeParams,
     useSearchParams: () => [routeSearch, vi.fn()],
     Navigate: () => null,
@@ -1016,6 +1020,43 @@ describe('StudyMode resuming after the set changes (#244)', () => {
         expect(active()?.currentCardIndex).toBe(1);
     });
 
+    it('review: a card that became due meanwhile waits for the next session', async () => {
+        dueByStudyset = { [SET_A]: ['a1', 'a2'] };
+        const first = open('review');
+        await screen.findByText('Alpha one');
+        const { sessionId } = active()!;
+        first.unmount();
+
+        dueByStudyset = { [SET_A]: ['a1', 'a2', 'a3'] };
+        open('review');
+
+        expect(await screen.findByText('Alpha one')).toBeTruthy();
+        expect(active()?.sessionId).toBe(sessionId);
+        expect(active()?.cards.map((c) => c.cardUUID)).toEqual(['a1', 'a2']);
+    });
+
+    it('review: leaving after the last answer starts the next session', async () => {
+        dueByStudyset = { [SET_A]: ['a1'] };
+        const first = open('review');
+        await screen.findByText('Alpha one');
+        const { sessionId } = active()!;
+        act(() =>
+            useStudySessionStore.getState().recordAnswer({
+                cardUUID: 'a1',
+                correct: true,
+                timeSpent: 1,
+                hintsUsed: 0,
+            })
+        );
+        first.unmount();
+
+        dueByStudyset = { [SET_A]: ['a2'] };
+        open('review');
+
+        expect(await screen.findByText('Alpha two')).toBeTruthy();
+        expect(active()?.sessionId).not.toBe(sessionId);
+    });
+
     it('review: nothing due any more clears the resumed session', async () => {
         dueByStudyset = { [SET_A]: ['a1'] };
         const first = open('review');
@@ -1218,7 +1259,80 @@ describe('review new cards (#428)', () => {
     });
 });
 
-describe('review Study again (#526)', () => {
+describe('review session size', () => {
+    const SET_C = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    const ids = Array.from({ length: 45 }, (_, i) => `c${i + 1}`);
+    const active = () => useStudySessionStore.getState().activeSession;
+    const open = () => {
+        routeParams = { studysetId: SET_C, mode: 'review' };
+        return render(ui());
+    };
+
+    beforeEach(() => {
+        cleanup();
+        useStudySessionStore.setState({ activeSession: null });
+        useStudySettingsStore.setState({ byMode: {} });
+        sets[SET_C] = {
+            studysetUUID: SET_C,
+            title: 'Set C',
+            cards: ids.map((id) => card(id, `Term ${id}`)),
+        };
+        // Most overdue first, as the repository lists them.
+        dueByStudyset = { [SET_C]: [...ids].reverse() };
+        unstudiedBySet = {};
+        routeSearch = new URLSearchParams();
+    });
+
+    afterEach(() => {
+        delete sets[SET_C];
+    });
+
+    it('holds the 40 most overdue cards of a long queue', async () => {
+        open();
+        expect(await screen.findByText('Term c45')).toBeTruthy();
+        expect(active()?.cards.map((c) => c.cardUUID)).toEqual(
+            [...ids].reverse().slice(0, 40)
+        );
+        expect(active()?.newCardUUIDs).toEqual([]);
+    });
+
+    it('picks the 40 before shuffling them', async () => {
+        useStudySettingsStore.setState({
+            byMode: { review: { shuffleCards: true } },
+        });
+        open();
+        await waitFor(() => expect(active()?.cards).toHaveLength(40));
+        expect(new Set(active()!.cards.map((c) => c.cardUUID))).toEqual(
+            new Set([...ids].reverse().slice(0, 40))
+        );
+    });
+
+    it('resumes half way instead of starting over with the 41st card', async () => {
+        const first = open();
+        await screen.findByText('Term c45');
+        const { sessionId } = active()!;
+        act(() => {
+            const store = useStudySessionStore.getState();
+            store.recordAnswer({
+                cardUUID: 'c45',
+                correct: true,
+                timeSpent: 1,
+                hintsUsed: 0,
+            });
+            store.updateCurrentCard(1);
+        });
+        first.unmount();
+
+        dueByStudyset = { [SET_C]: [...ids].reverse().slice(1) };
+        open();
+
+        expect(await screen.findByText('Term c44')).toBeTruthy();
+        expect(active()?.sessionId).toBe(sessionId);
+        expect(active()?.currentCardIndex).toBe(1);
+    });
+});
+
+describe('review results and the next session (#526)', () => {
     const open = (studysetId = SET_B) => {
         routeParams = { studysetId, mode: 'review' };
         return render(ui());
@@ -1261,6 +1375,7 @@ describe('review Study again (#526)', () => {
         dueByStudyset = {};
         unstudiedBySet = {};
         routeSearch = new URLSearchParams();
+        navigate.mockReset();
         vi.mocked(cardProgressRepository.getReviewState).mockClear();
         vi.mocked(cardProgressRepository.addPendingGrade).mockImplementation(
             async ({ cardUUID, studysetUUID }) =>
@@ -1276,33 +1391,36 @@ describe('review Study again (#526)', () => {
         );
     });
 
-    it('Study again moves on to the next new cards', async () => {
+    it('Study more moves on to the next new cards', async () => {
         limit(2);
         unstudiedBySet = { [SET_B]: ['b1', 'b2', 'b3', 'b4'] };
         open();
 
         await finishCard('Bravo one', 'actions.nextCard');
         await finishCard('Bravo two', 'actions.finish');
-        fireEvent.click(await screen.findByText('results.studyAgain'));
+        fireEvent.click(await screen.findByText('results.studyMore'));
 
         await waitFor(() => expect(sessionIds()).toEqual(['b3', 'b4']));
         expect(active()?.newCardUUIDs).toEqual(['b3', 'b4']);
     });
 
-    it('Study again shows caught up when nothing is left', async () => {
+    it('the results say caught up, with no way on, when nothing is left', async () => {
         limit(2);
         unstudiedBySet = { [SET_B]: ['b1', 'b2'] };
         open();
 
         await finishCard('Bravo one', 'actions.nextCard');
         await finishCard('Bravo two', 'actions.finish');
-        fireEvent.click(await screen.findByText('results.studyAgain'));
 
         expect(await screen.findByText('review.caughtUp')).toBeTruthy();
+        expect(screen.getByText('results.sessionDone')).toBeTruthy();
+        expect(screen.queryByText('results.totalScore')).toBeNull();
+        expect(screen.queryByText('results.studyMore')).toBeNull();
+        expect(screen.queryByText('results.studyAgain')).toBeNull();
         expect(active()).toBeNull();
     });
 
-    it('a finished review leaves no session behind its results; closing them starts the reloaded queue', async () => {
+    it('a finished review leaves no session behind its results; Back to Set opens the set', async () => {
         limit(2);
         unstudiedBySet = { [SET_B]: ['b1', 'b2', 'b3', 'b4'] };
         open();
@@ -1310,26 +1428,45 @@ describe('review Study again (#526)', () => {
         await finishCard('Bravo one', 'actions.nextCard');
         await finishCard('Bravo two', 'actions.finish');
 
-        expect(await screen.findByText('results.studyAgain')).toBeTruthy();
+        expect(await screen.findByText('results.studyMore')).toBeTruthy();
         expect(active()).toBeNull();
 
         fireEvent.click(screen.getByText('results.backToSet'));
 
-        await waitFor(() => expect(sessionIds()).toEqual(['b3', 'b4']));
-        await nextDisabled();
+        expect(navigate).toHaveBeenCalledWith(`/view/${SET_B}`);
+        expect(active()).toBeNull();
     });
 
-    it('Study again after a session of due cards does not repeat them', async () => {
+    it('a session of due cards does not offer them again', async () => {
         dueByStudyset = { [SET_A]: ['a1'] };
         open(SET_A);
 
         await finishCard('Alpha one', 'actions.finish');
-        fireEvent.click(await screen.findByText('results.studyAgain'));
 
         expect(await screen.findByText('review.caughtUp')).toBeTruthy();
+        expect(screen.queryByText('results.studyMore')).toBeNull();
     });
 
-    it('Study again waits for the last grade to be saved', async () => {
+    it('a queue that fails to reload offers Study again, which says so', async () => {
+        dueByStudyset = { [SET_A]: ['a1'] };
+        open(SET_A);
+        await screen.findByText('Alpha one');
+        vi.mocked(cardProgressRepository).getReviewState.mockRejectedValueOnce(
+            new Error('blocked')
+        );
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            await finishCard('Alpha one', 'actions.finish');
+            fireEvent.click(await screen.findByText('results.studyAgain'));
+            expect(
+                await screen.findByText('unavailable.failed.title')
+            ).toBeTruthy();
+        } finally {
+            logged.mockRestore();
+        }
+    });
+
+    it('Study more waits for the last grade to be saved', async () => {
         limit(2);
         unstudiedBySet = { [SET_B]: ['b1', 'b2', 'b3', 'b4'] };
         const held = new Promise<void>((resolve) => (release = resolve));
@@ -1343,12 +1480,13 @@ describe('review Study again (#526)', () => {
 
         await finishCard('Bravo one', 'actions.nextCard');
         await finishCard('Bravo two', 'actions.finish');
-        fireEvent.click(await screen.findByText('results.studyAgain'));
 
-        expect(screen.getByLabelText('loading')).toBeTruthy();
-        expect(active()).toBeNull();
+        expect((await screen.findByRole('status')).textContent).toBe('loading');
+        expect(screen.queryByText('results.studyMore')).toBeNull();
+        expect(screen.getByText('results.backToSet')).toBeTruthy();
 
         await act(async () => release!());
+        fireEvent.click(await screen.findByText('results.studyMore'));
 
         await waitFor(() => expect(sessionIds()).toEqual(['b3', 'b4']));
         await nextDisabled();
@@ -1389,7 +1527,7 @@ describe('review Study again (#526)', () => {
 
         // The advance timer fires inside waitFor, outside act, so the store
         // update and the view's state updates render separately, as in the app.
-        expect(await screen.findByText('results.studyAgain')).toBeTruthy();
+        expect(await screen.findByText('results.studyMore')).toBeTruthy();
         await waitFor(() =>
             expect(cardProgressRepository.getReviewState).toHaveBeenCalledTimes(
                 2
@@ -1397,9 +1535,8 @@ describe('review Study again (#526)', () => {
         );
         await act(async () => {});
         expect(active()).toBeNull();
-        expect(screen.getByText('results.studyAgain')).toBeTruthy();
 
-        fireEvent.click(screen.getByText('results.studyAgain'));
+        fireEvent.click(screen.getByText('results.studyMore'));
 
         await waitFor(() => expect(sessionIds()).toEqual(['b3', 'b4']));
     });
@@ -1421,7 +1558,7 @@ describe('review Study again (#526)', () => {
 
         await finishCard('Bravo one', 'actions.nextCard');
         await finishCard('Bravo two', 'actions.finish');
-        fireEvent.click(await screen.findByText('results.studyAgain'));
+        fireEvent.click(await screen.findByText('results.studyMore'));
 
         await waitFor(() => expect(sessionIds()).toEqual(['b3']));
     });

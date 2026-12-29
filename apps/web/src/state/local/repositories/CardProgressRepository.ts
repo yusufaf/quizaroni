@@ -59,21 +59,22 @@ export class CardProgressRepository {
             .toArray();
     }
 
-    // What Review needs for a set (#428): the cards due by `now`, and every
-    // card with a progress row here, i.e. studied at least once.
+    // What Review needs for a set (#428): the cards due by `now`, most overdue
+    // first, and every card with a progress row here, i.e. studied at least
+    // once.
     async getReviewState(
         studysetUUID: UUID,
         now: Date = new Date()
     ): Promise<{ due: Set<UUID>; studied: Set<UUID> }> {
         const rows = await this.getAllForStudyset(studysetUUID);
         const nowIso = now.toISOString();
-        const due = new Set<UUID>();
-        const studied = new Set<UUID>();
-        for (const { cardUUID, nextReview } of rows) {
-            studied.add(cardUUID);
-            if (nextReview <= nowIso) due.add(cardUUID);
-        }
-        return { due, studied };
+        const due = rows
+            .filter(({ nextReview }) => nextReview <= nowIso)
+            .sort((a, b) => (a.nextReview < b.nextReview ? -1 : 1));
+        return {
+            due: new Set(due.map(({ cardUUID }) => cardUUID)),
+            studied: new Set(rows.map(({ cardUUID }) => cardUUID)),
+        };
     }
 
     // Mastery of each studied card in a set, for the set page (#429). Cards

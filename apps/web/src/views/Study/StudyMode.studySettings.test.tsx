@@ -85,7 +85,10 @@ let routeSearch = new URLSearchParams();
 let dueByStudyset: Record<string, string[]> = {};
 
 vi.mock('react-i18next', () => ({
-    useTranslation: () => ({ t: (k: string) => k }),
+    useTranslation: () => ({
+        t: (k: string) => k,
+        i18n: { language: 'en' },
+    }),
 }));
 vi.mock('react-router-dom', () => ({
     useNavigate: () => vi.fn(),
@@ -1035,9 +1038,9 @@ describe('StudyMode retry missed cards (#427)', () => {
         expect(screen.queryByText('review.caughtUp')).toBeNull();
 
         await gradeFlashcard('Alpha one', 'good');
-        fireEvent.click(screen.getByText('results.studyAgain'));
         await act(async () => {});
-        expect(screen.getByText('review.caughtUp')).toBeTruthy();
+        expect(screen.getByRole('status').textContent).toBe('review.caughtUp');
+        expect(retryButton()).toBeNull();
     });
 });
 

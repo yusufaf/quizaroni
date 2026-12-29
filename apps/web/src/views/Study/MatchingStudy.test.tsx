@@ -487,13 +487,13 @@ describe('MatchingStudy rounds (#618)', () => {
             expect(screen.getByText('Time 0:00')).toBeTruthy();
         });
 
-        it('starts a new game when the results are closed', async () => {
+        it('starts the time over with Study Again', async () => {
             await open(numbered(10));
             playRound();
             play();
             advance(1000);
             advance(60_000);
-            fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+            fireEvent.click(screen.getByText('results.studyAgain'));
             expect(screen.getByText('Time 0:00')).toBeTruthy();
             expect(screen.getByText('Round 1 of 2')).toBeTruthy();
             expect(screen.getByText('Matched 0/10')).toBeTruthy();
