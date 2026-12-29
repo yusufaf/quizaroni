@@ -5,11 +5,30 @@ type Voice = Pick<
 
 // Android writes "es_ES".
 const tagOf = (lang: string) => lang.replace(/_/g, '-').toLowerCase();
-const baseOf = (tag: string) => tag.split('-')[0];
+
+// Codes that voices use for a language the app names otherwise. Android still
+// has the old codes for Hebrew, Indonesian and Yiddish.
+const SAME_LANGUAGE: Record<string, string> = {
+    cmn: 'zh',
+    in: 'id',
+    iw: 'he',
+    ji: 'yi',
+    nb: 'no',
+    nn: 'no',
+    tl: 'fil',
+};
+
+const languageOf = (lang: string): string => {
+    const tag = tagOf(lang);
+    // Cantonese, which shares its code with Mandarin but isn't understood as it.
+    if (/^(yue|zh-(yue|(hant-)?(hk|mo)))\b/.test(tag)) return 'yue';
+    const base = tag.split('-')[0]!;
+    return SAME_LANGUAGE[base] ?? base;
+};
 
 /** Whether a voice reads this language, in any of its regions. */
 export const speaks = (voice: Pick<Voice, 'lang'>, lang: string): boolean =>
-    baseOf(tagOf(voice.lang)) === baseOf(tagOf(lang));
+    languageOf(voice.lang) === languageOf(lang);
 
 /**
  * The voice to read a text with: the account's own voice if it speaks the

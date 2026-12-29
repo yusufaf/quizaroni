@@ -1,11 +1,9 @@
-import type { SetLanguages } from '@quizaroni/shared-types';
+import { LANGUAGE_SIDES, type SetLanguages } from '@quizaroni/shared-types';
 import { FormHelperText, MenuItem, Stack, TextField } from '@mui/material';
 import { dateLocale } from 'i18n/languages';
 import { useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { languageOptions } from 'shared/utilities/languageNames';
-
-const SIDES = ['termLanguage', 'definitionLanguage'] as const;
 
 type Props = {
     languages: SetLanguages;
@@ -20,7 +18,7 @@ const SetLanguageSelects = ({ languages, onChange }: Props) => {
     return (
         <div>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                {SIDES.map((side) => (
+                {LANGUAGE_SIDES.map((side) => (
                     <LanguageSelect
                         key={side}
                         label={t(`setLanguages.${side}`)}

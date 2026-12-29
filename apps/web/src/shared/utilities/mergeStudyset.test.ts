@@ -46,6 +46,44 @@ const ids = (result: ReturnType<typeof merge>) =>
 const cardIn = (result: ReturnType<typeof merge>, id: string) =>
     (result.updates.cards as Card[]).find((c) => c.cardUUID === id);
 
+describe('mergeStudysetSave: languages', () => {
+    const metadata = (termLanguage: string) =>
+        ({ termLanguage }) as Studyset['metadata'];
+    const languageOf = (result: ReturnType<typeof merge>) =>
+        result.updates.metadata.termLanguage;
+
+    it('keeps a language only one side changed', () => {
+        const base = { metadata: metadata('es') };
+        const mine = { metadata: { termLanguage: 'fr' }, title: 'Mine' };
+        const theirs = { title: 'Theirs' };
+        for (const prefer of ['mine', 'theirs'] as const) {
+            const result = merge({ base, mine, theirs, prefer });
+            expect(languageOf(result)).toBe('fr');
+        }
+    });
+
+    it('takes the preferred one when both changed it', () => {
+        const mine = { metadata: { termLanguage: 'fr' } };
+        const theirs = { metadata: metadata('de') };
+        expect(languageOf(merge({ mine, theirs }))).toBe('fr');
+        const result = merge({ mine, theirs, prefer: 'theirs' });
+        expect(languageOf(result)).toBe('de');
+    });
+
+    it('keeps their languages with their version of the cards', () => {
+        const result = merge({
+            base: { metadata: metadata('es') },
+            mine: {
+                metadata: { termLanguage: 'en' },
+                cards: [card('a', { term: 'mine' }), card('b')],
+            },
+            theirs: { cards: [card('a', { term: 'theirs' }), card('b')] },
+            prefer: 'theirs',
+        });
+        expect(languageOf(result)).toBe('es');
+    });
+});
+
 describe('mergeStudysetSave: cards', () => {
     it('keeps a star and the cards added elsewhere', () => {
         const result = merge({

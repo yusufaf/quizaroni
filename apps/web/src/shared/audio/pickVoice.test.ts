@@ -39,6 +39,24 @@ describe('pickVoice', () => {
         expect(pickVoice(voices, {})).toBeUndefined();
     });
 
+    it.each([
+        ['no', 'nb-NO'],
+        ['id', 'in_ID'],
+        ['he', 'iw-IL'],
+        ['zh-TW', 'cmn-Hant-TW'],
+    ])('knows that %s is also %s', (lang, code) => {
+        const other = voice('other', code);
+        expect(pickVoice([english, other], { lang })).toBe(other);
+    });
+
+    it("doesn't read Mandarin in Cantonese", () => {
+        const cantonese = voice('cantonese', 'zh-HK');
+        const mandarin = voice('mandarin', 'zh-CN');
+        const options = { lang: 'zh-TW', preferredURI: 'cantonese' };
+        expect(pickVoice([cantonese, mandarin], options)).toBe(mandarin);
+        expect(pickVoice([cantonese], { lang: 'zh-CN' })).toBeUndefined();
+    });
+
     it("doesn't take a language whose code only starts the same", () => {
         expect(
             pickVoice([voice('x', 'fil-PH')], { lang: 'fi' })

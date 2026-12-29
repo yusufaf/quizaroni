@@ -66,6 +66,7 @@ import { useCreateSetStore } from 'state/stores/createSet';
 import type { DragEndEvent } from '@dnd-kit/core';
 import { arrayMove } from '@dnd-kit/sortable';
 import {
+    LANGUAGE_SIDES,
     mergeTextbookCredits,
     readSetLanguages,
     type SetLanguages,
@@ -369,9 +370,12 @@ const CreateSet = (props: Props) => {
         const newCredits = importedCredits.length > 0 && {
             credits: importedCredits,
         };
-        // Left out when unchanged, so a save can't undo a change made elsewhere.
-        const newLanguages = !same(languages, savedForm.languages) && {
-            metadata: languages,
+        // Only what changed, so a save can't undo a change made elsewhere.
+        const changedLanguages = LANGUAGE_SIDES.filter(
+            (side) => languages[side] !== savedForm.languages[side]
+        ).map((side) => [side, languages[side]]);
+        const newLanguages = changedLanguages.length > 0 && {
+            metadata: Object.fromEntries(changedLanguages) as SetLanguages,
         };
         // /create has no set yet: the first save creates it (#554). The id is
         // fixed for this editor, so a retry after a failure writes the same

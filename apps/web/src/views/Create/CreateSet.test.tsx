@@ -486,16 +486,19 @@ describe('CreateSet save', () => {
 
         act(() => captured.header!.onLanguagesChange({ termLanguage: 'es' }));
         save();
-        expect(lastCall(mutations.update.mutate)[0]).toMatchObject({
-            updates: {
-                metadata: { termLanguage: 'es', definitionLanguage: '' },
-            },
-        });
+        // Not the other side, which may have changed elsewhere.
+        expect(lastCall(mutations.update.mutate)[0]).toHaveProperty(
+            'updates.metadata',
+            { termLanguage: 'es' }
+        );
     });
 
     it('swaps the languages with the sides of every card', () => {
+        const { studyset } = loaded as { studyset: object };
+        studysetResult.data = {
+            studyset: { ...studyset, metadata: { termLanguage: 'es' } },
+        };
         renderCreateSet();
-        act(() => captured.header!.onLanguagesChange({ termLanguage: 'es' }));
         act(() => captured.swapAll!());
         save();
         expect(lastCall(mutations.update.mutate)[0]).toMatchObject({

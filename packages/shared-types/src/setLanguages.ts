@@ -5,6 +5,8 @@ export type SetLanguages = {
     definitionLanguage?: string;
 };
 
+export const LANGUAGE_SIDES = ['termLanguage', 'definitionLanguage'] as const;
+
 const LANGUAGE_TAG = /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i;
 const MAX_TAG_LENGTH = 35;
 

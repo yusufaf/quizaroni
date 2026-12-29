@@ -1,3 +1,4 @@
+import { LANGUAGE_SIDES } from '@quizaroni/shared-types';
 import type { Card, Studyset, Updates, UUID } from 'shared/types';
 import { isSwapOf, swapFileSides } from './cardSides';
 
@@ -308,6 +309,26 @@ export function mergeStudysetSave({
         );
         merged.cards = result.cards;
         conflicts.push(...result.conflicts);
+    }
+    if (updates.metadata !== undefined) {
+        const metadata = { ...updates.metadata };
+        // Swapping the sides changes cards and languages together, so their
+        // version of the cards comes with their languages.
+        const theirCards =
+            prefer === 'theirs' && conflicts.some((c) => c.kind === 'card');
+        for (const side of LANGUAGE_SIDES) {
+            if (metadata[side] === undefined) continue;
+            const theirs = current.metadata?.[side] ?? '';
+            const from = winner(
+                base.metadata?.[side] ?? '',
+                metadata[side],
+                theirs
+            );
+            if (theirCards || (from ?? prefer) === 'theirs') {
+                metadata[side] = theirs;
+            }
+        }
+        merged.metadata = metadata;
     }
 
     if (updates.cards !== undefined || updates.categories !== undefined) {
