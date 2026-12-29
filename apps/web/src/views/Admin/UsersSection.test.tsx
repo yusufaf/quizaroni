@@ -588,14 +588,18 @@ describe('banning a user', () => {
         );
     });
 
-    it('has no checkbox for someone without public sets', async () => {
+    it('offers to hide sets published since the list loaded', async () => {
         routeBans(0);
         renderSection();
         const dialog = await openBan();
-        expect(within(dialog).queryByRole('checkbox')).toBeNull();
+        expect(
+            within(dialog).getByRole('checkbox', {
+                name: 'users.banDialog.hideAnySets',
+            })
+        ).toBeTruthy();
         confirmBan(dialog);
         await waitFor(() =>
-            expect(bodiesTo('/ban')).toEqual([{ hideSets: false }])
+            expect(bodiesTo('/ban')).toEqual([{ hideSets: true }])
         );
     });
 
@@ -638,6 +642,43 @@ describe('banning a user', () => {
         });
         renderSection();
         fireEvent.click(await screen.findByRole('button', { name: UNBAN_BEA }));
+        await waitFor(() =>
+            expect(toast.error).toHaveBeenCalledWith('users.unbanFailed')
+        );
+    });
+
+    it('reports on each of two unbans running at once', async () => {
+        const bannedAt = '2026-12-01T10:00:00.000Z';
+        const release = Promise.withResolvers<void>();
+        routeFetch({
+            users: () =>
+                json({
+                    users: [{ ...BEA, bannedAt }, person('cal', { bannedAt })],
+                    total: 2,
+                }),
+        });
+        const routed = fetchMock.getMockImplementation()!;
+        fetchMock.mockImplementation(async (input, init) => {
+            const url = String(input);
+            if (url.endsWith('/cal/unban')) return json({ status: 'unbanned' });
+            if (!url.endsWith('/u-bea/unban')) return routed(input, init);
+            await release.promise;
+            return json({}, 500);
+        });
+        renderSection();
+        const first = await screen.findByRole('button', { name: UNBAN_BEA });
+        fireEvent.click(first);
+        await waitFor(() =>
+            expect(first.getAttribute('aria-disabled')).toBe('true')
+        );
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'users.unbanFor:{"target":"cal (cal@example.com)"}',
+            })
+        );
+        await waitFor(() => expect(toast.success).toHaveBeenCalled());
+        expect(first.getAttribute('aria-disabled')).toBe('true');
+        release.resolve();
         await waitFor(() =>
             expect(toast.error).toHaveBeenCalledWith('users.unbanFailed')
         );

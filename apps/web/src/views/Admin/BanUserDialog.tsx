@@ -31,14 +31,13 @@ const BanUserDialog = ({ open, user, onClose, onBanned, onExited }: Props) => {
     const ban = useBanUser();
     const [hideSets, setHideSets] = useState(true);
     const label = ownerLabel(user);
-    const hasListedSets = user.listedSets > 0;
 
     const close = () => {
         if (!ban.isPending) onClose();
     };
     const confirm = () =>
         ban.mutate(
-            { userId: user.id, hideSets: hasListedSets && hideSets },
+            { userId: user.id, hideSets },
             { onSuccess: () => onBanned(label) }
         );
 
@@ -62,31 +61,35 @@ const BanUserDialog = ({ open, user, onClose, onBanned, onExited }: Props) => {
                     <DialogContentText>
                         {t('users.banDialog.body')}
                     </DialogContentText>
-                    {hasListedSets && (
-                        <div>
-                            <FormControlLabel
-                                control={
-                                    <Checkbox
-                                        checked={hideSets}
-                                        disabled={ban.isPending}
-                                        onChange={(e) =>
-                                            setHideSets(e.target.checked)
-                                        }
-                                        inputProps={{
-                                            'aria-describedby':
-                                                'admin-ban-hide-sets',
-                                        }}
-                                    />
-                                }
-                                label={t('users.banDialog.hideSets', {
-                                    total: user.listedSets,
-                                })}
-                            />
-                            <FormHelperText id="admin-ban-hide-sets">
-                                {t('users.banDialog.hideSetsHelp')}
-                            </FormHelperText>
-                        </div>
-                    )}
+                    {/* Even at zero: they may have published since the list
+                        loaded. */}
+                    <div>
+                        <FormControlLabel
+                            control={
+                                <Checkbox
+                                    checked={hideSets}
+                                    disabled={ban.isPending}
+                                    onChange={(e) =>
+                                        setHideSets(e.target.checked)
+                                    }
+                                    inputProps={{
+                                        'aria-describedby':
+                                            'admin-ban-hide-sets',
+                                    }}
+                                />
+                            }
+                            label={
+                                user.listedSets > 0
+                                    ? t('users.banDialog.hideSets', {
+                                          total: user.listedSets,
+                                      })
+                                    : t('users.banDialog.hideAnySets')
+                            }
+                        />
+                        <FormHelperText id="admin-ban-hide-sets">
+                            {t('users.banDialog.hideSetsHelp')}
+                        </FormHelperText>
+                    </div>
                     {ban.isError && (
                         <Alert severity="error" role="alert">
                             {errorCodeOf(ban.error) === 'ADMIN_ACCOUNT'

@@ -128,6 +128,7 @@
             "title": "{{target}} sperren?",
             "body": "Die Person wird überall abgemeldet und kann sich nicht mehr anmelden. Ihr Konto und ihre Lernsets bleiben erhalten, und du kannst sie jederzeit entsperren.",
             "hideSets": "Auch ihre öffentlichen Lernsets ausblenden ({{total}})",
+            "hideAnySets": "Auch ihre öffentlichen Lernsets ausblenden",
             "hideSetsHelp": "Die Lernsets verschwinden aus „Entdecken“, ihre öffentlichen Links funktionieren nicht mehr und Kurse, die sie verwenden, verlieren den Zugriff. Durch das Entsperren kommen sie nicht zurück: Das geht nur mit quizaroni hide --clear auf dem Server, für jedes Lernset einzeln. Die IDs der Lernsets stehen im Serverprotokoll.",
             "failed": "Diese Person konnte nicht gesperrt werden. Versuche es erneut."
         }

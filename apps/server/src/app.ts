@@ -224,6 +224,7 @@ export function createApp({
                 files,
                 onAccountDeleted: (userId) => driveBackups.cancel(userId),
             }),
+            onBanned: (userId) => driveBackups.cancel(userId),
         })
     );
 

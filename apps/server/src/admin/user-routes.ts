@@ -35,6 +35,7 @@ export function adminUserRoutes(deps: {
     db: Db;
     auth: AuthHandle;
     removeAccount: AccountRemover;
+    onBanned: (userId: string) => void;
 }): Hono<SessionEnv> {
     const { db } = deps;
     const routes = new Hono<SessionEnv>();
@@ -160,6 +161,7 @@ export function adminUserRoutes(deps: {
         if (result.status !== 'banned') {
             return result.status === 'admin' ? adminAccount(c) : notFound(c);
         }
+        deps.onBanned(id);
         console.log(`Admin ${c.get('userId')} banned account ${id}.`);
         logHiddenSets(result.hiddenSets);
         return c.json({ status: 'banned', hidden: result.hiddenSets.length });

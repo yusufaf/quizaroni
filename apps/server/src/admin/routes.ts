@@ -49,6 +49,7 @@ export function adminRoutes(deps: {
     mailer: Mailer;
     classes: boolean;
     removeAccount: AccountRemover;
+    onBanned: (userId: string) => void;
 }): Hono<SessionEnv> {
     const { db, mailer } = deps;
     const routes = new Hono<SessionEnv>();

@@ -59,7 +59,7 @@ Student accounts that a teacher created have no email of their own, so none is s
 ### Ban an account
 
 1. Select **Ban** next to the person. Admin accounts don't have this button.
-2. If they have public sets, **Also hide their public sets** is ticked. Clear it to leave those sets on Explore.
+2. **Also hide their public sets** is ticked. Clear it to leave those sets on Explore.
 3. Select **Ban**.
 
 They're signed out everywhere at once and can't sign in, with a password or with Google or GitHub. After entering the right password, they see a message that the account is banned and to contact you. Their account, study sets and classes are kept, and their Google Drive backups pause.

@@ -128,6 +128,7 @@
             "title": "Bannir {{target}} ?",
             "body": "Cette personne est déconnectée partout et ne peut plus se connecter. Son compte et ses listes sont conservés, et vous pouvez la débannir à tout moment.",
             "hideSets": "Masquer aussi ses listes publiques ({{total}})",
+            "hideAnySets": "Masquer aussi ses listes publiques",
             "hideSetsHelp": "Les listes disparaissent d'Explorer, leurs liens publics ne fonctionnent plus et les classes qui les utilisent perdent l'accès. Débannir ne les rétablit pas : seule la commande quizaroni hide --clear sur le serveur le permet, une liste à la fois. Les identifiants des listes figurent dans le journal du serveur.",
             "failed": "Impossible de bannir cet utilisateur. Réessayez."
         }

@@ -139,6 +139,7 @@
             "title": "¿Bloquear a {{target}}?",
             "body": "Se cierra su sesión en todas partes y no puede volver a iniciarla. Su cuenta y sus sets se conservan, y puedes desbloquear a esta persona en cualquier momento.",
             "hideSets": "Ocultar también sus sets públicos ({{total}})",
+            "hideAnySets": "Ocultar también sus sets públicos",
             "hideSetsHelp": "Los sets salen de Explorar, sus enlaces públicos dejan de funcionar y las clases que los usan pierden el acceso. Desbloquear no los recupera: solo se puede con quizaroni hide --clear en el servidor, set por set. Los ID de los sets aparecen en el registro del servidor.",
             "failed": "No se pudo bloquear a este usuario. Inténtalo de nuevo."
         }

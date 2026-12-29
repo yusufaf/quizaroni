@@ -3,11 +3,14 @@ import { eq } from 'drizzle-orm';
 import { fakeTransport } from '../auth/testing';
 import { driveBackup, user } from '../db/schema';
 import {
+    ADMIN_EMAIL,
+    ADMIN_PASSWORD,
     apiGet,
     apiRequest,
     createRouteHarness,
     PUBLIC_URL,
     type RouteHarness,
+    signIn,
     signUp,
 } from '../testing/route-harness';
 import { createSet, okJson, studysetPost } from '../testing/studysets';
@@ -471,6 +474,22 @@ describe('ending the connection', () => {
         expect(res.status).toBe(200);
         await finish();
         expect(s.row()).toBeUndefined();
+    });
+
+    test('a ban stops a running backup, and the unban lets it run again', async () => {
+        const { s, finish } = await midUpload();
+        const admin = await signIn(s.h, ADMIN_EMAIL, ADMIN_PASSWORD);
+        const before = s.row();
+        const res = await apiRequest(s.h, `/api/admin/users/${s.userId}/ban`, {
+            cookie: admin,
+            body: { hideSets: false },
+        });
+        expect(res.status).toBe(200);
+        await finish();
+        expect(s.row()).toEqual(before);
+        unbanUser(s.h.db, s.userId);
+        await s.later(0);
+        expect(s.row()!.lastSuccessAt!.getTime()).toBe(s.clock.at);
     });
 
     test('waits while the user is banned and resumes after', async () => {

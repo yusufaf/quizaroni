@@ -128,6 +128,7 @@
             "title": "Banir {{target}}?",
             "body": "A pessoa sai de todos os dispositivos e não pode mais entrar. A conta e os conjuntos dela são mantidos, e você pode remover o banimento a qualquer momento.",
             "hideSets": "Ocultar também os conjuntos públicos ({{total}})",
+            "hideAnySets": "Ocultar também os conjuntos públicos",
             "hideSetsHelp": "Os conjuntos saem de Explorar, seus links públicos deixam de funcionar e as turmas que os usam perdem o acesso. Remover o banimento não os traz de volta: só dá para fazer isso com quizaroni hide --clear no servidor, um conjunto por vez. Os IDs dos conjuntos ficam no log do servidor.",
             "failed": "Não foi possível banir este usuário. Tente novamente."
         }

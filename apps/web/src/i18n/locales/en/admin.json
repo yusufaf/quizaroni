@@ -139,6 +139,7 @@
             "title": "Ban {{target}}?",
             "body": "They're signed out everywhere and can't sign in. Their account and study sets are kept, and you can unban them at any time.",
             "hideSets": "Also hide their public sets ({{total}})",
+            "hideAnySets": "Also hide their public sets",
             "hideSetsHelp": "The sets come off Explore, their public links stop working and any classes using them lose access. Unbanning doesn't bring them back: only quizaroni hide --clear on the server can, one set at a time. The server log lists the set ids.",
             "failed": "Could not ban this user. Try again."
         }

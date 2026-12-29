@@ -28,17 +28,13 @@ const DELETE_PARAM = 'deleteUser';
 
 type ItemProps = {
     user: AdminUser;
-    unbanning: boolean;
     onBan: (button: HTMLElement) => void;
-    onUnban: () => void;
     onDelete: (button: HTMLElement) => void;
 };
 
 const UserItem = ({
     user,
-    unbanning,
     onBan,
-    onUnban,
     onDelete,
 }: ItemProps) => {
     const { t } = useTranslation(NAMESPACES);
@@ -46,6 +42,19 @@ const UserItem = ({
     const isAdmin = user.role === 'admin';
     const isBanned = user.bannedAt !== null;
     const label = ownerLabel(user);
+    // One per row, so unbanning several at once reports on each.
+    const unban = useUnbanUser();
+
+    // mutateAsync: a search can unmount the row before the answer arrives.
+    const onUnban = async () => {
+        try {
+            await unban.mutateAsync(user.id);
+            toast.success(t('users.unbannedDone', { target: label }));
+        } catch {
+            toast.error(t('users.unbanFailed'));
+        }
+    };
+
     const details = [
         email,
         t('users.joined', {
@@ -99,10 +108,10 @@ const UserItem = ({
                                 isBanned ? 'users.unbanFor' : 'users.banFor',
                                 { target: label }
                             )}
-                            aria-disabled={unbanning}
+                            aria-disabled={unban.isPending}
                             onClick={(e) => {
-                                if (unbanning) return;
-                                if (isBanned) onUnban();
+                                if (unban.isPending) return;
+                                if (isBanned) void onUnban();
                                 else onBan(e.currentTarget);
                             }}
                         >
@@ -155,7 +164,6 @@ const UsersSection = () => {
     const banButtonRef = useRef<HTMLElement | null>(null);
     const [banTarget, setBanTarget] = useState<AdminUser | null>(null);
     const [banning, setBanning] = useState(false);
-    const unban = useUnbanUser();
 
     useEffect(() => {
         const stale = [DELETE_PARAM, 'error', 'error_description'];
@@ -235,17 +243,6 @@ const UsersSection = () => {
         setBanning(true);
     };
 
-    const onUnban = (user: AdminUser) => {
-        setDone('');
-        unban.mutate(user.id, {
-            onSuccess: () =>
-                toast.success(
-                    t('users.unbannedDone', { target: ownerLabel(user) })
-                ),
-            onError: () => toast.error(t('users.unbanFailed')),
-        });
-    };
-
     const counts = query
         ? t('explore:community.showingQueryOf', { shown, total, query })
         : t('explore:community.showingOf', { shown, total });
@@ -309,12 +306,7 @@ const UsersSection = () => {
                             <UserItem
                                 key={user.id}
                                 user={user}
-                                unbanning={
-                                    unban.isPending &&
-                                    unban.variables === user.id
-                                }
                                 onBan={(button) => askBan(user, button)}
-                                onUnban={() => onUnban(user)}
                                 onDelete={(button) =>
                                     askDelete(user.id, button)
                                 }
