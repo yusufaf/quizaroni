@@ -16,7 +16,7 @@ const card = (term: string) => ({
     notes: [],
 });
 
-const openSet = async (page: Page, terms: string[], layout: string) => {
+const createSet = async (page: Page, terms: string[], title: string) => {
     await signInOrSignUp(page, {
         email: 'card-text@example.com',
         name: 'Card Text',
@@ -26,10 +26,19 @@ const openSet = async (page: Page, terms: string[], layout: string) => {
     await post(page, 'studysets/create-studyset', {
         studyset: {
             studysetUUID,
-            title: `Large set, ${layout}`,
+            title,
             cards,
         },
     });
+    return { studysetUUID, cards };
+};
+
+const openSet = async (page: Page, terms: string[], layout: string) => {
+    const { studysetUUID, cards } = await createSet(
+        page,
+        terms,
+        `Large set, ${layout}`
+    );
     await post(page, 'studysets/update-studyset', {
         studysetUUID,
         // The notes panel repeats every term.
@@ -51,6 +60,18 @@ const cardsSaved = (page: Page) =>
             !!response.request().postDataJSON().updates.cards
     );
 
+/** Whether find-in-page finds the text in a card. */
+const findsInCard = (page: Page, text: string) =>
+    page.evaluate((text) => {
+        const found = (
+            window as unknown as { find: (text: string) => boolean }
+        ).find(text);
+        const { activeElement } = document;
+        const node = window.getSelection()?.anchorNode;
+        const element = node instanceof Element ? node : node?.parentElement;
+        return found && !!(element ?? activeElement)?.closest('.MuiCard-root');
+    }, text);
+
 // #618: cards mount in batches, and every one must end up on the page for
 // find-in-page and screen readers.
 for (const layout of ['list', 'grid']) {
@@ -64,14 +85,7 @@ for (const layout of ['list', 'grid']) {
 
         const stars = starsOf(page);
         await expect(stars).toHaveCount(1300, { timeout: 45_000 });
-        const foundIn = await page.evaluate(() => {
-            const found = (
-                window as unknown as { find: (text: string) => boolean }
-            ).find('zebrafish');
-            const node = window.getSelection()?.anchorNode;
-            return found && !!node?.parentElement?.closest('.MuiCard-root');
-        });
-        expect(foundIn).toBe(true);
+        expect(await findsInCard(page, 'zebrafish')).toBe(true);
 
         const last = stars.last();
         const saved = cardsSaved(page);
@@ -132,5 +146,92 @@ test('cards in the list can be reordered by mouse and by keyboard', async ({
     await expectOrder(['two', 'one', 'four', 'three']);
 
     await page.reload();
+    await expectOrder(['two', 'one', 'four', 'three']);
+});
+
+const editorField = (page: Page, side: 'term' | 'definition') =>
+    page.locator(`.create-set-page textarea[placeholder="Enter a ${side}"]`);
+
+test('a large set can be edited and saved', async ({ page }) => {
+    test.setTimeout(120_000);
+    const names = Array.from({ length: 1300 }, (_, i) => `term${i + 1}`);
+    names[1299] = 'zebrafish';
+    const { studysetUUID } = await createSet(page, names, 'Large set, editor');
+    await page.goto(`/edit/${studysetUUID}`);
+
+    const terms = editorField(page, 'term');
+    const definitions = editorField(page, 'definition');
+    await expect(terms).toHaveCount(1300, { timeout: 60_000 });
+    expect(await findsInCard(page, 'zebrafish')).toBe(true);
+
+    await terms.last().fill('zebrafish edited');
+    await page.getByTitle('Add card below').first().click();
+    await expect(terms).toHaveCount(1301);
+    await expect(terms.nth(1)).toHaveValue('');
+    await expect(page.locator('.create-set-page h3').last()).toHaveText(
+        'Card 1301'
+    );
+
+    // Saved straight away, before the list shows the swap.
+    await page.getByRole('button', { name: 'Swap All' }).click();
+    await page.getByRole('button', { name: 'Save Changes' }).last().click();
+    await page.waitForURL(`**/view/${studysetUUID}`);
+
+    await page.goto(`/edit/${studysetUUID}`);
+    await expect(terms).toHaveCount(1301, { timeout: 60_000 });
+    await expect(definitions.last()).toHaveValue('zebrafish edited');
+    await expect(terms.last()).toHaveValue('zebrafish definition');
+    await expect(definitions.first()).toHaveValue('term1');
+    await expect(definitions.nth(1)).toHaveValue('');
+    await expect(definitions.nth(2)).toHaveValue('term2');
+});
+
+test('cards in the editor can be reordered by mouse and by keyboard', async ({
+    page,
+}) => {
+    // Tall enough for every card: near an edge, dnd-kit scrolls the page.
+    await page.setViewportSize({ width: 1280, height: 1800 });
+    const { studysetUUID, cards } = await createSet(
+        page,
+        ['one', 'two', 'three', 'four'],
+        'Reorder in the editor'
+    );
+    await page.goto(`/edit/${studysetUUID}`);
+    const terms = editorField(page, 'term');
+    const handles = page.locator('[aria-roledescription="sortable"]');
+    const numbers = page.locator('.create-set-page h3');
+    const expectOrder = async (order: string[]) => {
+        await expect(terms).toHaveCount(order.length);
+        for (const [i, term] of order.entries()) {
+            await expect(terms.nth(i)).toHaveValue(term);
+        }
+        await expect(numbers).toHaveText(order.map((_, i) => `Card ${i + 1}`));
+    };
+    await expectOrder(['one', 'two', 'three', 'four']);
+
+    const from = (await handles.nth(0).boundingBox())!;
+    const to = (await handles.nth(1).boundingBox())!;
+    const x = from.x + from.width / 2;
+    await page.mouse.move(x, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, to.y + to.height / 2 + 5, { steps: 10 });
+    await page.mouse.up();
+    await expectOrder(['two', 'one', 'three', 'four']);
+
+    // dnd-kit announces each step, so wait for that before the next key.
+    const announced = (text: string) =>
+        expect(page.locator('[id^="DndLiveRegion"]')).toContainText(text);
+    await handles.nth(2).focus();
+    await page.keyboard.press('Space');
+    await announced('was moved over droppable area');
+    await page.keyboard.press('ArrowDown');
+    await announced(`was moved over droppable area ${cards[3]!.cardUUID}`);
+    await page.keyboard.press('Space');
+    await expectOrder(['two', 'one', 'four', 'three']);
+    await expect(handles.nth(3)).toBeFocused();
+
+    await page.getByRole('button', { name: 'Save Changes' }).last().click();
+    await page.waitForURL(`**/view/${studysetUUID}`);
+    await page.goto(`/edit/${studysetUUID}`);
     await expectOrder(['two', 'one', 'four', 'three']);
 });
