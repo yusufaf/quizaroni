@@ -13,7 +13,7 @@ import { useState } from 'react';
 import { DEFAULT_USER_RESPONSE, EMPTY_CARD } from 'shared/constants';
 import { createLightTheme } from 'shared/theme/themes';
 import type { Card, CardFileMetadata } from 'shared/types';
-import NewCardInput from './NewCardInput';
+import TestCardInput from '../../../testing/TestCardInput';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -125,7 +125,7 @@ const Editor = ({ files }: { files: CardFileMetadata[] }) => {
         files,
     });
     return (
-        <NewCardInput
+        <TestCardInput
             card={card}
             getActionsStack={() => []}
             getCreatedSetCards={() => [card]}

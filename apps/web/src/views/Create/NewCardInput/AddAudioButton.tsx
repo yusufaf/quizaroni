@@ -3,26 +3,26 @@ import {
     Mic as MicIcon,
     Upload as UploadIcon,
 } from '@mui/icons-material';
-import type { RefObject } from 'react';
+import { memo, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { canRecord } from 'shared/audio/recorder/useRecorder';
+import type { CardSide } from 'shared/types';
 import AddFileButton from './AddFileButton';
+import { CardNumberText } from './cardNumber';
 
 type Props = {
-    association: 'term' | 'definition';
+    association: CardSide;
     buttonRef: RefObject<HTMLButtonElement>;
-    cardNumber: number;
     /** False for a set that was never saved: clips need a stored set. */
     isSetSaved: boolean;
-    onRecord: () => void;
-    onUpload: () => void;
+    onRecord: (association: CardSide) => void;
+    onUpload: (association: CardSide, kind: 'audio') => void;
 };
 
 /** Offers upload and recording, or only upload without a microphone API. */
 const AddAudioButton = ({
     association,
     buttonRef,
-    cardNumber,
     isSetSaved,
     onRecord,
     onUpload,
@@ -33,9 +33,13 @@ const AddAudioButton = ({
             buttonRef={buttonRef}
             icon={<AudioFile fontSize="small" />}
             label={
-                association === 'term'
-                    ? t('create.addAudioToTerm', { number: cardNumber })
-                    : t('create.addAudioToDefinition', { number: cardNumber })
+                <CardNumberText>
+                    {(number) =>
+                        association === 'term'
+                            ? t('create.addAudioToTerm', { number })
+                            : t('create.addAudioToDefinition', { number })
+                    }
+                </CardNumberText>
             }
             menuTooltip={t('create.addAudio')}
             blockedHint={isSetSaved ? undefined : t('create.saveSetForAudio')}
@@ -43,14 +47,14 @@ const AddAudioButton = ({
                 {
                     icon: <UploadIcon fontSize="small" />,
                     text: t('create.uploadAudio'),
-                    onChoose: onUpload,
+                    onChoose: () => onUpload(association, 'audio'),
                 },
                 ...(canRecord()
                     ? [
                           {
                               icon: <MicIcon fontSize="small" />,
                               text: t('create.recordAudio'),
-                              onChoose: onRecord,
+                              onChoose: () => onRecord(association),
                           },
                       ]
                     : []),
@@ -59,4 +63,4 @@ const AddAudioButton = ({
     );
 };
 
-export default AddAudioButton;
+export default memo(AddAudioButton);

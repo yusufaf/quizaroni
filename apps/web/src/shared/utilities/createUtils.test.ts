@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { Card, CardFileMetadata } from 'shared/types';
 import {
     addFileToCard,
+    cardIndex,
     type EditorForm,
     formChanged,
     generateEmptyCard,
     generateEmptyCards,
     isEmptyCard,
-    sameIds,
     swapAllCards,
     swapCard,
 } from './createUtils';
@@ -135,13 +135,36 @@ describe('formChanged', () => {
     });
 });
 
-describe('sameIds', () => {
-    it('is true only for the same ids in the same order', () => {
-        expect(sameIds([], [])).toBe(true);
-        expect(sameIds(['a', 'b'], ['a', 'b'])).toBe(true);
-        expect(sameIds(['a', 'b'], ['b', 'a'])).toBe(false);
-        expect(sameIds(['a'], ['a', 'b'])).toBe(false);
-        expect(sameIds(['a', 'b'], ['a', 'c'])).toBe(false);
+describe('cardIndex', () => {
+    const [a, b] = [card('a'), card('b')];
+
+    it('finds a card that was edited since', () => {
+        expect(cardIndex([a, { ...b }], { card: b, at: 1 })).toBe(1);
+        expect(cardIndex([a, { ...b }], { card: b, at: 0 })).toBe(1);
+    });
+
+    it('finds a card that moved since', () => {
+        expect(cardIndex([b, a], { card: b, at: 1 })).toBe(0);
+        expect(cardIndex([a, b], { card: b, at: 7 })).toBe(1);
+    });
+
+    it('tells two places of one object apart', () => {
+        expect(cardIndex([a, b, a], { card: a, at: 0 })).toBe(0);
+        expect(cardIndex([a, b, a], { card: a, at: 2 })).toBe(2);
+    });
+
+    it('tells two cards with one UUID apart', () => {
+        const twin = card('a');
+        expect(cardIndex([a, twin], { card: twin, at: 1 })).toBe(1);
+        // Edited since, so only the position tells.
+        expect(cardIndex([a, { ...twin }], { card: twin, at: 1 })).toBe(1);
+        // Moved since, so only the object tells.
+        expect(cardIndex([a, b, twin], { card: twin, at: 1 })).toBe(2);
+    });
+
+    it('is -1 for a card that is gone', () => {
+        expect(cardIndex([a], { card: b, at: 0 })).toBe(-1);
+        expect(cardIndex([], { card: b, at: 0 })).toBe(-1);
     });
 });
 

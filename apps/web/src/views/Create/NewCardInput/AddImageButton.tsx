@@ -3,18 +3,19 @@ import {
     ImageSearch as ImageSearchIcon,
     Upload as UploadIcon,
 } from '@mui/icons-material';
-import type { RefObject } from 'react';
+import { memo, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { CardSide } from 'shared/types';
 import AddFileButton from './AddFileButton';
+import { CardNumberText } from './cardNumber';
 
 type Props = {
-    association: 'term' | 'definition';
+    association: CardSide;
     buttonRef: RefObject<HTMLButtonElement>;
-    cardNumber: number;
     /** False for a set that was never saved: images need a stored set. */
     isSetSaved: boolean;
-    onSearch: () => void;
-    onUpload: () => void;
+    onSearch: (association: CardSide) => void;
+    onUpload: (association: CardSide, kind: 'image') => void;
     searchEnabled: boolean;
 };
 
@@ -22,7 +23,6 @@ type Props = {
 const AddImageButton = ({
     association,
     buttonRef,
-    cardNumber,
     isSetSaved,
     onSearch,
     onUpload,
@@ -34,9 +34,13 @@ const AddImageButton = ({
             buttonRef={buttonRef}
             icon={<AddPhotoAlternate fontSize="small" />}
             label={
-                association === 'term'
-                    ? t('create.addImageToTerm', { number: cardNumber })
-                    : t('create.addImageToDefinition', { number: cardNumber })
+                <CardNumberText>
+                    {(number) =>
+                        association === 'term'
+                            ? t('create.addImageToTerm', { number })
+                            : t('create.addImageToDefinition', { number })
+                    }
+                </CardNumberText>
             }
             menuTooltip={t('create.addImage')}
             blockedHint={isSetSaved ? undefined : t('create.saveSetForImages')}
@@ -44,14 +48,14 @@ const AddImageButton = ({
                 {
                     icon: <UploadIcon fontSize="small" />,
                     text: t('create.uploadImage'),
-                    onChoose: onUpload,
+                    onChoose: () => onUpload(association, 'image'),
                 },
                 ...(searchEnabled
                     ? [
                           {
                               icon: <ImageSearchIcon fontSize="small" />,
                               text: t('imageSearch.title'),
-                              onChoose: onSearch,
+                              onChoose: () => onSearch(association),
                           },
                       ]
                     : []),
@@ -60,4 +64,4 @@ const AddImageButton = ({
     );
 };
 
-export default AddImageButton;
+export default memo(AddImageButton);

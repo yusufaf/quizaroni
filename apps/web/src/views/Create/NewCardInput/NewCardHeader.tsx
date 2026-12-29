@@ -9,27 +9,36 @@ import { Tooltip, IconButton, Typography } from '@mui/material';
 import { BoldTypography, SpacedFlexContainer } from 'styles/AppStyles';
 import CustomColorPicker from 'components/CustomColorPicker/CustomColorPicker';
 import {
+    cardIndex,
+    type CardPlace,
     swapCard,
     duplicateCard,
     deleteCard,
 } from 'shared/utilities/createUtils';
 import { CardActions } from '../CreateSetStyles';
-import { Dispatch, SetStateAction, useEffect, useRef, useState } from 'react';
+import { CardNumberText, DuplicateContext } from './cardNumber';
+import {
+    Dispatch,
+    memo,
+    SetStateAction,
+    useContext,
+    useEffect,
+    useRef,
+    useState,
+} from 'react';
 import { useTheme } from 'theme/useTheme';
 import { useTranslation } from 'react-i18next';
-import { ColorPickerType, TODO } from 'shared/types';
+import { Card, ColorPickerType, TODO } from 'shared/types';
 import type { TFunction } from 'i18next';
 import { DuplicateKind } from 'shared/utilities/duplicateCards';
 
 type Props = {
     getActionsStack: () => TODO[];
-    getCreatedSetCards: () => any[];
+    getCreatedSetCards: () => Card[];
     setActionsStack: Dispatch<SetStateAction<TODO[]>>;
     applyBackgroundColor: boolean;
     applyTextColor: boolean;
-    duplicateKind?: DuplicateKind;
-    duplicateOfNumber?: number;
-    index: number;
+    getPlace: () => CardPlace;
     localBackgroundColor: string;
     localTextColor: string;
     onColorChange: any;
@@ -57,14 +66,27 @@ const duplicateHintText = (
             return t('create.possibleDuplicateOfCard', { number });
     }
 };
+// Always there, so a screen reader announces the text when it appears.
+const DuplicateHint = () => {
+    const { t } = useTranslation();
+    const hint = useContext(DuplicateContext);
+    return (
+        <Typography
+            role="status"
+            variant="caption"
+            color="warning.main"
+            sx={{ display: 'block' }}
+        >
+            {hint && duplicateHintText(t, hint.kind, hint.number)}
+        </Typography>
+    );
+};
 
 const NewCardHeader = ({
     applyBackgroundColor,
     applyTextColor,
-    duplicateKind,
-    duplicateOfNumber,
     getCreatedSetCards,
-    index,
+    getPlace,
     localBackgroundColor,
     localTextColor,
     onColorChange,
@@ -117,14 +139,14 @@ const NewCardHeader = ({
     const onColorPickerChange = (e, type: ColorPickerType) => {
         const localStateCallback =
             type === 'textColor' ? setLocalTextColor : setLocalBackgroundColor;
-        onColorChange(e, type, index);
+        onColorChange(e, type, getPlace());
         localStateCallback(e.hex);
     };
 
     const resetColor = (type: ColorPickerType) => {
         const localStateCallback =
             type === 'textColor' ? setLocalTextColor : setLocalBackgroundColor;
-        updateCardValue(index, type, '');
+        updateCardValue(getPlace(), type, '');
         localStateCallback('');
     };
 
@@ -136,6 +158,15 @@ const NewCardHeader = ({
         }
     };
 
+    /** Runs a card action on the latest cards, if this card is among them. */
+    const withCard = (
+        action: (createdSetCards: Card[], index: number) => void
+    ) => {
+        const createdSetCards = getCreatedSetCards();
+        const index = cardIndex(createdSetCards, getPlace());
+        if (index >= 0) action(createdSetCards, index);
+    };
+
     const colorPickerActiveStyling = {
         backgroundColor: muiTheme.palette.action.hover,
     };
@@ -144,18 +175,11 @@ const NewCardHeader = ({
         <SpacedFlexContainer>
             <div>
                 <BoldTypography variant="h6" component="h3" color="primary">
-                    {t('create.cardNumber', { number: index + 1 })}
+                    <CardNumberText>
+                        {(number) => t('create.cardNumber', { number })}
+                    </CardNumberText>
                 </BoldTypography>
-                <Typography
-                    role="status"
-                    variant="caption"
-                    color="warning.main"
-                    sx={{ display: 'block' }}
-                >
-                    {duplicateKind && duplicateOfNumber !== undefined
-                        ? duplicateHintText(t, duplicateKind, duplicateOfNumber)
-                        : null}
-                </Typography>
+                <DuplicateHint />
             </div>
             <CardActions>
                 <Tooltip title={t('create.changeTextColor')} placement="top">
@@ -214,11 +238,13 @@ const NewCardHeader = ({
                 <Tooltip title={t('create.swapTermDefinition')} placement="top">
                     <IconButton
                         onClick={() =>
-                            swapCard({
-                                createdSetCards: getCreatedSetCards(),
-                                index,
-                                setStateCallback,
-                            })
+                            withCard((createdSetCards, index) =>
+                                swapCard({
+                                    createdSetCards,
+                                    index,
+                                    setStateCallback,
+                                })
+                            )
                         }
                         aria-label={t('create.swapTermDefinition')}
                     >
@@ -228,11 +254,13 @@ const NewCardHeader = ({
                 <Tooltip title={t('buttons.duplicate')} placement="top">
                     <IconButton
                         onClick={() =>
-                            duplicateCard({
-                                createdSetCards: getCreatedSetCards(),
-                                index,
-                                setStateCallback,
-                            })
+                            withCard((createdSetCards, index) =>
+                                duplicateCard({
+                                    createdSetCards,
+                                    index,
+                                    setStateCallback,
+                                })
+                            )
                         }
                         aria-label={t('create.duplicateCard')}
                     >
@@ -242,13 +270,15 @@ const NewCardHeader = ({
                 <Tooltip title={t('create.deleteCard')} placement="top">
                     <IconButton
                         onClick={() =>
-                            deleteCard({
-                                createdSetCards: getCreatedSetCards(),
-                                index,
-                                setStateCallback,
-                                actionsStack: getActionsStack(),
-                                setActionsStack,
-                            })
+                            withCard((createdSetCards, index) =>
+                                deleteCard({
+                                    createdSetCards,
+                                    index,
+                                    setStateCallback,
+                                    actionsStack: getActionsStack(),
+                                    setActionsStack,
+                                })
+                            )
                         }
                         aria-label={t('create.deleteCard')}
                     >
@@ -260,4 +290,4 @@ const NewCardHeader = ({
     );
 };
 
-export default NewCardHeader;
+export default memo(NewCardHeader);

@@ -15,6 +15,7 @@ import {
     waitFor,
 } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
+import { forwardRef } from 'react';
 import { DEFAULT_USER_RESPONSE, EMPTY_CARD } from 'shared/constants';
 import { createLightTheme } from 'shared/theme/themes';
 import { toast } from 'react-toastify';
@@ -171,19 +172,19 @@ vi.mock('state/api/studysetsAPI', () => ({
     },
 }));
 
-// Counts how often each card's header renders. The header sits directly
-// under NewCardInput and is not memoized, so its count is the card's count.
-const headerRenders = vi.hoisted(() => new Map<number, number>());
-vi.mock('./NewCardInput/NewCardHeader', async (importOriginal) => {
-    const actual =
-        await importOriginal<typeof import('./NewCardInput/NewCardHeader')>();
-    const Counted = (props: React.ComponentProps<typeof actual.default>) => {
-        headerRenders.set(
-            props.index,
-            (headerRenders.get(props.index) ?? 0) + 1
-        );
-        return <actual.default {...props} />;
-    };
+// Counts how often each card's text fields render, by the field's text.
+const fieldRenders = vi.hoisted(() => new Map<string, number>());
+vi.mock('./NewCardInput/GrowingTextarea', async (importOriginal) => {
+    const { default: Actual } =
+        await importOriginal<typeof import('./NewCardInput/GrowingTextarea')>();
+    const Counted = forwardRef<
+        HTMLTextAreaElement,
+        React.ComponentPropsWithoutRef<'textarea'>
+    >((props, ref) => {
+        const text = String(props.value);
+        fieldRenders.set(text, (fieldRenders.get(text) ?? 0) + 1);
+        return <Actual {...props} ref={ref} />;
+    });
     return { default: Counted };
 });
 
@@ -201,7 +202,7 @@ const terms = () =>
 
 describe('CreateSet card editor', () => {
     beforeEach(() => {
-        headerRenders.clear();
+        fieldRenders.clear();
     });
 
     it('renders every card from the loaded set', () => {
@@ -215,7 +216,7 @@ describe('CreateSet card editor', () => {
         await act(async () => {
             await new Promise((resolve) => setTimeout(resolve, 100));
         });
-        const before = new Map(headerRenders);
+        fieldRenders.clear();
 
         const [firstTerm] = screen.getAllByPlaceholderText('create.enterTerm');
         fireEvent.change(firstTerm as Element, {
@@ -223,9 +224,59 @@ describe('CreateSet card editor', () => {
         });
 
         expect(terms()).toEqual(['edited', 'term b', 'term c']);
-        expect(headerRenders.get(0)).toBeGreaterThan(before.get(0) ?? 0);
-        expect(headerRenders.get(1)).toBe(before.get(1));
-        expect(headerRenders.get(2)).toBe(before.get(2));
+        // The card has two fields, and both render with it.
+        expect([...fieldRenders.keys()].sort()).toEqual([
+            'definition a',
+            'edited',
+        ]);
+    });
+
+    it('adds a card without rendering the others, and renumbers them', () => {
+        renderCreateSet();
+        fieldRenders.clear();
+        fireEvent.click(
+            screen.getAllByTitle('create.addCardBelow')[0] as Element
+        );
+
+        expect([...fieldRenders.keys()]).toEqual(['']);
+        expect(
+            screen
+                .getAllByRole('heading', { level: 3 })
+                .map((h) => h.textContent)
+        ).toEqual([1, 2, 3, 4].map((n) => `create.cardNumber:${n}`));
+        const field = (name: string) =>
+            screen.getByRole<HTMLTextAreaElement>('textbox', { name }).value;
+        expect(field('create.termLabel:3')).toBe('term b');
+        expect(field('create.definitionLabel:4')).toBe('definition c');
+        expect(
+            screen.getByRole('button', { name: 'create.addImageToTerm:4' })
+        ).toBeTruthy();
+    });
+
+    it('edits the right one of two cards that share a UUID (#382)', () => {
+        const loaded = studysetResult.data;
+        studysetResult.data = {
+            studyset: {
+                cards: [cards[0], { ...cards[0], term: 'twin' }],
+                description: '',
+                labels: [],
+                title: 'Set',
+            },
+        };
+        try {
+            renderCreateSet();
+            for (const value of ['twin x', 'twin xy']) {
+                fireEvent.change(
+                    screen.getAllByPlaceholderText(
+                        'create.enterTerm'
+                    )[1] as Element,
+                    { target: { value } }
+                );
+            }
+            expect(terms()).toEqual(['term a', 'twin xy']);
+        } finally {
+            studysetResult.data = loaded;
+        }
     });
 
     it('keeps the edited value across further edits to other cards', () => {

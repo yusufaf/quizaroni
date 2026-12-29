@@ -12,6 +12,7 @@ import {
     DragEvent,
     SetStateAction,
     memo,
+    useId,
     useMemo,
     useState,
     useRef,
@@ -44,13 +45,22 @@ import {
 } from '../CreateSetStyles';
 import useFileUpload from 'hooks/useFileUpload';
 import NewCardHeader from './NewCardHeader';
+import {
+    CardNumberContext,
+    CardNumberText,
+    DuplicateContext,
+} from './cardNumber';
+import { DRAG_HINT_ID, type SortSlot } from '../CardSorting';
 import { accountLimitMessage } from 'shared/utilities/accountLimit';
-import { addCard, addFileToCard } from 'shared/utilities/createUtils';
+import {
+    addCard,
+    addFileToCard,
+    cardIndex,
+    type CardPlace,
+} from 'shared/utilities/createUtils';
 import { fileKind } from 'shared/utilities/cardFiles';
 import { DuplicateKind } from 'shared/utilities/duplicateCards';
 import { useParams } from 'react-router-dom';
-import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import {
     Button,
     Dialog,
@@ -66,9 +76,11 @@ import { styled } from '@mui/system';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { isHttpStatus } from 'state/api/apiClient';
-import { useImageSearchEnabled } from 'state/api/imagesAPI';
-import { useGetUser } from 'state/api/usersAPI';
-import { DEFAULT_USER_RESPONSE } from 'shared/constants';
+
+// The element drag and drop moves.
+const CardSlot = styled('div')({
+    '&[data-dragging]': { opacity: 0.5 },
+});
 
 const ImagePreviewGrid = styled('div')({
     display: 'flex',
@@ -79,40 +91,44 @@ const ImagePreviewGrid = styled('div')({
 
 type Props = {
     card: Card;
+    /** Whether deleting a file asks first. */
+    confirmsDeletes: () => boolean;
     /** Read at click time, so the card input does not re-render on every edit. */
     getActionsStack: () => TODO[];
     getCreatedSetCards: () => Card[];
     duplicateKind?: DuplicateKind;
     duplicateOfNumber?: number;
+    imageSearchEnabled: boolean;
     index: number;
     isLast: boolean;
-    onColorChange: (event: any, property: string, index: number) => void;
+    onColorChange: (event: any, property: string, place: CardPlace) => void;
     /** The server already added this upload to the stored card. */
     onFileAttached: (cardUUID: UUID, file: CardFileMetadata) => void;
     setActionsStack: Dispatch<SetStateAction<TODO[]>>;
     setCreatedSetCards: Dispatch<SetStateAction<Card[]>>;
-    updateCardValue: (index: number, property: string, value: any) => void;
+    slot: SortSlot;
+    updateCardValue: (place: CardPlace, property: string, value: any) => void;
 };
-const NewCardInput = ({
+
+/**
+ * Everything in a card. Its number and its duplicate hint come from context,
+ * so a change to them doesn't render the rest.
+ */
+const CardBody = memo(function CardBody({
     card,
+    confirmsDeletes,
     getActionsStack,
     getCreatedSetCards,
-    duplicateKind,
-    duplicateOfNumber,
-    index,
+    imageSearchEnabled,
     isLast,
     onColorChange,
     onFileAttached,
     setActionsStack,
     setCreatedSetCards,
+    slot,
     updateCardValue,
-}: Props) => {
+}: Omit<Props, 'index' | 'duplicateKind' | 'duplicateOfNumber'>) {
     const { t } = useTranslation();
-    const {
-        data: {
-            user: { metadata: { confirmDestructiveActions } = {} } = {},
-        } = DEFAULT_USER_RESPONSE,
-    } = useGetUser();
     const {
         cardUUID,
         term,
@@ -121,7 +137,22 @@ const NewCardInput = ({
         textColor = '',
     } = card;
 
+    const cardRef = useRef(card);
+    cardRef.current = card;
+    const getPlace = useCallback(
+        () => ({ card: cardRef.current, at: slot.at }),
+        [slot]
+    );
+    const setHandle = useCallback(
+        (node: HTMLElement | null) => {
+            slot.handle = node;
+        },
+        [slot]
+    );
+
     const { id: studysetUUID = '' } = useParams();
+    const termLabelId = useId();
+    const definitionLabelId = useId();
 
     const setStateCallback = setCreatedSetCards;
 
@@ -142,7 +173,6 @@ const NewCardInput = ({
     const termFileInputRef = useRef<HTMLInputElement>(null);
     const definitionFileInputRef = useRef<HTMLInputElement>(null);
 
-    const imageSearchEnabled = useImageSearchEnabled();
     const termImageButtonRef = useRef<HTMLButtonElement>(null);
     const definitionImageButtonRef = useRef<HTMLButtonElement>(null);
     const [imageSearch, setImageSearch] = useState<{
@@ -153,8 +183,10 @@ const NewCardInput = ({
     // Kept while the dialog is closed, so a repeated choice is stored once.
     const importIds = useRef(new Map<string, UUID>());
 
-    const openImageSearch = (association: 'term' | 'definition') =>
-        setImageSearch({ association, open: true });
+    const openImageSearch = useCallback(
+        (association: CardSide) => setImageSearch({ association, open: true }),
+        []
+    );
 
     const handleImageSearchExited = () => {
         // The menu item that opened the dialog is gone, so focus goes here.
@@ -187,21 +219,30 @@ const NewCardInput = ({
         [studysetUUID, t]
     );
 
-    const pickFile = (association: CardSide, kind: UploadKind) => {
-        if (askToSaveFirst(kind)) return;
-        const input = (
-            association === 'term' ? termFileInputRef : definitionFileInputRef
-        ).current;
-        if (!input) return;
-        // One input for both buttons. Set here, because the picker opens
-        // before a render could change it.
-        input.accept = kind === 'image' ? IMAGE_ACCEPT : AUDIO_ACCEPT;
-        input.click();
-    };
+    const pickFile = useCallback(
+        (association: CardSide, kind: UploadKind) => {
+            if (askToSaveFirst(kind)) return;
+            const input = (
+                association === 'term'
+                    ? termFileInputRef
+                    : definitionFileInputRef
+            ).current;
+            if (!input) return;
+            // One input for both buttons. Set here, because the picker opens
+            // before a render could change it.
+            input.accept = kind === 'image' ? IMAGE_ACCEPT : AUDIO_ACCEPT;
+            input.click();
+        },
+        [askToSaveFirst]
+    );
 
-    const openRecorder = (association: CardSide) => {
-        if (!askToSaveFirst('audio')) setRecorder({ association, open: true });
-    };
+    const openRecorder = useCallback(
+        (association: CardSide) => {
+            if (!askToSaveFirst('audio'))
+                setRecorder({ association, open: true });
+        },
+        [askToSaveFirst]
+    );
 
     const handleRecorderExited = () => {
         // The menu item that opened the dialog is gone, so focus goes here.
@@ -323,13 +364,12 @@ const NewCardInput = ({
     );
 
     // Delete handler with confirmation
-    const [deleteConfirmKey, setDeleteConfirmKey] = useState<string | null>(
-        null
-    );
-    const fileToDelete = useMemo(
-        () => (card.files || []).find((f) => f.key === deleteConfirmKey),
-        [card.files, deleteConfirmKey]
-    );
+    const [deleteConfirm, setDeleteConfirm] = useState<{
+        file: CardFileMetadata;
+        open: boolean;
+    }>();
+    const closeDeleteConfirm = () =>
+        setDeleteConfirm((confirm) => confirm && { ...confirm, open: false });
 
     // The deleted file's own button is gone, and focus with it.
     const focusAfterDelete = useRef<CardFileMetadata>();
@@ -349,19 +389,33 @@ const NewCardInput = ({
         buttonRef.current?.focus();
     };
 
+    const addCardBelow = () => {
+        const createdSetCards = getCreatedSetCards();
+        const index = cardIndex(createdSetCards, getPlace());
+        if (index < 0) return;
+        addCard({
+            actionsStack: getActionsStack(),
+            createdSetCards,
+            index,
+            setStateCallback,
+            setActionsStack,
+        });
+    };
+
     const deleteFile = (fileKey: string) => {
         const files = card.files || [];
         focusAfterDelete.current = files.find((f) => f.key === fileKey);
         updateCardValue(
-            index,
+            getPlace(),
             'files',
             files.filter((f) => f.key !== fileKey)
         );
     };
 
     const handleDeleteFile = (fileKey: string) => {
-        if (confirmDestructiveActions !== false) {
-            setDeleteConfirmKey(fileKey);
+        if (confirmsDeletes()) {
+            const file = card.files?.find((f) => f.key === fileKey);
+            if (file) setDeleteConfirm({ file, open: true });
         } else {
             deleteFile(fileKey);
             restoreFocus();
@@ -369,33 +423,19 @@ const NewCardInput = ({
     };
 
     const confirmDeleteFile = () => {
-        if (deleteConfirmKey) {
-            deleteFile(deleteConfirmKey);
-            setDeleteConfirmKey(null);
-        }
+        if (!deleteConfirm?.open) return;
+        deleteFile(deleteConfirm.file.key);
+        closeDeleteConfirm();
     };
 
-    const {
-        attributes,
-        listeners,
-        setNodeRef,
-        transform,
-        transition,
-        isDragging,
-    } = useSortable({ id: cardUUID });
-
-    const style = {
-        transform: CSS.Transform.toString(transform),
-        transition,
-        opacity: isDragging ? 0.5 : 1,
+    const handleDeleteConfirmExited = () => {
+        restoreFocus();
+        setDeleteConfirm(undefined);
     };
 
     return (
         <NewCard
-            ref={setNodeRef}
-            style={style}
             raised
-            key={cardUUID}
             sx={{
                 background: displayBackgroundColor
                     ? localBackgroundColor
@@ -410,10 +450,21 @@ const NewCardInput = ({
             >
                 <Tooltip title={t('create.dragToReorder')} placement="left">
                     <IconButton
-                        {...attributes}
-                        {...listeners}
+                        ref={setHandle}
+                        // What useSortable would add. CardSorting sets
+                        // aria-pressed.
+                        role="button"
+                        tabIndex={0}
+                        aria-disabled={false}
+                        aria-roledescription="sortable"
+                        aria-describedby={DRAG_HINT_ID}
+                        onPointerDown={(e) =>
+                            slot.listeners?.onPointerDown?.(e)
+                        }
+                        onKeyDown={(e) => slot.listeners?.onKeyDown?.(e)}
                         sx={{
-                            cursor: isDragging ? 'grabbing' : 'grab',
+                            cursor: 'grab',
+                            '&[aria-pressed]': { cursor: 'grabbing' },
                             padding: '0.25rem',
                             marginLeft: '-0.5rem',
                         }}
@@ -428,9 +479,7 @@ const NewCardInput = ({
                         applyBackgroundColor={applyBackgroundColor}
                         applyTextColor={applyTextColor}
                         getCreatedSetCards={getCreatedSetCards}
-                        duplicateKind={duplicateKind}
-                        duplicateOfNumber={duplicateOfNumber}
-                        index={index}
+                        getPlace={getPlace}
                         localBackgroundColor={localBackgroundColor}
                         localTextColor={localTextColor}
                         onColorChange={onColorChange}
@@ -466,20 +515,25 @@ const NewCardInput = ({
                             <AddImageButton
                                 association="term"
                                 buttonRef={termImageButtonRef}
-                                cardNumber={index + 1}
                                 isSetSaved={studysetUUID !== ''}
-                                onSearch={() => openImageSearch('term')}
-                                onUpload={() => pickFile('term', 'image')}
+                                onSearch={openImageSearch}
+                                onUpload={pickFile}
                                 searchEnabled={imageSearchEnabled}
                             />
                             <AddAudioButton
                                 association="term"
                                 buttonRef={termAudioButtonRef}
-                                cardNumber={index + 1}
                                 isSetSaved={studysetUUID !== ''}
-                                onRecord={() => openRecorder('term')}
-                                onUpload={() => pickFile('term', 'audio')}
+                                onRecord={openRecorder}
+                                onUpload={pickFile}
                             />
+                            <span id={termLabelId} hidden>
+                                <CardNumberText>
+                                    {(number) =>
+                                        t('create.termLabel', { number })
+                                    }
+                                </CardNumberText>
+                            </span>
                             <input
                                 type="file"
                                 ref={termFileInputRef}
@@ -490,13 +544,15 @@ const NewCardInput = ({
                         <NewCardInputField
                             variant="standard"
                             inputProps={{
-                                'aria-label': t('create.termLabel', {
-                                    number: index + 1,
-                                }),
+                                'aria-labelledby': termLabelId,
                             }}
                             placeholder={t('create.enterTerm')}
                             onChange={(e) =>
-                                updateCardValue(index, 'term', e.target.value)
+                                updateCardValue(
+                                    getPlace(),
+                                    'term',
+                                    e.target.value
+                                )
                             }
                             multiline
                             value={term}
@@ -548,20 +604,25 @@ const NewCardInput = ({
                             <AddImageButton
                                 association="definition"
                                 buttonRef={definitionImageButtonRef}
-                                cardNumber={index + 1}
                                 isSetSaved={studysetUUID !== ''}
-                                onSearch={() => openImageSearch('definition')}
-                                onUpload={() => pickFile('definition', 'image')}
+                                onSearch={openImageSearch}
+                                onUpload={pickFile}
                                 searchEnabled={imageSearchEnabled}
                             />
                             <AddAudioButton
                                 association="definition"
                                 buttonRef={definitionAudioButtonRef}
-                                cardNumber={index + 1}
                                 isSetSaved={studysetUUID !== ''}
-                                onRecord={() => openRecorder('definition')}
-                                onUpload={() => pickFile('definition', 'audio')}
+                                onRecord={openRecorder}
+                                onUpload={pickFile}
                             />
+                            <span id={definitionLabelId} hidden>
+                                <CardNumberText>
+                                    {(number) =>
+                                        t('create.definitionLabel', { number })
+                                    }
+                                </CardNumberText>
+                            </span>
                             <input
                                 type="file"
                                 ref={definitionFileInputRef}
@@ -572,14 +633,12 @@ const NewCardInput = ({
                         <NewCardInputField
                             variant="standard"
                             inputProps={{
-                                'aria-label': t('create.definitionLabel', {
-                                    number: index + 1,
-                                }),
+                                'aria-labelledby': definitionLabelId,
                             }}
                             placeholder={t('create.enterDefinition')}
                             onChange={(e) =>
                                 updateCardValue(
-                                    index,
+                                    getPlace(),
                                     'definition',
                                     e.target.value
                                 )
@@ -617,15 +676,7 @@ const NewCardInput = ({
                 <BottomActions>
                     {!isLast && (
                         <AddCardBelowButton
-                            onClick={() =>
-                                addCard({
-                                    actionsStack: getActionsStack(),
-                                    createdSetCards: getCreatedSetCards(),
-                                    index,
-                                    setStateCallback,
-                                    setActionsStack,
-                                })
-                            }
+                            onClick={addCardBelow}
                             title={t('create.addCardBelow')}
                         >
                             <Add fontSize="medium" />
@@ -663,33 +714,64 @@ const NewCardInput = ({
             )}
 
             {/* Delete file confirmation dialog */}
-            <Dialog
-                open={Boolean(deleteConfirmKey)}
-                onClose={() => setDeleteConfirmKey(null)}
-                TransitionProps={{ onExited: restoreFocus }}
-            >
-                <DialogTitle>{t('create.deleteFileTitle')}</DialogTitle>
-                <DialogContent>
-                    <DialogContentText>
-                        {t('create.deleteFileMessage', {
-                            name: fileToDelete?.name ?? '',
-                        })}
-                    </DialogContentText>
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setDeleteConfirmKey(null)}>
-                        {t('buttons.cancel')}
-                    </Button>
-                    <Button
-                        onClick={confirmDeleteFile}
-                        color="error"
-                        variant="contained"
-                    >
-                        {t('buttons.delete')}
-                    </Button>
-                </DialogActions>
-            </Dialog>
+            {deleteConfirm && (
+                <Dialog
+                    open={deleteConfirm.open}
+                    onClose={closeDeleteConfirm}
+                    TransitionProps={{ onExited: handleDeleteConfirmExited }}
+                >
+                    <DialogTitle>{t('create.deleteFileTitle')}</DialogTitle>
+                    <DialogContent>
+                        <DialogContentText>
+                            {t('create.deleteFileMessage', {
+                                name: deleteConfirm.file.name,
+                            })}
+                        </DialogContentText>
+                    </DialogContent>
+                    <DialogActions>
+                        <Button onClick={closeDeleteConfirm}>
+                            {t('buttons.cancel')}
+                        </Button>
+                        <Button
+                            onClick={confirmDeleteFile}
+                            color="error"
+                            variant="contained"
+                        >
+                            {t('buttons.delete')}
+                        </Button>
+                    </DialogActions>
+                </Dialog>
+            )}
         </NewCard>
+    );
+});
+
+/** One card of the editor, in the element that drag and drop moves. */
+const NewCardInput = ({
+    duplicateKind: kind,
+    duplicateOfNumber: number,
+    index,
+    ...body
+}: Props) => {
+    const { slot } = body;
+    const setCard = useCallback(
+        (node: HTMLElement | null) => {
+            slot.card = node;
+        },
+        [slot]
+    );
+    const hint = useMemo(
+        () => (kind && number !== undefined ? { kind, number } : undefined),
+        [kind, number]
+    );
+    return (
+        <CardSlot ref={setCard}>
+            <CardNumberContext.Provider value={index + 1}>
+                <DuplicateContext.Provider value={hint}>
+                    <CardBody {...body} />
+                </DuplicateContext.Provider>
+            </CardNumberContext.Provider>
+        </CardSlot>
     );
 };
 

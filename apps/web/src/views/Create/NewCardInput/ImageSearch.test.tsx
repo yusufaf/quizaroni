@@ -15,7 +15,7 @@ import { DEFAULT_USER_RESPONSE, EMPTY_CARD } from 'shared/constants';
 import { createLightTheme } from 'shared/theme/themes';
 import type { Card, CardFileMetadata } from 'shared/types';
 import { addFileToCard } from 'shared/utilities/createUtils';
-import NewCardInput from './NewCardInput';
+import TestCardInput from '../../../testing/TestCardInput';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -125,7 +125,7 @@ const renderCard = async () => {
     render(
         <QueryClientProvider client={new QueryClient()}>
             <ThemeProvider theme={createLightTheme()}>
-                <NewCardInput
+                <TestCardInput
                     card={card}
                     getActionsStack={() => []}
                     getCreatedSetCards={() => [card]}

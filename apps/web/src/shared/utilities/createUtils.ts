@@ -35,11 +35,20 @@ export const generateEmptyCard = (): Card => {
 export const generateEmptyCards = (count: number): Card[] =>
     Array.from({ length: Math.max(0, Math.floor(count)) }, generateEmptyCard);
 
+/** A card as it was last rendered, and its position in the list. */
+export type CardPlace = { card: Card; at: number };
+
 /**
- * True when both id lists hold the same ids in the same order.
+ * Where a card is in the list, or -1. The position goes first: the list can
+ * hold two cards with one UUID (#382), or even the same object twice.
  */
-export const sameIds = (a: readonly string[], b: readonly string[]): boolean =>
-    a.length === b.length && a.every((id, i) => id === b[i]);
+export const cardIndex = (cards: Card[], { card, at }: CardPlace): number => {
+    if (cards[at]?.cardUUID === card.cardUUID) return at;
+    const same = cards.indexOf(card);
+    return same >= 0
+        ? same
+        : cards.findIndex(({ cardUUID }) => cardUUID === card.cardUUID);
+};
 
 export type EditorForm = Pick<
     Studyset,

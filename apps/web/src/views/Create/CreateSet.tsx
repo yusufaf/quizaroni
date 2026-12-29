@@ -24,23 +24,23 @@ import { accountLimitMessage } from 'shared/utilities/accountLimit';
 import CreateSetHeader from './CreateSetHeader';
 import { AddCardButton, AddCardIcon, CreateSetPage } from './CreateSetStyles';
 import ImportCardsModal from './ImportCardsModal/ImportCardsModal';
-import NewCardInput from './NewCardInput/NewCardInput';
+import EditorCards from './EditorCards';
 import SetModificationButtons from './SetModificationButtons';
 import SaveConflictDialog from './SaveConflictDialog';
 import { StudyLoading } from 'views/Study/shared/StudyLoadState';
 import UnsavedChangesDialog from 'components/UnsavedChangesDialog/UnsavedChangesDialog';
 import { useTakePending } from 'shared/audio/recorder/pendingTake';
 import { useUnsavedChangesGuard } from 'shared/hooks/useUnsavedChangesGuard';
-import { Virtuoso } from 'react-virtuoso';
 import { EMPTY_CARD } from 'shared/constants';
 import {
     addCard,
     addFileToCard,
+    cardIndex,
+    type CardPlace,
     type EditorForm,
     formChanged,
     generateEmptyCards,
     isEmptyCard,
-    sameIds,
 } from 'shared/utilities/createUtils';
 import { swapSides } from 'shared/utilities/cardSides';
 import { findEditorDuplicates } from 'shared/utilities/duplicateCards';
@@ -63,21 +63,8 @@ import {
 } from '@mui/material';
 import { useGlobalStore } from 'state/stores/global';
 import { useCreateSetStore } from 'state/stores/createSet';
-import {
-    DndContext,
-    closestCenter,
-    KeyboardSensor,
-    PointerSensor,
-    useSensor,
-    useSensors,
-    DragEndEvent,
-} from '@dnd-kit/core';
-import {
-    arrayMove,
-    SortableContext,
-    sortableKeyboardCoordinates,
-    verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
+import type { DragEndEvent } from '@dnd-kit/core';
+import { arrayMove } from '@dnd-kit/sortable';
 import {
     mergeTextbookCredits,
     type TextbookCredit,
@@ -89,12 +76,6 @@ import {
     type StudysetConflict,
 } from 'shared/utilities/mergeStudyset';
 import { randomUUID } from 'shared/utilities/uuid';
-
-// A constant, not an inline object: new sensor options on every render make
-// dnd-kit hand every sortable card a new context, which re-renders them all.
-const KEYBOARD_SENSOR_OPTIONS = {
-    coordinateGetter: sortableKeyboardCoordinates,
-};
 
 type SaveConflict = {
     base: Studyset;
@@ -248,11 +229,6 @@ const CreateSet = (props: Props) => {
     useBrowserTitle(t(studysetUUID ? 'pageTitles.edit' : 'pageTitles.create'));
 
     /* #region Drag and Drop */
-    const sensors = useSensors(
-        useSensor(PointerSensor),
-        useSensor(KeyboardSensor, KEYBOARD_SENSOR_OPTIONS)
-    );
-
     const handleDragEnd = useCallback((event: DragEndEvent) => {
         const { active, over } = event;
 
@@ -445,8 +421,9 @@ const CreateSet = (props: Props) => {
      * card, so the memoized card inputs that did not change can skip rendering.
      */
     const updateCardValue = useCallback(
-        (index: number, property: string, value: any) => {
+        (place: CardPlace, property: string, value: any) => {
             setCreatedSetCards((cards) => {
+                const index = cardIndex(cards, place);
                 const existingCard = cards[index];
                 if (!existingCard) return cards;
                 const newCreatedSetCards = [...cards];
@@ -461,8 +438,8 @@ const CreateSet = (props: Props) => {
     );
 
     const onColorChange = useCallback(
-        (event: any, property: string, index: number) => {
-            updateCardValue(index, property, event.hex);
+        (event: any, property: string, place: CardPlace) => {
+            updateCardValue(place, property, event.hex);
         },
         [updateCardValue]
     );
@@ -478,6 +455,10 @@ const CreateSet = (props: Props) => {
         []
     );
     const getActionsStack = useCallback(() => actionsStackRef.current, []);
+    const confirmsDeletesRef = useRef(true);
+    confirmsDeletesRef.current =
+        userData.user?.metadata?.confirmDestructiveActions !== false;
+    const confirmsDeletes = useCallback(() => confirmsDeletesRef.current, []);
 
     // Deferred so typing stays responsive on large sets; hints are keyed by
     // cardUUID and numbered from the current array at render time, so a drag
@@ -487,58 +468,6 @@ const CreateSet = (props: Props) => {
         () => findEditorDuplicates(deferredCards),
         [deferredCards]
     );
-
-    /**
-     * Render the JSX for all the card inputs.
-     * Re-computed when the "createdSetCards" array changes; every prop except
-     * "card" (and "isLast" for the last two cards) is stable, so only the
-     * edited card re-renders.
-     */
-    const cardInputs = useMemo(() => {
-        const lastIndex = createdSetCards.length - 1;
-        const positions = new Map(
-            createdSetCards.map((card, index) => [card.cardUUID, index])
-        );
-        return createdSetCards.map((card, index) => {
-            const hint = duplicateHints.get(card.cardUUID);
-            const matchPosition = hint && positions.get(hint.matchUUID);
-            const hasHint = hint !== undefined && matchPosition !== undefined;
-            return (
-                <NewCardInput
-                    key={card.cardUUID}
-                    card={card}
-                    duplicateKind={hasHint ? hint.kind : undefined}
-                    duplicateOfNumber={hasHint ? matchPosition + 1 : undefined}
-                    getActionsStack={getActionsStack}
-                    getCreatedSetCards={getCreatedSetCards}
-                    index={index}
-                    isLast={index === lastIndex}
-                    onColorChange={onColorChange}
-                    onFileAttached={onFileAttached}
-                    setActionsStack={setActionsStack}
-                    setCreatedSetCards={setCreatedSetCards}
-                    updateCardValue={updateCardValue}
-                />
-            );
-        });
-    }, [
-        createdSetCards,
-        duplicateHints,
-        getActionsStack,
-        getCreatedSetCards,
-        onColorChange,
-        onFileAttached,
-        updateCardValue,
-    ]);
-
-    /* The sortable ids only change when cards are added, removed or moved, not
-       on every keystroke, so the sortable context does not re-render every card. */
-    const sortableIdsRef = useRef<string[]>([]);
-    const nextSortableIds = createdSetCards.map((card) => card.cardUUID);
-    if (!sameIds(sortableIdsRef.current, nextSortableIds)) {
-        sortableIdsRef.current = nextSortableIds;
-    }
-    const sortableIds = sortableIdsRef.current;
 
     /* Create Set Inputs */
     const onTitleChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -710,19 +639,19 @@ const CreateSet = (props: Props) => {
                         setShowImportModal={setShowImportModal}
                     />
                 </SpacedFlexContainer>
-                {/* TODO: Virtual Scroll */}
-                <DndContext
-                    sensors={sensors}
-                    collisionDetection={closestCenter}
+                <EditorCards
+                    cards={createdSetCards}
+                    confirmsDeletes={confirmsDeletes}
+                    duplicateHints={duplicateHints}
+                    getActionsStack={getActionsStack}
+                    getCreatedSetCards={getCreatedSetCards}
+                    onColorChange={onColorChange}
                     onDragEnd={handleDragEnd}
-                >
-                    <SortableContext
-                        items={sortableIds}
-                        strategy={verticalListSortingStrategy}
-                    >
-                        {cardInputs}
-                    </SortableContext>
-                </DndContext>
+                    onFileAttached={onFileAttached}
+                    setActionsStack={setActionsStack}
+                    setCreatedSetCards={setCreatedSetCards}
+                    updateCardValue={updateCardValue}
+                />
                 <AddCardButton variant="contained" onClick={handleAddCard}>
                     <AddCardIcon />
                     {t('create.addCard')}
