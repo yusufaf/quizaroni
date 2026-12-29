@@ -389,6 +389,7 @@
     },
     "home": {
         "yourStudySets": "Deine Lernsets",
+        "mostDue": "Am meisten fällig: {{title}}",
         "toolbar": {
             "searchPlaceholder": "Lernsets durchsuchen...",
             "filtersDialogTitle": "Suchen und sortieren",
@@ -413,6 +414,7 @@
         "columns": {
             "favorited": "Favorit",
             "title": "Titel",
+            "due": "Fällig",
             "description": "Beschreibung",
             "created": "Erstellt",
             "lastViewed": "Zuletzt angesehen",

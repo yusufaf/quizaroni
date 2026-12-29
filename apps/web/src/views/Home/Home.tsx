@@ -27,6 +27,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { useDueCountsBySet } from 'shared/hooks/useDueCountsBySet';
 import { useLibrary } from 'shared/hooks/useLibrary';
 import { useUpdateStudyset } from 'state/api/studysetsAPI';
 import { useGetUser, useUpdateUserMetadata } from 'state/api/usersAPI';
@@ -37,6 +38,7 @@ import {
 } from 'shared/constants';
 import DriveBackupBanner from './DriveBackupBanner';
 import DueAssignments from './DueAssignments';
+import DueReviews from './DueReviews';
 import HomeEmptyState from './HomeEmptyState';
 import HomeFolderView from './HomeFolderView';
 import HomeGridView from './HomeGridView';
@@ -154,6 +156,7 @@ const Home = (props: Props) => {
     const { library, status: libraryStatus } = useLibrary();
     const studysets = library.data?.studysets ?? [];
     const isLibraryLoading = libraryStatus === 'loading';
+    const dueCounts = useDueCountsBySet(library.data?.studysets);
 
     const { mutate: updateStudyset } = useUpdateStudyset();
     const { mutate: updateUserMetadata } = useUpdateUserMetadata();
@@ -250,12 +253,22 @@ const Home = (props: Props) => {
             {
                 field: 'title',
                 headerName: t('home.columns.title'),
-                width: 300,
+                // Leaves room for the due count beside it on a phone.
+                width: isBelowSm ? 180 : 300,
                 renderCell: (params: GridRenderCellParams<any, any>) => (
                     <GhostLink to={`/view/${params.id}`}>
                         {params.value}
                     </GhostLink>
                 ),
+            },
+            {
+                field: 'due',
+                headerName: t('home.columns.due'),
+                type: 'number',
+                width: 80,
+                // Blank, not 0, when nothing is due.
+                valueGetter: (_value, row) =>
+                    dueCounts?.get(row.studysetUUID) ?? null,
             },
             {
                 field: 'description',
@@ -351,7 +364,7 @@ const Home = (props: Props) => {
                 },
             },
         ],
-        [t, preferredDateFormat, updateStudyset]
+        [t, preferredDateFormat, updateStudyset, dueCounts, isBelowSm]
     );
 
     // Create default visibility model where all columns are visible by default
@@ -372,6 +385,7 @@ const Home = (props: Props) => {
             return {
                 favorited: false,
                 title: true,
+                due: true,
                 description: false,
                 createdAt: false,
                 lastViewed: true,
@@ -384,6 +398,7 @@ const Home = (props: Props) => {
             return {
                 favorited: true,
                 title: true,
+                due: true,
                 description: true,
                 createdAt: false,
                 lastViewed: true,
@@ -500,6 +515,7 @@ const Home = (props: Props) => {
                     </VisuallyHidden>
                     <DriveBackupBanner />
                     <DueAssignments />
+                    <DueReviews studysets={studysets} dueCounts={dueCounts} />
                     <HomeSetsHeading variant="h5" component="h2">
                         {t('home.yourStudySets')}
                     </HomeSetsHeading>
@@ -640,12 +656,14 @@ const Home = (props: Props) => {
                                 {selectedView === HOME_LAYOUTS.GRID && (
                                     <HomeGridView
                                         studysets={searchedStudysets}
+                                        dueCounts={dueCounts}
                                         isLoading={isLibraryLoading}
                                     />
                                 )}
                                 {selectedView === HOME_LAYOUTS.HTML && (
                                     <HomeHTMLView
                                         studysets={searchedStudysets}
+                                        dueCounts={dueCounts}
                                         isLoading={isLibraryLoading}
                                     />
                                 )}
@@ -653,6 +671,7 @@ const Home = (props: Props) => {
                                     <HomeFolderView
                                         studysets={sortedStudysets}
                                         searchedStudysets={searchedStudysets}
+                                        dueCounts={dueCounts}
                                         profileLabels={
                                             userData.user?.labels ?? []
                                         }

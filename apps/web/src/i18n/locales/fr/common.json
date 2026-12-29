@@ -390,6 +390,7 @@
     },
     "home": {
         "yourStudySets": "Vos listes d'étude",
+        "mostDue": "Le plus à réviser : {{title}}",
         "toolbar": {
             "searchPlaceholder": "Rechercher des listes d'étude...",
             "filtersDialogTitle": "Rechercher et trier",
@@ -414,6 +415,7 @@
         "columns": {
             "favorited": "Favori",
             "title": "Titre",
+            "due": "À réviser",
             "description": "Description",
             "created": "Créée le",
             "lastViewed": "Dernière consultation",

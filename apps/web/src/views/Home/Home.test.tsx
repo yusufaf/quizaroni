@@ -57,6 +57,13 @@ vi.mock('react-router-dom', () => {
 vi.mock('./DueAssignments', () => ({ default: () => null }));
 vi.mock('./DriveBackupBanner', () => ({ default: () => null }));
 
+const due = vi.hoisted(() => ({
+    counts: undefined as Map<string, number> | undefined,
+}));
+vi.mock('shared/hooks/useDueCountsBySet', () => ({
+    useDueCountsBySet: () => due.counts,
+}));
+
 vi.mock('theme/useTheme', () => ({
     useTheme: () => ({ muiTheme }),
 }));
@@ -167,6 +174,7 @@ describe('Home', () => {
         studysets = [validSet, stub];
         libraryStatusCode = 200;
         libraryGate = undefined;
+        due.counts = undefined;
         fetchMock.mockClear();
         vi.stubGlobal('fetch', fetchMock);
         vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -211,6 +219,67 @@ describe('Home', () => {
         expect(
             screen.getByRole('heading', { level: 2, name: 'Your Study Sets' })
         ).toBeTruthy();
+    });
+
+    describe('due cards (#784)', () => {
+        const setElement = (title: string, view: string) =>
+            screen
+                .getByRole('link', { name: title })
+                .closest<HTMLElement>(
+                    view === 'grid' ? '.MuiCard-root' : '[role="row"], tr'
+                )!;
+
+        it.each(VIEWS)(
+            'shows the count on sets with due cards only (%s view)',
+            async (view) => {
+                studysets = [validSet, otherSet];
+                due.counts = new Map([[ID, 7]]);
+                localStorage.setItem('homeView', view);
+                renderHome();
+
+                await screen.findByText('Biology Basics');
+                const count = view === 'grid' ? '7 cards due' : '7';
+                expect(
+                    within(setElement('Biology Basics', view)).getByText(count)
+                ).toBeTruthy();
+                const other = setElement('Chemistry Basics', view);
+                expect(other.textContent).not.toMatch(/due/);
+                const cell =
+                    view === 'table'
+                        ? other.querySelector('[data-field="due"]')
+                        : view === 'html'
+                          ? other.querySelectorAll('td')[1]
+                          : undefined;
+                expect(cell?.textContent ?? '').toBe('');
+            }
+        );
+
+        it('shows the total and reviews the set with the most due', async () => {
+            studysets = [validSet, otherSet];
+            due.counts = new Map([
+                [ID, 2],
+                [ID_B, 5],
+            ]);
+            renderHome();
+
+            expect(
+                await screen.findByText('7 cards due across 2 sets')
+            ).toBeTruthy();
+            expect(screen.getByText('Most due: Chemistry Basics')).toBeTruthy();
+            expect(
+                screen
+                    .getByRole('link', { name: 'Review' })
+                    .getAttribute('href')
+            ).toBe(`/study/${ID_B}/review`);
+        });
+
+        it('says nothing when nothing is due', async () => {
+            due.counts = new Map();
+            renderHome();
+
+            await screen.findByText('Biology Basics');
+            expect(screen.queryByRole('link', { name: 'Review' })).toBeNull();
+        });
     });
 
     it('credits the creator on a grid card', async () => {

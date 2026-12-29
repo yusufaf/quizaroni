@@ -400,6 +400,7 @@
     },
     "home": {
         "yourStudySets": "Tus Sets de Estudio",
+        "mostDue": "Con más pendientes: {{title}}",
         "toolbar": {
             "searchPlaceholder": "Buscar sets de estudio...",
             "searchLabel": "Buscar sets de estudio",
@@ -426,6 +427,7 @@
         "columns": {
             "favorited": "Favorito",
             "title": "Título",
+            "due": "Pendientes",
             "description": "Descripción",
             "created": "Creado",
             "lastViewed": "Última Vista",

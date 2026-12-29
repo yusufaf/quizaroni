@@ -9,11 +9,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 type Props = {
     studysets: Studyset[];
     isLoading?: boolean;
+    // Cards due per set, undefined until the first count is done.
+    dueCounts?: ReadonlyMap<string, number>;
 };
 
 const cardsPerPage = 6;
 
-const HomeGridView = ({ studysets, isLoading = false }: Props) => {
+const HomeGridView = ({ studysets, isLoading = false, dueCounts }: Props) => {
     const [page, setPage] = useState<number>(1);
 
     const onPageChange = (
@@ -67,7 +69,10 @@ const HomeGridView = ({ studysets, isLoading = false }: Props) => {
                                 ease: [0.4, 0, 0.2, 1],
                             }}
                         >
-                            <HomeStudySetCard studyset={studyset} />
+                            <HomeStudySetCard
+                                studyset={studyset}
+                                dueCount={dueCounts?.get(studyset.studysetUUID)}
+                            />
                         </motion.div>
                     ))}
                 </AnimatePresence>

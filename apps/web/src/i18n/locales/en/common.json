@@ -399,6 +399,7 @@
     },
     "home": {
         "yourStudySets": "Your Study Sets",
+        "mostDue": "Most due: {{title}}",
         "toolbar": {
             "searchPlaceholder": "Search study sets...",
             "searchLabel": "Search study sets",
@@ -425,6 +426,7 @@
         "columns": {
             "favorited": "Favorited",
             "title": "Title",
+            "due": "Due",
             "description": "Description",
             "created": "Created",
             "lastViewed": "Last Viewed",

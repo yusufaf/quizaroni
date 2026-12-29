@@ -38,7 +38,7 @@ If a teacher created your account, Quizaroni asks you to choose your own passwor
 
 The top bar has:
 
-- **Home**: your study sets.
+- **Home**: your study sets, and how many cards are due in each.
 - **Explore**: public sets from other people.
 - **Classes**: your classes, when your server has them turned on.
 - **Create Study Set**: start a new set.

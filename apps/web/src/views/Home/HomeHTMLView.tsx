@@ -18,10 +18,13 @@ import { formatDateUsingPreferred } from 'shared/utilities/general';
 type Props = {
     studysets: Studyset[];
     isLoading?: boolean;
+    // Cards due per set, undefined until the first count is done.
+    dueCounts?: ReadonlyMap<string, number>;
 };
 
 const HTML_TABLE_COLUMNS = [
     'title',
+    'due',
     'description',
     'created',
     'lastViewed',
@@ -30,7 +33,7 @@ const HTML_TABLE_COLUMNS = [
     'favorited',
 ] as const;
 
-const HomeHTMLView = ({ studysets, isLoading = false }: Props) => {
+const HomeHTMLView = ({ studysets, isLoading = false, dueCounts }: Props) => {
     const { t } = useTranslation();
     const [localSelectedStudyset, setLocalSelectedStudyset] =
         useState<Studyset | null>(null);
@@ -84,6 +87,9 @@ const HomeHTMLView = ({ studysets, isLoading = false }: Props) => {
                                         >
                                             {studyset.title}
                                         </GhostLink>
+                                    </td>
+                                    <td>
+                                        {dueCounts?.get(studyset.studysetUUID)}
                                     </td>
                                     <td>{studyset.description}</td>
                                     <td>

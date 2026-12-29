@@ -29,6 +29,8 @@ type Props = {
     openFolder: OpenFolder | null;
     searchText: string;
     isLoading?: boolean;
+    // Cards due per set, undefined until the first count is done.
+    dueCounts?: ReadonlyMap<string, number>;
 };
 
 const HomeFolderView = ({
@@ -38,6 +40,7 @@ const HomeFolderView = ({
     openFolder,
     searchText,
     isLoading = false,
+    dueCounts,
 }: Props) => {
     const { t } = useTranslation();
     const locale = dateLocale();
@@ -119,6 +122,7 @@ const HomeFolderView = ({
                         key={openHref}
                         studysets={inFolder.filter((set) => matches.has(set))}
                         isLoading={isLoading}
+                        dueCounts={dueCounts}
                     />
                 )}
             </>
@@ -194,7 +198,9 @@ const HomeFolderView = ({
                     ))}
                 </FolderGrid>
             )}
-            {shownSets.length > 0 && <HomeGridView studysets={shownSets} />}
+            {shownSets.length > 0 && (
+                <HomeGridView studysets={shownSets} dueCounts={dueCounts} />
+            )}
         </>
     );
 };

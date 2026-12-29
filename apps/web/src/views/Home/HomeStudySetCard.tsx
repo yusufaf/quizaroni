@@ -1,5 +1,5 @@
 import { Favorite, FavoriteBorder, MoreHoriz } from '@mui/icons-material/';
-import { Chip, IconButton, Tooltip, Typography } from '@mui/material/';
+import { Box, Chip, IconButton, Tooltip, Typography } from '@mui/material/';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
@@ -31,8 +31,9 @@ import { useUpdateStudyset } from 'state/api/studysetsAPI';
 
 type Props = {
     studyset: Studyset;
+    dueCount?: number;
 };
-const HomeStudySetCard = ({ studyset }: Props) => {
+const HomeStudySetCard = ({ studyset, dueCount = 0 }: Props) => {
     const {
         cards,
         createdAt,
@@ -46,7 +47,7 @@ const HomeStudySetCard = ({ studyset }: Props) => {
     } = studyset;
 
     const navigate = useNavigate();
-    const { t } = useTranslation();
+    const { t } = useTranslation(['common', 'study']);
     const { muiTheme } = useTheme();
 
     const { setSelectedStudySet } = useStudySetsStore();
@@ -145,13 +146,28 @@ const HomeStudySetCard = ({ studyset }: Props) => {
                         {description}
                     </CardDescription>
                     <CardInfo>
-                        <Chip
-                            label={t('home.cardCount', { count: cards.length })}
-                            size="small"
-                            color="primary"
-                            variant="outlined"
-                            sx={{ fontWeight: 600 }}
-                        />
+                        <Box sx={{ display: 'flex', gap: '0.5rem' }}>
+                            <Chip
+                                label={t('home.cardCount', {
+                                    count: cards.length,
+                                })}
+                                size="small"
+                                color="primary"
+                                variant="outlined"
+                                sx={{ fontWeight: 600, flex: 1 }}
+                            />
+                            {dueCount > 0 && (
+                                <Chip
+                                    label={t('review.dueCount', {
+                                        ns: 'study',
+                                        count: dueCount,
+                                    })}
+                                    size="small"
+                                    color="primary"
+                                    sx={{ fontWeight: 600, flex: 1 }}
+                                />
+                            )}
+                        </Box>
                         <SpacedContainer>
                             <Typography>{t('home.columns.created')}</Typography>
                             <Typography>

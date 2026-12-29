@@ -30,7 +30,9 @@ A session has at most 40 cards, so coming back after a break doesn't mean hundre
 
 The number of new cards per session is 20. Change it with **New cards per session** in the [study settings](/guide/study-modes/#study-settings). If you set it above 40, a session can hold that many cards.
 
-Sets with cards due also show up on **Explore**, under **Due for review**, with a **Review** button.
+**Home** shows how many cards are due in each of your sets, and the total above the list. **Review** next to the total opens the set with the most cards due. **Explore** has the same button, under **Due for review**.
+
+Sets shared with you in a class aren't counted there. Open the class set to see its due cards.
 
 ## Card mastery
 

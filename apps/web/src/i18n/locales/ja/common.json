@@ -387,6 +387,7 @@
     },
     "home": {
         "yourStudySets": "マイ学習セット",
+        "mostDue": "最も多いセット: {{title}}",
         "toolbar": {
             "searchPlaceholder": "学習セットを検索...",
             "filtersDialogTitle": "検索と並べ替え",
@@ -411,6 +412,7 @@
         "columns": {
             "favorited": "お気に入り",
             "title": "タイトル",
+            "due": "復習対象",
             "description": "説明",
             "created": "作成日",
             "lastViewed": "最終閲覧日",

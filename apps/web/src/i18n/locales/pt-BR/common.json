@@ -390,6 +390,7 @@
     },
     "home": {
         "yourStudySets": "Seus Conjuntos de Estudo",
+        "mostDue": "Com mais pendentes: {{title}}",
         "toolbar": {
             "searchPlaceholder": "Buscar conjuntos de estudo...",
             "filtersDialogTitle": "Buscar e ordenar",
@@ -414,6 +415,7 @@
         "columns": {
             "favorited": "Favorito",
             "title": "Título",
+            "due": "Pendentes",
             "description": "Descrição",
             "created": "Criado",
             "lastViewed": "Última Visualização",
