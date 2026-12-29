@@ -51,7 +51,7 @@ import {
     DuplicateContext,
 } from './cardNumber';
 import {
-    DRAG_HINT_ID,
+    HANDLE_ATTRIBUTES,
     HANDLE_POPPER_PROPS,
     type SortSlot,
 } from '../CardSorting';
@@ -474,13 +474,7 @@ const CardBody = memo(function CardBody({
                 >
                     <IconButton
                         ref={setHandle}
-                        // What useSortable would add. CardSorting sets
-                        // aria-pressed.
-                        role="button"
-                        tabIndex={0}
-                        aria-disabled={false}
-                        aria-roledescription="sortable"
-                        aria-describedby={DRAG_HINT_ID}
+                        {...HANDLE_ATTRIBUTES}
                         onPointerDown={(e) =>
                             slot.listeners?.onPointerDown?.(e)
                         }

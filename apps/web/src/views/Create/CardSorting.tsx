@@ -16,8 +16,17 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { memo, useLayoutEffect } from 'react';
 
-/** The id of dnd-kit's hidden instructions, which every handle points at. */
-export const DRAG_HINT_ID = 'card-drag-hint';
+// The id of dnd-kit's hidden instructions.
+const DRAG_HINT_ID = 'card-drag-hint';
+
+/** What useSortable would put on a handle. aria-pressed is set below. */
+export const HANDLE_ATTRIBUTES = {
+    role: 'button',
+    tabIndex: 0,
+    'aria-disabled': false,
+    'aria-roledescription': 'sortable',
+    'aria-describedby': DRAG_HINT_ID,
+};
 
 /**
  * Where the handles' tooltips go. In <body>, a tooltip that closes makes
