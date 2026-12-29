@@ -20,6 +20,7 @@ import {
 import AddAudioButton from './AddAudioButton';
 import AddImageButton from './AddImageButton';
 import FilePreview from './FilePreview';
+import GrowingTextarea from './GrowingTextarea';
 import ImagePreview from './ImagePreview';
 import ImageSearchDialog from './ImageSearchDialog';
 import RecordDialog from './RecordDialog';
@@ -498,9 +499,9 @@ const NewCardInput = ({
                                 updateCardValue(index, 'term', e.target.value)
                             }
                             multiline
-                            maxRows={4}
                             value={term}
                             InputProps={{
+                                inputComponent: GrowingTextarea,
                                 style: {
                                     color: displayTextColor
                                         ? localTextColor
@@ -584,9 +585,9 @@ const NewCardInput = ({
                                 )
                             }
                             multiline
-                            maxRows={4}
                             value={definition}
                             InputProps={{
+                                inputComponent: GrowingTextarea,
                                 style: {
                                     color: displayTextColor
                                         ? localTextColor
