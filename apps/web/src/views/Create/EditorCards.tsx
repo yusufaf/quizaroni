@@ -13,6 +13,7 @@ import type { Card } from 'shared/types';
 import { cardKeys } from 'shared/utilities/cardKeys';
 import type { EditorDuplicate } from 'shared/utilities/duplicateCards';
 import { useImageSearchEnabled } from 'state/api/imagesAPI';
+import { useHeightsAtWidth } from './cardHeights';
 import CardSorting, { type SortSlot, type SortSlots } from './CardSorting';
 import NewCardInput from './NewCardInput/NewCardInput';
 
@@ -71,6 +72,8 @@ const EditorCards = ({
 
     const slots = useRef<SortSlots>(new Map()).current;
     for (const key of keys) if (!slots.has(key)) slots.set(key, newSlot());
+    const list = useRef<HTMLDivElement>(null);
+    useHeightsAtWidth(list, slots);
     useLayoutEffect(() => {
         keys.forEach((key, i) => {
             slots.get(key)!.at = i;
@@ -93,6 +96,7 @@ const EditorCards = ({
         // Typing into an old card would overwrite the new one, so the list can't
         // be used while it waits. React 18 only knows inert as an attribute.
         <CardList
+            ref={list}
             aria-busy={waiting || undefined}
             {...(waiting && { inert: '' })}
         >

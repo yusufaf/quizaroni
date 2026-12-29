@@ -56,6 +56,7 @@ import {
     HANDLE_POPPER_PROPS,
     type SortSlot,
 } from '../CardSorting';
+import { learnHeights } from '../cardHeights';
 import { accountLimitMessage } from 'shared/utilities/accountLimit';
 import {
     addCard,
@@ -780,19 +781,10 @@ const NewCardInput = ({
         },
         [slot]
     );
-    // Lay the card out once wherever it is. The browser then knows its height,
-    // and scrolling to it doesn't move the page.
-    useLayoutEffect(() => {
-        const { card } = slot;
-        if (!card) return;
-        card.style.contentVisibility = 'visible';
-        let frame = requestAnimationFrame(() => {
-            frame = requestAnimationFrame(() => {
-                card.style.contentVisibility = '';
-            });
-        });
-        return () => cancelAnimationFrame(frame);
-    }, [slot]);
+    useLayoutEffect(
+        () => (slot.card ? learnHeights([slot.card]) : undefined),
+        [slot]
+    );
     const hint = useMemo(
         () => (kind && number !== undefined ? { kind, number } : undefined),
         [kind, number]
