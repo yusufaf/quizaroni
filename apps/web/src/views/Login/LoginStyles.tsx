@@ -16,6 +16,10 @@ export const LoginContainer = styled(Box)({
     textAlign: 'center',
     fontSize: '1rem',
     position: 'relative',
+    // The 360px forms plus padding: a long message wraps instead of
+    // widening the card.
+    boxSizing: 'border-box',
+    maxWidth: 400,
 });
 
 export const LoginTitle = styled(Typography)({
