@@ -14,10 +14,15 @@ const mocks = vi.hoisted(() => ({
     status: { isPending: true, isError: false } as Query,
     classes: { isPending: true, isError: false } as Query,
     isTeacher: false,
+    role: 'user',
 }));
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k }),
+}));
+
+vi.mock('shared/auth/session/SessionProvider', () => ({
+    useSession: () => ({ user: { id: 'u1', role: mocks.role } }),
 }));
 
 vi.mock('state/api/teacherAPI', () => ({
@@ -34,6 +39,7 @@ beforeEach(() => {
     mocks.status = { isPending: true, isError: false };
     mocks.classes = { isPending: true, isError: false };
     mocks.isTeacher = false;
+    mocks.role = 'user';
 });
 
 const done = (data: unknown): Query => ({
@@ -74,6 +80,38 @@ describe('Classes', () => {
         expect(screen.getByRole('alert').textContent).toBe(
             'classes.loadFailed'
         );
+    });
+
+    it.each([
+        ['self_declared', 'user', 'turnOn'],
+        ['admin_approved', 'admin', 'turnOn'],
+        ['admin_approved', 'user', 'ask'],
+    ])('links to teacher features: %s, %s', (policy, role, key) => {
+        mocks.role = role;
+        mocks.status = done({
+            enabled: true,
+            policy,
+            status: 'none',
+            createdByTeacher: false,
+        });
+        renderPage();
+        expect(
+            screen
+                .getByRole('link', { name: `classes.teacherHint.${key}` })
+                .getAttribute('href')
+        ).toBe('/profile?tab=Account');
+    });
+
+    it('says a teacher request is waiting, with no link', () => {
+        mocks.status = done({
+            enabled: true,
+            policy: 'admin_approved',
+            status: 'pending',
+            createdByTeacher: false,
+        });
+        renderPage();
+        expect(screen.getByText('classes.teacherHint.pending')).toBeTruthy();
+        expect(screen.queryByRole('link')).toBeNull();
     });
 
     it('lets anyone join, but only teachers create', () => {

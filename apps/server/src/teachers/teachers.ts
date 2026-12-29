@@ -1,7 +1,7 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { isTeacherPolicy, type TeacherPolicy } from '../config';
 import type { Db } from '../db';
-import { teacher, user } from '../db/schema';
+import { provisionedAccount, teacher, user } from '../db/schema';
 import { getSetting, SETTING } from '../settings';
 
 const LIST_MAX = 200;
@@ -36,6 +36,16 @@ export function getTeacherStatus(db: Reader, userId: string): TeacherStatus {
 
 export function isTeacher(db: Reader, userId: string): boolean {
     return getTeacherStatus(db, userId) === 'approved';
+}
+
+// Whether a teacher made this account for a student from a class roster.
+export function isCreatedByTeacher(db: Reader, userId: string): boolean {
+    const row = db
+        .select({ userId: provisionedAccount.userId })
+        .from(provisionedAccount)
+        .where(eq(provisionedAccount.userId, userId))
+        .get();
+    return row !== undefined;
 }
 
 // Read from the database, not the session, which Better Auth may cache.

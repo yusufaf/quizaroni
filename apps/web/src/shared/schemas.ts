@@ -617,6 +617,7 @@ export const TeacherStatusResponseSchema = z.discriminatedUnion('enabled', [
         leaderboards: z.boolean().optional(),
         policy: z.enum(['admin_approved', 'self_declared']),
         status: TeacherStatusSchema,
+        createdByTeacher: z.boolean().optional(),
     }),
 ]);
 

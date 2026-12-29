@@ -7,6 +7,7 @@ import { noStore, requireSession, type SessionEnv } from '../http/session';
 import {
     getTeacherStatus,
     isAdminUser,
+    isCreatedByTeacher,
     requestTeacher,
     teacherPolicy,
 } from './teachers';
@@ -40,12 +41,14 @@ export function teacherRoutes(deps: {
     // knows whether to show any teacher UI.
     routes.get('/status', (c) => {
         if (!enabled) return c.json({ enabled: false });
+        const userId = c.get('userId');
         return c.json({
             enabled: true,
             stream,
             leaderboards,
             policy: teacherPolicy(db),
-            status: getTeacherStatus(db, c.get('userId')),
+            status: getTeacherStatus(db, userId),
+            createdByTeacher: isCreatedByTeacher(db, userId),
         });
     });
 

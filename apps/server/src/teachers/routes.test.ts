@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { instanceSettings, user } from '../db/schema';
+import { instanceSettings, provisionedAccount, user } from '../db/schema';
 import { SETTING } from '../settings';
 import {
     ADMIN_EMAIL,
@@ -120,6 +120,20 @@ describe('with the classes flag on', () => {
         }
     });
 
+    test('the status marks an account a teacher created', async () => {
+        const { h } = await setup(true);
+        const u = await signUp(h);
+        // The class and teacher can be gone; the account still counts.
+        h.db
+            .insert(provisionedAccount)
+            .values({ userId: userIdOf(h, u.email), createdAt: new Date() })
+            .run();
+        expect(await (await status(h, u.cookie)).json()).toMatchObject({
+            status: 'none',
+            createdByTeacher: true,
+        });
+    });
+
     test('self_declared: a request makes the user a teacher', async () => {
         const { h } = await setup(true);
         setPolicy(h, 'self_declared');
@@ -130,6 +144,7 @@ describe('with the classes flag on', () => {
             leaderboards: false,
             policy: 'self_declared',
             status: 'none',
+            createdByTeacher: false,
         });
         expect((await createClass(h, u.cookie)).status).toBe(403);
 

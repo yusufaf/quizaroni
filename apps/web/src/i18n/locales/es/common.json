@@ -1289,6 +1289,12 @@
         "title": "Clases",
         "empty": "Todavía no tienes clases.",
         "loadFailed": "No se pudieron cargar tus clases.",
+        "teacherHint": {
+            "question": "¿Eres docente?",
+            "turnOn": "Activar funciones de docente",
+            "ask": "Solicitar ser docente",
+            "pending": "Tu solicitud para usar las funciones de docente está esperando la aprobación de un administrador."
+        },
         "deleteBlocked": {
             "single": "«{{title}}» no se eliminó porque está asignado en {{classes}}. Elimina primero sus tareas allí o pídeselo al propietario de la clase. Al eliminar una tarea también se eliminan los resultados de sus estudiantes.",
             "multiple": "No se eliminó nada. Estos sets están asignados en una clase: {{titles}}. Déjalos fuera o elimina primero sus tareas. Al eliminar una tarea también se eliminan los resultados de sus estudiantes."

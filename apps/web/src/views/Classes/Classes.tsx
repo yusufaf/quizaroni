@@ -22,6 +22,7 @@ import { type ClassSummary, useClasses } from 'state/api/classesAPI';
 import { useIsTeacher, useTeacherStatus } from 'state/api/teacherAPI';
 import NotFound from 'views/NotFound/NotFound';
 import CreateClassDialog from './CreateClassDialog';
+import TeacherHint from './TeacherHint';
 
 const ClassList = ({
     title,
@@ -163,7 +164,10 @@ const Classes = () => {
                         </Button>
                     )}
                 </Stack>
-                <JoinForm />
+                <Stack spacing={2}>
+                    <JoinForm />
+                    <TeacherHint />
+                </Stack>
                 {classes.isPending && <LoadingIndicator />}
                 {classes.isError && (
                     <Alert severity="error" role="alert">
