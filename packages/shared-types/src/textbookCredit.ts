@@ -60,6 +60,9 @@ export function readTextbookCredit(value: unknown): TextbookCredit | undefined {
 // Any page of a book is the same book.
 const bookOf = ({ url }: TextbookCredit) => url.split('/pages/')[0]!;
 
+export const isSameTextbook = (a: TextbookCredit, b: TextbookCredit): boolean =>
+    bookOf(a) === bookOf(b);
+
 /**
  * Every credit in the lists, one per book. The first one for a book stands,
  * so a list put first can be added to but never changed.

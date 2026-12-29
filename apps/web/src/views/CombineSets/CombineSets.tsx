@@ -136,7 +136,9 @@ const CombineSets = () => {
             const credits = mergeTextbookCredits(
                 ...combinedSets.map((s) => s.credits)
             );
-            const baseMetadata = combinedSets[0]?.metadata || {};
+            // The new set is no longer one textbook chapter.
+            const { textbook: _textbook, ...baseMetadata } =
+                combinedSets[0]?.metadata ?? {};
 
             // One request, so a failure can't leave an empty set behind (#223).
             const res = await createStudyset({

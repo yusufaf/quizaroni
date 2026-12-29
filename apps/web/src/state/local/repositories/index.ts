@@ -3,6 +3,7 @@ export { UserRepository, userRepository } from './UserRepository';
 export {
     CardProgressRepository,
     cardProgressRepository,
+    type StudyStats,
 } from './CardProgressRepository';
 export {
     GamificationRepository,

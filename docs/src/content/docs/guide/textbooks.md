@@ -1,6 +1,6 @@
 ---
 title: Sets from textbooks
-description: Turn the key terms of free OpenStax textbooks into study sets, one for each chapter.
+description: Study the key terms of free OpenStax textbooks chapter by chapter, and see how far you've got.
 sidebar:
   order: 3.5
 ---
@@ -11,13 +11,35 @@ Available when your server has textbooks turned on. Admins: see [`QZ_TEXTBOOKS`]
 
 [OpenStax](https://openstax.org/) publishes free college textbooks. Quizaroni can turn the key terms at the end of a chapter into a study set, with each term on one side and its definition on the other.
 
-## Make sets from a book
+## Study a chapter
 
 1. Sign in, then select **Textbooks** on **Home**. **Browse textbooks** on the import page goes to the same place.
 2. Find your book. Type part of its title into **Search books**, or select a subject.
-3. Select the book, then tick the chapters you want. **Select all chapters** ticks every one. To see a chapter's cards first, select **Preview** next to it.
-4. Select **Continue** and check the list under **New sets**.
-5. Select **Create set**. With more than one set, the button says how many, for example **Create 3 sets**.
+3. Select the book, then a chapter. The chapter's page lists its cards.
+4. Select **Study**. If you don't have a set for the chapter yet, this makes one. It opens in [**Review Due**](/guide/study-modes/#review-due), which starts with a few new cards instead of the whole chapter.
+
+To send someone to a chapter, select **Copy link** on its page. They need an account on the same server to open it.
+
+## See how far you've got
+
+The book's page shows each chapter's progress, such as "41 of 88 cards studied · 12 due". A check mark means you've studied every card in the chapter.
+
+- **Continue** opens the chapter you studied last while it has new or due cards, then the next one with new cards. Before you've studied anything, it says **Start**.
+- **Review … due cards** appears when another chapter has cards due. It opens the one with the most in **Review Due**.
+- When nothing is new or due, the page says when your next review is.
+
+You can study the chapters in any order.
+
+A set still counts for its chapter if you rename it, change some of its cards or save it from someone else. If you have several sets for a chapter, the page shows the one you studied last. A set that combines several chapters doesn't count for any of them.
+
+If the page says **Couldn't load your progress.**, select **Try again**.
+
+## Add several chapters at once
+
+1. On the book's page, select **Add several chapters**.
+2. Tick the chapters you want. **Select all chapters** ticks every one. To see a chapter's cards first, select **Preview** next to it.
+3. Select **Continue** and check the list under **New sets**.
+4. Select **Create set**. With more than one set, the button says how many, for example **Create 3 sets**.
 
 Each chapter becomes its own set, named after the book and the chapter, such as "Biology 2e, Ch. 4: Cell Structure". The sets also get the book's title as a label, so you can find them together on **Home**. To study several chapters at once, [combine their sets](/guide/create-a-set/#combine-sets).
 

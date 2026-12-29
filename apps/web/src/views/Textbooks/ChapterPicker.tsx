@@ -12,6 +12,7 @@ import type { Textbook, TextbookChapter } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import { strictKey } from 'shared/utilities/duplicateCards';
 import { useGetAllStudysets } from 'state/api/studysetsAPI';
+import ChapterCards from './ChapterCards';
 import { chapterSetTitle } from './textbookSets';
 
 // The bar's height with a wrapped line, and a little space.
@@ -83,31 +84,11 @@ const ChapterRow = ({ chapter, checked, inLibrary, onToggle }: RowProps) => {
                 </Button>
             </Box>
             {open && (
-                <Box
-                    component="dl"
+                <ChapterCards
                     id={previewId}
-                    lang="en"
-                    sx={{ m: 0, pl: { xs: 1, sm: 4 }, pb: 1 }}
-                >
-                    {cards.map(({ term, definition }, index) => (
-                        <Box key={index} sx={{ py: 0.75 }}>
-                            <Typography
-                                component="dt"
-                                variant="body2"
-                                fontWeight={600}
-                            >
-                                {term}
-                            </Typography>
-                            <Typography
-                                component="dd"
-                                variant="body2"
-                                sx={{ m: 0 }}
-                            >
-                                {definition}
-                            </Typography>
-                        </Box>
-                    ))}
-                </Box>
+                    cards={cards}
+                    sx={{ pl: { xs: 1, sm: 4 }, pb: 1 }}
+                />
             )}
         </Box>
     );
@@ -142,10 +123,6 @@ const ChapterPicker = ({
         (total, chapter) => total + chapter.cards.length,
         0
     );
-    const skipped = chapters.reduce(
-        (total, chapter) => total + chapter.skipped,
-        0
-    );
     const allSelected = ticked.length === chapters.length;
     const someSelected = ticked.length > 0 && !allSelected;
 
@@ -165,11 +142,6 @@ const ChapterPicker = ({
                     },
                 }}
             />
-            {skipped > 0 && (
-                <Typography variant="body2" color="text.secondary">
-                    {t('textbooks.skipped', { count: skipped })}
-                </Typography>
-            )}
             <Box role="group" aria-labelledby={headingId}>
                 <FormControlLabel
                     control={

@@ -152,6 +152,25 @@ describe('CombineSets', () => {
         delete SET_B.credits;
     });
 
+    it('is no longer the textbook chapter its first set was', async () => {
+        const { metadata } = SET_A;
+        SET_A.metadata = {
+            terminology: 'Term/Definition',
+            textbook: { slug: 'biology-2e', chapter: 4 },
+        } as Studyset['metadata'];
+        createMock.mockImplementation(async (s: { studysetUUID: string }) => ({
+            studyset: { studysetUUID: s.studysetUUID },
+        }));
+
+        combineBothSets();
+
+        await waitFor(() => expect(navigateSpy).toHaveBeenCalled());
+        expect(createMock.mock.calls[0]![0].metadata).toEqual({
+            terminology: 'Term/Definition',
+        });
+        SET_A.metadata = metadata;
+    });
+
     it('shows an error and keeps the page usable when the combine fails', async () => {
         createMock.mockRejectedValue(new Error('boom'));
         const consoleSpy = vi

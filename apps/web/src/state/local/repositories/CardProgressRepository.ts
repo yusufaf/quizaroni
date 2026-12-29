@@ -40,6 +40,24 @@ const pendingRow = (
 
 // Repository for FSRS card progress - always hits local Dexie DB. Writes are
 // marked pending until sync/cardProgressSync uploads them (#289).
+// The library is only loosely validated, so malformed cards are skipped.
+const cardIdsOf = (cards: readonly unknown[]): Set<UUID> => {
+    const ids = new Set<UUID>();
+    for (const card of cards) {
+        const cardUUID = (card as { cardUUID?: unknown } | null)?.cardUUID;
+        if (typeof cardUUID === 'string') ids.add(cardUUID);
+    }
+    return ids;
+};
+
+export type StudyStats = {
+    studied: number;
+    due: number;
+    /** ISO times, null when nothing has been studied. */
+    lastStudied: string | null;
+    nextReview: string | null;
+};
+
 export class CardProgressRepository {
     private db = getDatabase();
     private migrated = false;
@@ -96,14 +114,7 @@ export class CardProgressRepository {
         await this.ensureMigrated();
         const cardsBySet = new Map<UUID, Set<UUID>>();
         for (const { studysetUUID, cards } of studysets) {
-            const ids = new Set<UUID>();
-            // The library is only loosely validated, so skip malformed cards.
-            for (const card of cards as unknown[]) {
-                const cardUUID = (card as { cardUUID?: unknown } | null)
-                    ?.cardUUID;
-                if (typeof cardUUID === 'string') ids.add(cardUUID);
-            }
-            cardsBySet.set(studysetUUID, ids);
+            cardsBySet.set(studysetUUID, cardIdsOf(cards));
         }
 
         const due = await this.db.cardProgress
@@ -116,6 +127,50 @@ export class CardProgressRepository {
             counts.set(studysetUUID, (counts.get(studysetUUID) ?? 0) + 1);
         }
         return counts;
+    }
+
+    // How far each of these sets has been studied, counting only cards still in
+    // it. Every set gets an entry.
+    async getStudyStats(
+        studysets: readonly Pick<Studyset, 'studysetUUID' | 'cards'>[],
+        now: Date = new Date()
+    ): Promise<Map<UUID, StudyStats>> {
+        await this.ensureMigrated();
+        const nowIso = now.toISOString();
+        const stats = new Map<UUID, StudyStats>();
+        const cardsBySet = new Map<UUID, Set<UUID>>();
+        for (const { studysetUUID, cards } of studysets) {
+            stats.set(studysetUUID, {
+                studied: 0,
+                due: 0,
+                lastStudied: null,
+                nextReview: null,
+            });
+            cardsBySet.set(studysetUUID, cardIdsOf(cards));
+        }
+        const rows = await this.db.cardProgress
+            .where('studysetUUID')
+            .anyOf([...stats.keys()])
+            .toArray();
+        for (const {
+            cardUUID,
+            studysetUUID,
+            nextReview,
+            lastStudied,
+        } of rows) {
+            const entry = stats.get(studysetUUID);
+            if (!entry || !cardsBySet.get(studysetUUID)?.has(cardUUID))
+                continue;
+            entry.studied += 1;
+            if (nextReview <= nowIso) entry.due += 1;
+            if (!entry.nextReview || nextReview < entry.nextReview) {
+                entry.nextReview = nextReview;
+            }
+            if (!entry.lastStudied || lastStudied > entry.lastStudied) {
+                entry.lastStudied = lastStudied;
+            }
+        }
+        return stats;
     }
 
     // Latest lastStudied per set, in epoch ms. Legacy rows with no set and
