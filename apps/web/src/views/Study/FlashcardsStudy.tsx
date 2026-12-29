@@ -142,7 +142,6 @@ const FlashcardsStudy = ({
         ? storedSession
         : null;
     const lastSettings = useLastSessionSettings(sessionMode, activeSession);
-    const changeSettings = useChangeSettings(sessionMode, cards);
     const progressVersion = useCardProgressVersion();
 
     const [flipped, setFlippedState] = useState(false);
@@ -241,6 +240,17 @@ const FlashcardsStudy = ({
         () => reviewSession?.newCards.map((c) => c.cardUUID),
         [reviewSession]
     );
+    // Where Shuffle off puts the cards back: in review, most overdue first.
+    const inRetry = !!activeSession?.retryCardUUIDs;
+    const setOrder = useMemo(() => {
+        if (!reviewState || inRetry) return cards;
+        const byId = new Map(cards.map((c) => [c.cardUUID, c]));
+        return [
+            ...[...reviewState.due].flatMap((id) => byId.get(id) ?? []),
+            ...cards.filter((c) => !reviewState.due.has(c.cardUUID)),
+        ];
+    }, [cards, reviewState, inRetry]);
+    const changeSettings = useChangeSettings(sessionMode, setOrder);
     // For the results of a finished review, from the reloaded queue.
     const reviewLeft = useMemo((): ReviewLeft => {
         if (dueFailed) return 'failed';
@@ -318,8 +328,7 @@ const FlashcardsStudy = ({
                             !reviewState.studied.has(id))
                 )
         );
-        // Left after its last answer: start the next session.
-        return pending.length > 0 ? pending : sessionCards;
+        return pending;
     }, [
         activeSession?.retryCardUUIDs,
         activeSession?.newCardUUIDs,
@@ -329,7 +338,18 @@ const FlashcardsStudy = ({
         cards,
         sessionCards,
     ]);
-    useResumeCheck(activeSession, studyset.cards, expectedCards);
+    // A review left after its last answer: start the next session.
+    const reviewFinished =
+        !!reviewMode &&
+        !!activeSession?.cards.every((c) =>
+            activeSession.answers.some((a) => a.cardUUID === c.cardUUID)
+        );
+    useResumeCheck(
+        activeSession,
+        studyset.cards,
+        expectedCards,
+        reviewFinished
+    );
 
     // In review mode, load which cards are due and which are new before
     // starting the session.
@@ -555,7 +575,6 @@ const FlashcardsStudy = ({
 
     // Assignment accuracy is per session, so no partial retries.
     const onRetryMissed = assignmentId ? undefined : handleRetryMissed;
-    const inRetry = !!activeSession?.retryCardUUIDs;
 
     // A finished review shows its results on their own; the next session
     // starts from the reloaded queue (#526).

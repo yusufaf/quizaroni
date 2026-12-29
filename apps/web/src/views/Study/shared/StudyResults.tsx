@@ -207,7 +207,7 @@ const StudyResults = ({
                         <Box sx={{ textAlign: 'center' }}>
                             <Typography variant="h6" component="p">
                                 {t('results.cardsStudied', {
-                                    count: totalCards,
+                                    count: result.answeredCards ?? totalCards,
                                 })}
                             </Typography>
                             <Typography role="status" color="text.secondary">

@@ -206,6 +206,8 @@ export type StudySessionResult = {
     studysetUUID: UUID;
     mode: StudyMode;
     totalCards: number;
+    // Different cards answered: cards can be passed over without an answer.
+    answeredCards?: number;
     correctAnswers: number;
     score: number;
     timeSpent: number;

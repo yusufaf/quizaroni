@@ -1,11 +1,4 @@
-import {
-    useState,
-    useEffect,
-    useLayoutEffect,
-    useCallback,
-    useMemo,
-    useRef,
-} from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
     Box,
     Card,
@@ -158,18 +151,6 @@ const MatchingStudy = ({
         [activeSession?.retryCardUUIDs, cards]
     );
     useResumeCheck(activeSession, studyset.cards, expectedCards);
-
-    // A session with no match yet hasn't really started: time away from it
-    // mustn't count, or use up the time bonus. Runs after the resume check, so
-    // it reads the session that check left behind.
-    useLayoutEffect(() => {
-        const { activeSession: current } = useStudySessionStore.getState();
-        if (!current || current.sessionId !== activeSession?.sessionId) return;
-        if (current.answers.length > 0) return;
-        useStudySessionStore.setState({
-            activeSession: { ...current, startTime: new Date().toISOString() },
-        });
-    }, []);
 
     // Builds the board from the session: a new session (Study again, or the
     // one started behind the results) gets a fresh board even when its cards

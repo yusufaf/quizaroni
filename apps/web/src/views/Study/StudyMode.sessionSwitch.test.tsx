@@ -232,7 +232,10 @@ describe('StudyMode session switching', () => {
 
         render(ui());
         expect(await screen.findByText('Alpha two')).toBeTruthy();
-        expect(useStudySessionStore.getState().activeSession).toBe(session);
+        expect(useStudySessionStore.getState().activeSession).toEqual({
+            ...session,
+            startTime: expect.any(String),
+        });
     });
 
     it("opening review for set B while a set A flashcards session is active shows B's due cards", async () => {
@@ -1057,6 +1060,50 @@ describe('StudyMode resuming after the set changes (#244)', () => {
         expect(active()?.sessionId).not.toBe(sessionId);
     });
 
+    it('review: a finished session does not come back when its cards are due again', async () => {
+        dueByStudyset = { [SET_A]: ['a1'] };
+        const first = open('review');
+        await screen.findByText('Alpha one');
+        const { sessionId } = active()!;
+        act(() =>
+            useStudySessionStore.getState().recordAnswer({
+                cardUUID: 'a1',
+                correct: true,
+                timeSpent: 1,
+                hintsUsed: 0,
+            })
+        );
+        first.unmount();
+
+        open('review');
+
+        await waitFor(() => expect(active()?.answers).toEqual([]));
+        expect(active()?.sessionId).not.toBe(sessionId);
+    });
+
+    it.each(['flashcards', 'multiple-choice', 'type-write', 'matching'])(
+        '%s: time away from a session with no answers does not count',
+        async (mode) => {
+            const first = open(mode);
+            await waitFor(() => expect(active()).not.toBeNull());
+            const session = active()!;
+            first.unmount();
+            useStudySessionStore.setState({
+                activeSession: {
+                    ...session,
+                    startTime: '2020-01-01T00:00:00.000Z',
+                },
+            });
+
+            open(mode);
+
+            expect(active()?.sessionId).toBe(session.sessionId);
+            expect(Date.now() - Date.parse(active()!.startTime)).toBeLessThan(
+                60_000
+            );
+        }
+    );
+
     it('review: nothing due any more clears the resumed session', async () => {
         dueByStudyset = { [SET_A]: ['a1'] };
         const first = open('review');
@@ -1305,6 +1352,26 @@ describe('review session size', () => {
         expect(new Set(active()!.cards.map((c) => c.cardUUID))).toEqual(
             new Set([...ids].reverse().slice(0, 40))
         );
+    });
+
+    it('puts the most overdue first again when Shuffle is turned off', async () => {
+        open();
+        await screen.findByText('Term c45');
+        const order = active()!.cards.map((c) => c.cardUUID);
+        const toggle = async () => {
+            fireEvent.click(screen.getByLabelText('header.settings'));
+            fireEvent.click(
+                await screen.findByLabelText('settings.shuffleCards')
+            );
+            fireEvent.click(screen.getByText('settings.saveSettings'));
+        };
+        await toggle();
+        await waitFor(() => expect(active()?.settings.shuffleCards).toBe(true));
+        await toggle();
+        await waitFor(() =>
+            expect(active()?.settings.shuffleCards).toBe(false)
+        );
+        expect(active()!.cards.map((c) => c.cardUUID)).toEqual(order);
     });
 
     it('resumes half way instead of starting over with the 41st card', async () => {

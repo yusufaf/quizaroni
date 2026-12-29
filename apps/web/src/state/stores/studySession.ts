@@ -293,6 +293,9 @@ export const useStudySessionStore = create<StudySessionStore>()(
                     studysetUUID: session.studysetUUID,
                     mode: session.mode,
                     totalCards: session.cards.length,
+                    answeredCards: new Set(
+                        session.answers.map((a) => a.cardUUID)
+                    ).size,
                     correctAnswers,
                     score: session.score,
                     timeSpent,
