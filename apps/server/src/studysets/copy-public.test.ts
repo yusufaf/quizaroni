@@ -67,7 +67,7 @@ function publishedSource(db: Db, owner: string) {
             publishedAt: T1,
             subject: 'science',
             featuredAt: T1,
-            metadata: { authorNote: 'x' },
+            metadata: { authorNote: 'x', termLanguage: 'es' },
         })
         .where(eq(studyset.studysetUUID, SET_ID))
         .run();
@@ -128,6 +128,7 @@ describe('buildPublicCopy', () => {
             featuredAt: null,
         });
         expect(copy.metadata).not.toHaveProperty('authorNote');
+        expect(copy.metadata.termLanguage).toBe('es');
     });
 });
 

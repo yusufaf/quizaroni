@@ -59,7 +59,7 @@ const CardBody = memo(function CardBody({
 }: BodyProps) {
     const { muiTheme } = useTheme();
     const { t } = useTranslation(['ai', 'common']);
-    const readAloud = useReadCardAloud(card);
+    const readAloud = useReadCardAloud(card, display);
 
     const { categories = [] } = card;
     const { termLabel, definitionLabel, cardLabel, contentOnly, indexVisible } =

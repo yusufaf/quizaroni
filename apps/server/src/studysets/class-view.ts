@@ -1,4 +1,4 @@
-import { isSubjectId } from '@quizaroni/shared-types';
+import { isSubjectId, readSetLanguages } from '@quizaroni/shared-types';
 import { fileInfoOf, sharedFileName } from '../files/file-info';
 import { fileURL } from '../files/keys';
 import { publicCardFiles } from '../public/views';
@@ -46,6 +46,7 @@ export function toClassView(row: Row, o: { publish: boolean }): StudysetView {
     for (const key of Object.keys(DEFAULT_STUDYSET_METADATA)) {
         metadata[key] = stored[key];
     }
+    Object.assign(metadata, readSetLanguages(row.metadata));
     metadata.publiclyViewable = o.publish && isListed(row);
     return {
         studysetUUID: row.studysetUUID,

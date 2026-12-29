@@ -494,6 +494,13 @@
         "categoriesAssigned_one": "{{count}} Kategorie zugewiesen",
         "categoriesAssigned_other": "{{count}} Kategorien zugewiesen"
     },
+    "setLanguages": {
+        "title": "Sprachen",
+        "termLanguage": "Sprache des Begriffs",
+        "definitionLanguage": "Sprache der Definition",
+        "notSet": "Nicht festgelegt",
+        "hint": "Wird für die Aussprache verwendet."
+    },
     "studysetSettings": {
         "title": "Lernset-Einstellungen",
         "terminology": "Bezeichnungen",

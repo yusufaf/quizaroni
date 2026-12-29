@@ -14,7 +14,11 @@ import {
     Paper,
 } from '@mui/material';
 import { Add, Remove, ArrowBack, MergeType, Search } from '@mui/icons-material';
-import { mergeTextbookCredits } from '@quizaroni/shared-types';
+import {
+    mergeTextbookCredits,
+    readSetLanguages,
+} from '@quizaroni/shared-types';
+import { same } from 'shared/utilities/mergeStudyset';
 import { toast } from 'react-toastify';
 import { useGetAllStudysets, useCreateStudyset } from 'state/api/studysetsAPI';
 import { Studyset } from 'shared/types';
@@ -136,9 +140,18 @@ const CombineSets = () => {
             const credits = mergeTextbookCredits(
                 ...combinedSets.map((s) => s.credits)
             );
-            // The new set is no longer one textbook chapter.
-            const { textbook: _textbook, ...baseMetadata } =
-                combinedSets[0]?.metadata ?? {};
+            // The new set is no longer one textbook chapter, and it has the
+            // sets' languages only if they share them.
+            const {
+                textbook: _textbook,
+                termLanguage: _termLanguage,
+                definitionLanguage: _definitionLanguage,
+                ...baseMetadata
+            } = combinedSets[0]?.metadata ?? {};
+            const [languages, ...others] = combinedSets.map((s) =>
+                readSetLanguages(s.metadata)
+            );
+            const shared = others.every((other) => same(other, languages));
 
             // One request, so a failure can't leave an empty set behind (#223).
             const res = await createStudyset({
@@ -147,7 +160,7 @@ const CombineSets = () => {
                 cards: cleanedCards,
                 description: finalDescription,
                 labels: combinedLabels,
-                metadata: baseMetadata,
+                metadata: { ...baseMetadata, ...(shared && languages) },
                 ...(credits.length > 0 && { credits }),
             });
             if (res?.studyset?.studysetUUID !== newUUID) {

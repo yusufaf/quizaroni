@@ -1,3 +1,4 @@
+import type { SetLanguages } from '@quizaroni/shared-types';
 import { useMemo } from 'react';
 import {
     DEFAULT_TERMINOLOGY,
@@ -7,7 +8,7 @@ import {
 import type { Studyset } from 'shared/types';
 
 /** The set's display settings that a card needs. */
-export type CardDisplay = {
+export type CardDisplay = SetLanguages & {
     termLabel?: string;
     definitionLabel?: string;
     cardLabel: string;
@@ -34,6 +35,8 @@ export const useCardDisplay = (
         cardIndexVisible,
         backgroundColorVisible,
         textColorVisible,
+        termLanguage,
+        definitionLanguage,
     } = metadata ?? ({} as Partial<Studyset['metadata']>);
 
     return useMemo(() => {
@@ -52,6 +55,8 @@ export const useCardDisplay = (
             indexVisible: cardIndexVisible !== false,
             backgroundColorVisible: !!backgroundColorVisible,
             textColorVisible: !!textColorVisible,
+            termLanguage,
+            definitionLanguage,
         };
     }, [
         terminology,
@@ -62,5 +67,7 @@ export const useCardDisplay = (
         cardIndexVisible,
         backgroundColorVisible,
         textColorVisible,
+        termLanguage,
+        definitionLanguage,
     ]);
 };

@@ -32,7 +32,7 @@ import {
     useRef,
     useState,
 } from 'react';
-import type { TextbookCredit } from '@quizaroni/shared-types';
+import type { SetLanguages, TextbookCredit } from '@quizaroni/shared-types';
 import { Card } from 'shared/types';
 import {
     processImport,
@@ -84,6 +84,7 @@ export type ImportPreview = {
     decks?: DeckGroup[];
     // Of the one set the cards make. A deck has its own in its details.
     credits?: TextbookCredit[];
+    languages?: SetLanguages;
     // Images and audio to add to the cards once their sets exist.
     media?: ImportMedia;
     format: ImportFormat;
@@ -99,7 +100,8 @@ type Props =
           onImport: (
               cards: Card[],
               format: ImportFormat,
-              credits?: TextbookCredit[]
+              credits?: TextbookCredit[],
+              languages?: SetLanguages
           ) => void;
           existingCards?: Card[];
       }
@@ -303,6 +305,7 @@ const ImportFlow = (props: Props) => {
         isDownload: boolean;
         emptySets: number;
         credits?: TextbookCredit[];
+        languages?: SetLanguages;
     } | null>(null);
     const [selectedRows, setSelectedRows] = useState<boolean[]>([]);
     // Cards in a JSON file that had images or audio.
@@ -622,11 +625,13 @@ const ImportFlow = (props: Props) => {
                     decks,
                     download,
                     credits,
+                    languages,
                     media = NO_MEDIA,
                 }: {
                     decks?: SourceDeck[];
                     download?: AccountDownload;
                     credits?: TextbookCredit[];
+                    languages?: SetLanguages;
                     media?: ImportMedia;
                 } = {}
             ) => {
@@ -704,6 +709,7 @@ const ImportFlow = (props: Props) => {
                     isDownload: Boolean(download),
                     emptySets: download?.emptySets ?? 0,
                     credits,
+                    languages,
                 });
                 setDuplicateMatches(matches);
                 setSelectedRows(matches.map((match) => !match?.autoDeselect));
@@ -810,6 +816,7 @@ const ImportFlow = (props: Props) => {
                 error: importError,
                 rowErrors: parsedRowErrors,
                 credits,
+                languages,
             } = processImport(text, format, {
                 fieldSeparator,
                 rowSeparator: source.rowSeparator,
@@ -831,7 +838,7 @@ const ImportFlow = (props: Props) => {
             setRowErrors(parsedRowErrors ?? []);
             setReverseCardCount(0);
             setImageOcclusionSkipped(0);
-            showPreview(cards, { credits });
+            showPreview(cards, { credits, languages });
         },
         [existingCards, isCreate, t]
     );
@@ -976,7 +983,12 @@ const ImportFlow = (props: Props) => {
     const handleConfirmImport = useCallback(() => {
         if (selectedCards.length === 0) return;
 
-        onImport?.(selectedCards, format, previewSource?.credits);
+        onImport?.(
+            selectedCards,
+            format,
+            previewSource?.credits,
+            previewSource?.languages
+        );
     }, [selectedCards, onImport, format, previewSource]);
 
     const handleBackToEdit = useCallback(() => {

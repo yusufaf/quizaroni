@@ -22,10 +22,7 @@ import {
     SetModificationsContainer,
     KeysToPressContainer,
 } from './CreateSetStyles';
-import {
-    handleReverse,
-    swapAllCards,
-} from '../../shared/utilities/createUtils';
+import { handleReverse } from '../../shared/utilities/createUtils';
 import { Dispatch, MouseEvent, SetStateAction, useState } from 'react';
 import { Card } from 'shared/types';
 import { useTranslation } from 'react-i18next';
@@ -34,12 +31,14 @@ type Props = {
     studysetCards: Card[];
     setCardsCallback: Dispatch<SetStateAction<Card[]>>;
     setShowImportModal: Dispatch<SetStateAction<boolean>>;
+    onSwapAll: () => void;
 };
 
 const SetModificationButtons = ({
     studysetCards = [],
     setCardsCallback = () => {},
     setShowImportModal = () => {},
+    onSwapAll,
 }: Props) => {
     const { t } = useTranslation();
     const hideButtonTextQuery = useMediaQuery(
@@ -55,13 +54,6 @@ const SetModificationButtons = ({
 
     const onImportClick = (_e: MouseEvent<HTMLButtonElement>) => {
         setShowImportModal(true);
-    };
-
-    const onSwapAllClick = (_e: MouseEvent<HTMLButtonElement>) => {
-        swapAllCards({
-            createdSetCards: studysetCards,
-            setStateCallback: setCardsCallback,
-        });
     };
 
     const onReverseClick = (_e: MouseEvent<HTMLButtonElement>) => {
@@ -159,7 +151,7 @@ const SetModificationButtons = ({
                     <Tooltip title={t('create.swapAll')}>
                         {hideButtonTextQuery ? (
                             <IconButton
-                                onClick={onSwapAllClick}
+                                onClick={onSwapAll}
                                 aria-label={t('create.swapAll')}
                             >
                                 <SwapHoriz color="primary" fontSize="medium" />
@@ -168,7 +160,7 @@ const SetModificationButtons = ({
                             <Button
                                 variant="outlined"
                                 startIcon={<SwapHoriz fontSize="medium" />}
-                                onClick={onSwapAllClick}
+                                onClick={onSwapAll}
                             >
                                 {t('create.swapAll')}
                             </Button>

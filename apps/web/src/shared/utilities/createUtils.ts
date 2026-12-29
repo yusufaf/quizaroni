@@ -5,6 +5,7 @@ import type {
     Studyset,
     UUID,
 } from 'shared/types';
+import type { SetLanguages } from '@quizaroni/shared-types';
 import { EMPTY_CARD } from '../constants';
 import { Dispatch, SetStateAction } from 'react';
 import { swapSides } from './cardSides';
@@ -53,7 +54,7 @@ export const cardIndex = (cards: Card[], { card, at }: CardPlace): number => {
 export type EditorForm = Pick<
     Studyset,
     'title' | 'description' | 'labels' | 'cards'
->;
+> & { languages: Required<SetLanguages> };
 
 /**
  * Whether the editor's form differs from the copy it was filled from. Cards
@@ -64,6 +65,7 @@ export const formChanged = (form: EditorForm, saved: EditorForm): boolean =>
     form.title !== saved.title ||
     form.description !== saved.description ||
     !same(form.labels, saved.labels) ||
+    !same(form.languages, saved.languages) ||
     form.cards.length !== saved.cards.length ||
     form.cards.some(
         (card, i) => card !== saved.cards[i] && !same(card, saved.cards[i])
@@ -160,16 +162,6 @@ export const swapCard = ({
     const newCreatedSetCards = [...createdSetCards];
     newCreatedSetCards[index] = swapSides(newCreatedSetCards[index]);
     setStateCallback(newCreatedSetCards);
-};
-
-/**
- * Handles the swapping of all the cards
- */
-export const swapAllCards = ({
-    createdSetCards,
-    setStateCallback,
-}: CommonCardUtility): void => {
-    setStateCallback(createdSetCards.map(swapSides));
 };
 
 type AddCardParams = ActionsStackBaseProps & {

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { CardFileMetadata } from 'shared/types';
+import { pickVoice } from './pickVoice';
 import type { Sound } from './soundsFor';
 
 type Clip = Pick<CardFileMetadata, 'signedURL' | 'size'>;
@@ -130,17 +131,24 @@ async function playClip(clip: Clip, id: number): Promise<Outcome> {
     return outcome;
 }
 
-function speak(text: string, voiceURI?: string): Promise<Outcome> {
+function speak(
+    text: string,
+    lang?: string,
+    preferredURI?: string
+): Promise<Outcome> {
     const { speechSynthesis } = window;
     if (!speechSynthesis) return Promise.resolve('failed');
     return new Promise((resolve) => {
         finish = resolve;
         const speech = new SpeechSynthesisUtterance(text);
         utterance = speech;
-        const voice =
-            voiceURI &&
-            speechSynthesis.getVoices().find((v) => v.voiceURI === voiceURI);
+        const voice = pickVoice(speechSynthesis.getVoices(), {
+            lang,
+            preferredURI,
+        });
         if (voice) speech.voice = voice;
+        // The browser may still have a voice that it doesn't list yet.
+        else if (lang) speech.lang = lang;
         speech.onend = () => resolve('ended');
         speech.onerror = () => resolve('failed');
         speechSynthesis.speak(speech);
@@ -170,7 +178,7 @@ export function playSounds(sounds: Sound[], voiceURI?: string): () => void {
     void (async () => {
         for (const sound of sounds) {
             if (sound.kind === 'speech') {
-                await speak(sound.text, voiceURI);
+                await speak(sound.text, sound.lang, voiceURI);
             } else {
                 const outcome = await playClip(sound.clip, id);
                 if (id !== run) return;
@@ -178,7 +186,7 @@ export function playSounds(sounds: Sound[], voiceURI?: string): () => void {
                 // The browser wants a tap first, so the rest won't play either.
                 if (outcome === 'blocked') return;
                 if (outcome === 'failed' && sound.fallback) {
-                    await speak(sound.fallback, voiceURI);
+                    await speak(sound.fallback, sound.lang, voiceURI);
                 }
             }
             if (id !== run) return;

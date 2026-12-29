@@ -52,7 +52,9 @@ const NewSetsPanel = ({
     isOwned,
     onCreate,
 }: Props) => {
-    const { cards, suggestedTitle, onBack, decks, credits, media } = preview;
+    const { cards, suggestedTitle, onBack, decks, credits, languages, media } =
+        preview;
+    const hasLanguages = !!languages && Object.keys(languages).length > 0;
     const { t } = useTranslation();
     const listHeadingId = useId();
     const library = useGetAllStudysets();
@@ -101,10 +103,29 @@ const NewSetsPanel = ({
                               part,
                               total,
                           }),
-                      credits && { details: { labels: [], credits } },
+                      credits || hasLanguages
+                          ? {
+                                details: {
+                                    labels: [],
+                                    ...(credits && { credits }),
+                                    ...(hasLanguages && {
+                                        metadata: languages,
+                                    }),
+                                },
+                            }
+                          : undefined,
                       extraBytes
                   ),
-        [decks, trimmedTitle, cards, credits, extraBytes, t]
+        [
+            decks,
+            trimmedTitle,
+            cards,
+            credits,
+            languages,
+            hasLanguages,
+            extraBytes,
+            t,
+        ]
     );
 
     const studysets = library.data?.studysets;

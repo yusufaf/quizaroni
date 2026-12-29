@@ -107,6 +107,19 @@ Anyone who can open the set can hear its audio. Copies that people save keep it,
 
 To take a label off one set, select **Edit Study Set** on its page and remove it from **Labels**.
 
+## Set the languages
+
+If a set is for learning a language, say which language each side is in. Quizaroni then reads each side aloud with a voice for that language.
+
+1. Open the set and select **Study Set Settings**. You can also select **Edit Study Set** and look under **Labels**.
+2. Under **Term language** and **Definition language**, pick the languages. Choose **Not set** to clear one.
+
+In the editor, select **Save Changes** to keep them. In **Study Set Settings** they're saved right away.
+
+Your own [**Text-to-Speech Voice**](/guide/profile-and-settings/) is used when it speaks the language. Otherwise Quizaroni picks one of your device's voices that does. If there's none, it uses your usual voice. Text in parentheses, such as "dormir (o-ue)", isn't read aloud on a side that has a language.
+
+**Swap All** in the editor swaps the languages too. People who save a copy of your set get its languages.
+
 ## Search within a set
 
 Open a set and type in **Search cards** to find a word in a term or definition. The search ignores capitalization and works in both the list and the grid. If you select a tab, only matching cards in that tab appear. Select **Clear search** to see all the cards in the current tab again.
@@ -122,7 +135,7 @@ On the set's page, the buttons under the description include:
 - **Edit Study Set**: change the title, cards and labels.
 - **Duplicate Study Set**: make a copy.
 - **Delete Study Set**: delete the set. This can't be undone. A set that's assigned in a class can't be deleted; see [Delete an assigned set](/guide/classes-for-teachers/#delete-an-assigned-set).
-- **Study Set Settings**: rename **Term** and **Definition** for this set, for example to **Question** and **Answer**.
+- **Study Set Settings**: rename **Term** and **Definition** for this set, for example to **Question** and **Answer**, and set the languages.
 
 To share a set with everyone, [publish it to Explore](/guide/explore/#publish-a-set).
 

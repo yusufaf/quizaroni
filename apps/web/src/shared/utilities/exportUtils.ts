@@ -1,4 +1,4 @@
-import type { TextbookCredit } from '@quizaroni/shared-types';
+import type { SetLanguages, TextbookCredit } from '@quizaroni/shared-types';
 import {
     DEFAULT_CSV_HEADERS,
     METADATA_CSV_HEADERS,
@@ -20,6 +20,8 @@ type ExportOptions = {
     metadata?: StudysetExportMetadata;
     // Not a choice in the dialog: the books' licenses need it in every file.
     credits?: TextbookCredit[];
+    /** Only the JSON file has a place for them. */
+    languages?: SetLanguages;
 };
 
 /**
@@ -31,7 +33,7 @@ export const buildStudysetJSON = (
     cards: Card[],
     options: ExportOptions
 ): string => {
-    const { includeNotes, metadata, credits } = options;
+    const { includeNotes, metadata, credits, languages } = options;
     const keyedCards = Object.fromEntries(
         cards.map((card, index) => [
             `Card ${index + 1}`,
@@ -47,7 +49,11 @@ export const buildStudysetJSON = (
         ])
     );
 
-    return JSON.stringify({ cards: keyedCards, credits, metadata }, null, 4);
+    return JSON.stringify(
+        { cards: keyedCards, credits, languages, metadata },
+        null,
+        4
+    );
 };
 
 /**

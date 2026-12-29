@@ -142,6 +142,17 @@ describe('toClassView', () => {
         ]);
     });
 
+    test('keeps the languages, if valid', () => {
+        const { metadata } = toClassView(
+            row({
+                metadata: { termLanguage: 'es', definitionLanguage: '<b>' },
+            }),
+            ON
+        );
+        expect(metadata.termLanguage).toBe('es');
+        expect(metadata).not.toHaveProperty('definitionLanguage');
+    });
+
     test('keeps only the default metadata keys', () => {
         const { metadata } = toClassView(row(), ON);
         expect(Object.keys(metadata).sort()).toEqual(

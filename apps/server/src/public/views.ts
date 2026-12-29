@@ -3,6 +3,8 @@ import {
     type ExploreSetSummary,
     isSubjectId,
     normalizeText,
+    readSetLanguages,
+    type SetLanguages,
     type TextbookCredit,
     truncateText,
 } from '@quizaroni/shared-types';
@@ -55,6 +57,7 @@ export type PublicStudyset = {
     publishedAt: string | null;
     updatedAt: string | null;
     credits?: TextbookCredit[];
+    languages?: SetLanguages;
     cards: {
         term: string;
         definition: string;
@@ -64,6 +67,14 @@ export type PublicStudyset = {
         } & FileInfo)[];
     }[];
 };
+
+// Left out when the set names neither, as `credits` is.
+function languagesField(row: Pick<Row, 'metadata'>): {
+    languages?: SetLanguages;
+} {
+    const languages = readSetLanguages(row.metadata);
+    return Object.keys(languages).length > 0 ? { languages } : {};
+}
 
 const textOf = (value: unknown) => (typeof value === 'string' ? value : '');
 
@@ -78,6 +89,7 @@ export function toPublicStudyset(row: Row): PublicStudyset {
         publishedAt: row.publishedAt?.toISOString() ?? null,
         updatedAt: row.updatedAt.toISOString(),
         ...(row.credits && { credits: row.credits }),
+        ...languagesField(row),
         cards: row.cards.filter(isPlainObject).map((card) => ({
             term: textOf(card.term),
             definition: textOf(card.definition),
@@ -111,6 +123,7 @@ export function toSummary(
         | 'publishedAt'
         | 'updatedAt'
         | 'credits'
+        | 'metadata'
     >
 ): ExploreSetSummary {
     return {
@@ -128,5 +141,6 @@ export function toSummary(
         publishedAt: row.publishedAt?.toISOString() ?? '',
         updatedAt: row.updatedAt.toISOString(),
         ...(row.credits && { credits: row.credits }),
+        ...languagesField(row),
     };
 }

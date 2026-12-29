@@ -28,6 +28,18 @@ describe('soundsFor', () => {
         ).toEqual([{ kind: 'speech', text: 'hola' }]);
     });
 
+    it('leaves out hints in parentheses when the language is known', () => {
+        const read = (text: string, lang?: string) =>
+            soundsFor({ clips: [], text, readAloud: true, lang });
+        expect(read('dormir (o-ue) bien', 'es')).toEqual([
+            { kind: 'speech', text: 'dormir bien', lang: 'es' },
+        ]);
+        expect(read('(yo)', 'es')).toEqual([
+            { kind: 'speech', text: '(yo)', lang: 'es' },
+        ]);
+        expect(read('f(x)')).toEqual([{ kind: 'speech', text: 'f(x)' }]);
+    });
+
     it('never reads a side that may not be read aloud', () => {
         const a = clip('a');
         expect(

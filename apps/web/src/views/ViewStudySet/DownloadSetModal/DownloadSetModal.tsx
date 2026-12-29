@@ -1,3 +1,4 @@
+import { readSetLanguages } from '@quizaroni/shared-types';
 import {
     Alert,
     Button,
@@ -205,6 +206,7 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                     includeNotes,
                     metadata: includeMetadata ? metadata : undefined,
                     credits,
+                    languages: readSetLanguages(studyset.metadata),
                 });
                 break;
             }

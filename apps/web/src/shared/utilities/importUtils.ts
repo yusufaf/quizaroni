@@ -1,5 +1,7 @@
 import {
+    readSetLanguages,
     readTextbookCredits,
+    type SetLanguages,
     type TextbookCredit,
 } from '@quizaroni/shared-types';
 import { Card } from 'shared/types';
@@ -145,6 +147,8 @@ export type ImportResult = {
     rowErrors?: ImportRowError[];
     // The textbooks a downloaded set was credited to.
     credits?: TextbookCredit[];
+    // The languages of a downloaded set, from its JSON file.
+    languages?: SetLanguages;
 };
 
 /** Term/definition separator value that selects the CSV parser. */
@@ -632,6 +636,9 @@ export const processImportedCards = (jsonString: string): ImportResult => {
         error: null,
         credits: readTextbookCredits(
             (parsed as { credits?: unknown }).credits
+        ),
+        languages: readSetLanguages(
+            (parsed as { languages?: unknown }).languages
         ),
     };
 };

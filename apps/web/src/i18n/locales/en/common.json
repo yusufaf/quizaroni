@@ -508,6 +508,13 @@
         "categoriesAssigned_one": "{{count}} category assigned",
         "categoriesAssigned_other": "{{count}} categories assigned"
     },
+    "setLanguages": {
+        "title": "Languages",
+        "termLanguage": "Term language",
+        "definitionLanguage": "Definition language",
+        "notSet": "Not set",
+        "hint": "Used for pronunciation."
+    },
     "studysetSettings": {
         "title": "Studyset Settings",
         "terminology": "Terminology",

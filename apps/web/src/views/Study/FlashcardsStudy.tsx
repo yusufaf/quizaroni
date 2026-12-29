@@ -425,6 +425,10 @@ const FlashcardsStudy = ({
                 clips: clipsOn(shownCard.files, side),
                 text: shownCard[side],
                 readAloud: answerUp,
+                lang:
+                    side === 'term'
+                        ? studyset.metadata?.termLanguage
+                        : studyset.metadata?.definitionLanguage,
             }),
             ttsVoice
         );

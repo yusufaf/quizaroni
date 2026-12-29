@@ -35,6 +35,15 @@ const metadata = {
 };
 
 describe('buildStudysetJSON', () => {
+    it('keeps the languages through an export and import', () => {
+        const languages = { termLanguage: 'es', definitionLanguage: 'en' };
+        const json = buildStudysetJSON(cards, {
+            includeNotes: false,
+            languages,
+        });
+        expect(processImportedCards(json).languages).toEqual(languages);
+    });
+
     it('round-trips every card field but the IDs through the importer', () => {
         const json = buildStudysetJSON(cards, { includeNotes: true, metadata });
         const { cards: imported, error } = processImportedCards(json);

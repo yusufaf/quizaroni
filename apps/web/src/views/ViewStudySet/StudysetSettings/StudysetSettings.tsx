@@ -10,9 +10,10 @@ import {
     NOTES_DRAWER_POSITIONS_OPTIONS,
 } from 'shared/constants';
 import { useUpdateStudyset } from 'state/api/studysetsAPI';
+import SetLanguageSelects from 'components/SetLanguageSelects/SetLanguageSelects';
 import SettingsToggle from 'components/SettingsToggle/SettingsToggle';
 import StandardDialogTitle from 'components/StandardDialogTitle/StandardDialogTitle';
-import { FormControl, FormLabel } from '@mui/material';
+import { FormControl, FormLabel, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
 type Props = {
@@ -50,6 +51,29 @@ const StudysetSettings = ({ open, onClose, studyset }: Props) => {
             <StyledDialogContent>
                 <FormatTerminologies studyset={studyset} />
                 <LabelTerminologies studyset={studyset} />
+                <div>
+                    <Typography
+                        component="h3"
+                        color="text.secondary"
+                        sx={{
+                            fontWeight: 'bold',
+                            fontSize: '1.125rem',
+                            mb: '1rem',
+                        }}
+                    >
+                        {t('setLanguages.title')}
+                    </Typography>
+                    <SetLanguageSelects
+                        languages={studyset?.metadata ?? {}}
+                        onChange={(updates) =>
+                            updateStudySet({
+                                studysetUUID: studyset?.studysetUUID ?? '',
+                                updates,
+                                isMetadataUpdate: true,
+                            })
+                        }
+                    />
+                </div>
                 <FormControl>
                     <FormLabel
                         sx={{ fontWeight: 'bold', fontSize: '1.125rem' }}

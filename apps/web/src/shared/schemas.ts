@@ -97,6 +97,15 @@ const PrintConfigSchema = z.object({
 // here to survive a load (#197). The server stores settings unchecked, and
 // the settings toggles used to save null, so a bad one falls back rather than
 // failing the whole list.
+// Missing from an older server's answers.
+const SetLanguagesSchema = z
+    .object({
+        termLanguage: z.string().optional(),
+        definitionLanguage: z.string().optional(),
+    })
+    .optional()
+    .catch(undefined);
+
 export const StudysetMetadataSchema = z.object({
     backgroundColorVisible: z.boolean(),
     cardCountVisible: z.boolean().optional().catch(true),
@@ -104,6 +113,7 @@ export const StudysetMetadataSchema = z.object({
     contentOnly: z.boolean().optional().catch(undefined),
     customLabelTerminology: z.string(),
     customTerminology: z.string(),
+    definitionLanguage: z.string().optional().catch(undefined),
     labelTerminology: z.string(),
     notesDrawerInitial: z.string().catch('open'),
     notesDrawerPosition: z.enum(['left', 'right']).catch('right'),
@@ -114,6 +124,7 @@ export const StudysetMetadataSchema = z.object({
     notesSortDirection: z.enum(['asc', 'desc']).optional().catch(undefined),
     printConfig: PrintConfigSchema.optional().catch(undefined),
     publiclyViewable: z.boolean(),
+    termLanguage: z.string().optional().catch(undefined),
     terminology: z.string(),
     textColorVisible: z.boolean(),
     textbook: z
@@ -322,6 +333,7 @@ export const PublicStudysetSchema = z.object({
     publishedAt: TimestampSchema.nullable(),
     updatedAt: TimestampSchema.nullable(),
     credits: TextbookCreditsSchema,
+    languages: SetLanguagesSchema,
     cards: z.array(PublicCardSchema),
 });
 
@@ -344,6 +356,7 @@ export const ExploreSetSummarySchema = z.object({
     publishedAt: z.string(),
     updatedAt: z.string().nullable(),
     credits: TextbookCreditsSchema,
+    languages: SetLanguagesSchema,
 });
 
 export const ExploreFeedResponseSchema = z.object({

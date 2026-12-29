@@ -1,6 +1,7 @@
 import type { Timestamp, UUID } from './primitives';
 import type { CardFileMetadata } from './files';
 import type { SubjectId } from './subjects';
+import type { SetLanguages } from './setLanguages';
 import type { TextbookCredit } from './textbookCredit';
 
 export type ViewSetLayout = 'list' | 'grid';
@@ -32,7 +33,7 @@ export type PrintConfig = {
     importantOnly: boolean;
 };
 
-export type StudysetMetadata = {
+export type StudysetMetadata = SetLanguages & {
     backgroundColorVisible: boolean;
     contentOnly?: boolean;
     cardCountVisible?: boolean;

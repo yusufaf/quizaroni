@@ -91,13 +91,16 @@ const captured = vi.hoisted(() => ({
     header: undefined as
         | {
               onTitleChange: (e: { target: { value: string } }) => void;
+              onLanguagesChange: (changed: object) => void;
+              languages: object;
               showSaveDisabledReason: boolean;
           }
         | undefined,
     setShowImportModal: undefined as ((open: boolean) => void) | undefined,
     setCards: undefined as ((cards: unknown[]) => void) | undefined,
+    swapAll: undefined as (() => void) | undefined,
     onImportCards: undefined as
-        | ((cards: unknown[], credits?: unknown[]) => void)
+        | ((cards: unknown[], credits?: unknown[], languages?: object) => void)
         | undefined,
     queryOptions: undefined as unknown,
 }));
@@ -111,7 +114,9 @@ vi.mock('./SetModificationButtons', () => ({
     default: (props: {
         setShowImportModal: (open: boolean) => void;
         setCardsCallback: (cards: unknown[]) => void;
+        onSwapAll: () => void;
     }) => {
+        captured.swapAll = props.onSwapAll;
         captured.setShowImportModal = props.setShowImportModal;
         captured.setCards = props.setCardsCallback;
         return null;
@@ -119,7 +124,7 @@ vi.mock('./SetModificationButtons', () => ({
 }));
 vi.mock('./ImportCardsModal/ImportCardsModal', () => ({
     default: (props: {
-        onImportCards: (cards: unknown[], credits?: unknown[]) => void;
+        onImportCards: NonNullable<typeof captured.onImportCards>;
     }) => {
         captured.onImportCards = props.onImportCards;
         return null;
@@ -470,6 +475,62 @@ describe('CreateSet save', () => {
         save();
         const [{ updates }] = lastCall(mutations.update.mutate);
         expect(updates).not.toHaveProperty('credits');
+    });
+
+    it('saves a language, and only when it changed', () => {
+        renderCreateSet();
+        save();
+        expect(lastCall(mutations.update.mutate)[0].updates).not.toHaveProperty(
+            'metadata'
+        );
+
+        act(() => captured.header!.onLanguagesChange({ termLanguage: 'es' }));
+        save();
+        expect(lastCall(mutations.update.mutate)[0]).toMatchObject({
+            updates: {
+                metadata: { termLanguage: 'es', definitionLanguage: '' },
+            },
+        });
+    });
+
+    it('swaps the languages with the sides of every card', () => {
+        renderCreateSet();
+        act(() => captured.header!.onLanguagesChange({ termLanguage: 'es' }));
+        act(() => captured.swapAll!());
+        save();
+        expect(lastCall(mutations.update.mutate)[0]).toMatchObject({
+            updates: {
+                cards: [
+                    { term: 'definition a', definition: 'term a' },
+                    { term: 'definition b', definition: 'term b' },
+                    { term: 'definition c', definition: 'term c' },
+                ],
+                metadata: { termLanguage: '', definitionLanguage: 'es' },
+            },
+        });
+    });
+
+    it('takes the languages of an imported set only into an empty one', () => {
+        const languages = { termLanguage: 'fr', definitionLanguage: 'en' };
+        const importOne = () => {
+            act(() => captured.setShowImportModal!(true));
+            act(() =>
+                captured.onImportCards!([cards[0]], undefined, languages)
+            );
+        };
+        const { unmount } = renderCreateSet();
+        importOne();
+        expect(captured.header!.languages).toEqual({
+            termLanguage: '',
+            definitionLanguage: '',
+        });
+        unmount();
+
+        router.params = {};
+        studysetResult.data = undefined;
+        renderCreateSet();
+        importOne();
+        expect(captured.header!.languages).toEqual(languages);
     });
 
     it('creates the set on the first save at /create (#554)', () => {

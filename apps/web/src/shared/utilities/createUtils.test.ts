@@ -8,7 +8,6 @@ import {
     generateEmptyCard,
     generateEmptyCards,
     isEmptyCard,
-    swapAllCards,
     swapCard,
 } from './createUtils';
 
@@ -61,23 +60,6 @@ describe('swapping sides', () => {
         ]);
         expect(result[1]).toBe(cards[1]);
     });
-
-    it('moves the files of every card, and back again', () => {
-        const cards = [withFiles('a'), withFiles('b')];
-        let result: Card[] = cards;
-        const swap = () =>
-            swapAllCards({
-                createdSetCards: result,
-                setStateCallback: (next: Card[]) => (result = next),
-            });
-        swap();
-        expect(sides(result[1])).toEqual([
-            ['front', 'definition'],
-            ['back', 'term'],
-        ]);
-        swap();
-        expect(result).toEqual(cards);
-    });
 });
 
 describe('isEmptyCard', () => {
@@ -94,11 +76,17 @@ describe('formChanged', () => {
         title: 'Set',
         description: 'About it',
         labels: ['a'],
+        languages: { termLanguage: 'es', definitionLanguage: '' },
         cards: [card('a'), card('b')],
     };
 
     it('the same copy is unchanged', () => {
         expect(formChanged({ ...saved }, saved)).toBe(false);
+    });
+
+    it('another language is a change', () => {
+        const languages = { ...saved.languages, definitionLanguage: 'en' };
+        expect(formChanged({ ...saved, languages }, saved)).toBe(true);
     });
 
     it('a typed term is a change', () => {

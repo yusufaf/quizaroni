@@ -1,3 +1,4 @@
+import type { SetLanguages } from '@quizaroni/shared-types';
 import { ArrowBack, Create } from '@mui/icons-material';
 import {
     Box,
@@ -9,6 +10,7 @@ import {
 } from '@mui/material';
 import { BoldTypography } from 'styles/AppStyles';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
+import SetLanguageSelects from 'components/SetLanguageSelects/SetLanguageSelects';
 import HeaderAdvancedSection from './HeaderAdvancedSection';
 import {
     CreateSetInputsContainer,
@@ -32,8 +34,10 @@ type Props = {
     showSaveDisabledReason: boolean;
     description: string;
     labels: string[];
+    languages: SetLanguages;
     onDescriptionChange: any;
     onLabelsChange: (labels: string[]) => void;
+    onLanguagesChange: (changed: SetLanguages) => void;
     onTitleChange: any;
     title: string;
 };
@@ -47,9 +51,11 @@ const CreateSetHeader = ({
     advancedSectionProps,
     description,
     labels: selectedLabels,
+    languages,
     mainButtonDisabled,
     onDescriptionChange,
     onLabelsChange,
+    onLanguagesChange,
     onTitleChange,
     saveChanges,
     showSaveDisabledReason,
@@ -206,6 +212,10 @@ const CreateSetHeader = ({
                                 })}
                             </FormHelperText>
                         </div>
+                        <SetLanguageSelects
+                            languages={languages}
+                            onChange={onLanguagesChange}
+                        />
                     </CreateSetInputsContainer>
                 </HeaderLeft>
                 <HeaderRight>

@@ -42,6 +42,8 @@ const renderHeader = (showSaveDisabledReason: boolean, labels: string[] = []) =>
                 advancedSectionProps={{ onBlankInputsSubmit: vi.fn() }}
                 description=""
                 labels={labels}
+                languages={{}}
+                onLanguagesChange={vi.fn()}
                 mainButtonDisabled={showSaveDisabledReason}
                 onDescriptionChange={vi.fn()}
                 onLabelsChange={onLabelsChange}

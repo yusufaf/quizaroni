@@ -60,7 +60,7 @@ Select **Settings** (the gear) while studying. Quizaroni remembers your settings
 - **Auto-Advance to Next Card**: on by default.
 - **Hide Card Images**: audio still plays.
 - **New cards per session**: Review Due only. 20 by default.
-- **Enable Text-to-Speech (TTS)**: reads cards aloud. A side with its own audio plays that instead.
+- **Enable Text-to-Speech (TTS)**: reads cards aloud. A side with its own audio plays that instead. If the set names its [languages](/guide/create-a-set/#set-the-languages), each side is read with a voice for its language.
 - **Enable Timed Mode** and **Time per Card**.
 - **Difficulty Level**: how strictly Type & Write checks your answers.
 

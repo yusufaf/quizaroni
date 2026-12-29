@@ -421,6 +421,10 @@ describe('ImportCardsModal preview step', () => {
         fireEvent.click(
             screen.getByRole('button', { name: /create\.previewImportCount/ })
         );
-        expect(onImportCards).toHaveBeenCalledWith(expect.anything(), credits);
+        expect(onImportCards).toHaveBeenCalledWith(
+            expect.anything(),
+            credits,
+            {}
+        );
     });
 });

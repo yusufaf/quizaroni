@@ -1,4 +1,4 @@
-import { MAX_STUDYSET_BYTES } from '@quizaroni/shared-types';
+import { MAX_STUDYSET_BYTES, readSetLanguages } from '@quizaroni/shared-types';
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { studyset, userProfile } from '../db/schema';
@@ -24,7 +24,7 @@ import {
 const str = (value: unknown) => (typeof value === 'string' ? value : '');
 
 // A saved copy of a set someone else shares keeps only what the public page
-// shows: titles, terms, definitions and the shown images.
+// shows: titles, terms, definitions, their languages and the shown images.
 export function buildPublicCopy(
     source: Row,
     o: {
@@ -61,7 +61,10 @@ export function buildPublicCopy(
         })),
         categories: [],
         labels: [],
-        metadata: structuredClone(DEFAULT_STUDYSET_METADATA),
+        metadata: {
+            ...structuredClone(DEFAULT_STUDYSET_METADATA),
+            ...readSetLanguages(source.metadata),
+        },
         lastViewed: o.now,
         createdAt: o.now,
         updatedAt: o.now,

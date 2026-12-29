@@ -20,7 +20,7 @@ type Props = {
 const ViewStudySetCardGrid = ({ card, display, saveCards }: Props) => {
     const { t } = useTranslation();
     const { muiTheme } = useTheme();
-    const readAloud = useReadCardAloud(card);
+    const readAloud = useReadCardAloud(card, display);
     const { termLabel, definitionLabel, contentOnly } = display;
 
     return (

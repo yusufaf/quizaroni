@@ -486,6 +486,13 @@
         "noCategoriesAssigned": "このカードにはカテゴリーが割り当てられていません",
         "categoriesAssigned_other": "{{count}}件のカテゴリーを割り当て済み"
     },
+    "setLanguages": {
+        "title": "言語",
+        "termLanguage": "用語の言語",
+        "definitionLanguage": "定義の言語",
+        "notSet": "未設定",
+        "hint": "発音に使われます。"
+    },
     "studysetSettings": {
         "title": "学習セットの設定",
         "terminology": "用語設定",

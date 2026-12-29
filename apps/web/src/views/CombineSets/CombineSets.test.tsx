@@ -171,6 +171,24 @@ describe('CombineSets', () => {
         SET_A.metadata = metadata;
     });
 
+    it.each([
+        ['keeps the languages the sets share', 'es', { termLanguage: 'es' }],
+        ['drops languages that differ', 'fr', {}],
+    ])('%s', async (_name, other, expected) => {
+        const [a, b] = [SET_A.metadata, SET_B.metadata];
+        SET_A.metadata = { termLanguage: 'es' } as Studyset['metadata'];
+        SET_B.metadata = { termLanguage: other } as Studyset['metadata'];
+        createMock.mockImplementation(async (s: { studysetUUID: string }) => ({
+            studyset: { studysetUUID: s.studysetUUID },
+        }));
+
+        combineBothSets();
+
+        await waitFor(() => expect(navigateSpy).toHaveBeenCalled());
+        expect(createMock.mock.calls[0]![0].metadata).toEqual(expected);
+        [SET_A.metadata, SET_B.metadata] = [a, b];
+    });
+
     it('shows an error and keeps the page usable when the combine fails', async () => {
         createMock.mockRejectedValue(new Error('boom'));
         const consoleSpy = vi
