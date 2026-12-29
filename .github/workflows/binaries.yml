@@ -118,7 +118,6 @@ jobs:
   # cancelled before any step runs, rerun it.
   smoke-darwin-arm64:
     name: smoke (quizaroni-darwin-arm64)
-    if: github.event_name != 'pull_request'
     needs: build-darwin
     runs-on: macos-latest
     steps:
