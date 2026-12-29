@@ -62,6 +62,7 @@ jobs:
         run: docker compose -f deploy/hosted/compose.yaml config -q
       - name: Validate Caddyfile
         run: docker compose -f deploy/hosted/compose.yaml run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-  # All five binaries, smoke-tested per OS, plus docker compose on amd64 and arm64.
+  # All five binaries, smoke-tested per OS (darwin-arm64 only on main), plus
+  # docker compose on amd64 and arm64.
   binaries:
     uses: ./.github/workflows/binaries.yml
