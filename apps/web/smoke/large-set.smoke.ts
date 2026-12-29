@@ -256,9 +256,25 @@ for (const turned of [false, true]) {
         await expect(handles).toHaveCount(100);
         await page.addStyleTag({ content: '* { overflow-anchor: none; }' });
         if (turned) {
+            // What is on screen must stay there while the heights are learned.
+            const drift = handles.evaluateAll(async (handles) => {
+                const frame = () => new Promise(requestAnimationFrame);
+                const cards = handles.map((handle) =>
+                    handle.closest('.MuiCard-root')!
+                );
+                const bottom = (card: Element) =>
+                    card.getBoundingClientRect().bottom;
+                scrollTo({ top: document.documentElement.scrollHeight * 0.6 });
+                while (innerWidth !== 800) await frame();
+                // Turning draws other cards, which moves things once.
+                for (let i = 0; i < 6; i++) await frame();
+                const card = cards.find((card) => bottom(card) > 0)!;
+                const from = bottom(card);
+                await new Promise((resolve) => setTimeout(resolve, 1000));
+                return Math.abs(bottom(card) - from);
+            });
             await page.setViewportSize({ width: 800, height: 390 });
-            // It waits for the width to settle.
-            await page.waitForTimeout(1000);
+            expect(await drift).toBeLessThanOrEqual(2);
         }
 
         const jumps = await handles.evaluateAll(async (handles) => {

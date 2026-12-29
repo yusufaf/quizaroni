@@ -6,6 +6,9 @@ const BATCH = 80;
 // A scrollbar appearing isn't worth a new layout.
 const MIN_WIDTH_CHANGE = 32;
 
+// The last pass over each card. An earlier one mustn't end it.
+const passes = new WeakMap<HTMLElement, symbol>();
+
 /**
  * Lays cards out wherever they are. The browser remembers a card's height from
  * then on, so scrolling to it doesn't move the page. Without this it guesses
@@ -15,21 +18,30 @@ export const learnHeights = (
     cards: HTMLElement[],
     onDone?: () => void
 ): (() => void) => {
-    for (const card of cards) card.style.contentVisibility = 'visible';
+    const pass = Symbol();
+    for (const card of cards) {
+        passes.set(card, pass);
+        card.style.contentVisibility = 'visible';
+    }
+    const end = () => {
+        for (const card of cards) {
+            if (passes.get(card) === pass) card.style.contentVisibility = '';
+        }
+    };
     // The height is stored at the end of the first frame.
     let frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
-            for (const card of cards) card.style.contentVisibility = '';
+            end();
             onDone?.();
         });
     });
     return () => {
         cancelAnimationFrame(frame);
-        for (const card of cards) card.style.contentVisibility = '';
+        end();
     };
 };
 
-const top = (card: HTMLElement) => card.getBoundingClientRect().top;
+const bottom = (card: HTMLElement) => card.getBoundingClientRect().bottom;
 
 /** Learns the heights again when the list gets wider or narrower. */
 export const useHeightsAtWidth = (
@@ -46,13 +58,13 @@ export const useHeightsAtWidth = (
             const batch = cards.slice(start, start + BATCH);
             if (batch.length === 0) return;
             // Keep what is on screen in place while cards above it change.
-            const inView = cards.find(
-                (card) => card.isConnected && top(card) >= 0
-            );
-            const before = inView && top(inView);
+            const present = cards.filter((card) => card.isConnected);
+            const inView =
+                present.find((card) => bottom(card) > 0) ?? present.at(-1);
+            const before = inView && bottom(inView);
             stop = learnHeights(batch, () => learnFrom(cards, start + BATCH));
-            if (inView && before !== undefined && before < innerHeight) {
-                const moved = top(inView) - before;
+            if (inView && before !== undefined) {
+                const moved = bottom(inView) - before;
                 if (moved) scrollBy({ top: moved, behavior: 'instant' });
             }
         };

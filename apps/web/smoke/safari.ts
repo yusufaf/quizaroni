@@ -172,15 +172,21 @@ type Jumps = {
 
 /**
  * Scrolls up from the middle of the list, over cards not on screen yet. With
- * `guessHeights`, the browser takes them all to be 14rem tall.
+ * `wrongHeights`, the browser first learns that every card is 20rem tall.
  */
-const scrollUp = (guessHeights: boolean) =>
+const scrollUp = (wrongHeights: boolean) =>
     inPage<Jumps>(
-        `const [steps, step, guessHeights] = args;
+        `const [steps, step, wrongHeights] = args;
         const frame = () => new Promise(requestAnimationFrame);
         const slots = [...document.querySelectorAll('[aria-roledescription="sortable"]')]
             .map((handle) => handle.closest('.MuiCard-root').parentElement);
-        if (guessHeights) for (const slot of slots) slot.style.containIntrinsicSize = 'none 14rem';
+        // Browsers remember a card's height from when they last laid it out.
+        const layOut = async (height) => {
+            for (const { style } of slots) Object.assign(style, { contentVisibility: 'visible', height });
+            for (let i = 0; i < 5; i++) await frame();
+            for (const { style } of slots) Object.assign(style, { contentVisibility: '', height: '' });
+        };
+        if (wrongHeights) await layOut('20rem');
         const top = (slot) => slot.getBoundingClientRect().top;
         const heights = () => slots.map((slot) => slot.getBoundingClientRect().height);
         scrollTo({ top: document.documentElement.scrollHeight * 0.6, behavior: 'instant' });
@@ -211,7 +217,7 @@ const scrollUp = (guessHeights: boolean) =>
         return result;`,
         STEPS,
         STEP,
-        guessHeights
+        wrongHeights
     );
 
 /** Types in a card and checks that its field grows to four lines and back. */
@@ -337,7 +343,7 @@ async function check() {
         const normal = await scrollUp(false);
         await picture('scrolled');
 
-        await openLargeSet('Large set with guessed heights');
+        await openLargeSet('Large set with wrong heights');
         const control = await scrollUp(true);
         // Now, in case the next part fails.
         console.log('Jumps:', JSON.stringify({ normal, control }));
@@ -381,7 +387,7 @@ try {
         '| | Worst jump (px) | Once settled (px) | Steps that jumped | Cards that changed height |',
         '|---|---|---|---|---|',
         row('As users get it', result.normal),
-        row('Control, with guessed heights', result.control),
+        row('Control, with wrong heights', result.control),
         '',
         `A field of 1, 2, 4 and 6 lines, then 1 again: ${Object.values(result.field.heights).join(', ')} px. Deleting took ${result.field.perKey} ms a key, driver included.`,
         '',
