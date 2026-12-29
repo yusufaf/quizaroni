@@ -1,4 +1,5 @@
-import { afterEach, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { afterEach, expect, it } from 'vite-plus/test';
 import { placeOnScreen } from './cardHeights';
 
 const cardAt = (top: number, height: number) => {
