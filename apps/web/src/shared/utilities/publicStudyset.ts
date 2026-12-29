@@ -38,6 +38,7 @@ export const toStudiedSet = (
     studysetUUID,
     title: set.title,
     credits: set.credits,
+    metadata: set.languages,
     cards: (set.cards ?? []).map((card, index) => ({
         cardUUID: `${studysetUUID}:${set.updatedAt ?? ''}:${index}`,
         term: card.term,

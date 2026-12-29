@@ -68,6 +68,43 @@ it('gets permission inside the tap when a clip still has to load', async () => {
 });
 
 describe('playSounds', () => {
+    it('reads each text with a voice for its language', async () => {
+        const voice = (voiceURI: string, lang: string) => ({ voiceURI, lang });
+        const spoken: unknown[] = [];
+        const { speechSynthesis } = window;
+        const getVoices = vi
+            .spyOn(speechSynthesis, 'getVoices')
+            .mockReturnValue([
+                voice('english', 'en-US'),
+                voice('spanish', 'es-ES'),
+            ] as SpeechSynthesisVoice[]);
+        const speak = vi
+            .spyOn(speechSynthesis, 'speak')
+            .mockImplementation((speech) => {
+                spoken.push([speech.text, speech.voice?.voiceURI, speech.lang]);
+                speech.onend?.({} as SpeechSynthesisEvent);
+            });
+        player.playSounds(
+            [
+                { kind: 'speech', text: 'perro', lang: 'es' },
+                { kind: 'speech', text: 'dog', lang: 'en' },
+            ],
+            'english'
+        );
+        await settle();
+        expect(spoken).toEqual([
+            ['perro', 'spanish', undefined],
+            ['dog', 'english', undefined],
+        ]);
+
+        getVoices.mockReturnValue([]);
+        player.playSounds([{ kind: 'speech', text: 'chien', lang: 'fr' }]);
+        await settle();
+        expect(spoken.at(-1)).toEqual(['chien', undefined, 'fr']);
+        getVoices.mockRestore();
+        speak.mockRestore();
+    });
+
     it('waits for a clip to end before the next sound', async () => {
         player.playSounds([
             { kind: 'clip', clip: clip('a') },

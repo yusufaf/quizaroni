@@ -34,6 +34,12 @@ test('gives each card its own ID, and new ones once the set is edited', () => {
     expect(new Set(ids(null)).size).toBe(2);
 });
 
+test('keeps the languages its sides are read in', () => {
+    const languages = { termLanguage: 'es' };
+    const studied = toStudiedSet('s1', { ...set(null), languages }, labels);
+    expect(studied.metadata).toEqual(languages);
+});
+
 test("names a card's files", () => {
     const [card] = toStudiedSet('s1', set(null), labels).cards;
     expect(card?.files).toMatchObject([

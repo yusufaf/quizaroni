@@ -50,8 +50,7 @@ export type Studyset = StudysetBase & { updatedAt?: Timestamp };
 export type StudiedSet = Pick<
     Studyset,
     'studysetUUID' | 'title' | 'cards' | 'credits'
-> &
-    Partial<Pick<Studyset, 'metadata'>>;
+> & { metadata?: Partial<Studyset['metadata']> };
 
 // #endregion
 
