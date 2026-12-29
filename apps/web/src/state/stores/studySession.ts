@@ -321,21 +321,6 @@ export const useStudySessionStore = create<StudySessionStore>()(
                         ? (correctAnswers / session.answers.length) * 100
                         : 0;
 
-                // TODO(Yusuf): end a guest session here, saving nothing.
-
-                // Assignment answers go to the teacher (#278).
-                if (session.assignmentId) {
-                    void completeAnswerSession(session, endTime).then(
-                        flushPendingAnswers
-                    );
-                }
-
-                if (session.answers.length > 0) {
-                    void recordActivity(session, { completed: true }).then(() =>
-                        flushActivity()
-                    );
-                }
-
                 let result: StudySessionResult = {
                     sessionUUID: session.sessionId ?? randomUUID(),
                     studysetUUID: session.studysetUUID,
@@ -351,6 +336,7 @@ export const useStudySessionStore = create<StudySessionStore>()(
                     streak: session.maxStreak,
                     completedAt: endTime.toISOString(),
                     achievements: [],
+                    ...(session.guest && { guest: true }),
                     ...(session.assignmentId
                         ? {
                               assignmentId: session.assignmentId,
@@ -362,6 +348,25 @@ export const useStudySessionStore = create<StudySessionStore>()(
                         : {}),
                     missedCardUUIDs: missedCardUUIDs(session.answers),
                 };
+
+                // Before any write below: nothing a guest does is saved.
+                if (session.guest) {
+                    set({ activeSession: null });
+                    return result;
+                }
+
+                // Assignment answers go to the teacher (#278).
+                if (session.assignmentId) {
+                    void completeAnswerSession(session, endTime).then(
+                        flushPendingAnswers
+                    );
+                }
+
+                if (session.answers.length > 0) {
+                    void recordActivity(session, { completed: true }).then(() =>
+                        flushActivity()
+                    );
+                }
 
                 const statistics = get().statistics;
                 result = useGamificationStore
