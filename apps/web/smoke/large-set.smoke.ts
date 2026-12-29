@@ -235,3 +235,45 @@ test('cards in the editor can be reordered by mouse and by keyboard', async ({
     await page.goto(`/edit/${studysetUUID}`);
     await expectOrder(['two', 'one', 'four', 'three']);
 });
+
+// The browser skips drawing cards that are off screen. If it has their heights
+// wrong, scrolling up over them moves the page, most of all on phones, where a
+// card is twice as tall. Chromium hides that with scroll anchoring; Safari
+// doesn't, so turn it off.
+test('scrolling up in the editor does not move the page', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    const terms = Array.from({ length: 100 }, (_, i) =>
+        Array(1 + (i % 4))
+            .fill(`term${i + 1}`)
+            .join('\n')
+    );
+    const { studysetUUID } = await createSet(page, terms, 'Scrolling up');
+    await page.goto(`/edit/${studysetUUID}`);
+    const handles = page.locator('[aria-roledescription="sortable"]');
+    await expect(handles).toHaveCount(100);
+    await page.addStyleTag({ content: '* { overflow-anchor: none; }' });
+
+    const jumps = await handles.evaluateAll(async (handles) => {
+        const frames = async (count: number) => {
+            for (let i = 0; i < count; i++) {
+                await new Promise(requestAnimationFrame);
+            }
+        };
+        const cards = handles.map((handle) => handle.closest('.MuiCard-root')!);
+        const top = (card: Element) => card.getBoundingClientRect().top;
+        // Past the frames in which every card is laid out.
+        await frames(10);
+        scrollTo({ top: document.documentElement.scrollHeight * 0.6 });
+        await frames(10);
+        const jumps: number[] = [];
+        for (let i = 0; i < 20; i++) {
+            const card = cards.find((card) => top(card) > innerHeight * 0.3)!;
+            const from = top(card);
+            scrollBy({ top: -150, behavior: 'instant' });
+            await frames(4);
+            jumps.push(Math.round(Math.abs(top(card) - from - 150)));
+        }
+        return jumps;
+    });
+    expect(Math.max(...jumps)).toBeLessThanOrEqual(2);
+});

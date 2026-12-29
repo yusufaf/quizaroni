@@ -5,10 +5,10 @@
  *
  *   pnpm --filter @quizaroni/web build && cd apps/web && node smoke/safari.ts
  *
- * The editor doesn't draw a card until it is on screen, so scrolling up over
- * new ones can move the page by the difference between a card's estimated and
- * real height. This measures how far, in steps made by a script. A trackpad
- * flick scrolls differently and isn't covered.
+ * The editor doesn't draw a card while it is off screen, so scrolling up over
+ * cards moves the page if the browser has their heights wrong. This measures
+ * how far, in steps made by a script. A trackpad flick scrolls differently and
+ * isn't covered.
  */
 import { type ChildProcess, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -170,18 +170,17 @@ type Jumps = {
     resized: number;
 };
 
-/** Scrolls up from the middle of the list, over cards not drawn yet. */
-const scrollUp = (anchoring: boolean) =>
+/**
+ * Scrolls up from the middle of the list, over cards not on screen yet. With
+ * `guessHeights`, the browser takes them all to be 14rem tall.
+ */
+const scrollUp = (guessHeights: boolean) =>
     inPage<Jumps>(
-        `const [steps, step, anchoring] = args;
+        `const [steps, step, guessHeights] = args;
         const frame = () => new Promise(requestAnimationFrame);
-        if (!anchoring) {
-            const style = document.createElement('style');
-            style.textContent = '* { overflow-anchor: none !important; }';
-            document.head.append(style);
-        }
         const slots = [...document.querySelectorAll('[aria-roledescription="sortable"]')]
             .map((handle) => handle.closest('.MuiCard-root').parentElement);
+        if (guessHeights) for (const slot of slots) slot.style.containIntrinsicSize = 'none 14rem';
         const top = (slot) => slot.getBoundingClientRect().top;
         const heights = () => slots.map((slot) => slot.getBoundingClientRect().height);
         scrollTo({ top: document.documentElement.scrollHeight * 0.6, behavior: 'instant' });
@@ -212,7 +211,7 @@ const scrollUp = (anchoring: boolean) =>
         return result;`,
         STEPS,
         STEP,
-        anchoring
+        guessHeights
     );
 
 /** Types in a card and checks that its field grows to four lines and back. */
@@ -335,11 +334,11 @@ async function check() {
 
         await openLargeSet('Large set');
         await picture('top');
-        const normal = await scrollUp(true);
+        const normal = await scrollUp(false);
         await picture('scrolled');
 
-        await openLargeSet('Large set without scroll anchoring');
-        const control = await scrollUp(false);
+        await openLargeSet('Large set with guessed heights');
+        const control = await scrollUp(true);
         // Now, in case the next part fails.
         console.log('Jumps:', JSON.stringify({ normal, control }));
         const field = await growField();
@@ -382,7 +381,7 @@ try {
         '| | Worst jump (px) | Once settled (px) | Steps that jumped | Cards that changed height |',
         '|---|---|---|---|---|',
         row('As users get it', result.normal),
-        row('Control, without scroll anchoring', result.control),
+        row('Control, with guessed heights', result.control),
         '',
         `A field of 1, 2, 4 and 6 lines, then 1 again: ${Object.values(result.field.heights).join(', ')} px. Deleting took ${result.field.perKey} ms a key, driver included.`,
         '',
@@ -395,12 +394,12 @@ try {
     if (process.env.GITHUB_STEP_SUMMARY) {
         appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
     }
-    // Without these, a jump of 0 wouldn't mean anything.
-    if (result.normal.resized < 5 || result.control.resized < 5) {
-        throw new Error('Invalid: too few cards changed height to measure');
-    }
+    // Without this, a jump of 0 wouldn't mean anything.
     if (Math.abs(result.control.settled) < 10) {
         throw new Error('Invalid: the control run should have shown a jump');
+    }
+    if (Math.abs(result.normal.settled) > 5) {
+        throw new Error('Scrolling up moves the page');
     }
 } catch (error) {
     console.error(
