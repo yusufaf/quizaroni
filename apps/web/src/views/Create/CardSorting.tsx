@@ -127,7 +127,10 @@ const CardSorting = ({ ids, keys, shown, slots, onDragEnd }: Props) => {
     );
     return (
         <>
-            <div id={TOOLTIPS_ID} style={{ position: 'absolute' }} />
+            <div
+                id={TOOLTIPS_ID}
+                style={{ position: 'absolute', left: 0, right: 0 }}
+            />
             <DndContext
                 id={DRAG_HINT_ID}
                 sensors={sensors}

@@ -87,9 +87,9 @@ const CardSlot = styled('div')({
     contentVisibility: 'auto',
     containIntrinsicSize: 'auto 14rem',
     // It also clips, so leave room for the card's shadow and for the button on
-    // its bottom edge.
-    padding: '1rem 1rem 1.75rem',
-    margin: '-1rem -1rem -1.75rem',
+    // its bottom edge. Any more at the top would cover the button above.
+    padding: '0.75rem 1rem 1.75rem',
+    margin: '-0.75rem -1rem -1.75rem',
     '@media print': { contentVisibility: 'visible' },
     // The colour picker hangs out of the card, over the next one.
     '&:has([data-picker-open])': {
