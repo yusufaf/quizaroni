@@ -77,7 +77,8 @@ const ClassPage = () => {
     if (status.isPending || (status.data?.enabled && detail.isPending)) {
         return <LoadingIndicator />;
     }
-    if (status.isError) {
+    // A refetch that fails keeps the data already loaded, and the page with it.
+    if (!status.data) {
         return (
             <Container maxWidth="md" sx={{ py: 4 }}>
                 <Alert severity="error" role="alert">
@@ -89,7 +90,8 @@ const ClassPage = () => {
     if (!status.data.enabled || isHttpStatus(detail.error, 404)) {
         return <NotFound />;
     }
-    if (detail.isError) {
+    const cls = detail.data;
+    if (!cls && detail.isError) {
         return (
             <Container maxWidth="md" sx={{ py: 4 }}>
                 <Alert severity="error" role="alert">
@@ -98,7 +100,6 @@ const ClassPage = () => {
             </Container>
         );
     }
-    const cls = detail.data;
     if (!cls) return <LoadingIndicator />;
     // The status has loaded by now, so the default tab never flips.
     const streamOn = status.data.stream === true;

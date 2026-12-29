@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import { type CsvValue, toCsv } from 'shared/utilities/csv';
 import { getDateKey } from 'shared/utilities/gamification';
+import { safeFileNamePart } from 'shared/utilities/general';
 import type { StudentProgress } from 'state/api/classesAPI';
 
 export const STATUS_KEYS = {
@@ -10,10 +11,6 @@ export const STATUS_KEYS = {
 } as const satisfies Record<StudentProgress['status'], string>;
 
 const pad = (n: number) => String(n).padStart(2, '0');
-
-// Characters Windows won't take in a file name, and control characters.
-// eslint-disable-next-line no-control-regex
-const UNSAFE_FILE_NAME = /[\\/:*?"<>|\u0000-\u001f]/g;
 
 // Local time as 'YYYY-MM-DD HH:mm', which Excel and Google Sheets read as a
 // date and time in any locale.
@@ -57,8 +54,6 @@ export function assignmentResultsFileName(
     title: string,
     now = new Date()
 ): string {
-    // By code point, so an emoji isn't cut in half.
-    const chars = Array.from(title.replace(UNSAFE_FILE_NAME, '_').trim());
-    const safe = chars.slice(0, 100).join('') || 'assignment';
+    const safe = safeFileNamePart(title, 'assignment');
     return `Quizaroni_${safe}_results_${getDateKey(now)}.csv`;
 }

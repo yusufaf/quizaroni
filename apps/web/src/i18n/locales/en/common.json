@@ -1288,6 +1288,12 @@
         "title": "Classes",
         "empty": "You have no classes yet.",
         "loadFailed": "Couldn't load your classes.",
+        "teacherHint": {
+            "question": "Do you teach?",
+            "turnOn": "Turn on teacher features",
+            "ask": "Ask to be a teacher",
+            "pending": "Your request for teacher features is waiting for an admin."
+        },
         "deleteBlocked": {
             "single": "\"{{title}}\" wasn't deleted because it's assigned in {{classes}}. Delete its assignments there first, or ask the class owner to. Deleting an assignment also deletes its students' results.",
             "multiple": "Nothing was deleted. These sets are assigned in a class: {{titles}}. Leave them out, or delete their assignments first. Deleting an assignment also deletes its students' results."
@@ -1666,7 +1672,16 @@
             "revokeStudentInvites_other": "Also revoke all {{count}} active student invite links",
             "revokeStudentInvitesHint": "Removed students can't use them to rejoin. Co-teacher invite links keep working.",
             "newCodeFailed": "Couldn't make a new code. Try again.",
-            "settingsFailed": "Couldn't change the join settings. Try again."
+            "settingsFailed": "Couldn't change the join settings. Try again.",
+            "large": {
+                "open": "Enlarge, print or download",
+                "download": "Download QR code",
+                "print": "Print",
+                "goTo": "Scan the QR code, or go to:",
+                "closed": "Students can't join with this code right now.",
+                "posterHelp": "If this doesn't work, ask your teacher for a new code.",
+                "downloadFailed": "Couldn't make the image. Your browser may be blocking it. Try Print instead."
+            }
         },
         "invites": {
             "title": "Invite links",

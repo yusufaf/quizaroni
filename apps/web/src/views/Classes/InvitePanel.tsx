@@ -18,7 +18,6 @@ import {
     TextField,
     Typography,
 } from '@mui/material';
-import { formatJoinCode } from '@quizaroni/shared-types';
 import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
@@ -30,6 +29,8 @@ import {
     useJoinSettings,
     useRegenerateJoinCode,
 } from 'state/api/classesAPI';
+import { joinCodeInfo } from './joinCode';
+import JoinQrDialog from './JoinQrDialog';
 
 // null is "never expires".
 const EXPIRY_CHOICES = [null, 1, 7, 30] as const;
@@ -41,11 +42,13 @@ type Props = { cls: ClassDetail };
 const InvitePanel = ({ cls }: Props) => {
     const { t } = useTranslation();
     const { name } = cls;
-    const code = cls.joinCode ?? '';
+    const { shown, joinUrl, expiresAt, expired, enabled, closed } =
+        joinCodeInfo(cls);
     const settings = useJoinSettings(cls.id);
     const regenerate = useRegenerateJoinCode(cls.id);
     const [expiryMenu, setExpiryMenu] = useState<HTMLElement | null>(null);
     const [confirmingNewCode, setConfirmingNewCode] = useState(false);
+    const [enlarged, setEnlarged] = useState(false);
     const [revokeLinks, setRevokeLinks] = useState(false);
     const invites = useClassInvites(cls.id, true);
     const liveStudentLinks =
@@ -62,12 +65,6 @@ const InvitePanel = ({ cls }: Props) => {
         copied: t('classes.invite.linkCopied'),
         copyManually: t('classes.invite.copyLinkManually'),
     });
-    const shown = formatJoinCode(code);
-    const joinUrl = new URL(`/join/${code}`, window.location.origin).href;
-    const expiresAt =
-        cls.joinCodeExpiresAt === null ? null : new Date(cls.joinCodeExpiresAt);
-    const expired = expiresAt !== null && expiresAt.getTime() <= Date.now();
-    const enabled = cls.joinCodeEnabled !== false;
     // Each answer replaces the cached class, so one change at a time keeps an
     // older answer from landing last with a stale code.
     const busy = settings.isPending || regenerate.isPending;
@@ -188,9 +185,16 @@ const InvitePanel = ({ cls }: Props) => {
                         <Typography variant="body2" color="text.secondary">
                             {t('classes.invite.qrCaption')}
                         </Typography>
+                        <Button
+                            variant="outlined"
+                            aria-haspopup="dialog"
+                            onClick={() => setEnlarged(true)}
+                        >
+                            {t('classes.invite.large.open')}
+                        </Button>
                     </Stack>
                 </Stack>
-                {(!enabled || expired) && (
+                {closed && (
                     <Alert severity="info">
                         {t('classes.invite.codeClosed')}
                     </Alert>
@@ -236,6 +240,9 @@ const InvitePanel = ({ cls }: Props) => {
                     </Button>
                 </Stack>
             </Stack>
+            {enlarged && (
+                <JoinQrDialog cls={cls} onClose={() => setEnlarged(false)} />
+            )}
             {/* An action menu, not a select: a stored expiry like "5 days
                 left" matches no choice, and re-picking a choice re-arms it. */}
             <Menu

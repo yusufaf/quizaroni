@@ -36,6 +36,17 @@ export const getRandomNumber = (min: number, max: number): number => {
     return Math.random() * (max - min) + min;
 };
 
+// Characters Windows won't take in a file name, and control characters.
+// eslint-disable-next-line no-control-regex
+const UNSAFE_FILE_NAME = /[\\/:*?"<>|\u0000-\u001f]/g;
+
+/** Makes text someone typed safe to use inside a file name. */
+export const safeFileNamePart = (text: string, fallback: string): string => {
+    // By code point, so an emoji isn't cut in half.
+    const chars = Array.from(text.replace(UNSAFE_FILE_NAME, '_').trim());
+    return chars.slice(0, 100).join('') || fallback;
+};
+
 /**
  * Downloads `content` as a file through a temporary link, then releases the
  * object URL so the blob does not stay in memory until the page closes.

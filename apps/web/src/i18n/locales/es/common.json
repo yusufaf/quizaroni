@@ -1289,6 +1289,12 @@
         "title": "Clases",
         "empty": "Todavía no tienes clases.",
         "loadFailed": "No se pudieron cargar tus clases.",
+        "teacherHint": {
+            "question": "¿Eres docente?",
+            "turnOn": "Activar funciones de docente",
+            "ask": "Solicitar ser docente",
+            "pending": "Tu solicitud para usar las funciones de docente está esperando la aprobación de un administrador."
+        },
         "deleteBlocked": {
             "single": "«{{title}}» no se eliminó porque está asignado en {{classes}}. Elimina primero sus tareas allí o pídeselo al propietario de la clase. Al eliminar una tarea también se eliminan los resultados de sus estudiantes.",
             "multiple": "No se eliminó nada. Estos sets están asignados en una clase: {{titles}}. Déjalos fuera o elimina primero sus tareas. Al eliminar una tarea también se eliminan los resultados de sus estudiantes."
@@ -1667,7 +1673,16 @@
             "revokeStudentInvites_other": "Revocar también los {{count}} enlaces de invitación de estudiante activos",
             "revokeStudentInvitesHint": "Los estudiantes que quitaste no podrán usarlos para volver a unirse. Los enlaces de invitación de codocente siguen funcionando.",
             "newCodeFailed": "No se pudo crear un código nuevo. Inténtalo de nuevo.",
-            "settingsFailed": "No se pudieron cambiar los ajustes para unirse. Inténtalo de nuevo."
+            "settingsFailed": "No se pudieron cambiar los ajustes para unirse. Inténtalo de nuevo.",
+            "large": {
+                "open": "Ampliar, imprimir o descargar",
+                "download": "Descargar código QR",
+                "print": "Imprimir",
+                "goTo": "Escanea el código QR o ve a:",
+                "closed": "Ahora mismo los estudiantes no pueden unirse con este código.",
+                "posterHelp": "Si no funciona, pide un código nuevo a tu docente.",
+                "downloadFailed": "No se pudo crear la imagen. Puede que tu navegador lo esté bloqueando. Prueba con Imprimir."
+            }
         },
         "invites": {
             "title": "Enlaces de invitación",

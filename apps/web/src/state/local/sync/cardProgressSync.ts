@@ -113,6 +113,13 @@ async function pushLoop(
     owner: string
 ): Promise<void> {
     const db = getDatabase();
+    // A reset queued for another account must never delete this one's history.
+    await db.transaction('rw', db.cardProgressResets, async () => {
+        assertClaim(owner);
+        await db.cardProgressResets
+            .filter((r) => r.userId !== undefined && r.userId !== owner)
+            .delete();
+    });
     for (let round = 0; round < MAX_PUSH_ROUNDS; round++) {
         assertClaim(owner);
         const [rows, resets] = await Promise.all([

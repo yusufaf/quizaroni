@@ -5,7 +5,7 @@ import {
     type LocalCardProgressReset,
     type PendingGrade,
 } from '../db';
-import { getClaimedOwner, isClaimCurrent, storedOwnerId } from '../owner';
+import { getClaimedOwner, resetOwner, storedOwnerId } from '../owner';
 import type { CardProgress, Studyset, UUID } from 'shared/types';
 import {
     masteryLevelOf,
@@ -228,11 +228,12 @@ export class CardProgressRepository {
     }
 
     // Starts a set's progress over (#430). An empty id would match the
-    // legacy rows that have no set, so it deletes nothing. While the data is
-    // claimed, the reset is also queued for the server so other devices drop
-    // the set's progress too. A signed-out reset stays local: the device was
-    // wiped at sign-out, so it only saw signed-out reviews, and it mustn't
-    // delete the account's history when that account signs back in.
+    // legacy rows that have no set, so it deletes nothing. The reset is also
+    // queued for the account the data belongs to, even before the claim (an
+    // offline reload), so other devices drop the set's progress too. A
+    // signed-out reset stays local: the device was wiped at sign-out, so it
+    // only saw signed-out reviews, and it mustn't delete the account's history
+    // when that account signs back in.
     async deleteForStudyset(studysetUUID: UUID): Promise<number> {
         if (!studysetUUID) return 0;
         await this.ensureMigrated();
@@ -253,10 +254,12 @@ export class CardProgressRepository {
                     .where('studysetUUID')
                     .equals(studysetUUID)
                     .delete();
-                if (isClaimCurrent()) {
+                const userId = resetOwner();
+                if (userId) {
                     await this.db.cardProgressResets.put({
                         studysetUUID,
                         resetAt: new Date().toISOString(),
+                        userId,
                     });
                 }
                 return count;

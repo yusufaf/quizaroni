@@ -20,6 +20,7 @@ import { getDatabase, hasPendingSync, type LocalCardProgress } from '../db';
 import { clearLocalData } from '../localData';
 import {
     LOCAL_DATA_OWNER_KEY,
+    rememberOwnerAtLoad,
     setClaimedOwner,
     writeStoredOwner,
 } from '../owner';
@@ -343,6 +344,31 @@ describe('pushPendingCardProgress', () => {
         expect(await db().cardProgressResets.count()).toBe(0);
     });
 
+    it('drops a reset queued for another account without sending it', async () => {
+        await db().cardProgressResets.put({
+            studysetUUID: 'S',
+            resetAt: iso(0),
+            userId: 'someone-else',
+        });
+        const { api, pushes } = fakeApi();
+        await pushPendingCardProgress(api.push);
+        expect(pushes).toEqual([]);
+        expect(await db().cardProgressResets.count()).toBe(0);
+    });
+
+    it("sends its own reset next to another account's", async () => {
+        await db().cardProgressResets.bulkPut([
+            { studysetUUID: 'S', resetAt: iso(0), userId: user },
+            { studysetUUID: 'S2', resetAt: iso(0), userId: 'someone-else' },
+        ]);
+        const { api, pushes } = fakeApi();
+        await pushPendingCardProgress(api.push);
+        expect(pushes.map((p) => p.resets)).toEqual([
+            [{ studysetUUID: 'S', resetAt: iso(0) }],
+        ]);
+        expect(await db().cardProgressResets.count()).toBe(0);
+    });
+
     it('drops a refused reset with a warning', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         await db().cardProgressResets.put({
@@ -443,6 +469,33 @@ describe('pullCardProgress', () => {
         const fake = fakeApi();
         await pullCardProgress(fake.api);
         expect(fake.calls).toEqual(['push', 'changes']);
+    });
+
+    it('sends a reset made before the claim once the account is confirmed (#621)', async () => {
+        const old = wire('c1', 'S', iso(0));
+        await db().cardProgress.put(local(old, 'synced'));
+        // An offline reload: the device's data has an owner, but no claim yet.
+        setClaimedOwner(null);
+        rememberOwnerAtLoad();
+        await cardProgressRepository.deleteForStudyset('S');
+
+        const fake = fakeApi({
+            changes: async () =>
+                fake.pushes.some((p) => p.resets.length > 0)
+                    ? page()
+                    : page({ rows: [{ ...old, seq: 1 }], next: 1, latest: 1 }),
+        });
+        await pullCardProgress(fake.api);
+        expect(fake.calls).toEqual([]);
+
+        claim();
+        await pullCardProgress(fake.api);
+        expect(fake.calls).toEqual(['push', 'changes']);
+        expect(fake.pushes[0]!.resets).toEqual([
+            { studysetUUID: 'S', resetAt: expect.any(String) },
+        ]);
+        expect(await allRows()).toEqual([]);
+        expect(await db().cardProgressResets.count()).toBe(0);
     });
 
     it('does not pull when the push fails', async () => {

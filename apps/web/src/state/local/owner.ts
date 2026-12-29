@@ -32,6 +32,15 @@ export const writeStoredOwner = (value: string): void => {
     }
 };
 
+// The marker as this page load found it. Another tab can change it before this
+// one claims the data, and this tab doesn't reload for that.
+let ownerAtLoad = readStoredOwner();
+
+// For tests, to stand in for a reload.
+export const rememberOwnerAtLoad = (): void => {
+    ownerAtLoad = readStoredOwner();
+};
+
 const ownerIdOf = (value: string | null): string | null =>
     value?.endsWith(SIGNED_OUT_SUFFIX)
         ? value.slice(0, -SIGNED_OUT_SUFFIX.length)
@@ -57,6 +66,19 @@ export const markStoredOwnerSignedOut = (): void => {
 // otherwise push its in-memory data with whichever account's token is there.
 export const isClaimCurrent = (): boolean =>
     claimedOwner !== null && claimedOwner === readStoredOwner();
+
+// Which account a set reset is queued for (#621), also before this page load
+// claims the data. Signed out, that's nobody: the reset only saw signed-out
+// reviews, so it mustn't reach the account when it signs back in. Nobody
+// either if another tab changed the owner since this page loaded: the set on
+// screen may be the previous account's.
+export const resetOwner = (): string | null => {
+    if (claimedOwner !== null) return isClaimCurrent() ? claimedOwner : null;
+    const stored = readStoredOwner();
+    return stored === ownerAtLoad && stored === ownerIdOf(stored)
+        ? stored
+        : null;
+};
 
 export const reloadPage = (): void => window.location.reload();
 
