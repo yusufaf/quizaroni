@@ -54,8 +54,6 @@ export const useTextbook = (
 ) =>
     useQuery({
         enabled,
-        // A set's page and its reviews ask for the book too.
-        staleTime: 5 * 60_000,
         queryKey: ['textbooks', 'book', slug],
         queryFn: async ({ signal }) =>
             validate({
