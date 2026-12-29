@@ -16,10 +16,12 @@ import {
 } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import { forwardRef } from 'react';
+import { flushSync } from 'react-dom';
 import { DEFAULT_USER_RESPONSE, EMPTY_CARD } from 'shared/constants';
 import { createLightTheme } from 'shared/theme/themes';
 import { toast } from 'react-toastify';
 import type { Card, CardFileMetadata, Studyset } from 'shared/types';
+import { swapSides } from 'shared/utilities/cardSides';
 import type { StudysetConflict } from 'shared/utilities/mergeStudyset';
 import { HttpError } from 'state/api/apiClient';
 import { StudysetConflictError } from 'state/api/studysetsAPI';
@@ -565,6 +567,40 @@ describe('CreateSet save', () => {
         expect(after!.cardUUID).not.toBe(before!.cardUUID);
         expect({ ...after, cardUUID: '' }).toEqual({ ...before, cardUUID: '' });
     });
+
+    it('saves swapped cards while the list still shows the old ones', async () => {
+        const many = Array.from({ length: 100 }, (_, i) => ({
+            ...EMPTY_CARD,
+            cardUUID: `card-${i}`,
+            term: `term ${i}`,
+            definition: `definition ${i}`,
+        }));
+        studysetResult.data = {
+            studyset: {
+                cards: many,
+                description: '',
+                labels: [],
+                title: 'Set',
+            },
+        };
+        renderCreateSet();
+        // Without act, which would also run the background render.
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+        try {
+            const swapped = many.map(swapSides);
+            flushSync(() => captured.setCards?.(swapped));
+            expect(document.querySelector('[inert]')).toBeTruthy();
+            save();
+            const [request] = lastCall(mutations.update.mutate);
+            expect(request).toMatchObject({ updates: { cards: swapped } });
+            await vi.waitFor(
+                () => expect(document.querySelector('[inert]')).toBeNull(),
+                10_000
+            );
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    }, 30_000);
 
     it('updates an existing set and opens it without a toast (#555)', () => {
         renderCreateSet();

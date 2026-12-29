@@ -39,15 +39,30 @@ type Props = Omit<ComponentProps<typeof NewCardInput>, PerCard> & {
 
 const NO_KEYS: string[] = [];
 
+// With more changed cards than this, the render has to be split up.
+const MANY = 80;
+const manyChanged = (before: Card[], after: Card[]): boolean => {
+    if (before === after) return false;
+    const old = new Set(before);
+    return after.filter((card) => !old.has(card)).length > MANY;
+};
+
 const newSlot = (): SortSlot => ({ card: null, handle: null, at: -1 });
 
 /** The editor's cards. An edit renders the card it changes, and no other. */
 const EditorCards = ({
-    cards,
+    cards: latest,
     duplicateHints,
     onDragEnd,
     ...shared
 }: Props) => {
+    // Swapping every card renders them all, so show the old cards until the new
+    // ones are ready in the background. Only the list waits: a save or an undo
+    // already gets the new cards.
+    const deferred = useDeferredValue(latest);
+    const waiting = manyChanged(deferred, latest);
+    const cards = waiting ? deferred : latest;
+
     // The same arrays while the order is the same, so that typing doesn't
     // render the sorting.
     const idList = cards.map((card) => card.cardUUID).join();
@@ -75,7 +90,12 @@ const EditorCards = ({
     const searchable = useGradualKeys(canSearch ? keys : NO_KEYS);
 
     return (
-        <CardList>
+        // Typing into an old card would overwrite the new one, so the list can't
+        // be used while it waits. React 18 only knows inert as an attribute.
+        <CardList
+            aria-busy={waiting || undefined}
+            {...(waiting && { inert: '' })}
+        >
             {cards.map((card, i) => {
                 const key = keys[i]!;
                 if (!shown.has(key)) return null;

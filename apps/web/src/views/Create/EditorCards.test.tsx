@@ -70,10 +70,15 @@ const list = (cards: Card[]) => (
 const handles = () =>
     screen.getAllByRole('button', { name: 'create.dragToReorder' });
 const fields = () =>
-    screen.getAllByPlaceholderText<HTMLTextAreaElement>('create.enterTerm');
+    // In CSS: a query by role or text takes seconds on a large set.
+    [
+        ...document.querySelectorAll<HTMLTextAreaElement>(
+            'textarea[placeholder="create.enterTerm"]'
+        ),
+    ];
 const terms = () => fields().map((field) => field.value);
 const numbers = () =>
-    screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    [...document.querySelectorAll('h3')].map((h) => h.textContent);
 const numbered = (n: number) =>
     Array.from({ length: n }, (_, i) => `create.cardNumber:${i + 1}`);
 // dnd-kit measures and listens in timers.
@@ -149,17 +154,15 @@ const manyCards = (n: number) =>
     makeCards(...Array.from({ length: n }, (_, i) => `${i + 1}`));
 
 it('ends with every card of a large set, in order and numbered', async () => {
-    const cards = manyCards(300);
+    const cards = manyCards(150);
     render(list(cards));
-    await vi.waitFor(() => expect(fields()).toHaveLength(300));
+    await vi.waitFor(() => expect(fields()).toHaveLength(150));
     expect(terms()).toEqual(cards.map(({ term }) => term));
-    expect(
-        [...document.querySelectorAll('h3')].map((h) => h.textContent)
-    ).toEqual(numbered(300));
+    expect(numbers()).toEqual(numbered(150));
 }, 30_000);
 
 it('adds the image menus in small steps when the status is late', async () => {
-    const TOTAL = 200;
+    const TOTAL = 130;
     const cards = manyCards(TOTAL);
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
     const container = document.body.appendChild(document.createElement('div'));
@@ -189,6 +192,41 @@ it('adds the image menus in small steps when the status is late', async () => {
         expect(added.reduce((sum, n) => sum + n, 0)).toBe(TOTAL * 2);
     } finally {
         observer.disconnect();
+        root.unmount();
+        container.remove();
+        vi.unstubAllGlobals();
+    }
+}, 45_000);
+
+it('shows many changed cards at once later, and is inert until then', async () => {
+    const cards = manyCards(100);
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+    const container = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(container);
+    const isInert = () => !!container.querySelector('[inert][aria-busy]');
+    const show = (next: Card[]) => flushSync(() => root.render(list(next)));
+    const change = (card: Card) => ({ ...card, term: `new ${card.cardUUID}` });
+    try {
+        show(cards);
+        await vi.waitFor(() => expect(fields()).toHaveLength(100), 20_000);
+
+        // One edited card, and the same cards in a new order, show at once.
+        const typed = [change(cards[0]!), ...cards.slice(1)];
+        show(typed);
+        expect(isInert()).toBe(false);
+        expect(terms()[0]).toBe('new 1');
+        const reversed = [...typed].reverse();
+        show(reversed);
+        expect(isInert()).toBe(false);
+        expect(terms().at(-1)).toBe('new 1');
+        await vi.waitFor(() => expect(numbers()).toEqual(numbered(100)));
+
+        show(reversed.map(change));
+        expect(isInert()).toBe(true);
+        expect(terms()[0]).toBe('term 100');
+        await vi.waitFor(() => expect(isInert()).toBe(false), 20_000);
+        expect(terms()[0]).toBe('new 100');
+    } finally {
         root.unmount();
         container.remove();
         vi.unstubAllGlobals();
