@@ -12,6 +12,22 @@ export function useDueCountsBySet(
     const [counts, setCounts] = useState<ReadonlyMap<string, number>>();
     // Reload after a grade, a reset or a pull from the server (#289).
     const version = useCardProgressVersion();
+    // Cards come due with time, so a tab left open overnight counts again
+    // when the student returns to it.
+    const [returns, setReturns] = useState(0);
+    useEffect(() => {
+        const onVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                setReturns((n) => n + 1);
+            }
+        };
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        return () =>
+            document.removeEventListener(
+                'visibilitychange',
+                onVisibilityChange
+            );
+    }, []);
 
     useEffect(() => {
         if (studysets === undefined) return;
@@ -28,7 +44,7 @@ export function useDueCountsBySet(
         return () => {
             cancelled = true;
         };
-    }, [studysets, version]);
+    }, [studysets, version, returns]);
 
     return counts;
 }

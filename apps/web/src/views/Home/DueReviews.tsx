@@ -22,6 +22,7 @@ const DueReviews = ({ studysets, dueCounts }: Props) => {
     const mostDue =
         due && studysets.find((set) => set.studysetUUID === due.studysetUUID);
     if (!due || !mostDue) return null;
+    const title = mostDue.title || t('home.untitledSet');
 
     return (
         <Box
@@ -45,17 +46,13 @@ const DueReviews = ({ studysets, dueCounts }: Props) => {
                         }),
                     })}
                 </Typography>
-                {due.setCount > 1 && (
-                    <Typography
-                        variant="body2"
-                        color="text.secondary"
-                        sx={{ overflowWrap: 'anywhere' }}
-                    >
-                        {t('home.mostDue', {
-                            title: mostDue.title || t('home.untitledSet'),
-                        })}
-                    </Typography>
-                )}
+                <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ overflowWrap: 'anywhere' }}
+                >
+                    {due.setCount > 1 ? t('home.mostDue', { title }) : title}
+                </Typography>
             </Box>
             <Button
                 component={Link}

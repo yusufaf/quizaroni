@@ -36,6 +36,17 @@ describe('Explore progress hooks reload after a pull (#289)', () => {
         expect(repo.getDueCountsBySet.mock.calls).toHaveLength(2);
     });
 
+    it('useDueCountsBySet counts again when the student returns to the tab', async () => {
+        repo.getDueCountsBySet.mockResolvedValueOnce(new Map());
+        const { result } = renderHook(() => useDueCountsBySet(LIBRARY));
+        await waitFor(() => expect(result.current?.size).toBe(0));
+
+        repo.getDueCountsBySet.mockResolvedValueOnce(new Map([['A', 3]]));
+        act(() => void document.dispatchEvent(new Event('visibilitychange')));
+
+        await waitFor(() => expect(result.current?.get('A')).toBe(3));
+    });
+
     it('useLastStudiedBySet re-reads when card progress changes', async () => {
         repo.getLastStudiedBySet.mockResolvedValueOnce(new Map([['A', 1]]));
         const { result } = renderHook(() => useLastStudiedBySet());

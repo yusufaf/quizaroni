@@ -254,7 +254,7 @@ const Home = (props: Props) => {
                 field: 'title',
                 headerName: t('home.columns.title'),
                 // Leaves room for the due count beside it on a phone.
-                width: isBelowSm ? 180 : 300,
+                width: isBelowSm ? 170 : 300,
                 renderCell: (params: GridRenderCellParams<any, any>) => (
                     <GhostLink to={`/view/${params.id}`}>
                         {params.value}
@@ -265,7 +265,7 @@ const Home = (props: Props) => {
                 field: 'due',
                 headerName: t('home.columns.due'),
                 type: 'number',
-                width: 80,
+                width: 110,
                 // Blank, not 0, when nothing is due.
                 valueGetter: (_value, row) =>
                     dueCounts?.get(row.studysetUUID) ?? null,

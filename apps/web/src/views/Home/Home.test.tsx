@@ -237,7 +237,7 @@ describe('Home', () => {
                 localStorage.setItem('homeView', view);
                 renderHome();
 
-                await screen.findByText('Biology Basics');
+                await screen.findByRole('link', { name: 'Biology Basics' });
                 const count = view === 'grid' ? '7 cards due' : '7';
                 expect(
                     within(setElement('Biology Basics', view)).getByText(count)
@@ -271,6 +271,16 @@ describe('Home', () => {
                     .getByRole('link', { name: 'Review' })
                     .getAttribute('href')
             ).toBe(`/study/${ID_B}/review`);
+        });
+
+        it('names the set when only one has cards due', async () => {
+            due.counts = new Map([[ID, 1]]);
+            renderHome();
+
+            const total = await screen.findByText('1 card due across 1 set');
+            expect(total.parentElement!.textContent).toContain(
+                'Biology Basics'
+            );
         });
 
         it('says nothing when nothing is due', async () => {
