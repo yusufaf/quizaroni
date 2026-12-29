@@ -29,6 +29,7 @@ const STEP = 150;
 const OUT = 'test-results/safari';
 const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
 const BACKSPACE = '\uE003';
+const ENTER = '\uE007';
 
 /** Safari or its driver went away, which says nothing about the app. */
 class LostSafari extends Error {}
@@ -229,17 +230,30 @@ async function growField() {
                 `return [args[0].value, args[0].getBoundingClientRect().height];`,
                 field
             );
-        await until(`"${value}" in the field`, 10, async () => {
-            return (await read())[0] === value;
-        });
-        return Math.round((await read())[1]);
+        const end = Date.now() + 10_000;
+        for (;;) {
+            const [text, px] = await read();
+            if (text === value) return Math.round(px);
+            if (Date.now() > end) {
+                throw new Error(
+                    `The field holds ${JSON.stringify(text)}, not ${JSON.stringify(value)}`
+                );
+            }
+            await sleep(100);
+        }
     };
+    // Safari's cursor starts at the front of a field.
+    await inPage(
+        `args[0].focus();
+        args[0].setSelectionRange(args[0].value.length, args[0].value.length);`,
+        field
+    );
     const one = await height('term1');
-    await type('\nb');
+    await type(`${ENTER}b`);
     const two = await height('term1\nb');
-    await type('\nc\nd');
+    await type(`${ENTER}c${ENTER}d`);
     const four = await height('term1\nb\nc\nd');
-    await type('\ne\nf');
+    await type(`${ENTER}e${ENTER}f`);
     const six = await height('term1\nb\nc\nd\ne\nf');
     await picture('field');
     const start = performance.now();
@@ -326,6 +340,8 @@ async function check() {
 
         await openLargeSet('Large set without scroll anchoring');
         const control = await scrollUp(false);
+        // Now, in case the next part fails.
+        console.log('Jumps:', JSON.stringify({ normal, control }));
         const field = await growField();
 
         return {
