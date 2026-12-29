@@ -181,7 +181,13 @@ const NewCardHeader = ({
                 </BoldTypography>
                 <DuplicateHint />
             </div>
-            <CardActions>
+            <CardActions
+                data-picker-open={
+                    showTextColorPicker || showBackgroundColorPicker
+                        ? ''
+                        : undefined
+                }
+            >
                 <Tooltip title={t('create.changeTextColor')} placement="top">
                     <IconButton
                         ref={textColorButtonRef}

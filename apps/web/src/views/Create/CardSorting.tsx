@@ -90,6 +90,8 @@ type Props = {
     ids: string[];
     /** Each card's React key, in the same order. */
     keys: string[];
+    /** The keys of the cards on the page: the rest have nothing to move yet. */
+    shown: Set<string>;
     slots: SortSlots;
     onDragEnd: (event: DragEndEvent) => void;
 };
@@ -99,7 +101,7 @@ type Props = {
  * them: a drag changes dnd-kit's contexts, and React would then search every
  * card below them for users, which takes a second on a large set (#618).
  */
-const CardSorting = ({ ids, keys, slots, onDragEnd }: Props) => {
+const CardSorting = ({ ids, keys, shown, slots, onDragEnd }: Props) => {
     const sensors = useSensors(
         useSensor(PointerSensor),
         useSensor(KeyboardSensor, KEYBOARD_OPTIONS)
@@ -115,7 +117,8 @@ const CardSorting = ({ ids, keys, slots, onDragEnd }: Props) => {
                 {keys.map((key, i) => {
                     const slot = slots.get(key);
                     return (
-                        slot && (
+                        slot &&
+                        shown.has(key) && (
                             <SortableCard key={key} id={ids[i]!} slot={slot} />
                         )
                     );

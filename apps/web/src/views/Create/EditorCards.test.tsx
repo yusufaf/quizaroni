@@ -144,3 +144,53 @@ it('numbers a new card correctly before the others catch up', async () => {
         vi.unstubAllGlobals();
     }
 });
+
+const manyCards = (n: number) =>
+    makeCards(...Array.from({ length: n }, (_, i) => `${i + 1}`));
+
+it('ends with every card of a large set, in order and numbered', async () => {
+    const cards = manyCards(300);
+    render(list(cards));
+    await vi.waitFor(() => expect(fields()).toHaveLength(300));
+    expect(terms()).toEqual(cards.map(({ term }) => term));
+    expect(
+        [...document.querySelectorAll('h3')].map((h) => h.textContent)
+    ).toEqual(numbered(300));
+}, 30_000);
+
+it('adds the image menus in small steps when the status is late', async () => {
+    const TOTAL = 200;
+    const cards = manyCards(TOTAL);
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+    const container = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(container);
+    // With search off, an image button has no menu. Audio needs a recorder,
+    // which jsdom lacks, so it never has one.
+    const menus = () =>
+        container.querySelectorAll('[aria-haspopup="menu"]').length;
+    const added: number[] = [];
+    const observer = new MutationObserver((records) => {
+        added.push(records.length);
+    });
+    try {
+        root.render(list(cards));
+        await vi.waitFor(() => expect(fields()).toHaveLength(TOTAL), 20_000);
+        expect(menus()).toBe(0);
+        observer.observe(container, {
+            subtree: true,
+            attributeFilter: ['aria-haspopup'],
+        });
+        images.enabled = true;
+        // New cards array: the list is memoized.
+        flushSync(() => root.render(list([...cards])));
+        await vi.waitFor(() => expect(menus()).toBe(TOTAL * 2), 20_000);
+        // Two per card.
+        expect(Math.max(...added)).toBeLessThanOrEqual(160);
+        expect(added.reduce((sum, n) => sum + n, 0)).toBe(TOTAL * 2);
+    } finally {
+        observer.disconnect();
+        root.unmount();
+        container.remove();
+        vi.unstubAllGlobals();
+    }
+}, 45_000);

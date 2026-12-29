@@ -77,9 +77,24 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { isHttpStatus } from 'state/api/apiClient';
 
-// The element drag and drop moves.
+// The element drag and drop moves. The browser skips drawing it while it is off
+// screen, but it stays on the page for find-in-page, Tab and screen readers.
 const CardSlot = styled('div')({
-    '&[data-dragging]': { opacity: 0.5 },
+    contentVisibility: 'auto',
+    containIntrinsicSize: 'auto 14rem',
+    // It also clips, so leave room for the card's shadow and for the button on
+    // its bottom edge.
+    padding: '1rem 1rem 1.75rem',
+    margin: '-1rem -1rem -1.75rem',
+    '@media print': { contentVisibility: 'visible' },
+    // The colour picker hangs out of the card, over the next one.
+    '&:has([data-picker-open])': {
+        contentVisibility: 'visible',
+        position: 'relative',
+        zIndex: 1,
+    },
+    // Every card is its own layer, so without this later ones cover it.
+    '&[data-dragging]': { opacity: 0.5, zIndex: 1 },
 });
 
 const ImagePreviewGrid = styled('div')({
