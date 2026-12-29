@@ -172,5 +172,17 @@
             "max": 1,
             "issue": "#514"
         }
+    },
+    "guest-flashcards": {
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        }
+    },
+    "guest-multiple-choice": {
+        "label-content-name-mismatch": {
+            "max": 1,
+            "issue": "#514"
+        }
     }
 }

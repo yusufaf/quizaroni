@@ -705,8 +705,10 @@
         "definitionImage": "Imagen de la definición",
         "cards_one": "{{count}} tarjeta",
         "cards_other": "{{count}} tarjetas",
-        "ctaTitle": "¿Quieres estudiar este set?",
-        "ctaSubtitle": "Guárdalo, estudia con repetición espaciada real y sigue tu progreso — gratis y de código abierto.",
+        "studyTitle": "Estudia este set",
+        "studyHint": "No necesitas una cuenta. Tu progreso no se guardará.",
+        "ctaTitle": "¿Quieres conservar tu progreso?",
+        "ctaSubtitle": "Guarda este set, estúdialo con repetición espaciada real y sigue tu progreso — gratis y de código abierto.",
         "ctaButton": "Crea una cuenta gratis",
         "unavailableTitle": "Este set no está disponible",
         "unavailableBody": "Puede ser privado o el enlace puede ser incorrecto.",
@@ -1187,6 +1189,8 @@
         }
     },
     "save": {
+        "andStudy": "Guardar y estudiar",
+        "studyHint": "Guarda este set para estudiarlo y conservar tu progreso.",
         "action": "Guardar",
         "saving": "Guardando…",
         "saved": "Guardado",

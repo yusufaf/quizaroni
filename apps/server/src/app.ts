@@ -352,14 +352,17 @@ export function createApp({
         );
     });
 
-    // Join links carry a class code: keep them out of search results.
-    app.get('/join/*', async (c) => {
-        const html = await readShell();
-        if (html === null) return c.text('Web app not built', 503);
-        return sendShell(c, rebrandShell(html, auth().publicUrl), {
-            'X-Robots-Tag': 'noindex',
+    // Join links carry a class code, and a public set's study pages only
+    // repeat its own page: keep both out of search results.
+    for (const path of ['/join/*', '/study/*']) {
+        app.get(path, async (c) => {
+            const html = await readShell();
+            if (html === null) return c.text('Web app not built', 503);
+            return sendShell(c, rebrandShell(html, auth().publicUrl), {
+                'X-Robots-Tag': 'noindex',
+            });
         });
-    });
+    }
 
     app.use('*', web.serveStatic(setCacheHeaders));
 

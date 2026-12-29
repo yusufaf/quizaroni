@@ -5,8 +5,7 @@ import { useAuth } from 'shared/auth/useAuth';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { accountLimitMessage } from 'shared/utilities/accountLimit';
-import { isHttpStatus } from 'state/api/apiClient';
+import { copyErrorKey } from 'shared/utilities/copyErrorKey';
 import { useCopyPublicStudyset } from 'state/api/studysetsAPI';
 import { TileAction } from 'views/Explore/ExploreStyles';
 
@@ -14,6 +13,8 @@ type Props = {
     studysetUUID: string;
     title: string;
     variant: 'text' | 'icon';
+    /** Given the copy's ID once it's saved. */
+    onSaved?: (copyUUID: string) => void;
 };
 
 /**
@@ -22,7 +23,12 @@ type Props = {
  * automatic save after login. Never `disabled`, so keyboard focus stays put
  * while a save is pending or done.
  */
-const SavePublicSetButton = ({ studysetUUID, title, variant }: Props) => {
+const SavePublicSetButton = ({
+    studysetUUID,
+    title,
+    variant,
+    onSaved,
+}: Props) => {
     const { t } = useTranslation();
     const { isAuthenticated } = useAuth();
     const { mutateAsync, isPending } = useCopyPublicStudyset();
@@ -66,21 +72,17 @@ const SavePublicSetButton = ({ studysetUUID, title, variant }: Props) => {
         // button unmounts first, so the user still hears how the save went.
         mutateAsync({ studysetUUID })
             .then(
-                () => {
+                ({ studyset }) => {
                     setSaved(true);
+                    onSaved?.(studyset.studysetUUID);
                     toast.success(t('save.success'), {
                         position: toast.POSITION.BOTTOM_LEFT,
                     });
                 },
                 (error: unknown) => {
-                    toast.error(
-                        t(
-                            isHttpStatus(error, 404)
-                                ? 'save.unavailable'
-                                : (accountLimitMessage(error) ?? 'save.error')
-                        ),
-                        { position: toast.POSITION.BOTTOM_LEFT }
-                    );
+                    toast.error(t(copyErrorKey(error)), {
+                        position: toast.POSITION.BOTTOM_LEFT,
+                    });
                 }
             )
             .catch((error: unknown) => console.error(error))

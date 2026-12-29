@@ -30,6 +30,7 @@ const TextbookPage = lazy(() => import('views/Textbooks/TextbookPage'));
 const Explore = lazy(() => import('views/Explore/Explore'));
 const NotFound = lazy(() => import('views/NotFound/NotFound'));
 const StudyMode = lazy(() => import('views/Study/StudyMode'));
+const GuestStudyMode = lazy(() => import('views/Study/GuestStudyMode'));
 const PublicStudySet = lazy(
     () => import('views/PublicStudySet/PublicStudySet')
 );
@@ -117,7 +118,6 @@ const AppRoutes = () => {
         { path: '/import', element: <Import /> },
         { path: '/textbooks', element: <Textbooks /> },
         { path: '/textbooks/:slug', element: <TextbookPage /> },
-        { path: '/study/:studysetId/:mode', element: <StudyMode /> },
         { path: '/admin', element: <Admin /> },
         { path: CHANGE_PASSWORD_PATH, element: <ChangePasswordForm /> },
         { path: '/classes', element: <Classes /> },
@@ -155,6 +155,13 @@ const AppRoutes = () => {
                     element={
                         authenticated ? <ViewStudySet /> : <PublicStudySet />
                     }
+                />
+
+                {/* Logged out, public sets can be studied without saving
+                    progress; anything else goes to login. */}
+                <Route
+                    path="/study/:studysetId/:mode"
+                    element={authenticated ? <StudyMode /> : <GuestStudyMode />}
                 />
 
                 {/* Logged-out visitors get Featured, Community and a sign-up

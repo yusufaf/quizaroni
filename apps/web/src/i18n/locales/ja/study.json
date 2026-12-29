@@ -114,6 +114,8 @@
         "feedbackIncorrect": "✗ 不正解。正解は「{{answer}}」です"
     },
     "results": {
+        "guestNotSaved": "このセッションは保存されていません。",
+        "guestAccountHint": "無料アカウントを作成すると、この学習セットを保存して、それ以降の進捗を記録できます。",
         "outstanding": "素晴らしい！ 🌟",
         "greatJob": "よくできました！ 🎉",
         "goodWork": "いい調子です！ 👍",

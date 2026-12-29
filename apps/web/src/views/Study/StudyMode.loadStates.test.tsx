@@ -58,7 +58,7 @@ vi.mock('react-router-dom', () => ({
     useNavigate: () => vi.fn(),
     useParams: () => routeParams,
     useSearchParams: () => [new URLSearchParams(), vi.fn()],
-    Navigate: () => null,
+    Navigate: ({ to }: { to: string }) => <p>{`to:${to}`}</p>,
     Link: ({ to, children }: { to: string; children: React.ReactNode }) => (
         <a href={to}>{children}</a>
     ),
@@ -143,13 +143,10 @@ describe('StudyMode load states (#396)', () => {
         expect(screen.queryByText('loading')).toBeNull();
     });
 
-    it.each(MODES)('%s: a missing set says so and links home', (mode) => {
+    it.each(MODES)("%s: a set you don't have opens its page", (mode) => {
         studyable = { isLoading: false, source: null, failure: 'notFound' };
         open(mode);
-        expect(
-            screen.getByRole('heading', { name: 'unavailable.notFound.title' })
-        ).toBeTruthy();
-        expect(linkTo('unavailable.home')).toBe('/');
+        expect(screen.getByText(`to:/view/${SET}`)).toBeTruthy();
         expect(useStudySessionStore.getState().activeSession).toBeNull();
     });
 

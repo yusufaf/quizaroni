@@ -12,8 +12,11 @@ import {
  * mobile only - iOS Safari has no Vibration API and is a permanent no-op
  * until the app ships a Capacitor native shell (#30, @capacitor/haptics).
  */
-const useHaptics = () => {
-    const { data: userData = DEFAULT_USER_RESPONSE } = useGetUser();
+const useHaptics = ({ guest = false }: { guest?: boolean } = {}) => {
+    // A guest has no account to read the setting from.
+    const { data: userData = DEFAULT_USER_RESPONSE } = useGetUser({
+        enabled: !guest,
+    });
     const enabled = userData.user?.metadata?.hapticsEnabled ?? true;
     const supported =
         typeof navigator !== 'undefined' && 'vibrate' in navigator;

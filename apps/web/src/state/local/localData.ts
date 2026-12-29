@@ -42,6 +42,10 @@ export async function clearLocalData(): Promise<void> {
     );
 
     useGamificationStore.setState(useGamificationStore.getInitialState(), true);
+    // Removed first: the store skips a write of what this tab last saved,
+    // and another tab may have saved something else since.
+    // `persist` is missing when the browser blocks localStorage.
+    useStudySessionStore.persist?.clearStorage();
     useStudySessionStore.setState(useStudySessionStore.getInitialState(), true);
     useAssignmentSettingsCache.setState(
         useAssignmentSettingsCache.getInitialState(),

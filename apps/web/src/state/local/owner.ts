@@ -84,6 +84,13 @@ export const markStoredOwnerSignedOut = (): void => {
     }
 };
 
+// Whether an account is still in use here although nobody is signed in: its
+// session ran out. Signing out marks the owner, so this is false after that.
+export const ownerSessionExpired = (): boolean => {
+    const stored = readStoredOwner();
+    return stored !== null && stored === ownerIdOf(stored);
+};
+
 // The push gate. False until this page load claims the data, in a tab whose
 // claim was superseded by another account, and in a tab whose account signed
 // out elsewhere — auth tokens live in shared localStorage, so a stale tab would

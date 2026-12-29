@@ -241,7 +241,8 @@ export const useGetPublicStudyset = (
                 { method: 'GET' }
             );
             if (!response.ok) {
-                throw new Error(
+                throw new HttpError(
+                    response.status,
                     response.status === 404
                         ? 'This study set is private or does not exist.'
                         : 'Failed to load study set.'
@@ -256,6 +257,11 @@ export const useGetPublicStudyset = (
             });
         },
         retry: false,
+        // Offline, fail rather than pause: a paused query looks like neither
+        // a set nor an error.
+        networkMode: 'always',
+        // That turns this off by default.
+        refetchOnReconnect: true,
         ...options,
     });
 };
@@ -394,7 +400,7 @@ export const useCopyPublicStudyset = () => {
                 }
             );
             return validate({
-                schema: BaseResponseSchema,
+                schema: CreateStudysetResponseSchema,
                 data,
                 type: 'response',
                 context: 'CopyPublicStudyset',

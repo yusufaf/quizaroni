@@ -19,10 +19,12 @@ import {
 } from 'state/local/owner';
 import { flushPendingAnswers } from 'state/local/sync/answerSync';
 import { ensureCardProgressPulled } from 'state/local/sync/cardProgressSync';
+import { useGamificationStore } from './gamification';
 import { newProgress, reviewCard } from 'shared/utilities/srs';
 import { cardProgressRepository } from 'state/local/repositories';
 import {
     firstAnswerAccuracy,
+    isSessionFor,
     missedCardUUIDs,
     reconcileSessionCards,
     reorderUpcoming,
@@ -763,6 +765,7 @@ describe('study-started (#582)', () => {
         expect(track).toHaveBeenCalledTimes(1);
         expect(track).toHaveBeenCalledWith('study-started', {
             mode: 'matching',
+            guest: false,
         });
     });
 
@@ -784,5 +787,124 @@ describe('study-started (#582)', () => {
         useStudySessionStore.getState().resetSession();
         useStudySessionStore.getState().recordAnswer(answer('c1'));
         expect(track).not.toHaveBeenCalled();
+    });
+});
+
+describe('guest sessions', () => {
+    const STORAGE_KEY = 'study-session-storage';
+    const startGuest = () =>
+        useStudySessionStore.getState().startSession({
+            studysetUUID: 'set-1',
+            mode: 'flashcards',
+            cards: CARDS,
+            settings: DEFAULT_STUDY_SETTINGS,
+            guest: true,
+        });
+
+    afterEach(() => {
+        useStudySessionStore.getState().resetSession();
+        vi.unstubAllGlobals();
+    });
+
+    it('save nothing, and still return a result', async () => {
+        const db = getDatabase();
+        await Promise.all(db.tables.map((table) => table.clear()));
+        const { statistics } = useStudySessionStore.getState();
+        const gamification = structuredClone(
+            useGamificationStore.getState().state
+        );
+        const saved = localStorage.getItem(STORAGE_KEY);
+        const track = vi.fn();
+        vi.stubGlobal('umami', { track });
+
+        startGuest();
+        const store = useStudySessionStore.getState();
+        store.recordAnswer(answer('c1'));
+        store.updateCardProgress('c1', 4);
+        store.incrementScore(10);
+        store.recordAnswer(answer('c2', false));
+        const result = store.endSession();
+        await whenProgressSaved();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        expect(result).toMatchObject({
+            guest: true,
+            totalCards: 2,
+            correctAnswers: 1,
+            accuracy: 50,
+            score: 10,
+            achievements: [],
+            missedCardUUIDs: ['c2'],
+        });
+        expect(useStudySessionStore.getState().activeSession).toBeNull();
+        expect(useStudySessionStore.getState().statistics).toEqual(statistics);
+        expect(useGamificationStore.getState().state).toEqual(gamification);
+        expect(localStorage.getItem(STORAGE_KEY)).toBe(saved);
+        for (const table of db.tables) {
+            expect([table.name, await table.count()]).toEqual([table.name, 0]);
+        }
+        expect(track.mock.calls).toEqual([
+            ['study-started', { mode: 'flashcards', guest: true }],
+        ]);
+    });
+
+    it('save nothing in a browser that has never been used', async () => {
+        localStorage.clear();
+        vi.resetModules();
+        const fresh = (await import('./studySession')).useStudySessionStore;
+        const store = fresh.getState();
+        store.startSession({
+            studysetUUID: 'set-1',
+            mode: 'flashcards',
+            cards: CARDS,
+            settings: DEFAULT_STUDY_SETTINGS,
+            guest: true,
+        });
+        store.recordAnswer(answer('c1'));
+        store.endSession();
+        expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    });
+
+    it('belong only to a guest', () => {
+        const guest = startGuest();
+        expect(isSessionFor(guest, 'set-1', 'flashcards')).toBe(false);
+        expect(
+            isSessionFor(guest, 'set-1', 'flashcards', undefined, 'all', true)
+        ).toBe(true);
+        const own = { ...guest, guest: undefined };
+        expect(isSessionFor(own, 'set-1', 'flashcards')).toBe(true);
+        expect(
+            isSessionFor(own, 'set-1', 'flashcards', undefined, 'all', true)
+        ).toBe(false);
+    });
+
+    it("don't put this tab's statistics over another tab's", () => {
+        const theirs = JSON.stringify({
+            state: { statistics: { totalSessions: 99 } },
+            version: 0,
+        });
+        // Whatever this tab last saved, it has nothing new to save.
+        useStudySessionStore.getState().resetSession();
+        localStorage.setItem(STORAGE_KEY, theirs);
+
+        startGuest();
+        const store = useStudySessionStore.getState();
+        store.recordAnswer(answer('c1'));
+        store.endSession();
+
+        expect(localStorage.getItem(STORAGE_KEY)).toBe(theirs);
+    });
+
+    it("clearing local data clears another tab's statistics too", async () => {
+        useStudySessionStore.getState().resetSession();
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+                state: { statistics: { totalSessions: 99 } },
+                version: 0,
+            })
+        );
+        await clearLocalData();
+        expect(localStorage.getItem(STORAGE_KEY) ?? '').not.toContain('99');
     });
 });

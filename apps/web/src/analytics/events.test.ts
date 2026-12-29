@@ -27,7 +27,9 @@ afterEach(() => {
 
 describe('trackEvent', () => {
     test('does nothing when analytics is off', () => {
-        expect(() => trackEvent('signup', { method: 'email' })).not.toThrow();
+        expect(() =>
+            trackEvent('signup', { method: 'email', source: 'other' })
+        ).not.toThrow();
         expect('umami' in window).toBe(false);
     });
 
@@ -45,14 +47,16 @@ describe('trackEvent', () => {
                 throw new Error('tracker broke');
             },
         });
-        expect(() => trackEvent('signup', { method: 'email' })).not.toThrow();
+        expect(() =>
+            trackEvent('signup', { method: 'email', source: 'other' })
+        ).not.toThrow();
     });
 
     test('swallows a rejected send', async () => {
         vi.stubGlobal('umami', {
             track: () => Promise.reject(new Error('hook broke')),
         });
-        trackEvent('signup', { method: 'email' });
+        trackEvent('signup', { method: 'email', source: 'other' });
         // Vitest fails the run on an unhandled rejection.
         await new Promise((resolve) => setTimeout(resolve));
     });
@@ -60,7 +64,7 @@ describe('trackEvent', () => {
     test('waits for a tracker tag that is still loading', () => {
         pageLoading();
         const tag = addTrackerTag();
-        trackEvent('signup', { method: 'email' });
+        trackEvent('signup', { method: 'email', source: 'other' });
         trackEvent('set-created', { source: 'blank' });
 
         const track = vi.fn();
@@ -69,7 +73,7 @@ describe('trackEvent', () => {
 
         tag.dispatchEvent(new Event('load'));
         expect(track.mock.calls).toEqual([
-            ['signup', { method: 'email' }],
+            ['signup', { method: 'email', source: 'other' }],
             ['set-created', { source: 'blank' }],
         ]);
 
@@ -80,7 +84,7 @@ describe('trackEvent', () => {
     test('drops queued events when the tracker fails to load', () => {
         pageLoading();
         const tag = addTrackerTag();
-        trackEvent('signup', { method: 'email' });
+        trackEvent('signup', { method: 'email', source: 'other' });
         tag.dispatchEvent(new Event('error'));
 
         const track = vi.fn();
@@ -88,16 +92,17 @@ describe('trackEvent', () => {
         tag.dispatchEvent(new Event('load'));
         expect(track).not.toHaveBeenCalled();
 
-        trackEvent('study-started', { mode: 'matching' });
+        trackEvent('study-started', { mode: 'matching', guest: false });
         expect(track).toHaveBeenCalledWith('study-started', {
             mode: 'matching',
+            guest: false,
         });
     });
 
     test('gives up once the page has loaded without a tracker', () => {
         const tag = addTrackerTag();
         expect(document.readyState).toBe('complete');
-        trackEvent('signup', { method: 'email' });
+        trackEvent('signup', { method: 'email', source: 'other' });
 
         const track = vi.fn();
         vi.stubGlobal('umami', { track });
@@ -108,7 +113,7 @@ describe('trackEvent', () => {
     test('settles at page load when the tracker failed before the first event', () => {
         pageLoading();
         const tag = addTrackerTag();
-        trackEvent('signup', { method: 'email' });
+        trackEvent('signup', { method: 'email', source: 'other' });
         trackEvent('set-created', { source: 'blank' });
         // The tag's error already fired; the page's load still comes.
         window.dispatchEvent(new Event('load'));
@@ -119,7 +124,7 @@ describe('trackEvent', () => {
         expect(track).not.toHaveBeenCalled();
 
         // Nothing left waiting: the next event sends straight away.
-        trackEvent('study-started', { mode: 'review' });
+        trackEvent('study-started', { mode: 'review', guest: false });
         expect(track).toHaveBeenCalledTimes(1);
     });
 
@@ -127,7 +132,11 @@ describe('trackEvent', () => {
         vi.stubGlobal('umami', { track: vi.fn() });
         // @ts-expect-error a title is not event data
         trackEvent('set-created', { source: 'blank', title: 'x' });
-        // @ts-expect-error a UUID is not event data
-        trackEvent('study-started', { mode: 'review', studysetUUID: 'x' });
+        trackEvent('study-started', {
+            mode: 'review',
+            guest: false,
+            // @ts-expect-error a UUID is not event data
+            studysetUUID: 'x',
+        });
     });
 });

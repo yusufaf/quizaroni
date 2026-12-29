@@ -9,7 +9,7 @@ sidebar:
 Community sets in **Explore**, public links and publishing are available when your server has publishing turned on, which is the default. Admins: see [`QZ_PUBLISH`](/self-host/configuration/#qz_publish).
 :::
 
-**Explore** lists study sets that people have [made public](#publish-a-set). You can browse it without an account.
+**Explore** lists study sets that people have [made public](#publish-a-set). You can browse it, and [study the sets](#study-a-public-set), without an account.
 
 ## Find sets
 
@@ -22,6 +22,14 @@ Community sets in **Explore**, public links and publishing are available when yo
 When you're signed in, **For you** at the top picks up where you left off: sets you studied recently, your favorites, cards **Due for review**, and your streak.
 
 While you search, **For you** and **Featured** are hidden, so the results sit right under the search field.
+
+## Study a public set
+
+Without an account, open the set and pick a mode under **Study this set**: **Flashcards**, **Multiple Choice**, **Matching Game** or **Type & Write**. Your progress isn't saved: it's gone once you finish, or close or reload the page. **Review Due** needs an account, because it works from your saved progress.
+
+When you're signed in, select **Save and study** on the set. You get your own copy, which opens with every [study mode](/guide/study-modes/).
+
+To keep your progress on a set you studied without an account, [create an account](/guide/getting-started/#create-an-account) or sign in from the set's page. You come back to the set, where you can select **Save and study**. Your progress counts from then on.
 
 ## Save a set
 
@@ -68,4 +76,4 @@ If the server's admin took a set down, it can't be published again.
 
 ## Open a shared link
 
-A public set has a link of the form `/view/...`. Anyone with the link can see its cards, even without an account. If the set isn't public any more, the page says **This set isn't available**.
+A public set has a link of the form `/view/...`. Anyone with the link can see its cards and [study it](#study-a-public-set), even without an account. If the set isn't public any more, the page says **This set isn't available**.

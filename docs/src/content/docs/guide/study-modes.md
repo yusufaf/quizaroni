@@ -13,6 +13,8 @@ The tab you're on above the cards decides which cards you study. On **All** you 
 
 Every mode records how well you knew each card, which feeds [spaced repetition](/guide/spaced-repetition/).
 
+Without an account, you can use every mode except Review Due on [public sets](/guide/explore/#study-a-public-set). Your progress isn't saved, and the flashcard buttons don't show when you'll see a card again.
+
 ## Flashcards
 
 Classic flip cards.

@@ -25,7 +25,12 @@ vi.mock('react-router-dom', () => {
             {children}
         </a>
     );
-    return { useNavigate: () => vi.fn(), Link: FakeLink, NavLink: FakeLink };
+    return {
+        useNavigate: () => vi.fn(),
+        useLocation: () => ({ pathname: '/', state: null }),
+        Link: FakeLink,
+        NavLink: FakeLink,
+    };
 });
 
 let isAuthenticated = true;

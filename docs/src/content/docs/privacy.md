@@ -74,7 +74,7 @@ Quizaroni counts visits with [Umami](https://umami.is), a statistics tool that u
 - the addresses of the pages visited, and the page or site a visitor came from. The address of a study set has its ID, not its title
 - the browser, operating system, device type, screen size, language and approximate location
 - how fast pages load
-- a few actions, such as signing up, creating a set, importing or starting a study mode
+- a few actions, such as signing up, creating a set, importing or starting a study mode. It also records whether a sign-up began on a public set's page, and whether someone studied without an account
 
 It isn't sent the titles or cards of your study sets, your name or your email address. What you search for in Explore or among the textbooks, which textbook you open, the names of your labels and categories, invite codes and password reset codes are removed from addresses first. Versions of the app from before December 26, 2026 did send set titles, searches, and label and category names, so older statistics can include them. A browser still running an old version sends them until it updates.
 

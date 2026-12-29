@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { ROUTES } from 'shared/constants';
 import { isStudyRoute } from 'shared/utilities/routes';
+import { setReturnState } from 'shared/utilities/setReturnState';
 import { BOTTOM_NAV_VALUES, getBottomNavValue } from './bottomNavRoutes';
 import { BottomNavPaper } from './NavStyles';
 
@@ -26,7 +27,8 @@ import { BottomNavPaper } from './NavStyles';
  */
 const MobileBottomNav = () => {
     const { t } = useTranslation();
-    const { pathname } = useLocation();
+    const location = useLocation();
+    const { pathname } = location;
     const { isAuthenticated: authenticated } = useAuth();
     const hiddenForStudy = isStudyRoute(pathname);
 
@@ -117,6 +119,7 @@ const MobileBottomNav = () => {
                     value={BOTTOM_NAV_VALUES.ACCOUNT}
                     component={RouterLink}
                     to={authenticated ? '/profile' : ROUTES.LOGIN}
+                    state={authenticated ? undefined : setReturnState(location)}
                     label={authenticated ? t('nav.profile') : t('nav.login')}
                     icon={authenticated ? <AccountCircle /> : <Login />}
                     aria-current={ariaCurrent(BOTTOM_NAV_VALUES.ACCOUNT)}

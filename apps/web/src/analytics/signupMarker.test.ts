@@ -30,7 +30,21 @@ describe('consumeSignupMarker', () => {
         consumeSignupMarker();
         expect(here()).toBe('/explore?q=a#x');
         expect(track).toHaveBeenCalledTimes(1);
-        expect(track).toHaveBeenCalledWith('signup', { method: 'github' });
+        expect(track).toHaveBeenCalledWith('signup', {
+            method: 'github',
+            source: 'other',
+        });
+    });
+
+    test('says when sign-up began on a public set', () => {
+        const track = vi.fn();
+        vi.stubGlobal('umami', { track });
+        history.replaceState(null, '', '/view/some-id?signup=google');
+        consumeSignupMarker();
+        expect(track).toHaveBeenCalledWith('signup', {
+            method: 'google',
+            source: 'public-set',
+        });
     });
 
     test('strips an unknown provider without an event', () => {

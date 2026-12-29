@@ -11,16 +11,19 @@ export type SetSource =
     | 'copy'
     | 'textbook';
 
+/** Whether sign-up began on a public set's page, however the visitor found it. */
+export type SignupSource = 'public-set' | 'other';
+
 /** Each event's data. Enum values and counts only: never a title, UUID, card text, email or user ID. */
 export type AnalyticsEvents = {
-    signup: { method: 'email' | SocialProvider };
+    signup: { method: 'email' | SocialProvider; source: SignupSource };
     'set-created': { source: SetSource };
     'import-completed': {
         format: ImportFormat | 'textbook';
         sets: number;
         mode: 'append' | 'create';
     };
-    'study-started': { mode: StudyMode };
+    'study-started': { mode: StudyMode; guest: boolean };
 };
 
 type Attempt = () => boolean;

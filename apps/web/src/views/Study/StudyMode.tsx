@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { useParams, useSearchParams, Navigate } from 'react-router-dom';
-import { STUDY_MODES } from 'shared/constants';
 import type { StudyMode as StudyModeId } from 'shared/types';
 import { readAssignmentParam } from 'shared/utilities/assignments';
 import {
@@ -14,23 +13,8 @@ import {
 } from 'shared/utilities/studyCardFilter';
 import { useStudyableSet } from 'state/local/hooks/useClassStudyset';
 import AssignmentGate from './AssignmentGate';
-import FlashcardsStudy from './FlashcardsStudy';
-import MultipleChoiceStudy from './MultipleChoiceStudy';
-import MatchingStudy from './MatchingStudy';
-import TypeWriteStudy from './TypeWriteStudy';
+import StudyView, { isStudyMode, MODE_TITLE_KEYS } from './StudyView';
 import { StudyLoading, StudyUnavailable } from './shared/StudyLoadState';
-
-const isStudyMode = (mode: string | undefined): mode is StudyModeId =>
-    (Object.values(STUDY_MODES) as string[]).includes(mode ?? '');
-
-// Mode IDs use hyphens; the study locale keys are camelCase.
-const MODE_TITLE_KEYS = {
-    flashcards: 'flashcards',
-    'multiple-choice': 'multipleChoice',
-    matching: 'matching',
-    'type-write': 'typeWrite',
-    review: 'review',
-} as const satisfies Record<StudyModeId, string>;
 
 type GateProps = {
     studysetId: string;
@@ -66,6 +50,12 @@ const StudySetGate = ({
     );
 
     if (isLoading) return <StudyLoading />;
+    // Not in this account's library, but it may be public: the set's page
+    // says, and offers to save it. A logged-out visitor can study a public
+    // set, so its study link can reach someone signed in.
+    if (!studyset && failure === 'notFound' && !assignmentId) {
+        return <Navigate to={`/view/${studysetId}`} replace />;
+    }
     if (!studyset) {
         return (
             <StudyUnavailable
@@ -91,28 +81,17 @@ const StudySetGate = ({
     // A new set, mode, assignment or card filter remounts the view, dropping
     // its local state.
     const key = `${studysetId}:${mode}:${assignmentId ?? ''}:${filterKey}`;
-    const props = {
-        studysetId,
-        assignmentId,
-        studyset,
-        cards,
-        cardFilter: filterKey,
-    };
-
-    const view = (() => {
-        switch (mode) {
-            case STUDY_MODES.FLASHCARDS:
-                return <FlashcardsStudy key={key} {...props} />;
-            case STUDY_MODES.MULTIPLE_CHOICE:
-                return <MultipleChoiceStudy key={key} {...props} />;
-            case STUDY_MODES.MATCHING:
-                return <MatchingStudy key={key} {...props} />;
-            case STUDY_MODES.TYPE_WRITE:
-                return <TypeWriteStudy key={key} {...props} />;
-            case STUDY_MODES.REVIEW:
-                return <FlashcardsStudy key={key} {...props} reviewMode />;
-        }
-    })();
+    const view = (
+        <StudyView
+            key={key}
+            mode={mode}
+            studysetId={studysetId}
+            assignmentId={assignmentId}
+            studyset={studyset}
+            cards={cards}
+            cardFilter={filterKey}
+        />
+    );
 
     // The route stays mounted across modes, so the key gives the gate one
     // mount, and one attempts check, per mode entry.

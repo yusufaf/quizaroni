@@ -645,8 +645,10 @@
         "definitionImage": "Imagem da definição",
         "cards_one": "{{count}} cartão",
         "cards_other": "{{count}} cartões",
-        "ctaTitle": "Quer estudar este conjunto?",
-        "ctaSubtitle": "Salve, estude com repetição espaçada de verdade e acompanhe seu progresso — grátis e de código aberto.",
+        "studyTitle": "Estudar este conjunto",
+        "studyHint": "Não é preciso ter conta. Seu progresso não será salvo.",
+        "ctaTitle": "Quer manter seu progresso?",
+        "ctaSubtitle": "Salve este conjunto, estude com repetição espaçada de verdade e acompanhe seu progresso — grátis e de código aberto.",
         "ctaButton": "Criar uma conta grátis",
         "unavailableTitle": "Este conjunto não está disponível",
         "unavailableBody": "Ele pode ser privado ou o link pode estar incorreto.",
@@ -1127,6 +1129,8 @@
         }
     },
     "save": {
+        "andStudy": "Salvar e estudar",
+        "studyHint": "Salve este conjunto para estudá-lo e manter seu progresso.",
         "action": "Salvar",
         "saving": "Salvando…",
         "saved": "Salvo",

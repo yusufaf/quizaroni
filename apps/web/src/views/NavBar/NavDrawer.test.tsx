@@ -19,6 +19,7 @@ vi.mock('react-i18next', () => ({
 const navigateSpy = vi.fn();
 vi.mock('react-router-dom', () => ({
     useNavigate: () => navigateSpy,
+    useLocation: () => ({ pathname: '/', state: null }),
     NavLink: ({
         to,
         children,

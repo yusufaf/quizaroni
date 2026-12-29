@@ -46,6 +46,9 @@ export type {
  * key pair; `updatedAt` comes back in responses. */
 export type Studyset = StudysetBase & { updatedAt?: Timestamp };
 
+/** What the study modes read of a set. All a logged-out visitor's has. */
+export type StudiedSet = Pick<Studyset, 'title' | 'cards' | 'credits'>;
+
 // #endregion
 
 // #region User
@@ -160,6 +163,9 @@ export type StudySessionState = {
     settings: StudySessionSettings;
     // Set when the session was started from a class assignment.
     assignmentId?: UUID;
+    // A logged-out visitor's session on a public set: the store saves none
+    // of it.
+    guest?: boolean;
     // Made at start, so queued answers can name their session (#278).
     sessionId?: UUID;
     // Which of the set's cards it studies (#424): 'all', 'starred' or
@@ -216,6 +222,7 @@ export type StudySessionResult = {
     completedAt: Timestamp;
     achievements: string[];
     assignmentId?: UUID;
+    guest?: boolean;
     // Cards whose first answer was wrong, in the order they were answered.
     missedCardUUIDs?: UUID[];
     // Assignment sessions: accuracy by the teacher's rule (first answer per

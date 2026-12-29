@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
     Box,
     Button,
@@ -12,48 +13,29 @@ import {
 import { School as SchoolIcon } from '@mui/icons-material/';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useParams } from 'react-router-dom';
-import {
-    GetPublicStudysetResponse,
-    useGetPublicStudyset,
-} from 'state/api/studysetsAPI';
+import { useGetPublicStudyset } from 'state/api/studysetsAPI';
 import SetCredit from 'components/SetCredit/SetCredit';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import CardMedia from 'components/CardMedia/CardMedia';
-import { CardFileMetadata } from 'shared/types';
+import AccountLinks from 'shared/components/AccountLinks/AccountLinks';
+import { publicCardFiles } from 'shared/utilities/publicStudyset';
 import ReportSetButton from 'shared/components/ReportSetButton/ReportSetButton';
 import SavePublicSetButton from 'shared/components/SavePublicSetButton/SavePublicSetButton';
 import { cardTextSx } from 'styles/cardText';
-
-type PublicCardFiles =
-    GetPublicStudysetResponse['studyset']['cards'][number]['files'];
-
-// The public payload has no storage key or filename, so key by position plus
-// URL (a refreshed URL resets CardMedia's error state) and label
-// generically. `files` can be missing when an older API response fails
-// validation and reaches the view raw.
-const toGalleryFiles = (
-    files: PublicCardFiles | undefined,
-    association: CardFileMetadata['association'],
-    name: string
-): CardFileMetadata[] =>
-    (files ?? [])
-        .filter((file) => file.association === association)
-        .map((file, index) => ({
-            ...file,
-            key: `${association}-${index}-${file.signedURL}`,
-            name,
-            size: 0,
-        }));
+import GuestStudyModes from './GuestStudyModes';
+import SaveAndStudy from './SaveAndStudy';
 
 type Props = {
+    /** False for someone signed in, who can save the set instead. */
     showSignupCta?: boolean;
 };
 
 /**
  * Read-only, unauthenticated view of a publicly-shared study set. This is what
- * logged-out visitors (and social/link recipients) land on at `/view/:id`. It
- * only reads the public endpoint — no user or sync hooks — and fires no
- * authorized request unless a signed-in user saves or reports. Owners viewing
+ * logged-out visitors (and social/link recipients) land on at `/view/:id`, and
+ * study from without an account. It only reads the public endpoint — no user
+ * or sync hooks — and fires no authorized request unless a signed-in user
+ * saves or reports. Owners viewing
  * while logged in continue to get the full `ViewStudySet` experience (routed
  * in AppRoutes). `ViewStudySet` also falls back to this view, with the sign-up
  * CTA hidden, when a logged-in user opens a set that isn't in their library.
@@ -62,7 +44,9 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
     const { t } = useTranslation(['common', 'explore']);
     const { id: studysetUUID = '' } = useParams();
 
-    const { data, isLoading, isError } = useGetPublicStudyset(studysetUUID);
+    // Set by Save, so that Save and study doesn't make a second copy.
+    const [copyUUID, setCopyUUID] = useState<string>();
+    const { data, isLoading } = useGetPublicStudyset(studysetUUID);
     const studyset = data?.studyset;
 
     useBrowserTitle(studyset?.title ?? 'Quizaroni');
@@ -79,7 +63,8 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
         );
     }
 
-    if (isError || !studyset) {
+    // A failed refetch keeps the set that's already on screen.
+    if (!studyset) {
         return (
             <Container maxWidth="sm" sx={{ py: 8, textAlign: 'center' }}>
                 <Typography variant="h5" component="h1" gutterBottom>
@@ -96,6 +81,10 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
     }
 
     const cards = studyset.cards ?? [];
+    const fileLabels = {
+        term: t('publicView.termImage'),
+        definition: t('publicView.definitionImage'),
+    };
 
     return (
         <Container maxWidth="md" sx={{ py: 4 }}>
@@ -138,6 +127,7 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                             studysetUUID={studysetUUID}
                             title={displayTitle}
                             variant="text"
+                            onSaved={setCopyUUID}
                         />
                         <ReportSetButton
                             studysetUUID={studysetUUID}
@@ -147,6 +137,13 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                     </Stack>
                 </Stack>
             </Paper>
+
+            {!showSignupCta && cards.length > 0 && (
+                <SaveAndStudy studysetUUID={studysetUUID} copyUUID={copyUUID} />
+            )}
+            {showSignupCta && cards.length > 0 && (
+                <GuestStudyModes studysetUUID={studysetUUID} />
+            )}
 
             <Stack spacing={2}>
                 {cards.map((card, index) => (
@@ -166,10 +163,10 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                             {card.term}
                         </Typography>
                         <CardMedia
-                            files={toGalleryFiles(
+                            files={publicCardFiles(
                                 card.files,
                                 'term',
-                                t('publicView.termImage')
+                                fileLabels
                             )}
                             side="term"
                             maxHeight="7rem"
@@ -182,10 +179,10 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                             {card.definition}
                         </Typography>
                         <CardMedia
-                            files={toGalleryFiles(
+                            files={publicCardFiles(
                                 card.files,
                                 'definition',
-                                t('publicView.definitionImage')
+                                fileLabels
                             )}
                             side="definition"
                             maxHeight="7rem"
@@ -215,15 +212,7 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                     >
                         {t('publicView.ctaSubtitle')}
                     </Typography>
-                    <Button
-                        variant="contained"
-                        size="large"
-                        component={RouterLink}
-                        to="/signUp"
-                        state={{ from: `/view/${studysetUUID}` }}
-                    >
-                        {t('publicView.ctaButton')}
-                    </Button>
+                    <AccountLinks studysetUUID={studysetUUID} />
                 </Paper>
             )}
 

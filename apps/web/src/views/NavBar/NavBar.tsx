@@ -8,11 +8,12 @@ import {
 } from '@mui/material/';
 import { lazy, Suspense, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import ProfileDropdown from 'views/Profile/ProfileDropdown';
 import { useTheme } from 'theme/useTheme';
 import LogoMark from 'shared/components/LogoMark/LogoMark';
 import { ROUTES } from 'shared/constants';
+import { setReturnState } from 'shared/utilities/setReturnState';
 import { DISPLAY_FONT } from 'shared/theme/fonts';
 import NavDrawer from './NavDrawer';
 import {
@@ -56,6 +57,7 @@ const NavBar = (props: Props) => {
     const classesEnabled = useClassesEnabled();
 
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [showDropdown, setShowDropdown] = useState(false);
     const dropdownRef = useRef(null);
@@ -158,13 +160,21 @@ const NavBar = (props: Props) => {
                                 <LoginButtonsContainer>
                                     <AuthenticationButton
                                         variant="outlined"
-                                        onClick={() => navigate(ROUTES.LOGIN)}
+                                        onClick={() =>
+                                            navigate(ROUTES.LOGIN, {
+                                                state: setReturnState(location),
+                                            })
+                                        }
                                     >
                                         {t('nav.login')}
                                     </AuthenticationButton>
                                     <AuthenticationButton
                                         variant="contained"
-                                        onClick={() => navigate(ROUTES.SIGNUP)}
+                                        onClick={() =>
+                                            navigate(ROUTES.SIGNUP, {
+                                                state: setReturnState(location),
+                                            })
+                                        }
                                     >
                                         {t('nav.signup')}
                                     </AuthenticationButton>

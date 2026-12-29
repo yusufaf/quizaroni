@@ -644,8 +644,10 @@
         "definitionImage": "Bild zur Definition",
         "cards_one": "{{count}} Karte",
         "cards_other": "{{count}} Karten",
-        "ctaTitle": "Möchtest du dieses Lernset lernen?",
-        "ctaSubtitle": "Speichere es, lerne mit echtem verteiltem Lernen und verfolge deinen Fortschritt – kostenlos und Open Source.",
+        "studyTitle": "Dieses Lernset lernen",
+        "studyHint": "Kein Konto nötig. Dein Fortschritt wird nicht gespeichert.",
+        "ctaTitle": "Möchtest du deinen Fortschritt behalten?",
+        "ctaSubtitle": "Speichere dieses Lernset, lerne es mit echtem verteiltem Lernen und verfolge deinen Fortschritt – kostenlos und Open Source.",
         "ctaButton": "Kostenloses Konto erstellen",
         "unavailableTitle": "Dieses Lernset ist nicht verfügbar",
         "unavailableBody": "Es ist möglicherweise privat oder der Link ist fehlerhaft.",
@@ -1126,6 +1128,8 @@
         }
     },
     "save": {
+        "andStudy": "Speichern und lernen",
+        "studyHint": "Speichere dieses Lernset, um es zu lernen und deinen Fortschritt zu behalten.",
         "action": "Speichern",
         "saving": "Wird gespeichert…",
         "saved": "Gespeichert",

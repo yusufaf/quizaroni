@@ -146,6 +146,8 @@
         "feedbackIncorrect": "✗ Incorrect. The correct answer is: \"{{answer}}\""
     },
     "results": {
+        "guestNotSaved": "This session wasn't saved.",
+        "guestAccountHint": "With a free account, you can save this set and track your progress from then on.",
         "outstanding": "Outstanding! 🌟",
         "greatJob": "Great Job! 🎉",
         "goodWork": "Good Work! 👍",

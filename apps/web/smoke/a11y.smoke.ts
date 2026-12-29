@@ -220,6 +220,35 @@ test.describe('signed out', () => {
             }
         });
     }
+    for (const mode of ['flashcards', 'multiple-choice']) {
+        test(`guest-${mode}`, async ({ page }, testInfo) => {
+            await page.goto(`/study/${setId}/${mode}`);
+            await expect(
+                page.getByText(/Proton|Neutron|Electron|Isotope/).first()
+            ).toBeVisible();
+            await scan(page, testInfo, `guest-${mode}`);
+        });
+    }
+
+    test('guest-results', async ({ page }, testInfo) => {
+        await page.goto(`/study/${setId}/flashcards`);
+        for (let i = 1; i <= 4; i++) {
+            await expect(page.getByText(`Card ${i} of 4`)).toBeVisible();
+            await page
+                .getByRole('button', { name: 'Flip Card' })
+                .first()
+                .click();
+            // Exactly "Good": no interval, as nothing schedules the card.
+            await page
+                .getByRole('button', { name: 'Good', exact: true })
+                .click();
+        }
+        await expect(
+            page.getByText("This session wasn't saved.")
+        ).toBeVisible();
+        await scan(page, testInfo, 'guest-results');
+    });
+
     test('signup-birth-date', async ({ page }, testInfo) => {
         await askBirthDate(page);
         await page.goto('/signUp');

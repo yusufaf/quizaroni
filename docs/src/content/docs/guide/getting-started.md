@@ -52,7 +52,7 @@ While you have no sets, **Home** shows **Create Your First Study Set** and **Imp
 
 **Feedback**, in the same menu, sends a message to the people who run your server, if they've turned it on. Type it in the **Feedback** box and select **Submit**. **Report a bug on GitHub** in that dialog opens a new issue on the Quizaroni project instead.
 
-Without an account you can still browse **Explore** and open public sets. Creating, studying with saved progress and classes need an account.
+Without an account you can still browse **Explore** and [study public sets](/guide/explore/#study-a-public-set). Creating, studying with saved progress and classes need an account.
 
 ## Next steps
 

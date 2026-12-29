@@ -7,15 +7,16 @@ import {
     beforeEach,
     afterEach,
 } from 'vite-plus/test';
-import { render, screen } from '@testing-library/react';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
+import { render, screen, waitFor } from '@testing-library/react';
+import { ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createLightTheme } from 'shared/theme/themes';
 import PublicStudySet from './PublicStudySet';
 
 // #128: the public page now renders the allowlisted payload from
 // toPublicStudyset, which has no labels, owner ids or storage keys.
 
-const muiTheme = createTheme();
+const muiTheme = createLightTheme();
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const NOW = '2026-10-01T12:00:00.000Z';
@@ -50,6 +51,7 @@ vi.mock('react-router-dom', () => {
     );
     return {
         useParams: () => ({ id: ID }),
+        useNavigate: () => vi.fn(),
         Link: FakeLink,
     };
 });
@@ -84,11 +86,14 @@ const json = (status: number, body: unknown) =>
 
 let response: () => Promise<Response>;
 
-const fetchMock = vi.fn((input: RequestInfo | URL) =>
-    String(input).endsWith(`/public/studyset/${ID}`)
-        ? response()
-        : json(404, { message: 'not found' })
-);
+let providers: Record<string, unknown>;
+
+const fetchMock = vi.fn((input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.endsWith(`/public/studyset/${ID}`)) return response();
+    if (url.endsWith('/auth/providers')) return json(200, providers);
+    return json(404, { message: 'not found' });
+});
 
 const renderView = (props: { showSignupCta?: boolean } = {}) => {
     const qc = new QueryClient({
@@ -106,6 +111,8 @@ const renderView = (props: { showSignupCta?: boolean } = {}) => {
 describe('PublicStudySet', () => {
     beforeEach(() => {
         fetchMock.mockClear();
+        localStorage.clear();
+        providers = { providers: [], registrationOpen: true, ageCheck: 'off' };
         vi.stubGlobal('fetch', fetchMock);
         vi.spyOn(console, 'error').mockImplementation(() => {});
     });
@@ -234,14 +241,70 @@ describe('PublicStudySet', () => {
         response = () => json(200, { studyset: publicSet() });
         renderView();
 
-        await screen.findByText('Cell biology');
+        // By the study modes, and under the cards.
+        const ctas = await screen.findAllByRole('link', {
+            name: 'publicView.ctaButton',
+        });
+        expect(ctas).toHaveLength(2);
+        for (const cta of ctas) {
+            expect(cta.getAttribute('href')).toBe('/signUp');
+            // Sign-up comes back to this set (#139).
+            expect(cta.getAttribute('data-state')).toBe(
+                JSON.stringify({ from: `/view/${ID}` })
+            );
+        }
+    });
 
-        const cta = screen.getByText('publicView.ctaButton').closest('a');
-        expect(cta?.getAttribute('href')).toBe('/signUp');
-        // Sign-up comes back to this set (#139).
-        expect(cta?.getAttribute('data-state')).toBe(
-            JSON.stringify({ from: `/view/${ID}` })
+    it.each([
+        ['an invite-only server', { registrationOpen: false }],
+        ['a refused age check', { ageCheck: 'failed' }],
+    ])('offers only login after %s', async (_, overrides) => {
+        providers = { ...providers, ...overrides };
+        response = () => json(200, { studyset: publicSet() });
+        renderView();
+
+        await screen.findByRole('link', { name: 'nav.login' });
+        await waitFor(() =>
+            expect(
+                fetchMock.mock.calls.some(([url]) =>
+                    String(url).endsWith('/auth/providers')
+                )
+            ).toBe(true)
         );
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(screen.queryByText('publicView.ctaButton')).toBeNull();
+    });
+
+    it('links to every study mode but Review', async () => {
+        response = () => json(200, { studyset: publicSet() });
+        renderView();
+
+        await screen.findByRole('heading', { name: 'publicView.studyTitle' });
+        const links = screen
+            .getAllByRole('link')
+            .map((link) => link.getAttribute('href'))
+            .filter((href) => href?.startsWith('/study/'));
+        expect(links).toEqual(
+            ['flashcards', 'multiple-choice', 'matching', 'type-write'].map(
+                (mode) => `/study/${ID}/${mode}`
+            )
+        );
+    });
+
+    it('offers no study modes for a set with no cards', async () => {
+        response = () => json(200, { studyset: publicSet({ cards: [] }) });
+        renderView();
+
+        await screen.findByText('Cell biology');
+        expect(screen.queryByText('publicView.studyTitle')).toBeNull();
+    });
+
+    it('offers someone signed in a copy to study instead', async () => {
+        response = () => json(200, { studyset: publicSet() });
+        renderView({ showSignupCta: false });
+
+        await screen.findByRole('button', { name: 'save.andStudy' });
+        expect(screen.queryByText('publicView.studyTitle')).toBeNull();
     });
 
     it('hides the sign-up call to action when showSignupCta is false', async () => {

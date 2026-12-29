@@ -119,6 +119,8 @@
         "feedbackIncorrect": "✗ Falsch. Die richtige Antwort lautet: \"{{answer}}\""
     },
     "results": {
+        "guestNotSaved": "Diese Sitzung wurde nicht gespeichert.",
+        "guestAccountHint": "Mit einem kostenlosen Konto kannst du dieses Lernset speichern und deinen Fortschritt ab dann verfolgen.",
         "outstanding": "Hervorragend! 🌟",
         "greatJob": "Super gemacht! 🎉",
         "goodWork": "Gute Arbeit! 👍",

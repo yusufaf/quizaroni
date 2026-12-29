@@ -22,6 +22,7 @@ import { meetsTarget } from '@quizaroni/shared-types';
 import { PRESET_ACHIEVEMENTS } from 'shared/constants';
 import { useGamificationStore } from 'state/stores/gamification';
 import { useAssignmentSession } from './AssignmentSessionContext';
+import GuestResults from './GuestResults';
 import StudyCredit from './StudyCredit';
 
 type ReviewCounts = { dueCount: number; newCount: number };
@@ -179,7 +180,11 @@ const StudyResults = ({
                     <EmojiEvents
                         sx={{ fontSize: '2rem', color: 'primary.main' }}
                     />
-                    <Typography variant="h5" sx={{ fontWeight: 700 }}>
+                    <Typography
+                        variant="h5"
+                        component="span"
+                        sx={{ fontWeight: 700 }}
+                    >
                         {hideResults
                             ? t('results.hiddenTitle')
                             : reviewLeft
@@ -198,6 +203,9 @@ const StudyResults = ({
                         py: '1rem',
                     }}
                 >
+                    {result.guest && (
+                        <GuestResults studysetUUID={result.studysetUUID} />
+                    )}
                     {hideResults && (
                         <Typography color="text.secondary" textAlign="center">
                             {t('results.hiddenBody')}
@@ -270,6 +278,7 @@ const StudyResults = ({
                                 />
                                 <Typography
                                     variant="h6"
+                                    component="p"
                                     sx={{ fontWeight: 600 }}
                                 >
                                     {correctAnswers}/{totalCards}
@@ -297,12 +306,14 @@ const StudyResults = ({
                             >
                                 <Typography
                                     variant="h6"
+                                    component="p"
                                     sx={{ fontWeight: 600 }}
                                 >
                                     {accuracy}%
                                 </Typography>
                                 <LinearProgress
                                     variant="determinate"
+                                    aria-label={t('results.accuracy')}
                                     value={accuracy}
                                     sx={{
                                         width: '100%',
@@ -334,7 +345,7 @@ const StudyResults = ({
                             <Timer
                                 sx={{ fontSize: '2rem', color: 'info.main' }}
                             />
-                            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                            <Typography variant="h6" component="p" sx={{ fontWeight: 600 }}>
                                 {formatTime(timeSpent)}
                             </Typography>
                             <Typography variant="body2">
@@ -361,6 +372,7 @@ const StudyResults = ({
                                 />
                                 <Typography
                                     variant="h6"
+                                    component="p"
                                     sx={{ fontWeight: 600 }}
                                 >
                                     {streak}

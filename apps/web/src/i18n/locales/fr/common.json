@@ -645,8 +645,10 @@
         "definitionImage": "Image de la définition",
         "cards_one": "{{count}} carte",
         "cards_other": "{{count}} cartes",
-        "ctaTitle": "Envie d'étudier cette liste ?",
-        "ctaSubtitle": "Enregistrez-la, étudiez avec une véritable répétition espacée et suivez vos progrès — gratuit et open source.",
+        "studyTitle": "Étudier cette liste",
+        "studyHint": "Aucun compte nécessaire. Vos progrès ne seront pas enregistrés.",
+        "ctaTitle": "Envie de conserver vos progrès ?",
+        "ctaSubtitle": "Enregistrez cette liste, étudiez-la avec une véritable répétition espacée et suivez vos progrès — gratuit et open source.",
         "ctaButton": "Créer un compte gratuit",
         "unavailableTitle": "Cette liste n'est pas disponible",
         "unavailableBody": "Elle est peut-être privée ou le lien est incorrect.",
@@ -1127,6 +1129,8 @@
         }
     },
     "save": {
+        "andStudy": "Enregistrer et étudier",
+        "studyHint": "Enregistrez cette liste pour l'étudier et conserver vos progrès.",
         "action": "Enregistrer",
         "saving": "Enregistrement…",
         "saved": "Enregistrée",

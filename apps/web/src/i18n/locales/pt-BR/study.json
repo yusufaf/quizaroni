@@ -119,6 +119,8 @@
         "feedbackIncorrect": "✗ Incorreto. A resposta correta é: \"{{answer}}\""
     },
     "results": {
+        "guestNotSaved": "Esta sessão não foi salva.",
+        "guestAccountHint": "Com uma conta grátis, você pode salvar este conjunto e acompanhar seu progresso a partir daí.",
         "outstanding": "Sensacional! 🌟",
         "greatJob": "Ótimo Trabalho! 🎉",
         "goodWork": "Bom Trabalho! 👍",

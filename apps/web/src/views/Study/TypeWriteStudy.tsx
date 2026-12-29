@@ -23,12 +23,13 @@ import { motion } from 'framer-motion';
 import { isSessionFor, useStudySessionStore } from 'state/stores/studySession';
 import {
     Card as CardType,
-    Studyset,
+    StudiedSet,
     StudySessionResult,
     StudySessionState,
 } from 'shared/types';
 import { STUDY_MODES, SCORING } from 'shared/constants';
 import StudyHeader from './shared/StudyHeader';
+import { useGuestStudy } from './shared/GuestStudyContext';
 import StudyCredit from './shared/StudyCredit';
 import StudyResults from './shared/StudyResults';
 import SettingsDialog from './shared/SettingsDialog';
@@ -53,7 +54,7 @@ import { StudyLoading } from './shared/StudyLoadState';
 
 type Props = {
     studysetId: string;
-    studyset: Studyset;
+    studyset: StudiedSet;
     // The set's cards this session studies (#424), and their filter's key.
     cards: CardType[];
     cardFilter: string;
@@ -68,6 +69,7 @@ const TypeWriteStudy = ({
     assignmentId,
 }: Props) => {
     const { t } = useTranslation('study');
+    const guest = useGuestStudy();
 
     const {
         activeSession: storedSession,
@@ -79,18 +81,25 @@ const TypeWriteStudy = ({
         incrementScore,
         updateStreak,
     } = useStudySessionStore();
-    // Every session this view starts carries the assignment tag, if any.
+    // Every session this view starts carries the assignment and guest tags,
+    // if any.
     const startSession = useCallback(
         (config: Partial<StudySessionState>) =>
-            startStoredSession({ ...config, assignmentId, cardFilter }),
-        [startStoredSession, assignmentId, cardFilter]
+            startStoredSession({
+                ...config,
+                assignmentId,
+                cardFilter,
+                ...(guest && { guest }),
+            }),
+        [startStoredSession, assignmentId, cardFilter, guest]
     );
     const activeSession = isSessionFor(
         storedSession,
         studysetId,
         STUDY_MODES.TYPE_WRITE,
         assignmentId,
-        cardFilter
+        cardFilter,
+        guest
     )
         ? storedSession
         : null;
@@ -101,7 +110,7 @@ const TypeWriteStudy = ({
     const changeSettings = useChangeSettings(STUDY_MODES.TYPE_WRITE, cards);
 
     const { light: hapticLight, sessionComplete: hapticSessionComplete } =
-        useHaptics();
+        useHaptics({ guest });
     const { schedule: scheduleAdvance, clear: cancelAdvance } = useTimeout();
 
     const [userAnswer, setUserAnswer] = useState('');

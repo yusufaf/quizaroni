@@ -704,8 +704,10 @@
         "definitionImage": "Definition image",
         "cards_one": "{{count}} card",
         "cards_other": "{{count}} cards",
-        "ctaTitle": "Want to study this set?",
-        "ctaSubtitle": "Save it, study with real spaced repetition, and track your progress — free and open source.",
+        "studyTitle": "Study this set",
+        "studyHint": "No account needed. Your progress won't be saved.",
+        "ctaTitle": "Want to keep your progress?",
+        "ctaSubtitle": "Save this set, study it with real spaced repetition, and track your progress — free and open source.",
         "ctaButton": "Create a free account",
         "unavailableTitle": "This set isn't available",
         "unavailableBody": "It may be private, or the link may be incorrect.",
@@ -1186,6 +1188,8 @@
         }
     },
     "save": {
+        "andStudy": "Save and study",
+        "studyHint": "Save this set to study it and keep your progress.",
         "action": "Save",
         "saving": "Saving…",
         "saved": "Saved",

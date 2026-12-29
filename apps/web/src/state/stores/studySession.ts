@@ -1,5 +1,9 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import {
+    createJSONStorage,
+    persist,
+    type PersistStorage,
+} from 'zustand/middleware';
 import type {
     Card,
     StudySessionState,
@@ -62,11 +66,15 @@ export const isSessionFor = (
     studysetUUID: string,
     mode: StudyMode,
     assignmentId?: string,
-    cardFilter = 'all'
+    cardFilter = 'all',
+    guest = false
 ): session is StudySessionState =>
     session?.studysetUUID === studysetUUID &&
     session.mode === mode &&
     session.assignmentId === assignmentId &&
+    // A guest session left open must not resume once its student signs in:
+    // the store would save none of their answers.
+    (session.guest ?? false) === guest &&
     (session.cardFilter ?? 'all') === cardFilter;
 
 // Shuffles a session's cards, keeping review's new cards after the due ones
@@ -226,6 +234,40 @@ export const reconcileSessionCards = (
 let progressWrites: Promise<void> = Promise.resolve();
 export const whenProgressSaved = (): Promise<void> => progressWrites;
 
+const persistedState = (state: StudySessionStore) => ({
+    statistics: {
+        ...state.statistics,
+        progressByStudyset: Array.from(
+            state.statistics.progressByStudyset.entries()
+        ),
+    },
+});
+type PersistedState = ReturnType<typeof persistedState>;
+
+// The statistics as this tab last read or wrote them. persist writes after
+// every change to the store, answers included, so without this check a tab
+// left open logged out would put its old statistics over the ones a signed-in
+// tab has saved since.
+let lastPersisted: string | null = null;
+
+const sessionStorage: PersistStorage<PersistedState> | undefined = (() => {
+    const storage = createJSONStorage<PersistedState>(() => localStorage);
+    if (!storage) return undefined;
+    return {
+        getItem: storage.getItem,
+        setItem: (name, value) => {
+            const next = JSON.stringify(value.state);
+            if (next === lastPersisted) return;
+            storage.setItem(name, value);
+            lastPersisted = next;
+        },
+        removeItem: (name) => {
+            lastPersisted = null;
+            storage.removeItem(name);
+        },
+    };
+})();
+
 export const useStudySessionStore = create<StudySessionStore>()(
     persist(
         (set, get) => ({
@@ -278,6 +320,8 @@ export const useStudySessionStore = create<StudySessionStore>()(
                     session.answers.length > 0
                         ? (correctAnswers / session.answers.length) * 100
                         : 0;
+
+                // TODO(Yusuf): end a guest session here, saving nothing.
 
                 // Assignment answers go to the teacher (#278).
                 if (session.assignmentId) {
@@ -348,11 +392,14 @@ export const useStudySessionStore = create<StudySessionStore>()(
 
             recordAnswer: (answer) => {
                 const session = get().activeSession;
-                if (session?.assignmentId) void enqueueAnswer(session, answer);
+                const guest = session?.guest === true;
+                if (session?.assignmentId && !guest) {
+                    void enqueueAnswer(session, answer);
+                }
                 // Counted at the first answer: the views also start a session
                 // behind the results screen (and on reload) that nobody may study.
                 if (session?.answers.length === 0 && session.mode) {
-                    trackEvent('study-started', { mode: session.mode });
+                    trackEvent('study-started', { mode: session.mode, guest });
                 }
                 set((state) => ({
                     activeSession: state.activeSession
@@ -369,7 +416,7 @@ export const useStudySessionStore = create<StudySessionStore>()(
                         : null,
                 }));
                 const updated = get().activeSession;
-                if (updated) void recordActivity(updated);
+                if (updated && !guest) void recordActivity(updated);
             },
 
             incrementScore: (points) =>
@@ -434,7 +481,9 @@ export const useStudySessionStore = create<StudySessionStore>()(
             // FSRS spaced repetition — pure math in shared/utilities/srs,
             // persisted to Dexie via cardProgressRepository (local-first).
             updateCardProgress: (cardUUID, quality) => {
-                const studysetUUID = get().activeSession?.studysetUUID;
+                const session = get().activeSession;
+                if (session?.guest) return;
+                const studysetUUID = session?.studysetUUID;
                 if (!studysetUUID || isOwnerSuperseded()) return;
 
                 const owner = isClaimCurrent() ? getClaimedOwner() : null;
@@ -530,16 +579,15 @@ export const useStudySessionStore = create<StudySessionStore>()(
         }),
         {
             name: 'study-session-storage',
-            partialize: (state) => ({
-                statistics: {
-                    ...state.statistics,
-                    progressByStudyset: Array.from(
-                        state.statistics.progressByStudyset.entries()
-                    ),
-                },
-            }),
+            storage: sessionStorage,
+            partialize: persistedState,
+            onRehydrateStorage: () => (state) => {
+                if (state)
+                    lastPersisted = JSON.stringify(persistedState(state));
+            },
             merge: (persistedState, currentState) => {
-                const persisted = persistedState as any;
+                // Undefined when nothing is saved yet.
+                const persisted = (persistedState ?? {}) as any;
                 return {
                     ...currentState,
                     statistics: {

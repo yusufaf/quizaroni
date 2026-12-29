@@ -30,6 +30,7 @@ import {
 } from 'views/Login/LoginStyles';
 import { passwordLengthOk } from 'views/Login/passwordRules';
 import { trackEvent } from '../../analytics/events';
+import { signupSource } from '../../analytics/signupMarker';
 import BirthDateQuestion from './BirthDateQuestion';
 
 const NAME_MAX = 100;
@@ -98,7 +99,10 @@ const SignupForm = () => {
                 password,
                 ...(inviteToken ? { inviteToken } : {}),
             });
-            trackEvent('signup', { method: 'email' });
+            trackEvent('signup', {
+                method: 'email',
+                source: signupSource(location.state?.from),
+            });
         } catch (err) {
             setError(authErrorMessage(err, t));
             setPending(false);

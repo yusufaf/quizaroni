@@ -49,6 +49,15 @@ const useProvidersQuery = () =>
 export const useAuthProviders = (): AuthProviders | undefined =>
     useProvidersQuery().data;
 
+// Whether to offer a visitor an account: not on an invite-only server, nor
+// after the age check has turned them down.
+export const useCanSignUp = (): boolean => {
+    const providers = useAuthProviders();
+    return (
+        providers?.registrationOpen === true && providers.ageCheck !== 'failed'
+    );
+};
+
 // Whether sign-up must ask for a birth month and year first. A failed request
 // counts as off: the form shows, and the server still refuses.
 export const useAgeCheck = (): {

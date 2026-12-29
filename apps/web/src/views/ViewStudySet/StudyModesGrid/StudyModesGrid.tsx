@@ -4,7 +4,6 @@ import { LockOutlined } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import PastaShape from 'shared/components/PastaShape/PastaShape';
-import type { PastaShapeName } from 'shared/components/PastaShape/drawings';
 import { STUDY_MODES } from 'shared/constants';
 import { useReviewCounts } from 'shared/hooks/useReviewCounts';
 import {
@@ -19,6 +18,7 @@ import { useStudySettingsStore } from 'state/stores/studySettings';
 import type { Card, StudyMode } from 'shared/types';
 import MasteryBreakdown from '../MasteryBreakdown/MasteryBreakdown';
 import { StudyModeGrid, StudyModePaper, StudyModeTitle } from '../styles';
+import { STUDY_MODE_TILES } from './studyModeTiles';
 
 type Props = {
     studysetUUID: string;
@@ -26,25 +26,6 @@ type Props = {
     cards: Card[];
     // The set page's tab: study modes use only those cards (#424).
     cardFilter?: StudyCardFilter;
-};
-
-const MODES: Record<
-    StudyMode,
-    {
-        key:
-            | 'flashcards'
-            | 'multipleChoice'
-            | 'matching'
-            | 'typeWrite'
-            | 'review';
-        shape: PastaShapeName;
-    }
-> = {
-    flashcards: { key: 'flashcards', shape: 'ravioli' },
-    'multiple-choice': { key: 'multipleChoice', shape: 'rigatoni' },
-    matching: { key: 'matching', shape: 'farfalle' },
-    'type-write': { key: 'typeWrite', shape: 'penne' },
-    review: { key: 'review', shape: 'fusilli' },
 };
 
 const StudyModesGrid = ({
@@ -82,7 +63,7 @@ const StudyModesGrid = ({
         <>
             <StudyModeGrid>
                 {Object.values(STUDY_MODES).map((id) => {
-                    const { key, shape } = MODES[id];
+                    const { key, shape } = STUDY_MODE_TILES[id];
                     return (
                         <Tooltip
                             key={id}

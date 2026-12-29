@@ -791,8 +791,14 @@ describe('StudyMode shuffle setting (#393)', () => {
                     screen.getByRole('button', { name: 'actions.submitAnswer' })
                 );
                 expect(track.mock.calls).toEqual([
-                    ['study-started', { mode: 'multiple-choice' }],
-                    ['study-started', { mode: 'multiple-choice' }],
+                    [
+                        'study-started',
+                        { mode: 'multiple-choice', guest: false },
+                    ],
+                    [
+                        'study-started',
+                        { mode: 'multiple-choice', guest: false },
+                    ],
                 ]);
             } finally {
                 vi.unstubAllGlobals();

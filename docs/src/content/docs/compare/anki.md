@@ -62,7 +62,7 @@ The iPhone price is a one-time purchase on the US App Store, checked on December
 - **Less to set up.** Open a website, add terms and definitions, and study. There are no note types, templates or sync settings to learn.
 - **More ways to study.** Multiple Choice, Matching Game and Type & Write sit next to Flashcards in every set, and [each one feeds your review schedule](/guide/study-modes/).
 - **The same app everywhere, for free.** Quizaroni runs in the browser on iPhone, Android and computers, and you can [install it](/guide/install-and-offline/). Anki is free on computers and Android, and its iPhone app is a paid download.
-- **Sharing by link.** [Publish a set](/guide/explore/#publish-a-set) and anyone can open it in a browser, without an account.
+- **Sharing by link.** [Publish a set](/guide/explore/#publish-a-set) and anyone can open and study it in a browser, without an account.
 - **A whole app you can host.** Anki offers a server that syncs its apps. [Quizaroni's server](/self-host/) includes the study app itself, so people only need a browser.
 
 Being open source isn't a difference: Anki's desktop app and AnkiDroid are open source too.

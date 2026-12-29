@@ -172,7 +172,10 @@ describe('SignupForm', () => {
         fill({});
         expect(await screen.findByText('at:/create')).toBeTruthy();
         expect(track).toHaveBeenCalledTimes(1);
-        expect(track).toHaveBeenCalledWith('signup', { method: 'email' });
+        expect(track).toHaveBeenCalledWith('signup', {
+            method: 'email',
+            source: 'other',
+        });
     });
 
     it('a failed sign-up sends no event', async () => {

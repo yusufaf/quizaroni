@@ -22,7 +22,7 @@ import {
     UploadFile,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from 'shared/auth/useAuth';
 import { useClassesEnabled } from 'state/api/teacherAPI';
 import { useFeedbackEnabled } from 'state/api/feedbackAPI';
@@ -40,6 +40,7 @@ import DarkModeToggleButton from './DarkModeToggleButton';
 import { useGlobalStore } from 'state/stores/global';
 import { useLogout } from 'hooks/useLogout';
 import { ROUTES } from 'shared/constants';
+import { setReturnState } from 'shared/utilities/setReturnState';
 
 /**
  * Mobile-only secondary menu. Primary destinations (Home, Explore, Create,
@@ -51,6 +52,7 @@ import { ROUTES } from 'shared/constants';
 const NavDrawer = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const location = useLocation();
     const { isAuthenticated: authenticated } = useAuth();
     const classesEnabled = useClassesEnabled();
     const feedbackEnabled = useFeedbackEnabled();
@@ -219,7 +221,9 @@ const NavDrawer = () => {
                                 <AuthenticationButton
                                     onClick={() => {
                                         handleCloseDrawer();
-                                        void navigate(ROUTES.LOGIN);
+                                        void navigate(ROUTES.LOGIN, {
+                                            state: setReturnState(location),
+                                        });
                                     }}
                                     variant="outlined"
                                     fullWidth
@@ -229,7 +233,9 @@ const NavDrawer = () => {
                                 <AuthenticationButton
                                     onClick={() => {
                                         handleCloseDrawer();
-                                        void navigate(ROUTES.SIGNUP);
+                                        void navigate(ROUTES.SIGNUP, {
+                                            state: setReturnState(location),
+                                        });
                                     }}
                                     variant="contained"
                                     fullWidth
