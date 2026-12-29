@@ -47,7 +47,11 @@ export type {
 export type Studyset = StudysetBase & { updatedAt?: Timestamp };
 
 /** What the study modes read of a set. All a logged-out visitor's has. */
-export type StudiedSet = Pick<Studyset, 'title' | 'cards' | 'credits'>;
+export type StudiedSet = Pick<
+    Studyset,
+    'studysetUUID' | 'title' | 'cards' | 'credits'
+> &
+    Partial<Pick<Studyset, 'metadata'>>;
 
 // #endregion
 

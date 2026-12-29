@@ -35,6 +35,7 @@ export const toStudiedSet = (
     set: PublicSet,
     labels: PublicFileLabels
 ): StudiedSet => ({
+    studysetUUID,
     title: set.title,
     credits: set.credits,
     cards: (set.cards ?? []).map((card, index) => ({

@@ -5,14 +5,14 @@ import {
     textbookSlug,
 } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
-import type { Studyset } from 'shared/types';
+import type { StudiedSet } from 'shared/types';
 import { useTextbook, useTextbooksEnabled } from 'state/api/textbooksAPI';
 import { bookPath } from './BookPage';
 import { chapterOf } from './courseProgress';
 
 type SetChapter = { book: Textbook; chapter: TextbookChapter };
 
-const slugOf = ({ metadata, credits }: Studyset): string | undefined => {
+const slugOf = ({ metadata, credits }: StudiedSet): string | undefined => {
     if (metadata?.textbook) return metadata.textbook.slug;
     // A set from several books isn't one chapter.
     const [credit, ...others] = credits ?? [];
@@ -21,10 +21,10 @@ const slugOf = ({ metadata, credits }: Studyset): string | undefined => {
 
 /** The textbook chapter a set is for. Undefined for any other set. */
 export const useSetChapter = (
-    studyset: Studyset | undefined
+    studyset: StudiedSet | undefined
 ): SetChapter | undefined => {
-    const isEnabled = useTextbooksEnabled();
     const slug = studyset && slugOf(studyset);
+    const isEnabled = useTextbooksEnabled({ enabled: !!slug });
     const { data: book } = useTextbook(slug ?? '', {
         enabled: isEnabled && !!slug,
     });
@@ -40,7 +40,7 @@ export const useSetChapter = (
 export type NextChapter = { label: string; path: string };
 
 export const useNextChapter = (
-    studyset: Studyset | undefined
+    studyset: StudiedSet | undefined
 ): NextChapter | undefined => {
     const { t } = useTranslation();
     const current = useSetChapter(studyset);

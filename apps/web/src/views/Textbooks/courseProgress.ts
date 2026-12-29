@@ -3,7 +3,7 @@ import {
     type Textbook,
     type TextbookChapter,
 } from '@quizaroni/shared-types';
-import type { Studyset } from 'shared/types';
+import type { StudiedSet } from 'shared/types';
 import { strictKey } from 'shared/utilities/duplicateCards';
 import type { StudyStats } from 'state/local/repositories';
 import { chapterSetTitle } from './textbookSets';
@@ -14,11 +14,6 @@ import { chapterSetTitle } from './textbookSets';
 const MIN_CHAPTER_SHARE = 0.5;
 const MIN_SET_SHARE = 0.8;
 
-type BookSet = Pick<
-    Studyset,
-    'studysetUUID' | 'title' | 'cards' | 'credits' | 'metadata'
->;
-
 // The library is only loosely validated, so malformed cards are skipped.
 const termKeys = (cards: readonly unknown[]): string[] =>
     cards.flatMap((card) => {
@@ -27,7 +22,10 @@ const termKeys = (cards: readonly unknown[]): string[] =>
     });
 
 /** The number of the chapter this set is for, if it's for one. */
-export const chapterOf = (set: BookSet, book: Textbook): number | undefined => {
+export const chapterOf = (
+    set: StudiedSet,
+    book: Textbook
+): number | undefined => {
     const made = set.metadata?.textbook;
     if (made) {
         return made.slug === book.slug &&
@@ -65,7 +63,7 @@ export const chapterOf = (set: BookSet, book: Textbook): number | undefined => {
 
 /** The numbers of the chapters these sets are for. */
 export const ownedChapters = (
-    sets: readonly BookSet[] | undefined,
+    sets: readonly StudiedSet[] | undefined,
     book: Textbook
 ): ReadonlySet<number> =>
     new Set(sets?.flatMap((set) => chapterOf(set, book) ?? []));
@@ -73,7 +71,7 @@ export const ownedChapters = (
 export type ChapterProgress = {
     chapter: TextbookChapter;
     /** The set Study opens: the one studied last, if there are several. */
-    set?: BookSet;
+    set?: StudiedSet;
     /** Cards in that set, or in the chapter when there's none. */
     total: number;
     studied: number;
@@ -91,11 +89,11 @@ const NOT_STUDIED: StudyStats = {
 
 export const chapterProgress = (
     book: Textbook,
-    sets: readonly BookSet[],
+    sets: readonly StudiedSet[],
     stats: ReadonlyMap<string, StudyStats>
 ): ChapterProgress[] => {
-    const byChapter = new Map<number, BookSet>();
-    const statsOf = (set: BookSet | undefined) =>
+    const byChapter = new Map<number, StudiedSet>();
+    const statsOf = (set: StudiedSet | undefined) =>
         (set && stats.get(set.studysetUUID)) ?? NOT_STUDIED;
     for (const set of sets) {
         const number = chapterOf(set, book);
