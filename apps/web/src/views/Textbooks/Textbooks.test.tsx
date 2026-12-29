@@ -40,14 +40,25 @@ import Textbooks from './Textbooks';
 
 const createSet = vi.hoisted(() => vi.fn());
 const createSource = vi.hoisted(() => vi.fn());
-const library = vi.hoisted(() => ({ titles: [] as string[] }));
+const library = vi.hoisted(() => ({
+    titles: [] as string[],
+    chapters: [] as number[],
+}));
 vi.mock('state/api/studysetsAPI', () => ({
     useCreateStudyset: (source: string) => {
         createSource(source);
         return { mutateAsync: createSet };
     },
     useGetAllStudysets: () => ({
-        data: { studysets: library.titles.map((title) => ({ title })) },
+        data: {
+            studysets: [
+                ...library.titles.map((title) => ({ title })),
+                ...library.chapters.map((chapter) => ({
+                    title: 'Renamed',
+                    metadata: { textbook: { slug: 'pond-life-2e', chapter } },
+                })),
+            ],
+        },
         isFetching: false,
         isError: false,
         isPaused: false,
@@ -135,6 +146,7 @@ beforeEach(() => {
         vi.fn(async (url: string) => (replies[url] ?? missing)())
     );
     library.titles = [];
+    library.chapters = [];
     createSet.mockReset();
     createSet.mockImplementation(async (set: NewStudyset) => ok(set));
     useImportSetsStore.setState({
@@ -370,6 +382,19 @@ describe('AddChapters', () => {
         expect((createSet.mock.calls[0]![0] as NewStudyset).title).toBe(
             'Pond Life 2e, Ch. 1: Ducks Copy'
         );
+    });
+
+    it('skips a chapter whose set was renamed', async () => {
+        library.chapters = [2];
+        await openBook();
+        expect(box(/Newts.*Already in your sets/)).toBeTruthy();
+        fireEvent.click(box('Select all chapters'));
+        click('Continue');
+        click('Create 2 sets');
+        await screen.findByRole('heading', { name: 'Created 2 sets' });
+        expect(
+            createSet.mock.calls.map(([set]) => (set as NewStudyset).title)
+        ).toEqual(['Pond Life 2e, Ch. 1: Ducks', 'Pond Life 2e, Ch. 3: Reeds']);
     });
 
     it('is not found when the book is unknown', async () => {

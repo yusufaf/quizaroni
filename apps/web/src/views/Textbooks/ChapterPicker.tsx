@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useState } from 'react';
 import {
     Box,
     Button,
@@ -10,10 +10,7 @@ import {
 } from '@mui/material';
 import type { Textbook, TextbookChapter } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
-import { strictKey } from 'shared/utilities/duplicateCards';
-import { useGetAllStudysets } from 'state/api/studysetsAPI';
 import ChapterCards from './ChapterCards';
-import { chapterSetTitle } from './textbookSets';
 
 // The bar's height with a wrapped line, and a little space.
 const BAR_SPACE = '7rem';
@@ -99,6 +96,8 @@ type Props = {
     headingId: string;
     /** Chapter numbers, which outlast a refetch of the book. */
     selected: ReadonlySet<number>;
+    /** The numbers of chapters the library has a set for. */
+    owned: ReadonlySet<number>;
     onChange: (selected: ReadonlySet<number>) => void;
     onContinue: () => void;
 };
@@ -107,16 +106,11 @@ const ChapterPicker = ({
     book,
     headingId,
     selected,
+    owned,
     onChange,
     onContinue,
 }: Props) => {
     const { t } = useTranslation();
-    const studysets = useGetAllStudysets().data?.studysets;
-    const libraryTitles = useMemo(
-        () => new Set(studysets?.map((set) => strictKey(set.title))),
-        [studysets]
-    );
-
     const { chapters } = book;
     const ticked = chapters.filter(({ number }) => selected.has(number));
     const cardTotal = ticked.reduce(
@@ -173,9 +167,7 @@ const ChapterPicker = ({
                             key={chapter.number}
                             chapter={chapter}
                             checked={selected.has(chapter.number)}
-                            inLibrary={libraryTitles.has(
-                                strictKey(chapterSetTitle(book, chapter))
-                            )}
+                            inLibrary={owned.has(chapter.number)}
                             onToggle={() => handleToggle(chapter)}
                         />
                     ))}

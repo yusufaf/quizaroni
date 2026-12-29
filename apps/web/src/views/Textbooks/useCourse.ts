@@ -46,11 +46,12 @@ export const useCourse = (book: Textbook): Course => {
         };
     }, [attempt]);
 
-    // Null when it couldn't be read.
-    const [stats, setStats] = useState<ReadonlyMap<
-        string,
-        StudyStats
-    > | null>();
+    // `bySet` is null when it couldn't be read. What was read before the pull
+    // ended may lack what it brought.
+    const [stats, setStats] = useState<{
+        bySet: ReadonlyMap<string, StudyStats> | null;
+        pull: typeof pull;
+    }>();
     const version = useCardProgressVersion();
     const returns = usePageReturns();
     useEffect(() => {
@@ -63,21 +64,22 @@ export const useCourse = (book: Textbook): Course => {
                 return null;
             })
             .then((result) => {
-                if (!cancelled) setStats(result);
+                if (!cancelled) setStats({ bySet: result, pull });
             });
         return () => {
             cancelled = true;
         };
-    }, [sets, version, returns, attempt]);
+    }, [sets, version, returns, attempt, pull]);
 
+    const bySet = stats?.bySet;
     const chapters = useMemo(
-        () => (sets && stats ? chapterProgress(book, sets, stats) : undefined),
-        [book, sets, stats]
+        () => (sets && bySet ? chapterProgress(book, sets, bySet) : undefined),
+        [book, sets, bySet]
     );
     const noLibrary = !sets && (library.isError || library.isPaused);
     const getStatus = () => {
-        if (noLibrary || stats === null || pull === 'failed') return 'failed';
-        return chapters && pull === 'done' ? 'ready' : 'loading';
+        if (noLibrary || bySet === null || pull === 'failed') return 'failed';
+        return chapters && stats?.pull === 'done' ? 'ready' : 'loading';
     };
 
     return {

@@ -28,13 +28,15 @@ type Props = {
     preview: Omit<ImportPreview, 'format'>;
     /** What happens to a title the library already has, until it's changed. */
     takenDefault?: 'copy' | 'skip';
+    /** Whether the library has this set under another title. */
+    isOwned?: (set: PlannedSet) => boolean;
     onCreate: (sets: PlannedSet[]) => void;
 };
 
 type PlannedRow = {
     set: PlannedSet;
-    // The library already has a set with this title.
-    taken: boolean;
+    // The library already has it, by this title or another.
+    taken: false | 'title' | 'otherTitle';
     skipped: boolean;
     // What it will be called: its title, or a free copy name.
     name: string;
@@ -44,7 +46,12 @@ type PlannedRow = {
 const choiceKey = ({ source, title }: PlannedSet) => `${source ?? ''}:${title}`;
 
 /** The last step before creating: names the new sets and says what they'll be. */
-const NewSetsPanel = ({ preview, takenDefault = 'copy', onCreate }: Props) => {
+const NewSetsPanel = ({
+    preview,
+    takenDefault = 'copy',
+    isOwned,
+    onCreate,
+}: Props) => {
     const { cards, suggestedTitle, onBack, decks, credits, media } = preview;
     const { t } = useTranslation();
     const listHeadingId = useId();
@@ -118,20 +125,26 @@ const NewSetsPanel = ({ preview, takenDefault = 'copy', onCreate }: Props) => {
             return name;
         };
         return sets.map((set): PlannedRow => {
-            if (!taken.has(strictKey(set.title))) {
-                return { set, taken: false, skipped: false, name: set.title };
+            const titleTaken = taken.has(strictKey(set.title));
+            if (!titleTaken && !isOwned?.(set)) {
+                return {
+                    set,
+                    taken: false,
+                    skipped: false,
+                    name: set.title,
+                };
             }
-            const name = copyName(set.title);
+            const name = titleTaken ? copyName(set.title) : set.title;
             used.add(strictKey(name));
             return {
                 set,
-                taken: true,
+                taken: titleTaken ? 'title' : 'otherTitle',
                 skipped:
                     (choices.get(choiceKey(set)) ?? takenDefault) === 'skip',
                 name,
             };
         });
-    }, [sets, choices, takenDefault, studysets, t]);
+    }, [sets, choices, takenDefault, isOwned, studysets, t]);
 
     const toCreate = rows.filter((row) => !row.skipped);
     const anyTaken = rows.some((row) => row.taken);
@@ -226,7 +239,9 @@ const NewSetsPanel = ({ preview, takenDefault = 'copy', onCreate }: Props) => {
                                         alignItems="flex-start"
                                     >
                                         <Typography variant="body2">
-                                            {t('import.existsNotice')}
+                                            {taken === 'title'
+                                                ? t('import.existsNotice')
+                                                : t('textbooks.inLibrary')}
                                         </Typography>
                                         <ToggleButtonGroup
                                             exclusive

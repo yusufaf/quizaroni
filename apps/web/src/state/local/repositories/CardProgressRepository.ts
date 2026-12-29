@@ -38,8 +38,6 @@ const pendingRow = (
     _lastModified: nextModifiedStamp(),
 });
 
-// Repository for FSRS card progress - always hits local Dexie DB. Writes are
-// marked pending until sync/cardProgressSync uploads them (#289).
 // The library is only loosely validated, so malformed cards are skipped.
 const cardIdsOf = (cards: readonly unknown[]): Set<UUID> => {
     const ids = new Set<UUID>();
@@ -58,6 +56,8 @@ export type StudyStats = {
     nextReview: string | null;
 };
 
+// Repository for FSRS card progress - always hits local Dexie DB. Writes are
+// marked pending until sync/cardProgressSync uploads them (#289).
 export class CardProgressRepository {
     private db = getDatabase();
     private migrated = false;

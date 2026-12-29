@@ -374,7 +374,17 @@ export async function loadCardProgress(
     while (navigator.onLine && !isClaimCurrent() && Date.now() < deadline) {
         await new Promise((resolve) => setTimeout(resolve, 50));
     }
-    await ensureCardProgressPulled(opts);
+    // Switching tabs during a pull makes its result count as old, so it takes
+    // another one.
+    let before: number;
+    do {
+        before = returns;
+        await ensureCardProgressPulled(opts);
+    } while (
+        returns !== before &&
+        !isCardProgressFresh() &&
+        Date.now() < deadline
+    );
     return !navigator.onLine || isCardProgressFresh();
 }
 

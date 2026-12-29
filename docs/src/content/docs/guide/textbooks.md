@@ -47,7 +47,7 @@ They're ordinary sets after that: edit the cards, add your own and study them in
 
 ### If you already have a chapter
 
-The chapter says **Already in your sets**. If you tick it anyway, it's left out unless you choose **Import as copy** in the last step.
+The chapter says **Already in your sets**, even if you've renamed its set. If you tick it anyway, it's left out unless you choose **Import as copy** in the last step.
 
 ## What's missing
 

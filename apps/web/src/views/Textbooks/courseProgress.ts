@@ -63,6 +63,13 @@ export const chapterOf = (set: BookSet, book: Textbook): number | undefined => {
     return best?.number;
 };
 
+/** The numbers of the chapters these sets are for. */
+export const ownedChapters = (
+    sets: readonly BookSet[] | undefined,
+    book: Textbook
+): ReadonlySet<number> =>
+    new Set(sets?.flatMap((set) => chapterOf(set, book) ?? []));
+
 export type ChapterProgress = {
     chapter: TextbookChapter;
     /** The set Study opens: the one studied last, if there are several. */

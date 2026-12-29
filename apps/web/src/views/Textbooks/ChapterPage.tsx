@@ -24,13 +24,14 @@ const ChapterBody = ({
     chapter: TextbookChapter;
 }) => {
     const { t } = useTranslation();
-    const { chapters } = useCourse(book);
+    const { status, chapters } = useCourse(book);
     const index = book.chapters.indexOf(chapter);
     const next = book.chapters[index + 1];
     const { study, isStarting, error } = useStudyChapter(
         book,
         chapter,
-        chapters?.[index]?.set?.studysetUUID
+        // Until then, a set studied on another device could be the one to open.
+        status === 'loading' ? undefined : chapters?.[index]?.set?.studysetUUID
     );
 
     const handleCopy = async () => {

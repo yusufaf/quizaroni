@@ -1,12 +1,21 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useId,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import { Typography } from '@mui/material';
 import type { Textbook } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import type { PlannedSet } from 'shared/utilities/importSets';
+import { useGetAllStudysets } from 'state/api/studysetsAPI';
 import ImportRun from 'views/Import/ImportRun';
 import NewSetsPanel from 'views/Import/NewSetsPanel';
 import BookPage, { bookPath } from './BookPage';
 import ChapterPicker from './ChapterPicker';
+import { ownedChapters } from './courseProgress';
 import { chapterDecks } from './textbookSets';
 
 type StepsProps = {
@@ -31,6 +40,17 @@ const ChapterSteps = ({ book, isRestart, onCreate }: StepsProps) => {
                   )
                 : [],
         [isChecking, book, selected]
+    );
+
+    const studysets = useGetAllStudysets().data?.studysets;
+    const owned = useMemo(
+        () => ownedChapters(studysets, book),
+        [studysets, book]
+    );
+    const isOwned = useCallback(
+        ({ details }: PlannedSet) =>
+            owned.has(details?.metadata?.textbook?.chapter ?? NaN),
+        [owned]
     );
 
     // Changing step unmounts the button that was pressed.
@@ -65,6 +85,7 @@ const ChapterSteps = ({ book, isRestart, onCreate }: StepsProps) => {
                         onBack: () => setIsChecking(false),
                     }}
                     takenDefault="skip"
+                    isOwned={isOwned}
                     onCreate={onCreate}
                 />
             ) : (
@@ -72,6 +93,7 @@ const ChapterSteps = ({ book, isRestart, onCreate }: StepsProps) => {
                     book={book}
                     headingId={headingId}
                     selected={selected}
+                    owned={owned}
                     onChange={setSelected}
                     onContinue={() => setIsChecking(true)}
                 />

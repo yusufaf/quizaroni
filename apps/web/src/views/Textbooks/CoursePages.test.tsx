@@ -273,6 +273,41 @@ describe('TextbookPage', () => {
         expect(rows()[0]).toBe('1. Ducks Not started');
     });
 
+    it("doesn't show counts read before the progress arrived", async () => {
+        setLibrary(setFor(1));
+        let finishPull = (_: boolean) => {};
+        mocks.loadProgress.mockReturnValue(
+            new Promise<boolean>((resolve) => {
+                finishPull = resolve;
+            })
+        );
+        await openBook();
+        let finishRead = () => {};
+        mocks.getStudyStats.mockImplementation(
+            () =>
+                new Promise((resolve) => {
+                    finishRead = () =>
+                        resolve(
+                            new Map([
+                                [
+                                    'set-1',
+                                    {
+                                        studied: 1,
+                                        due: 0,
+                                        lastStudied: '2026-01-01',
+                                        nextReview: null,
+                                    },
+                                ],
+                            ])
+                        );
+                })
+        );
+        await act(async () => finishPull(true));
+        expect(rows()[0]).toBe('1. Ducks 2 Cards');
+        await act(async () => finishRead());
+        expect(rows()[0]).toBe('1. Ducks 1 of 2 cards studied');
+    });
+
     it('can try again when the progress cannot be loaded', async () => {
         mocks.loadProgress.mockResolvedValue(false);
         await openBook();
@@ -345,6 +380,22 @@ describe('ChapterPage', () => {
         await pressStudy();
         expect(where()).toBe('/study/new/review');
         expect(mocks.createSet).not.toHaveBeenCalled();
+    });
+
+    it('waits for the progress to choose between two sets', async () => {
+        let finish = (_: boolean) => {};
+        mocks.loadProgress.mockReturnValue(
+            new Promise<boolean>((resolve) => {
+                finish = resolve;
+            })
+        );
+        setLibrary(setFor(1, 'untouched'), setFor(1, 'studied'));
+        await openChapter();
+        await pressStudy();
+        expect(where()).toBe(`${bookPath}/1`);
+        stats = { studied: { studied: 1, lastStudied: '2026-01-02' } };
+        await act(async () => finish(true));
+        expect(where()).toBe('/study/studied/review');
     });
 
     it('finds a set made on another device since the list was loaded', async () => {

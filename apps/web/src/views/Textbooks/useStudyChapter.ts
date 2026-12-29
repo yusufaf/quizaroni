@@ -11,6 +11,7 @@ import {
     useGetAllStudysets,
 } from 'state/api/studysetsAPI';
 import { cardProgressRepository } from 'state/local/repositories';
+import { loadCardProgress } from 'state/local/sync/cardProgressSync';
 import { chapterOf, chapterProgress } from './courseProgress';
 import { chapterDecks } from './textbookSets';
 
@@ -51,6 +52,7 @@ export const useStudyChapter = (
             (set) => chapterOf(set, book) === chapter.number
         );
         if (sets.length > 0) {
+            if (sets.length > 1) await loadCardProgress();
             const stats = await cardProgressRepository.getStudyStats(sets);
             const existing = chapterProgress(book, sets, stats).find(
                 (entry) => entry.chapter.number === chapter.number
