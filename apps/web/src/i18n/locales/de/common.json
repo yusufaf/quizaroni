@@ -1001,6 +1001,8 @@
         "study": "Lernen",
         "copyLink": "Link kopieren",
         "copyFailed": "Der Link konnte nicht kopiert werden. Kopiere ihn aus der Adressleiste.",
+        "backToBook": "Zurück zu {{title}}",
+        "chapterIn": "Kapitel {{number}} von {{title}}",
         "nextChapter": "Nächstes Kapitel: {{title}}",
         "startOffline": "Du bist offline. Stelle eine Verbindung her, um dieses Kapitel zu starten.",
         "startFailed": "Dieses Kapitel konnte nicht gestartet werden. Versuche es noch einmal."

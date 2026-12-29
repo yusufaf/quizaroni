@@ -954,6 +954,8 @@
         "study": "学習",
         "copyLink": "リンクをコピー",
         "copyFailed": "リンクをコピーできませんでした。アドレスバーからコピーしてください。",
+        "backToBook": "{{title}}に戻る",
+        "chapterIn": "{{title}} 第{{number}}章",
         "nextChapter": "次へ: {{title}}",
         "startOffline": "オフラインです。この章を始めるには接続してください。",
         "startFailed": "この章を始められませんでした。もう一度お試しください。"

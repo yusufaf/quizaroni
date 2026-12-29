@@ -48,8 +48,14 @@ export const useTextbooks = () =>
         retry: false,
     });
 
-export const useTextbook = (slug: string) =>
+export const useTextbook = (
+    slug: string,
+    { enabled = true }: { enabled?: boolean } = {}
+) =>
     useQuery({
+        enabled,
+        // A set's page and its reviews ask for the book too.
+        staleTime: 5 * 60_000,
         queryKey: ['textbooks', 'book', slug],
         queryFn: async ({ signal }) =>
             validate({

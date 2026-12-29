@@ -21,6 +21,7 @@ import { useNavigate } from 'react-router-dom';
 import { meetsTarget } from '@quizaroni/shared-types';
 import { PRESET_ACHIEVEMENTS } from 'shared/constants';
 import { useGamificationStore } from 'state/stores/gamification';
+import type { NextChapter } from 'views/Textbooks/useSetChapter';
 import { useAssignmentSession } from './AssignmentSessionContext';
 import StudyCredit from './StudyCredit';
 
@@ -42,6 +43,8 @@ type Props = {
     credits: Studyset['credits'];
     // Review only: says what is left instead of giving a score.
     reviewLeft?: ReviewLeft;
+    // Offered once a review leaves nothing to do in a textbook chapter.
+    nextChapter?: NextChapter;
 };
 
 const StudyResults = ({
@@ -51,6 +54,7 @@ const StudyResults = ({
     onRetryMissed,
     credits,
     reviewLeft,
+    nextChapter,
 }: Props) => {
     const { t, i18n } = useTranslation(['study', 'profile']);
     const navigate = useNavigate();
@@ -127,6 +131,7 @@ const StudyResults = ({
 
     const left = typeof reviewLeft === 'object' ? reviewLeft : null;
     const nextSize = left ? left.next.dueCount + left.next.newCount : 0;
+    const isDone = left !== null && nextSize === 0;
     const describeCounts = ({ dueCount, newCount }: ReviewCounts) =>
         new Intl.ListFormat(i18n.language, {
             type: 'unit',
@@ -450,7 +455,7 @@ const StudyResults = ({
             >
                 <Button
                     onClick={close}
-                    variant={left && nextSize === 0 ? 'contained' : 'outlined'}
+                    variant={isDone && !nextChapter ? 'contained' : 'outlined'}
                     size="large"
                 >
                     {t(lastAttempt ? 'unavailable.home' : 'results.backToSet')}
@@ -471,6 +476,15 @@ const StudyResults = ({
                         size="large"
                     >
                         {t('results.studyAgain')}
+                    </Button>
+                )}
+                {isDone && nextChapter && (
+                    <Button
+                        onClick={() => navigate(nextChapter.path)}
+                        variant="contained"
+                        size="large"
+                    >
+                        {nextChapter.label}
                     </Button>
                 )}
                 {left && nextSize > 0 && (

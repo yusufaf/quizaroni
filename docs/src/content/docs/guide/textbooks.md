@@ -28,7 +28,7 @@ The book's page shows each chapter's progress, such as "41 of 88 cards studied Â
 - **Review â€¦ due cards** appears when another chapter has cards due. It opens the one with the most in **Review Due**.
 - When nothing is new or due, the page says when your next review is.
 
-You can study the chapters in any order.
+You can study the chapters in any order. When a review leaves nothing to do in a chapter, **Next** opens the one after it. A chapter's set also says which chapter it is, with a link back to the book.
 
 A set still counts for its chapter if you rename it, change some of its cards or save it from someone else. If you have several sets for a chapter, the page shows the one you studied last. A set that combines several chapters doesn't count for any of them.
 

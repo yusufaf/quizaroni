@@ -74,6 +74,20 @@ test('starts a chapter from its page and shows the progress', async ({
     await page.getByRole('link', { name: /^Continue: 4\. Frogs/ }).click();
     await page.getByRole('button', { name: 'Study' }).click();
     await expect(page).toHaveURL(studyUrl);
+
+    // Easy, so none of them comes back in this session.
+    for (const term of ['Term 4b', 'Term 4c']) {
+        await page.getByText(term).first().click();
+        await page.getByRole('button', { name: /^Easy/ }).click();
+    }
+    await page
+        .getByRole('button', { name: /^Next: 5\. Snails/ })
+        .click({ timeout: 20_000 });
+    await expect(page).toHaveURL(/\/textbooks\/pond-life-2e\/5$/);
+
+    await page.goto(studyUrl.replace(/\/study\/(.+)\/review$/, '/view/$1'));
+    await page.getByRole('link', { name: 'Chapter 4 of Pond Life 2e' }).click();
+    await expect(page).toHaveURL(/\/textbooks\/pond-life-2e$/);
 });
 
 test('keeps a tabbed-to chapter clear of the bar', async ({ page }) => {

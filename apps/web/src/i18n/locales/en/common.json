@@ -1061,6 +1061,8 @@
         "study": "Study",
         "copyLink": "Copy link",
         "copyFailed": "Couldn't copy the link. Copy it from the address bar.",
+        "backToBook": "Back to {{title}}",
+        "chapterIn": "Chapter {{number}} of {{title}}",
         "nextChapter": "Next: {{title}}",
         "startOffline": "You're offline. Connect to start this chapter.",
         "startFailed": "Couldn't start this chapter. Try again."

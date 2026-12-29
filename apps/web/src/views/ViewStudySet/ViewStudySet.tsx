@@ -51,6 +51,7 @@ import StudysetCards from "./StudysetCards";
 import { useCardDisplay } from "./useCardDisplay";
 import { useSaveCards } from "./useSaveCards";
 import ViewStudysetFilters from "./ViewStudysetFilters/ViewStudysetFilters";
+import SetChapterLink from "views/Textbooks/SetChapterLink";
 import StudyModesGrid from "./StudyModesGrid/StudyModesGrid";
 import {
   NoCardsMessage,
@@ -445,6 +446,7 @@ const OwnedStudySet = (props: Props) => {
                     <>{selectedStudyset?.description}</>
                   )}
                 </StudysetDescription>
+                <SetChapterLink studyset={selectedStudyset} />
                 <SetCredit credits={selectedStudyset.credits} sx={{ mt: 1 }} />
                 {aiEnabled && !aiAllowed && (
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>

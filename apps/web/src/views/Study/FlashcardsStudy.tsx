@@ -80,6 +80,7 @@ import type {
     StudySessionState,
     UUID,
 } from 'shared/types';
+import { useNextChapter } from 'views/Textbooks/useSetChapter';
 import { resolveSwipe, SWIPE_DISTANCE_THRESHOLD } from './swipeGesture';
 import useHaptics from 'shared/hooks/useHaptics';
 import useTimeout from 'shared/hooks/useTimeout';
@@ -251,6 +252,12 @@ const FlashcardsStudy = ({
         ];
     }, [cards, reviewState, inRetry]);
     const changeSettings = useChangeSettings(sessionMode, setOrder);
+    // Not after a review of only some of its cards.
+    const nextChapter = useNextChapter(
+        reviewMode && !assignmentId && cardFilter === 'all'
+            ? studyset
+            : undefined
+    );
     // For the results of a finished review, from the reloaded queue.
     const reviewLeft = useMemo((): ReviewLeft => {
         if (dueFailed) return 'failed';
@@ -586,6 +593,7 @@ const FlashcardsStudy = ({
                     result={sessionResult}
                     credits={studyset.credits}
                     reviewLeft={reviewLeft}
+                    nextChapter={nextChapter}
                     onStudyAgain={handleStudyAgain}
                     onRetryMissed={onRetryMissed}
                 />
@@ -628,10 +636,19 @@ const FlashcardsStudy = ({
                 <Typography variant="body1" color="text.secondary">
                     {t('review.caughtUpSubtitle')}
                 </Typography>
+                {nextChapter && (
+                    <Button
+                        variant="contained"
+                        onClick={() => navigate(nextChapter.path)}
+                        sx={{ mt: 2 }}
+                    >
+                        {nextChapter.label}
+                    </Button>
+                )}
                 <Button
-                    variant="contained"
+                    variant={nextChapter ? 'outlined' : 'contained'}
                     onClick={() => navigate(`/view/${studysetId}`)}
-                    sx={{ mt: 2 }}
+                    sx={{ mt: nextChapter ? 0 : 2 }}
                 >
                     {t('results.backToSet')}
                 </Button>

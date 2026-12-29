@@ -1002,6 +1002,8 @@
         "study": "Étudier",
         "copyLink": "Copier le lien",
         "copyFailed": "Impossible de copier le lien. Copiez-le depuis la barre d'adresse.",
+        "backToBook": "Retour à {{title}}",
+        "chapterIn": "Chapitre {{number}} de {{title}}",
         "nextChapter": "Suivant : {{title}}",
         "startOffline": "Vous êtes hors ligne. Connectez-vous à Internet pour commencer ce chapitre.",
         "startFailed": "Impossible de commencer ce chapitre. Réessayez."

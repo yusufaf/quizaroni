@@ -68,4 +68,4 @@ Select **Save Settings** to keep them.
 
 The results show your score, how many you got right, your accuracy and your time. Select **Study Again** to go again, or study only the cards you missed. **Back to Set** opens the set's page.
 
-**Review Due** shows how many cards are still to do instead of a score, and a button to study the next ones.
+**Review Due** shows how many cards are still to do instead of a score, and a button to study the next ones. When nothing is left in a [textbook chapter](/guide/textbooks/), a button opens the next chapter.

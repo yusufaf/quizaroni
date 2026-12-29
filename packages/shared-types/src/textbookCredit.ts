@@ -60,6 +60,10 @@ export function readTextbookCredit(value: unknown): TextbookCredit | undefined {
 // Any page of a book is the same book.
 const bookOf = ({ url }: TextbookCredit) => url.split('/pages/')[0]!;
 
+/** The book's name in its address, which is also its slug here. */
+export const textbookSlug = (credit: TextbookCredit): string =>
+    bookOf(credit).split('/').pop()!;
+
 export const isSameTextbook = (a: TextbookCredit, b: TextbookCredit): boolean =>
     bookOf(a) === bookOf(b);
 

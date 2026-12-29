@@ -84,6 +84,9 @@ let routeParams: { studysetId: string; mode: string } = {
 let routeSearch = new URLSearchParams();
 let dueByStudyset: Record<string, string[]> = {};
 
+vi.mock('views/Textbooks/useSetChapter', () => ({
+    useNextChapter: () => undefined,
+}));
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (k: string) => k,

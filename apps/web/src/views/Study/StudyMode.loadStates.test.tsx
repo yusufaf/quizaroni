@@ -51,6 +51,9 @@ let studyable: StudyableSet = { isLoading: true, source: null };
 let due: string[] = [];
 let studied: string[] = [];
 
+vi.mock('views/Textbooks/useSetChapter', () => ({
+    useNextChapter: () => undefined,
+}));
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k }),
 }));
