@@ -1,0 +1,48 @@
+# The editor of a large set in real Safari (apps/web/smoke/safari.ts). Playwright
+# can't drive Safari itself. Run by hand; the results are in the run's summary.
+# Not a required check: macOS runners can take long to start, and Safari
+# sometimes drops its WebDriver session.
+name: safari
+on:
+  workflow_dispatch:
+  # Changes to the check itself.
+  pull_request:
+    paths:
+      - '.github/workflows/safari.yml'
+      - 'apps/web/smoke/safari.ts'
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  safari:
+    # Not macos-26 or macos-latest: Safari 27.2 draws blank pages there
+    # (actions/runner-images#15474).
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: apps/web/.node-version
+          cache: pnpm
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:web
+      - run: sudo safaridriver --enable
+      - name: Check the editor in Safari
+        working-directory: apps/web
+        run: node smoke/safari.ts
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: safari
+          path: apps/web/test-results/safari
+          if-no-files-found: ignore
+          retention-days: 14
