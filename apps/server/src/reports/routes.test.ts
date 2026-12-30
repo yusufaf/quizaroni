@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { REPORT_DETAILS_MAX_CHARS } from '@quizaroni/shared-types';
 import { eq } from 'drizzle-orm';
-import { studysetReport, user } from '../db/schema';
+import { studyset, studysetReport, user } from '../db/schema';
 import {
     apiRequest,
     createRouteHarness,
@@ -59,6 +59,27 @@ describe('POST /api/reports', () => {
         const body = { studysetUUID: id, reason: 'spam', ...extra };
         expect((await send(h, cookie, body)).status).toBe(200);
         expect(rows(h)[0]?.details).toBeNull();
+    });
+
+    test('a set opened by its share link is reported under its own id', async () => {
+        const { h, id } = await setup();
+        const { cookie } = await signUp(h);
+        const token = 'ab'.repeat(16);
+        const setRow = (change: Partial<typeof studyset.$inferInsert>) =>
+            h.db.update(studyset).set(change).run();
+        const report = () =>
+            send(h, cookie, { studysetUUID: token, reason: 'spam' });
+
+        expect((await report()).status).toBe(404);
+        setRow({ shareToken: token, isPublic: false });
+        const byId = await send(h, cookie, { studysetUUID: id, reason: 'spam' });
+        expect(byId.status).toBe(404);
+        expect(await (await report()).json()).toEqual({ status: 'reported' });
+        expect(rows(h).map((r) => r.studysetUUID)).toEqual([id]);
+        // The same set through the other address is still the same report.
+        setRow({ isPublic: true });
+        const again = await send(h, cookie, { studysetUUID: id, reason: 'spam' });
+        expect(await again.json()).toEqual({ status: 'already_reported' });
     });
 
     test('a second report by the same user changes nothing', async () => {

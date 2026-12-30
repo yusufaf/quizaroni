@@ -1,4 +1,4 @@
-import type { PublishError } from '@quizaroni/shared-types';
+import { isShareToken, type PublishError } from '@quizaroni/shared-types';
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { AuthHandle } from '../auth/auth';
@@ -23,6 +23,7 @@ import {
 } from './publishing';
 import type { AccountQuota } from './quota';
 import { message } from './respond';
+import { shareStudyset, unshareStudyset } from './share-link';
 import {
     createStudyset,
     deleteStudyset,
@@ -56,8 +57,8 @@ export function studysetRoutes(deps: {
     files: FileStore;
     quota: AccountQuota;
     classes: boolean;
-    // Publishing to Explore (QZ_PUBLISH). While off, publish-studyset is
-    // refused and no set reads as listed, even to its owner.
+    // Publishing to Explore and sharing by link (QZ_PUBLISH). While off, both
+    // are refused and no set reads as listed or shared, even to its owner.
     publish: boolean;
     /** Sets each account can have on Explore; 0 means no limit. */
     maxPublishedSets: number;
@@ -280,12 +281,16 @@ export function studysetRoutes(deps: {
         });
     });
 
-    // Saving someone's public set, or one shared with the caller's class,
-    // makes the caller a private copy.
+    // Saving someone's public set, one shared by link (named by the link's
+    // token) or one shared with the caller's class makes the caller a private
+    // copy.
     routes.post('/copy-public-studyset', async (c) => {
         const body = await readJsonBody(c);
         if (body === INVALID_JSON) return message(c, 'Invalid JSON', 400);
-        if (!isStudysetUUID(body.studysetUUID)) {
+        if (
+            !isStudysetUUID(body.studysetUUID) &&
+            !isShareToken(body.studysetUUID)
+        ) {
             return message(c, 'Invalid studysetUUID', 400);
         }
         const result = copyPublicStudyset(
@@ -363,7 +368,50 @@ export function studysetRoutes(deps: {
         }
         return c.json({
             message: 'Unpublished study set',
-            studyset: result.studyset,
+            studyset: present(result.studyset),
+        });
+    });
+
+    routes.post('/share-studyset', async (c) => {
+        if (!deps.publish) return message(c, 'Not found', 404);
+        const body = await readJsonBody(c);
+        if (body === INVALID_JSON) return message(c, 'Invalid JSON', 400);
+        if (!isStudysetUUID(body.studysetUUID)) {
+            return message(c, 'Invalid studysetUUID', 400);
+        }
+        const result = shareStudyset(db, c.get('userId'), body.studysetUUID);
+        if (result.status === 'not_found') {
+            return message(c, 'Study set not found', 404);
+        }
+        if (result.status === 'refused') {
+            return c.json(
+                {
+                    message: 'Study set cannot be shared',
+                    errors: result.errors,
+                },
+                400
+            );
+        }
+        return c.json({
+            message: 'Shared study set by link',
+            studyset: present(result.studyset),
+        });
+    });
+
+    // Works while publishing is off, so an owner can always take a link down.
+    routes.post('/unshare-studyset', async (c) => {
+        const body = await readJsonBody(c);
+        if (body === INVALID_JSON) return message(c, 'Invalid JSON', 400);
+        if (!isStudysetUUID(body.studysetUUID)) {
+            return message(c, 'Invalid studysetUUID', 400);
+        }
+        const result = unshareStudyset(db, c.get('userId'), body.studysetUUID);
+        if (result.status === 'not_found') {
+            return message(c, 'Study set not found', 404);
+        }
+        return c.json({
+            message: 'Turned off the share link',
+            studyset: present(result.studyset),
         });
     });
 

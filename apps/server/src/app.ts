@@ -1,5 +1,5 @@
 import type { Database } from 'bun:sqlite';
-import { and, eq } from 'drizzle-orm';
+import { isShareToken } from '@quizaroni/shared-types';
 import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import { activityRoutes } from './activity/routes';
 import { adminRoutes } from './admin/routes';
@@ -11,7 +11,6 @@ import { classRoutes, type JoinLimits } from './classes/routes';
 import { StreamHub } from './classes/stream-hub';
 import type { Db } from './db';
 import { sanitizeLogArg } from './db/errors';
-import { studyset } from './db/schema';
 import { DriveBackups } from './drive-backup/backups';
 import { driveBackupRoutes } from './drive-backup/routes';
 import { type FeedbackDeps, feedbackRoutes } from './feedback/routes';
@@ -44,7 +43,6 @@ import {
 } from './seo/textbook-pages';
 import { setupRoutes } from './setup/routes';
 import type { SetupGate } from './setup/setup';
-import { LISTED } from './studysets/gate';
 import {
     AccountLimitError,
     type AccountLimits,
@@ -52,8 +50,8 @@ import {
     NO_LIMITS,
 } from './studysets/quota';
 import { studysetRoutes } from './studysets/routes';
+import { sharedRow } from './studysets/share-link';
 import { StudysetTooLargeError } from './studysets/store';
-import { isStudysetUUID } from './studysets/updates';
 import { teacherRoutes } from './teachers/routes';
 import { accountRemover } from './users/delete-account';
 import { userRoutes } from './users/routes';
@@ -366,25 +364,32 @@ export function createApp({
     app.get('/', serveShell);
     app.get('/index.html', serveShell);
 
-    // Link previews and search snippets for a listed set; anything else gets
-    // a noindex shell that says nothing about the set.
+    // React Router opens these with the slash too, but only the address without
+    // it gets the page's own tags and noindex.
+    for (const path of [
+        '/textbooks/',
+        '/textbooks/:slug/',
+        '/view/:studysetUUID/',
+    ]) {
+        app.get(path, (c) => {
+            const url = new URL(c.req.url);
+            return c.redirect(url.pathname.slice(0, -1) + url.search, 301);
+        });
+    }
+
+    // Link previews for a listed set or a share link, and search snippets for
+    // the listed one; anything else gets a noindex shell that says nothing
+    // about the set.
     app.get('/view/:studysetUUID', async (c) => {
         const html = await readShell();
         if (html === null) return c.text('Web app not built', 503);
-        const id = c.req.param('studysetUUID');
-        const row =
-            publish && isStudysetUUID(id)
-                ? db
-                      .select()
-                      .from(studyset)
-                      .where(and(eq(studyset.studysetUUID, id), LISTED))
-                      .get()
-                : undefined;
+        const ref = c.req.param('studysetUUID');
+        const row = publish ? sharedRow(db, ref) : undefined;
         const origin = auth().publicUrl;
         const page = renderSetShell(
             rebrandShell(html, origin),
-            row ? toPublicStudyset(row) : null,
-            { origin, studysetUUID: id }
+            row ? toPublicStudyset(row, ref) : null,
+            { origin, ref, noindex: isShareToken(ref) }
         );
         return sendShell(
             c,
@@ -410,12 +415,6 @@ export function createApp({
             ? sendShell(c, hiddenShell(html), { 'X-Robots-Tag': 'noindex' })
             : sendShell(c, render(html, data as T, origin));
     };
-    for (const path of ['/textbooks/', '/textbooks/:slug/']) {
-        app.get(path, (c) => {
-            const url = new URL(c.req.url);
-            return c.redirect(url.pathname.slice(0, -1) + url.search, 301);
-        });
-    }
     app.get('/textbooks', (c) =>
         serveTextbookPage(c, () => textbookSource.index(), renderTextbooksShell)
     );

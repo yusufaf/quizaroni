@@ -7,6 +7,7 @@ import { and, asc, count, desc, eq, inArray, min } from 'drizzle-orm';
 import type { Db } from '../db';
 import { studyset, studysetReport, user, userProfile } from '../db/schema';
 import { isListed, LISTED } from '../studysets/gate';
+import { openedBy } from '../studysets/share-link';
 import { isPlaceholderEmail } from '../users/placeholder-email';
 
 const LIST_MAX = 200;
@@ -38,6 +39,7 @@ export type ReportedSetView = {
 export function createReport(
     db: Db,
     o: {
+        /** The set's id or its share link's token. */
         studysetUUID: string;
         reporterId: string;
         reason: ReportReason;
@@ -47,22 +49,33 @@ export function createReport(
 ): ReportResult {
     return db.transaction(
         (tx): ReportResult => {
-            const set = tx
-                .select({ ownerId: studyset.ownerId, title: studyset.title })
-                .from(studyset)
-                .where(and(eq(studyset.studysetUUID, o.studysetUUID), LISTED))
-                .get();
+            const opened = openedBy(o.studysetUUID);
+            const set =
+                opened &&
+                tx
+                    .select({
+                        studysetUUID: studyset.studysetUUID,
+                        ownerId: studyset.ownerId,
+                        title: studyset.title,
+                    })
+                    .from(studyset)
+                    .where(opened)
+                    .get();
             if (!set) return { status: 'not_found' };
             if (set.ownerId === o.reporterId) return { status: 'own_set' };
             const open = tx
                 .select({ reporterId: studysetReport.reporterId })
                 .from(studysetReport)
-                .where(eq(studysetReport.studysetUUID, o.studysetUUID))
+                .where(eq(studysetReport.studysetUUID, set.studysetUUID))
                 .limit(1)
                 .get();
             const inserted = tx
                 .insert(studysetReport)
-                .values({ ...o, createdAt: now })
+                .values({
+                    ...o,
+                    studysetUUID: set.studysetUUID,
+                    createdAt: now,
+                })
                 .onConflictDoNothing()
                 .returning({ reporterId: studysetReport.reporterId })
                 .all();

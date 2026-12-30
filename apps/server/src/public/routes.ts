@@ -1,9 +1,6 @@
-import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type { Db } from '../db';
-import { studyset } from '../db/schema';
-import { LISTED } from '../studysets/gate';
-import { isStudysetUUID } from '../studysets/updates';
+import { sharedRow } from '../studysets/share-link';
 import {
     decodeCursor,
     encodeCursor,
@@ -17,9 +14,10 @@ import {
 } from './explore';
 import { toPublicStudyset } from './views';
 
-// Anonymous reads. Every query goes through LISTED, so a private, hidden or
-// never-published set looks the same as a missing one. While publishing is
-// off (QZ_PUBLISH) nothing is listed; the rows keep their state.
+// Anonymous reads. One set opens through sharedRow, by its id while listed or
+// by its share link's token; lists go through LISTED. Any other set looks the
+// same as a missing one. While publishing is off (QZ_PUBLISH) nothing opens;
+// the rows keep their state.
 export function publicRoutes(deps: { db: Db; publish: boolean }): Hono {
     const { db } = deps;
     const routes = new Hono();
@@ -32,15 +30,8 @@ export function publicRoutes(deps: { db: Db; publish: boolean }): Hono {
     routes.get('/publish-status', (c) => c.json({ enabled: deps.publish }));
 
     routes.get('/studyset/:studysetUUID', (c) => {
-        const id = c.req.param('studysetUUID');
-        const row =
-            deps.publish && isStudysetUUID(id)
-                ? db
-                      .select()
-                      .from(studyset)
-                      .where(and(eq(studyset.studysetUUID, id), LISTED))
-                      .get()
-                : undefined;
+        const ref = c.req.param('studysetUUID');
+        const row = deps.publish ? sharedRow(db, ref) : undefined;
         if (!row) {
             return c.json(
                 { message: 'This study set is private or does not exist.' },
@@ -49,7 +40,7 @@ export function publicRoutes(deps: { db: Db; publish: boolean }): Hono {
         }
         return c.json({
             message: 'Successfully retrieved public study set',
-            studyset: toPublicStudyset(row),
+            studyset: toPublicStudyset(row, ref),
         });
     });
 

@@ -1,4 +1,5 @@
 import {
+    isShareToken,
     REPORT_DETAILS_MAX_CHARS,
     REPORT_REASONS,
 } from '@quizaroni/shared-types';
@@ -30,7 +31,10 @@ export type ReportDeps = {
 };
 
 const ReportBody = z.strictObject({
-    studysetUUID: z.string().refine(isStudysetUUID),
+    // The id or the share link's token, whichever the reporter opened it by.
+    studysetUUID: z
+        .string()
+        .refine((ref) => isStudysetUUID(ref) || isShareToken(ref)),
     reason: z.enum(REPORT_REASONS),
     details: z.string().trim().max(REPORT_DETAILS_MAX_CHARS).optional(),
 });

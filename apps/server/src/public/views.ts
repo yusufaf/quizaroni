@@ -1,6 +1,7 @@
 import {
     buildTermPreviews,
     type ExploreSetSummary,
+    isShareToken,
     isSubjectId,
     normalizeText,
     readSetLanguages,
@@ -9,7 +10,7 @@ import {
     truncateText,
 } from '@quizaroni/shared-types';
 import { type FileInfo, fileInfoOf } from '../files/file-info';
-import { fileURL, isCardFileKey } from '../files/keys';
+import { fileURL, isCardFileKey, sharedFileURL } from '../files/keys';
 import type { studyset } from '../db/schema';
 import { isPlainObject, type JsonObject } from '../users/metadata';
 
@@ -80,7 +81,14 @@ const textOf = (value: unknown) => (typeof value === 'string' ? value : '');
 
 // Built field by field from an allowlist, never spread, so nothing new on the
 // stored row (owner id, notes, labels, file names) can reach a visitor.
-export function toPublicStudyset(row: Row): PublicStudyset {
+// `ref` is what the visitor opened the set by. Through a share link, image
+// URLs carry its token instead of the set's id, so they stop with the link.
+export function toPublicStudyset(
+    row: Row,
+    ref: string = row.studysetUUID
+): PublicStudyset {
+    const urlOf = (key: string) =>
+        isShareToken(ref) ? sharedFileURL(ref, key) : fileURL(key);
     return {
         title: row.title,
         description: row.description,
@@ -95,7 +103,7 @@ export function toPublicStudyset(row: Row): PublicStudyset {
             definition: textOf(card.definition),
             files: publicCardFiles(card, row.studysetUUID).map((file) => ({
                 association: file.association,
-                signedURL: fileURL(file.key),
+                signedURL: urlOf(file.key),
                 ...fileInfoOf(file),
             })),
         })),

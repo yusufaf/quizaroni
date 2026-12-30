@@ -1,4 +1,8 @@
-import { MAX_STUDYSET_BYTES, readSetLanguages } from '@quizaroni/shared-types';
+import {
+    isShareToken,
+    MAX_STUDYSET_BYTES,
+    readSetLanguages,
+} from '@quizaroni/shared-types';
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { studyset, userProfile } from '../db/schema';
@@ -8,6 +12,7 @@ import { isPlainObject } from '../users/metadata';
 import { readAccess, type ReadRules } from './access';
 import { isListed } from './gate';
 import type { AccountQuota } from './quota';
+import { sharedRow } from './share-link';
 import {
     type Row,
     type StudysetView,
@@ -81,14 +86,15 @@ export function buildPublicCopy(
     };
 }
 
-// Copies a listed set, or one shared with one of the caller's classes. A
+// Copies a listed set, one opened by its share link (`sourceRef` is then the
+// link's token), or one shared with one of the caller's classes. A
 // hidden set is never copied, even by its owner, so a takedown can't be
 // undone by saving a copy. Only a listed source counts as a save. While
-// publishing is off (QZ_PUBLISH) no set counts as listed.
+// publishing is off (QZ_PUBLISH) no set counts as listed or shared by link.
 export function copyPublicStudyset(
     db: Db,
     saverId: string,
-    sourceUUID: string,
+    sourceRef: string,
     o: ReadRules,
     now = new Date(),
     quota?: AccountQuota
@@ -97,18 +103,26 @@ export function copyPublicStudyset(
     | { status: 'not_found' } {
     return db.transaction(
         (tx) => {
-            const source = tx
-                .select()
-                .from(studyset)
-                .where(eq(studyset.studysetUUID, sourceUUID))
-                .get();
+            const byLink = isShareToken(sourceRef);
+            const source = byLink
+                ? sharedRow(tx, sourceRef)
+                : tx
+                      .select()
+                      .from(studyset)
+                      .where(eq(studyset.studysetUUID, sourceRef))
+                      .get();
             // Listed (the owner included, as before), or shared with one of
             // the saver's classes. An owner's private set isn't a public copy.
             const listed = !!source && o.publish && isListed(source);
             if (
                 !source ||
                 source.hiddenAt !== null ||
-                !(listed || readAccess(tx, saverId, sourceUUID, o) === 'class')
+                !(
+                    listed ||
+                    (byLink
+                        ? o.publish
+                        : readAccess(tx, saverId, sourceRef, o) === 'class')
+                )
             ) {
                 return { status: 'not_found' as const };
             }
@@ -136,7 +150,7 @@ export function copyPublicStudyset(
             if (listed) {
                 tx.update(studyset)
                     .set({ saveCount: sql`${studyset.saveCount} + 1` })
-                    .where(eq(studyset.studysetUUID, sourceUUID))
+                    .where(eq(studyset.studysetUUID, source.studysetUUID))
                     .run();
             }
             return {

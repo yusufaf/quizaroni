@@ -131,31 +131,35 @@ export function withPageTags(
 }
 
 // Per-set title, description, canonical and OG/Twitter tags for /view/:id.
-// A set that isn't listed gets the shell, marked noindex and stripped of its
-// identity tags, so a private or hidden set says nothing about itself.
+// A set the address doesn't open gets the shell, marked noindex and stripped of
+// its identity tags, so a private or hidden set says nothing about itself.
+// `noindex` is for a share link: a chat preview still names the set, but search
+// engines leave the page out.
 export function renderSetShell(
     html: string,
     set: PublicStudyset | null,
-    o: { origin: string; studysetUUID: string }
+    o: { origin: string; ref: string; noindex: boolean }
 ): { html: string; indexable: boolean } {
     if (!set) {
         return { html: hiddenShell(html), indexable: false };
     }
-    if (!set.title) return { html, indexable: true };
+    const indexable = !o.noindex;
+    const shell = indexable ? html : addNoindex(html);
+    if (!set.title) return { html: shell, indexable };
 
     const cardCount = set.cards.length;
     const author = set.username ? ` by ${set.username}` : '';
     return {
-        html: withPageTags(html, o.origin, {
+        html: withPageTags(shell, o.origin, {
             title: set.title,
             description:
                 set.description.trim() ||
                 `${cardCount} flashcard${cardCount === 1 ? '' : 's'}${author} — study free on Quizaroni.`,
-            path: `/view/${o.studysetUUID}`,
+            path: `/view/${o.ref}`,
             type: 'article',
             imageAlt: `Quizaroni flashcard set: ${set.title}`,
         }),
-        indexable: true,
+        indexable,
     };
 }
 

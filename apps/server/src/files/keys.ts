@@ -54,6 +54,11 @@ export function fileURL(key: string): string {
     return FILE_URL_PREFIX + key.split('/').map(encodeURIComponent).join('/');
 }
 
+/** A card image as a share link shows it: the link's token stands in for the set's id. */
+export function sharedFileURL(token: string, key: string): string {
+    return fileURL(`shared/${token}/${key.split('/')[1]}`);
+}
+
 // The URL and credit a client stored are never trusted: card files are always
 // served from the stable, session-checked path, with the type their bytes show.
 // Keys that name no file are left exactly as stored.

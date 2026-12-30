@@ -1,4 +1,5 @@
 import { appendFileSync, readFileSync, rmSync } from 'node:fs';
+import { isShareToken } from '@quizaroni/shared-types';
 import { eq } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -11,6 +12,7 @@ import { publicFileKeys } from '../public/views';
 import { canReadStudyset, type ReadRules } from '../studysets/access';
 import type { AccountQuota } from '../studysets/quota';
 import { message } from '../studysets/respond';
+import { sharedRow } from '../studysets/share-link';
 import { ownedRow } from '../studysets/store';
 import { isStudysetUUID } from '../studysets/updates';
 import { isPlainObject } from '../users/metadata';
@@ -300,13 +302,21 @@ export function fileRoutes(deps: Deps): Hono<SessionEnv> {
             : isAvatarKey(key) && canReadAvatar(userId!, key)
               ? AVATAR_TYPES
               : undefined;
-        if (!allowed) return message(c, 'Not found', 404);
+        return allowed ? send(c, key, allowed) : message(c, 'Not found', 404);
+    };
+
+    // Callers have checked that this request may read the file. They do so on
+    // every revalidation too.
+    const send = async (
+        c: Context<SessionEnv>,
+        key: string,
+        allowed: readonly string[]
+    ) => {
         const head = await files.head(key);
         if (!head) return message(c, 'Not found', 404);
 
         // The size is there because clean-photos can make a stored image
-        // smaller; nothing else changes one. The read check above runs on
-        // every revalidation too.
+        // smaller; nothing else changes one.
         const etag = `"${key.split('/').pop()}-${head.size}"`;
         const cacheControl = 'private, no-cache';
         if (etagMatches(c.req.header('if-none-match'), etag)) {
@@ -332,6 +342,19 @@ export function fileRoutes(deps: Deps): Hono<SessionEnv> {
     routes.get('/avatars/:userId/:fileUUID', (c) =>
         serve(c, `avatars/${c.req.param('userId')}/${c.req.param('fileUUID')}`)
     );
+    // Card images of a set opened by its share link. The token is in the URL
+    // because an image request can't otherwise show which link it came from.
+    routes.get('/shared/:token/:fileUUID', (c) => {
+        const token = c.req.param('token');
+        const row =
+            deps.publish && isShareToken(token)
+                ? sharedRow(db, token)
+                : undefined;
+        const key = row && `${row.studysetUUID}/${c.req.param('fileUUID')}`;
+        return key && publicFileKeys(row).has(key)
+            ? send(c, key, CARD_FILE_TYPES)
+            : message(c, 'Not found', 404);
+    });
     routes.get('/:studysetUUID/:fileUUID', (c) =>
         serve(c, `${c.req.param('studysetUUID')}/${c.req.param('fileUUID')}`)
     );

@@ -192,6 +192,16 @@ const ACTIONS: Action[] = [
             post(w.h, '/publish-studyset', body(w, a, { subject: 'not-a-subject' })),
     },
     {
+        name: 'share-studyset',
+        expected: { owner: 200, co: 404, student: 404, archived: 404, stranger: 404, anon: 401 },
+        run: (w, a) => post(w.h, '/share-studyset', body(w, a)),
+    },
+    {
+        name: 'unshare-studyset',
+        expected: { owner: 200, co: 404, student: 404, archived: 404, stranger: 404, anon: 401 },
+        run: (w, a) => post(w.h, '/unshare-studyset', body(w, a)),
+    },
+    {
         name: 'duplicate-studyset',
         expected: { owner: 200, co: 404, student: 404, archived: 404, stranger: 404, anon: 401 },
         run: (w, a) => post(w.h, '/duplicate-studyset', body(w, a)),
