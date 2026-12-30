@@ -236,7 +236,7 @@ Default `SSO`. The name on the button: `School login` gives **Continue with Scho
 
 ### `QZ_OIDC_TRUST_EMAIL`
 
-Default `false`. When `true`, an email counts as verified if the provider doesn't say whether it is. If the provider says it isn't, that stands. Turn this on only if people can't change their own email address at the provider: see [Verified emails](/self-host/sign-in-providers/#verified-emails).
+Default `false`. When `true`, an email counts as verified if the provider doesn't say whether it is. If the provider says it isn't, that stands. Turn this on only if people can't choose their own email address at the provider, when registering or later: see [Verified emails](/self-host/sign-in-providers/#verified-emails).
 
 ### `QZ_OIDC_ALLOW_SIGNUP`
 

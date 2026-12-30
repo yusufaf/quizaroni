@@ -126,7 +126,7 @@ Single sign-on with your own OpenID Connect provider (env only, optional):
   QZ_OIDC_CLIENT_SECRET  Its client secret; register <public URL>/api/auth/callback/oidc as a redirect URI
   QZ_OIDC_NAME           Name on the sign-in button (default SSO)
   QZ_OIDC_TRUST_EMAIL    Treat an email as verified when the provider doesn't say (default false). Only for
-                         providers where people can't change their own email
+                         providers where people can't choose their own email
   QZ_OIDC_ALLOW_SIGNUP   Give anyone the provider accepts an account, even while registration is
                          invite-only (default false). Can't be used with QZ_MIN_AGE`;
 

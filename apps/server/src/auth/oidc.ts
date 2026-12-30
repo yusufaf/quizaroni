@@ -20,19 +20,30 @@ function providerConfig(oidc: OidcConfig): GenericOAuthConfig {
         // `sub` is unique only within one issuer, so after QZ_OIDC_ISSUER
         // changes, a bare one could sign someone in as another person. An
         // issuer never holds a "#".
-        accountSubject: ({ profile }) => {
+        accountSubject: ({ profile, tokens }) => {
+            // Without one, the plugin falls back to the userinfo answer and
+            // checks no signature, audience or nonce.
+            if (!tokens.idToken) throw new Error('The provider sent no ID token');
             if (!profile.sub) throw new Error('The provider sent no subject');
             return `${oidc.issuer}#${profile.sub}`;
         },
-        // Fills in a missing claim only. An explicit false stands, or anyone
-        // able to edit their email at the provider could enter the account
-        // that has it here, the admin's included.
-        mapProfileToUser: (profile) =>
-            oidc.trustEmail && profile.email_verified === undefined
-                ? { emailVerified: true }
-                : {},
+        // Trust fills in a missing claim only. An explicit false stands, or
+        // anyone able to choose their email at the provider could enter the
+        // account that has it here, the admin's included. Always set, because
+        // the plugin would also take a claim named `emailVerified`.
+        mapProfileToUser: ({ email_verified: claim }) => ({
+            emailVerified:
+                claim === undefined
+                    ? oidc.trustEmail
+                    : claim === true || claim === 'true',
+        }),
     };
 }
+
+const SIGN_IN_PATHS: (string | undefined)[] = [
+    '/sign-in/social',
+    '/callback/:id',
+];
 
 /**
  * Better Auth's generic OAuth plugin fetches the discovery document while it
@@ -71,5 +82,17 @@ export function oidcPlugin(
             clearTimeout(timer);
         }
     };
-    return { ...plugin, init };
+    return {
+        ...plugin,
+        init,
+        hooks: {
+            // The plugin would try again on any auth request that names the
+            // provider, past the sign-in rate limit.
+            before: plugin.hooks.before.map((hook) => ({
+                ...hook,
+                matcher: (ctx: Parameters<typeof hook.matcher>[0]) =>
+                    SIGN_IN_PATHS.includes(ctx.path) && hook.matcher(ctx),
+            })),
+        },
+    };
 }
