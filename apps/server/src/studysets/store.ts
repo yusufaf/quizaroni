@@ -15,7 +15,7 @@ import { infoByKey, restoreFileInfo } from '../files/file-info';
 import { isCardFileKey, withFileURLs } from '../files/keys';
 import { studyset, userProfile } from '../db/schema';
 import type { JsonObject } from '../users/metadata';
-import { cardsGateError, isListed } from './gate';
+import { cardsGateError, isLinkShared, isListed } from './gate';
 import type { AccountQuota } from './quota';
 import {
     collectCardFileKeys,
@@ -49,6 +49,7 @@ export type StudysetView = {
     publishedAt?: string;
     copiedFrom?: { studysetUUID: string };
     credits?: TextbookCredit[];
+    shareToken?: string;
 };
 
 export class StudysetTooLargeError extends Error {
@@ -87,10 +88,11 @@ function storedView(row: Row): StudysetView {
     };
 }
 
-// While publishing is off (QZ_PUBLISH), a set doesn't read as listed even to
-// its owner; the row keeps its state.
+// While publishing is off (QZ_PUBLISH), a set doesn't read as listed or shared
+// by link even to its owner; the row keeps its state.
 export function unlistedView(view: StudysetView): StudysetView {
-    return { ...view, metadata: { ...view.metadata, publiclyViewable: false } };
+    const { shareToken: _, ...rest } = view;
+    return { ...rest, metadata: { ...view.metadata, publiclyViewable: false } };
 }
 
 // Card files are always served from the stable, session-checked path, and
@@ -102,6 +104,8 @@ export function toView(row: Row): StudysetView {
         cards: withFileURLs(row.cards),
         metadata: { ...DEFAULT_STUDYSET_METADATA, ...view.metadata },
         revision: row.revision,
+        ...(row.shareToken !== null &&
+            isLinkShared(row) && { shareToken: row.shareToken }),
     };
 }
 
@@ -449,6 +453,7 @@ export function createStudyset(
                 publishedAt: null,
                 featuredAt: null,
                 hiddenAt: null,
+                shareToken: null,
                 saveCount: 0,
                 revision: 0,
                 copiedFrom: null,

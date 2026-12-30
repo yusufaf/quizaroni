@@ -74,6 +74,8 @@ export type StudysetBase = {
     publishedAt?: Timestamp;
     /** Counts content changes; a save names the one it was built from. */
     revision?: number;
+    /** Set while anyone with the link can open it. Owner only. */
+    shareToken?: string;
     studysetUUID: UUID;
     subject?: SubjectId;
     title: string;

@@ -58,7 +58,7 @@ export function countSetsToHandOver(
 // Deleting these sets with the account would delete other people's assignments
 // and their students' results (#619), so a class owner gets them instead. Call
 // it once the user's own classes are gone. The new owner gets what a class
-// member could already see, unpublished; notes and the like stay private.
+// member could already see, unpublished and with its share link off; notes and the like stay private.
 // Classes that only share the set lose it, as with any deleted account.
 export function handOverAssignedSets(
     tx: Pick<Db, 'select' | 'update' | 'delete'>,
@@ -127,6 +127,7 @@ export function handOverAssignedSets(
                 isPublic: false,
                 publishedAt: null,
                 featuredAt: null,
+                shareToken: null,
                 subject: null,
                 saveCount: 0,
                 copiedFrom: null,

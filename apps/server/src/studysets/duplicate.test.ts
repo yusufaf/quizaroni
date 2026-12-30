@@ -57,6 +57,7 @@ const SOURCE: Row = {
     publishedAt: null,
     featuredAt: null,
     hiddenAt: null,
+    shareToken: null,
     saveCount: 0,
     revision: 7,
     copiedFrom: null,
@@ -118,6 +119,7 @@ describe('buildDuplicate', () => {
                 publishedAt: T0,
                 featuredAt: T0,
                 hiddenAt,
+                shareToken: '0123456789abcdef0123456789abcdef',
                 saveCount: 7,
                 copiedFrom: 'b0000000-0000-4000-8000-000000000001',
             },
@@ -126,6 +128,7 @@ describe('buildDuplicate', () => {
         );
         expect(copy).toMatchObject({
             hiddenAt,
+            shareToken: null,
             subject: null,
             isPublic: false,
             publishedAt: null,

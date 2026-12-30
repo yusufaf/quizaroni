@@ -25,6 +25,7 @@ test('a new set starts unpublished with no publication state', () => {
         publishedAt: null,
         featuredAt: null,
         hiddenAt: null,
+        shareToken: null,
         saveCount: 0,
         copiedFrom: null,
     });

@@ -183,6 +183,13 @@
       "when": 1798501564538,
       "tag": "0025_user_ban",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1798611798519,
+      "tag": "0026_share_token",
+      "breakpoints": true
     }
   ]
 }

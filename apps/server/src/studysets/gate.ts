@@ -5,7 +5,7 @@ import {
     type SubjectId,
     type TextbookCredit,
 } from '@quizaroni/shared-types';
-import { and, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, or } from 'drizzle-orm';
 import { studyset } from '../db/schema';
 
 export const MIN_PUBLISHABLE_CARDS = 4;
@@ -37,8 +37,9 @@ export function cardsGateError(
 type Row = typeof studyset.$inferSelect;
 export type Listable = Pick<Row, 'isPublic' | 'hiddenAt' | 'publishedAt'>;
 
-// The one stored rule for what anyone may see: public, published and not
-// hidden. Every public path uses this or LISTED. While publishing is off
+// The one stored rule for what's on Explore: public, published and not
+// hidden. Every path open to anyone uses this, LISTED or the share link rule
+// below. While publishing is off
 // (QZ_PUBLISH) the public paths list nothing on top of it; the moderation CLI
 // and account deletion read the stored rule.
 export function isListed(row: Listable): boolean {
@@ -50,6 +51,21 @@ export const LISTED = and(
     isNull(studyset.hiddenAt),
     isNotNull(studyset.publishedAt)
 )!;
+
+// Anyone with the share link may see the set. Separate from Explore: a set can
+// be on both, and leaving Explore doesn't turn its link off.
+export function isLinkShared(
+    row: Pick<Row, 'shareToken' | 'hiddenAt'>
+): boolean {
+    return row.shareToken !== null && row.hiddenAt === null;
+}
+
+export const LINK_SHARED = and(
+    isNotNull(studyset.shareToken),
+    isNull(studyset.hiddenAt)
+)!;
+
+export const OPEN_TO_ANYONE = or(LISTED, LINK_SHARED)!;
 
 // A hidden set is refused on that ground alone.
 export function validatePublish(

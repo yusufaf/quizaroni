@@ -165,6 +165,10 @@ export const studyset = sqliteTable(
         publishedAt: integer('published_at', { mode: 'timestamp_ms' }),
         featuredAt: integer('featured_at', { mode: 'timestamp_ms' }),
         hiddenAt: integer('hidden_at', { mode: 'timestamp_ms' }),
+        // The secret in the set's share link; null while there is none. Apart
+        // from isPublic: a set can be on Explore, shared by link, or both. Kept
+        // readable, unlike invite tokens, so its owner can copy the link again.
+        shareToken: text('share_token'),
         saveCount: integer('save_count').notNull().default(0),
         // Counts content changes. A save names the revision it was built from,
         // so one built from an old copy can be refused.
@@ -187,6 +191,7 @@ export const studyset = sqliteTable(
                 sql`${t.isPublic} = 1 and ${t.hiddenAt} is null and ${t.publishedAt} is not null`
             ),
         index('studyset_save_count_idx').on(t.saveCount),
+        uniqueIndex('studyset_share_token_unique').on(t.shareToken),
     ]
 );
 

@@ -588,6 +588,7 @@ describe('deleteAccountData and sets assigned in other classes', () => {
                 featuredAt: T0,
                 saveCount: 4,
                 copiedFrom: SET_C,
+                shareToken: '0123456789abcdef0123456789abcdef',
                 revision: 7,
                 metadata: { private: 'x' },
                 cards: [
@@ -624,6 +625,7 @@ describe('deleteAccountData and sets assigned in other classes', () => {
             subject: null,
             saveCount: 0,
             copiedFrom: null,
+            shareToken: null,
             revision: 8,
             createdAt: T0,
             updatedAt: NOW,

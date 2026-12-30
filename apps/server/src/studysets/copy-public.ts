@@ -73,6 +73,7 @@ export function buildPublicCopy(
         publishedAt: null,
         featuredAt: null,
         hiddenAt: null,
+        shareToken: null,
         saveCount: 0,
         revision: 0,
         copiedFrom: source.studysetUUID,
