@@ -188,6 +188,17 @@ describe('parseAnkiExport', () => {
         ]);
     });
 
+    it('leaves out the tags of a row with quotes', () => {
+        const { cards } = parseAnkiExport(
+            '#separator:tab\n#tags column:3\nQ\t<b class="x">A</b>\tone\nR\t"x\ty"\ttwo'
+        );
+        expect(cards.map((c) => c.definition)).toEqual([
+            '<b class="x">A</b>',
+            // A separator inside quotes: nothing is dropped.
+            '"x\ty"\ttwo',
+        ]);
+    });
+
     it('defaults to tab separator when no directive is present', () => {
         const text = '#html:true\nQ\tA';
         const { cards } = parseAnkiExport(text);

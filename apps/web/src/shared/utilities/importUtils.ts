@@ -369,10 +369,11 @@ export const parseAnkiExport = (text: string): ImportResult => {
 
     const separator = resolveSeparator(fieldSeparator);
     const withoutTags = (line: string): string => {
-        // Quoted fields aren't parsed (#622), so columns can't be counted.
-        if (!tagsColumn || line.includes('"')) return line;
-        return line
-            .split(separator)
+        const columns = line.split(separator);
+        // Quoted fields aren't parsed (#622). With more columns than expected,
+        // one of them may hold a separator, so leave the row alone.
+        if (line.includes('"') && columns.length !== tagsColumn) return line;
+        return columns
             .filter((_, index) => index !== tagsColumn - 1)
             .join(separator);
     };
