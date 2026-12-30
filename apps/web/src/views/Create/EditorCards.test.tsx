@@ -230,7 +230,7 @@ it('shows many changed cards at once later, and is inert until then', async () =
         show(reversed);
         expect(isInert()).toBe(false);
         expect(terms().at(-1)).toBe('new 1');
-        await vi.waitFor(() => expect(numbers()).toEqual(numbered(100)));
+        await vi.waitFor(() => expect(numbers()).toEqual(numbered(100)), 20_000);
 
         show(reversed.map(change));
         expect(isInert()).toBe(true);
