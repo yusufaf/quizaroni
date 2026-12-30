@@ -135,6 +135,8 @@ async function seedSet(page: Page): Promise<string> {
             title: SET_TITLE,
             description: 'Particles for the accessibility scan',
             labels: [LABEL, LONG_LABEL],
+            // More tabs than fit on a phone.
+            categories: ['Inside the nucleus', 'Outside the nucleus'],
             cards: TERMS.map((term) => ({
                 cardUUID: randomUUID(),
                 term,
@@ -514,6 +516,29 @@ test.describe('signed in', () => {
         await page.goto(`/view/${setId}`);
         await expect(page.getByText(SET_TITLE).first()).toBeVisible();
         await scan(page, testInfo, 'set');
+    });
+
+    test('set-320', async ({ page }, testInfo) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await page.goto(`/view/${setId}`);
+        const categories = page.getByRole('button', {
+            name: 'Manage Categories',
+        });
+        await expect(categories).toBeVisible();
+        await scan(page, testInfo, 'set-320');
+        const overflow = () =>
+            page.evaluate(
+                () =>
+                    document.documentElement.scrollWidth -
+                    document.documentElement.clientWidth
+            );
+        expect(await overflow()).toBeLessThanOrEqual(0);
+        const box = await categories.boundingBox();
+        expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+        const last = page.getByRole('tab', { name: 'Outside the nucleus' });
+        await last.click();
+        await expect(last).toHaveAttribute('aria-selected', 'true');
+        expect(await overflow()).toBeLessThanOrEqual(0);
     });
 
     test('create', async ({ page }, testInfo) => {

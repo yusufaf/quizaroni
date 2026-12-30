@@ -3,7 +3,7 @@ title: Privacy policy
 description: What quizaroni.com stores about you, who else receives it, and how to download or delete it.
 ---
 
-This policy covers the Quizaroni service at [quizaroni.com](https://quizaroni.com), run by Yusuf Afzal. It was last changed on December 29, 2026.
+This policy covers the Quizaroni service at [quizaroni.com](https://quizaroni.com), run by Yusuf Afzal. [Usage statistics](#usage-statistics) also covers this documentation site, docs.quizaroni.com. It was last changed on December 29, 2026.
 
 Quizaroni is open source, and anyone can run their own server. If you use Quizaroni at another address, the person who runs that server is responsible for your data, and this policy doesn't apply.
 
@@ -77,6 +77,8 @@ Quizaroni counts visits with [Umami](https://umami.is), a statistics tool that u
 - a few actions, such as signing up, creating a set, importing or starting a study mode. It also records whether a sign-up began on a public set's page, and whether someone studied without an account
 
 It isn't sent the titles or cards of your study sets, your name or your email address. What you search for in Explore or among the textbooks, which textbook you open, the names of your labels and categories, invite codes, the codes in share links and password reset codes are removed from addresses first. Versions of the app from before December 26, 2026 did send set titles, searches, and label and category names, so older statistics can include them. A browser still running an old version sends them until it updates.
+
+This documentation site, docs.quizaroni.com, counts visits with Umami too, separately from the app. It records the address and title of each documentation page visited, the page or site a visitor came from, and the same browser, device and location details.
 
 ## Cookies
 

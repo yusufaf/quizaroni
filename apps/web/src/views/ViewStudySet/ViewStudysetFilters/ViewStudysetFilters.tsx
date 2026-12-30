@@ -130,7 +130,9 @@ const ViewStudysetFilters = ({
 
     return (
         <CardFiltersContainer>
-            <SimpleFlexContainer style={{ gap: '1rem' }}>
+            <SimpleFlexContainer
+                style={{ gap: '0.5rem 1rem', flexWrap: 'wrap', minWidth: 0 }}
+            >
                 {cardCountVisible && (
                     <Box
                         sx={{
@@ -162,23 +164,29 @@ const ViewStudysetFilters = ({
                         </Typography>
                     </Box>
                 )}
-                <CategoryTabs
-                    value={selectedTab}
-                    onChange={onTabChange}
-                    variant="scrollable"
-                    scrollButtons="auto"
+                {/* Where the row is too narrow, as on a phone, these get a
+                    line of their own. */}
+                <SimpleFlexContainer
+                    style={{ gap: '1rem', minWidth: 0, maxWidth: '100%' }}
                 >
-                    {categoryTabs}
-                </CategoryTabs>
-                <Tooltip title={t('viewStudySet.manageCategories')}>
-                    <IconButton
-                        color="primary"
-                        onClick={handleShowCategoriesDialog}
-                        aria-label={t('viewStudySet.manageCategories')}
+                    <CategoryTabs
+                        value={selectedTab}
+                        onChange={onTabChange}
+                        variant="scrollable"
+                        scrollButtons="auto"
                     >
-                        <Category />
-                    </IconButton>
-                </Tooltip>
+                        {categoryTabs}
+                    </CategoryTabs>
+                    <Tooltip title={t('viewStudySet.manageCategories')}>
+                        <IconButton
+                            color="primary"
+                            onClick={handleShowCategoriesDialog}
+                            aria-label={t('viewStudySet.manageCategories')}
+                        >
+                            <Category />
+                        </IconButton>
+                    </Tooltip>
+                </SimpleFlexContainer>
             </SimpleFlexContainer>
             <CardControls>
                 <CardSearchField

@@ -23,6 +23,17 @@ export default defineConfig({
                     tag: 'meta',
                     attrs: { property: 'og:image', content: `${SITE}/og.png` },
                 },
+                {
+                    // `data-domains` keeps local and forked builds out of the stats.
+                    tag: 'script',
+                    attrs: {
+                        defer: true,
+                        src: 'https://analytics.yusufaf.dev/script.js',
+                        'data-website-id':
+                            '1930ab93-93e0-4444-9ddd-91fc838d121b',
+                        'data-domains': 'docs.quizaroni.com',
+                    },
+                },
             ],
             customCss: ['./src/styles/custom.css'],
             editLink: { baseUrl: `${REPO}/edit/main/docs/` },
