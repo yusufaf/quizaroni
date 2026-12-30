@@ -52,6 +52,7 @@ import {
 } from 'shared/utilities/cardLanguage';
 import { cardTextSx } from 'styles/cardText';
 import { useTranslation } from 'react-i18next';
+import { hasModifier } from 'shared/keyboard/guards';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import { stringSimilarity } from 'shared/utilities/stringSimilarity';
 import useHaptics from 'shared/hooks/useHaptics';
@@ -63,9 +64,10 @@ import { dateLocale } from 'i18n/languages';
 import {
     createMarker,
     findSlip,
+    likenessTo,
     hintTextFor,
 } from 'shared/utilities/checkAnswer';
-import { judgeAnswer, typoLimit } from 'shared/utilities/judgeAnswer';
+import { judgeAnswer } from 'shared/utilities/judgeAnswer';
 import { languageName } from 'shared/utilities/languageNames';
 import DirectionButton from './shared/DirectionButton';
 import LetterButtons from './shared/LetterButtons';
@@ -266,28 +268,17 @@ const TypeWriteStudy = ({
         return similarity >= thresholds[difficulty as keyof typeof thresholds];
     };
 
-    const rules = {
-        difficulty: activeSession?.settings.difficulty || 'medium',
-        isAssignment: !!assignmentId,
-    };
-    const typoSimilarity = typoLimit(rules);
+    const difficulty = activeSession?.settings.difficulty || 'medium';
     // Other cards of the set decide some marks, so it needs all of them.
     const markTyped = useMemo(
         () =>
             isLanguageSet
-                ? createMarker(
-                      studyset.cards,
-                      { termLanguage, definitionLanguage },
-                      typoSimilarity
-                  )
+                ? createMarker(studyset.cards, {
+                      termLanguage,
+                      definitionLanguage,
+                  })
                 : undefined,
-        [
-            isLanguageSet,
-            studyset.cards,
-            termLanguage,
-            definitionLanguage,
-            typoSimilarity,
-        ]
+        [isLanguageSet, studyset.cards, termLanguage, definitionLanguage]
     );
     const answerLanguage = side === 'term' ? termLanguage : definitionLanguage;
     const setAnswers = useMemo(
@@ -305,21 +296,26 @@ const TypeWriteStudy = ({
         const { answer } = sidesFor(card, side);
         if (!markTyped) {
             return {
-                verdict: checkAnswer(userAnswer, answer, rules.difficulty)
+                verdict: checkAnswer(userAnswer, answer, difficulty)
                     ? 'correct'
                     : 'wrong',
             };
         }
         const mark = markTyped(userAnswer, card.cardUUID, side);
-        const verdict = judgeAnswer(mark, rules);
+        const verdict = judgeAnswer(
+            mark,
+            difficulty,
+            assignmentId
+                ? likenessTo(userAnswer, answer, answerLanguage)
+                : undefined
+        );
         if (verdict !== 'correct' && verdict !== 'note') return { verdict };
-        return {
-            verdict,
-            slip:
-                mark === 'typo'
-                    ? 'spelling'
-                    : findSlip(userAnswer, answer, answerLanguage),
-        };
+        const slip = findSlip(userAnswer, answer, answerLanguage);
+        if (mark === 'typo') return { verdict, slip: 'spelling' };
+        if (mark === 'part') return { verdict, slip: 'missing' };
+        // Another card with the same prompt has it exactly as typed, so
+        // there's nothing to correct.
+        return { verdict, slip: mark === 'correct' && slip ? 'other' : slip };
     };
 
     const secondsTaken = () =>
@@ -460,10 +456,16 @@ const TypeWriteStudy = ({
     const isClose = result?.verdict === 'close';
 
     const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-        if (isClose && (e.key === '1' || e.key === '2')) {
-            e.preventDefault();
-            if (!e.repeat) handleContinue(e.key === '1');
-            return;
+        // Ctrl+1 and the like belong to the browser.
+        if (hasModifier(e.nativeEvent)) return;
+        if (isClose) {
+            // Japanese input, for one, hides which key it was.
+            const key = e.key === 'Process' ? e.code.slice(-1) : e.key;
+            if (key === '1' || key === '2') {
+                e.preventDefault();
+                if (!e.repeat) handleContinue(key === '1');
+                return;
+            }
         }
         // In Japanese, for one, Enter also picks the word being typed. Safari
         // has stopped composing by then, and only the old key code tells.
@@ -653,7 +655,9 @@ const TypeWriteStudy = ({
                                 <DirectionButton
                                     names={languageNames}
                                     answerWith={answerWith}
-                                    isWaiting={answerWith !== side}
+                                    isWaiting={
+                                        answerWith !== side && !isLastCard
+                                    }
                                     onSwitch={(next) =>
                                         changeSettings({
                                             ...activeSession.settings,
@@ -727,7 +731,7 @@ const TypeWriteStudy = ({
                                     }),
                                 }}
                                 multiline
-                                rows={isLanguageSet ? 1 : 4}
+                                rows={isLanguageSet && !isSelfMarked ? 1 : 4}
                                 value={userAnswer}
                                 // Disabling it, or making it read-only, would
                                 // close a phone's keyboard between cards.

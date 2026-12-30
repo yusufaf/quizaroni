@@ -77,7 +77,7 @@ If a set names [two different languages](/guide/create-a-set/#set-the-languages)
 
 When it's up to you, the card says **Close** and shows its answer. Select **Count as right** or **Count as wrong**, or press 1 or 2. Answers with a note, and answers you count as right, are graded **Good** at best.
 
-In a class assignment there's nothing to decide. Small typos are right on **Easy** and **Medium**, and only part of the answer is wrong.
+In a class assignment there's nothing to decide. A close answer is right on **Easy** and **Medium** if it's nearly the same as the card's, and wrong otherwise.
 
 ### Answers with math
 
@@ -93,7 +93,7 @@ Select **Settings** (the gear) while studying. Quizaroni remembers your settings
 
 - **Answer with**: answer with the **Definition**, the **Term**, or **Mixed**. In Type & Write, a set in two languages shows **Answer in** and the languages instead.
 - **Shuffle Cards**.
-- **Auto-Advance to Next Card**: on by default. In Type & Write, only a right answer moves on by itself.
+- **Auto-Advance to Next Card**: on by default. In Type & Write, only a right answer without a note moves on by itself.
 - **Hide Card Images**: audio still plays.
 - **New cards per session**: Review Due only. 20 by default.
 - **Enable Text-to-Speech (TTS)**: reads cards aloud. A side with its own audio plays that instead. If the set names its [languages](/guide/create-a-set/#set-the-languages), each side is read with a voice for its language.

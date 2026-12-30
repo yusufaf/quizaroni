@@ -1,5 +1,6 @@
 import type { SetLanguages } from '@quizaroni/shared-types';
 import type { Card, CardSide } from 'shared/types';
+import { stringSimilarity } from './stringSimilarity';
 
 /**
  * How a typed answer compares with a card:
@@ -248,13 +249,9 @@ const countSlips = (a: string, b: string): number => {
     return previous[b.length] ?? 0;
 };
 
-const isLikelyTypo = (
-    typed: string,
-    answer: string,
-    similarity: number
-): boolean => {
+const isLikelyTypo = (typed: string, answer: string): boolean => {
     const longer = Math.max(typed.length, answer.length);
-    const allowed = longer * (1 - similarity);
+    const allowed = longer * (1 - TYPO_SIMILARITY);
     return (
         longer > 0 &&
         Math.abs(typed.length - answer.length) <= allowed &&
@@ -298,8 +295,7 @@ const collectEvidence = (
     typed: string,
     card: number,
     answerSide: Side,
-    promptSide: Side,
-    typoSimilarity: number
+    promptSide: Side
 ): Evidence | undefined => {
     const answer = answerSide.answers[card];
     const { lang } = answerSide;
@@ -348,9 +344,7 @@ const collectEvidence = (
                 firstLoose.length * 2 >= answer.longest),
         isTypo:
             !isNumber &&
-            answer.listed.some((option) =>
-                isLikelyTypo(firstLoose, option, typoSimilarity)
-            ),
+            answer.listed.some((option) => isLikelyTypo(firstLoose, option)),
     };
 };
 
@@ -368,10 +362,9 @@ export const chooseMark = ({
     isPart,
     isTypo,
 }: Evidence): Mark => {
-    for (const match of [ownAnswer, samePrompt]) {
-        if (match === 'exact') return 'correct';
-        if (match === 'loose') return 'note';
-    }
+    const matches = [ownAnswer, samePrompt];
+    if (matches.includes('exact')) return 'correct';
+    if (matches.includes('loose')) return 'note';
     if (isAnotherCard) return 'wrong';
     if (isPart) return 'part';
     return isTypo ? 'typo' : 'wrong';
@@ -385,8 +378,7 @@ export const createMarker = (
     {
         termLanguage = '',
         definitionLanguage = '',
-    }: Pick<SetLanguages, 'termLanguage' | 'definitionLanguage'>,
-    typoSimilarity = TYPO_SIMILARITY
+    }: Pick<SetLanguages, 'termLanguage' | 'definitionLanguage'>
 ) => {
     const sides: Record<CardSide, Side> = {
         term: readSide(
@@ -410,11 +402,33 @@ export const createMarker = (
             typed,
             card,
             sides[side],
-            sides[side === 'term' ? 'definition' : 'term'],
-            typoSimilarity
+            sides[side === 'term' ? 'definition' : 'term']
         );
         return evidence ? chooseMark(evidence) : 'wrong';
     };
+};
+
+/**
+ * How alike a typed answer and the closest one on the card are, articles and
+ * accents included, from 0 to 1.
+ */
+export const likenessTo = (
+    typed: string,
+    cardText: string,
+    language = ''
+): number => {
+    const plain = (text: string) => text.toLowerCase().trim();
+    const text = cardText.normalize('NFC');
+    const variants = listVariants(
+        text,
+        withoutParentheses(text),
+        languageCode(language)
+    );
+    return Math.max(
+        ...[...variants].map((variant) =>
+            stringSimilarity(plain(typed.normalize('NFC')), plain(variant))
+        )
+    );
 };
 
 /** What an accepted answer had different from the card's. */

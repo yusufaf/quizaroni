@@ -7,9 +7,10 @@ import {
     createMarker,
     findSlip,
     hintTextFor,
+    likenessTo,
     type Evidence,
 } from './checkAnswer';
-import { judgeAnswer, typoLimit } from './judgeAnswer';
+import { judgeAnswer } from './judgeAnswer';
 
 // Real entries. Spanish: Elementary Spanish I and II, University of Iowa,
 // CC BY 4.0. French, German and Italian: Wikivoyage phrasebooks, CC BY-SA 4.0.
@@ -114,7 +115,7 @@ describe('chooseMark', () => {
         [
             "loosely its own, and exactly a same-prompt card's",
             { ownAnswer: 'loose', samePrompt: 'exact' },
-            'note',
+            'correct',
         ],
     ])('%s', (_, evidence, mark) => {
         expect(chooseMark({ ...NOTHING, ...evidence })).toBe(mark);
@@ -324,31 +325,48 @@ describe('judgeAnswer', () => {
     ] as const)('%s is %s, %s or %s', (mark, ...verdicts) => {
         const levels = ['easy', 'medium', 'hard'] as const;
         expect(
-            levels.map((difficulty) =>
-                judgeAnswer(mark, { difficulty, isAssignment: false })
-            )
+            levels.map((difficulty) => judgeAnswer(mark, difficulty))
         ).toEqual(verdicts);
     });
 
-    it('never leaves an assignment open, and keeps its typo limits', () => {
-        const mediumAssignment = {
-            difficulty: 'medium',
-            isAssignment: true,
-        } as const;
-        expect(judgeAnswer('typo', mediumAssignment)).toBe('note');
-        expect(judgeAnswer('part', mediumAssignment)).toBe('wrong');
-        expect(typoLimit(mediumAssignment)).toBe(0.85);
+    it.each([
+        // typed, card, on Easy, on Medium
+        ['el polo', 'el pollo', 'note', 'note'],
+        ['to slep', 'to sleep', 'note', 'note'],
+        ['la cafetría', 'la cafetería / el café', 'note', 'note'],
+        [
+            'no comprendo la pregunta',
+            'Yo no comprendo la pregunta',
+            'note',
+            'note',
+        ],
+        ['polo', 'el pollo', 'wrong', 'wrong'],
+        ['comprendo', 'No comprendo', 'note', 'wrong'],
+        ['bag', 'bag, purse', 'wrong', 'wrong'],
+    ])(
+        'in an assignment, marks "%s" for "%s" as always',
+        (typed, card, ...verdicts) => {
+            const mark = createMarker(
+                [{ cardUUID: 'a', term: card, definition: '-' }],
+                { termLanguage: card.startsWith('to') ? 'en' : 'es' }
+            )(typed, 'a', 'term');
+            expect(['typo', 'part']).toContain(mark);
+            expect(
+                (['easy', 'medium'] as const).map((difficulty) =>
+                    judgeAnswer(mark, difficulty, likenessTo(typed, card, 'es'))
+                )
+            ).toEqual(verdicts);
+        }
+    );
 
-        const cards = [
-            { cardUUID: 'a', term: 'el pollo', definition: 'chicken' },
-        ];
-        const languages = { termLanguage: 'es', definitionLanguage: 'en' };
-        // One slip in seven letters is 86% alike, and two are 71%.
-        const strict = createMarker(cards, languages, 0.85);
-        expect(strict('chiken', 'a', 'definition')).toBe('typo');
-        expect(strict('polo', 'a', 'term')).toBe('wrong');
-        expect(createMarker(cards, languages)('polo', 'a', 'term')).toBe(
-            'typo'
+    it('takes the exact answer of a card with the same prompt as right', () => {
+        const mark = markerFor(
+            [
+                ['el estudiante', 'student'],
+                ['la estudiante', 'student'],
+            ],
+            'es'
         );
+        expect(mark('la estudiante', 'el estudiante')).toBe('correct');
     });
 });

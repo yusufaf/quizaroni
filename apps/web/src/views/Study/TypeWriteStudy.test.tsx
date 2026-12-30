@@ -412,6 +412,7 @@ describe('a set in two languages', () => {
             ).toBeTruthy();
             press('Enter');
             press(key, { repeat: true });
+            press(key, { ctrlKey: true });
             expect(session()?.currentCardIndex).toBe(1);
             expect(session()?.answers).toHaveLength(1);
 

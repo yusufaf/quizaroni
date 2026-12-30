@@ -8,23 +8,21 @@ import type { Mark } from './checkAnswer';
  */
 export type Verdict = 'correct' | 'note' | 'close' | 'wrong';
 
-type Rules = {
-    difficulty: StudySessionSettings['difficulty'];
-    isAssignment: boolean;
-};
-
+/**
+ * An assignment needs a mark without asking, so a close answer there counts
+ * from a set likeness to the card's, given as `assignmentLikeness`.
+ */
 export const judgeAnswer = (
     mark: Mark,
-    { difficulty, isAssignment }: Rules
+    difficulty: StudySessionSettings['difficulty'],
+    assignmentLikeness?: number
 ): Verdict => {
     if (mark === 'correct' || mark === 'wrong') return mark;
     if (difficulty === 'hard') return 'wrong';
     if (mark === 'note') return 'note';
-    // The teacher needs a mark, so there's nobody to ask.
-    if (isAssignment) return mark === 'typo' ? 'note' : 'wrong';
+    if (assignmentLikeness !== undefined) {
+        const enough = difficulty === 'easy' ? 0.75 : 0.85;
+        return assignmentLikeness >= enough ? 'note' : 'wrong';
+    }
     return mark === 'typo' && difficulty === 'easy' ? 'note' : 'close';
 };
-
-/** How alike a typo must be. Assignments keep the limits they always had. */
-export const typoLimit = ({ difficulty, isAssignment }: Rules): number =>
-    isAssignment && difficulty !== 'easy' ? 0.85 : 0.75;

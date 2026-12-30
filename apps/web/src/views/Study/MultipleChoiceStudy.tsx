@@ -198,6 +198,14 @@ const MultipleChoiceStudy = ({
         setAnswerStartTime(Date.now());
     };
 
+    const markTyped = useMemo(
+        () =>
+            studyset.metadata && hasTwoLanguages(studyset.metadata)
+                ? createMarker(studyset.cards, studyset.metadata)
+                : undefined,
+        [studyset.cards, studyset.metadata]
+    );
+
     // Generate quiz options when the card changes
     useEffect(() => {
         if (cardKey && currentCard && activeSession) {
@@ -247,12 +255,8 @@ const MultipleChoiceStudy = ({
             (card) => card.cardUUID !== correctCard.cardUUID
         );
         const shuffledOthers = shuffle(otherCards);
-        const mark =
-            studyset.metadata && hasTwoLanguages(studyset.metadata)
-                ? createMarker(pool, studyset.metadata)
-                : undefined;
         const isAlsoRight = (card: CardType) => {
-            const verdict = mark?.(
+            const verdict = markTyped?.(
                 card[answerSide],
                 correctCard.cardUUID,
                 answerSide
