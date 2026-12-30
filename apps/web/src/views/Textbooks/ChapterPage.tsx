@@ -10,6 +10,7 @@ import type { Textbook, TextbookChapter } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import AccountLinks from 'shared/components/AccountLinks/AccountLinks';
 import SetCredit from 'shared/components/SetCredit/SetCredit';
 import BookPage, { bookPath } from './BookPage';
 import ChapterCards from './ChapterCards';
@@ -25,6 +26,8 @@ const ChapterBody = ({
 }) => {
     const { t } = useTranslation();
     const { status, chapters } = useCourse(book);
+    const isGuest = status === 'guest';
+    const path = `${bookPath(book.slug)}/${chapter.number}`;
     const index = book.chapters.indexOf(chapter);
     const next = book.chapters[index + 1];
     const { study, isStarting, error } = useStudyChapter(
@@ -37,7 +40,7 @@ const ChapterBody = ({
     const handleCopy = async () => {
         const position = toast.POSITION.BOTTOM_LEFT;
         // Built here, so a query or hash in the address isn't shared.
-        const url = `${window.location.origin}${bookPath(book.slug)}/${chapter.number}`;
+        const url = `${window.location.origin}${path}`;
         try {
             // Missing on plain-HTTP origins, which throws here too.
             await navigator.clipboard.writeText(url);
@@ -56,25 +59,34 @@ const ChapterBody = ({
                 ].join(' · ')}
             </Typography>
             <SetCredit credits={[book.credit]} />
+            {isGuest && (
+                <Typography sx={{ mt: 3 }}>
+                    {t('textbooks.guestHint')}
+                </Typography>
+            )}
             <Stack
                 direction="row"
                 useFlexGap
                 flexWrap="wrap"
                 alignItems="center"
                 gap={1}
-                sx={{ mt: 3, mb: 2 }}
+                sx={{ mt: isGuest ? 1 : 3, mb: 2 }}
             >
-                <Button
-                    variant="contained"
-                    onClick={study}
-                    startIcon={
-                        isStarting && (
-                            <CircularProgress size="1rem" color="inherit" />
-                        )
-                    }
-                >
-                    {t('textbooks.study')}
-                </Button>
+                {isGuest ? (
+                    <AccountLinks from={path} />
+                ) : (
+                    <Button
+                        variant="contained"
+                        onClick={study}
+                        startIcon={
+                            isStarting && (
+                                <CircularProgress size="1rem" color="inherit" />
+                            )
+                        }
+                    >
+                        {t('textbooks.study')}
+                    </Button>
+                )}
                 <Button variant="outlined" onClick={() => void handleCopy()}>
                     {t('textbooks.copyLink')}
                 </Button>

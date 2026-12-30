@@ -133,7 +133,12 @@ describe('/api', () => {
 });
 
 describe('web app', () => {
-    test.each(['/study/abc123/flashcards', '/join/abc123'])(
+    test.each([
+        '/study/abc123/flashcards',
+        '/join/abc123',
+        '/textbooks',
+        '/textbooks/biology-2e/4',
+    ])(
         '%s serves the shell, kept out of search results',
         async (path) => {
             const res = await app.request(path);

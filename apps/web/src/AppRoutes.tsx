@@ -118,10 +118,7 @@ const AppRoutes = () => {
         { path: '/combine/:id', element: <CombineSets /> },
         { path: '/edit/:id', element: <SetEditor /> },
         { path: '/import', element: <Import /> },
-        { path: '/textbooks', element: <Textbooks /> },
-        { path: '/textbooks/:slug', element: <TextbookPage /> },
         { path: '/textbooks/:slug/add', element: <AddChapters /> },
-        { path: '/textbooks/:slug/:chapter', element: <ChapterPage /> },
         { path: '/admin', element: <Admin /> },
         { path: CHANGE_PASSWORD_PATH, element: <ChangePasswordForm /> },
         { path: '/classes', element: <Classes /> },
@@ -171,6 +168,15 @@ const AppRoutes = () => {
                 {/* Logged-out visitors get Featured, Community and a sign-up
                     banner (#139); Explore branches on auth itself. */}
                 <Route path="/explore" element={<Explore />} />
+
+                {/* Anyone can read a book's chapters; studying one needs an
+                    account. */}
+                <Route path="/textbooks" element={<Textbooks />} />
+                <Route path="/textbooks/:slug" element={<TextbookPage />} />
+                <Route
+                    path="/textbooks/:slug/:chapter"
+                    element={<ChapterPage />}
+                />
 
                 {/* Class join and invite links: show the class before
                     sign-up. */}

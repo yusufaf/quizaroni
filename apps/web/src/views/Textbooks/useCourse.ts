@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Textbook } from '@quizaroni/shared-types';
+import { useAuth } from 'shared/auth/useAuth';
 import { useCardProgressVersion } from 'shared/hooks/useCardProgressVersion';
 import { usePageReturns } from 'shared/hooks/usePageReturns';
 import { useGetAllStudysets } from 'state/api/studysetsAPI';
@@ -18,8 +19,11 @@ import {
 } from './courseProgress';
 
 export type Course = {
-    /** 'ready' once both the sets and the account's progress are here. */
-    status: 'loading' | 'failed' | 'ready';
+    /**
+     * 'ready' once both the sets and the account's progress are here; 'guest'
+     * for a visitor without an account, who has neither.
+     */
+    status: 'guest' | 'loading' | 'failed' | 'ready';
     /** From this device alone until the status is 'ready'. */
     chapters: ChapterProgress[] | undefined;
     retry: () => void;
@@ -27,8 +31,9 @@ export type Course = {
 
 /** How far the student has got in a book. */
 export const useCourse = (book: Textbook): Course => {
-    const library = useGetAllStudysets();
-    const studysets = library.data?.studysets;
+    const { isAuthenticated } = useAuth();
+    const library = useGetAllStudysets({ enabled: isAuthenticated });
+    const studysets = isAuthenticated ? library.data?.studysets : undefined;
     const sets = useMemo(
         () => studysets?.filter((set) => chapterOf(set, book) !== undefined),
         [studysets, book]
@@ -37,6 +42,7 @@ export const useCourse = (book: Textbook): Course => {
     const [attempt, setAttempt] = useState(0);
     const [pull, setPull] = useState<'waiting' | 'done' | 'failed'>('waiting');
     useEffect(() => {
+        if (!isAuthenticated) return;
         let cancelled = false;
         void loadCardProgress().then((loaded) => {
             if (!cancelled) setPull(loaded ? 'done' : 'failed');
@@ -44,7 +50,7 @@ export const useCourse = (book: Textbook): Course => {
         return () => {
             cancelled = true;
         };
-    }, [attempt]);
+    }, [attempt, isAuthenticated]);
 
     // `bySet` is null when it couldn't be read. What was read before the pull
     // ended may lack what it brought.
@@ -78,6 +84,7 @@ export const useCourse = (book: Textbook): Course => {
     );
     const noLibrary = !sets && (library.isError || library.isPaused);
     const getStatus = () => {
+        if (!isAuthenticated) return 'guest';
         if (noLibrary || bySet === null || pull === 'failed') return 'failed';
         return chapters && stats?.pull === 'done' ? 'ready' : 'loading';
     };

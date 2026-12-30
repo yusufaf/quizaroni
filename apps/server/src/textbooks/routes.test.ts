@@ -1,4 +1,5 @@
 import { afterEach, expect, spyOn, test } from 'bun:test';
+import { ipEnv } from '../auth/testing';
 import { FixedWindowLimiter } from '../http/rate-limit';
 import {
     apiGet,
@@ -40,13 +41,25 @@ test('lists the books and serves one', async () => {
     expect((await get('/nope')).status).toBe(404);
 });
 
-test('is only for signed-in users, and asks for nothing before that', async () => {
-    const { calls } = await setup();
-    for (const path of ['', '/a']) {
-        const res = await apiGet(h!, `/api/textbooks${path}`);
-        expect(res.status).toBe(401);
-    }
-    expect(calls).toEqual([]);
+test('answers visitors without an account, up to their own limit', async () => {
+    await setup({
+        guestLimiter: new FixedWindowLimiter({ windowMs: 60_000, max: 2 }),
+    });
+    const get = (path: string, ip = '203.0.113.5') =>
+        apiGet(h!, `/api/textbooks${path}`, { env: ipEnv(ip) });
+    expect((await get('')).status).toBe(200);
+    expect((await get('/a')).status).toBe(200);
+    const res = await get('/a');
+    expect(res.status).toBe(429);
+    expect(res.headers.get('Retry-After')).toBeTruthy();
+
+    expect((await get('/a', '203.0.113.6')).status).toBe(200);
+    const { cookie } = await signUp(h!);
+    const signedIn = await apiGet(h!, '/api/textbooks/a', {
+        cookie,
+        env: ipEnv('203.0.113.5'),
+    });
+    expect(signedIn.status).toBe(200);
 });
 
 test('answers 404 when it is off, except for the status', async () => {

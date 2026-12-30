@@ -90,6 +90,24 @@ test('starts a chapter from its page and shows the progress', async ({
     await expect(page).toHaveURL(/\/textbooks\/pond-life-2e$/);
 });
 
+test('lets a visitor read a chapter, and brings them back to study it', async ({
+    page,
+}) => {
+    await page.context().clearCookies();
+    await page.goto('/textbooks/pond-life-2e');
+    await page.getByRole('link', { name: /^6\. Lilies.*3 Cards/ }).click();
+    await expect(page.getByText('Definition 6a')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Study', exact: true })).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Login' }).click();
+    await page.getByLabel(/email/i).first().fill('textbooks@example.com');
+    await page.getByLabel(/password/i).first().fill('smoke-account-1');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/textbooks\/pond-life-2e\/6$/);
+    await page.getByRole('button', { name: 'Study', exact: true }).click();
+    await expect(page).toHaveURL(/\/study\/[0-9a-f-]+\/review$/);
+});
+
 test('keeps a tabbed-to chapter clear of the bar', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 600 });
     await page.goto('/textbooks/pond-life-2e/add');

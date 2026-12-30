@@ -13,7 +13,7 @@ const GuestResults = ({ studysetUUID }: { studysetUUID: string }) => {
                 {t('results.guestNotSaved')}
                 {canSignUp && ` ${t('results.guestAccountHint')}`}
             </Typography>
-            <AccountLinks studysetUUID={studysetUUID} secondary />
+            <AccountLinks from={`/view/${studysetUUID}`} secondary />
         </Stack>
     );
 };

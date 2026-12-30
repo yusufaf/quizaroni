@@ -270,7 +270,10 @@ export function createApp({
         imageRoutes({ db, auth, files, quota, version, ...images })
     );
 
-    app.route('/api/textbooks', textbookRoutes({ auth, ...textbooks }));
+    app.route(
+        '/api/textbooks',
+        textbookRoutes({ auth, trustProxy, ...textbooks })
+    );
 
     app.route(
         '/api/drive-backup',
@@ -353,8 +356,9 @@ export function createApp({
     });
 
     // Join links carry a class code, and a public set's study pages only
-    // repeat its own page: keep both out of search results.
-    for (const path of ['/join/*', '/study/*']) {
+    // repeat its own page: keep both out of search results. Textbook pages
+    // repeat the books' own glossaries.
+    for (const path of ['/join/*', '/study/*', '/textbooks/*']) {
         app.get(path, async (c) => {
             const html = await readShell();
             if (html === null) return c.text('Web app not built', 503);

@@ -4,16 +4,17 @@ import { Link as RouterLink } from 'react-router-dom';
 import { useCanSignUp } from 'state/api/authProvidersAPI';
 
 type Props = {
-    studysetUUID: string;
+    /** The page to come back to. */
+    from: string;
     /** For a place whose main action is something else. */
     secondary?: boolean;
 };
 
-/** Sign up, where the server allows it, or log in, and come back to the set. */
-const AccountLinks = ({ studysetUUID, secondary = false }: Props) => {
+/** Sign up, where the server allows it, or log in, and come back. */
+const AccountLinks = ({ from, secondary = false }: Props) => {
     const { t } = useTranslation('common');
     const canSignUp = useCanSignUp();
-    const state = { from: `/view/${studysetUUID}` };
+    const state = { from };
     return (
         <Stack
             direction={{ xs: 'column', sm: 'row' }}

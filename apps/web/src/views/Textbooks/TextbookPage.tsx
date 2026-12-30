@@ -150,6 +150,7 @@ const CourseBody = ({
     const { t } = useTranslation();
     const course = useCourse(book);
     const isReady = course.status === 'ready';
+    const isGuest = course.status === 'guest';
     const sum = (key: 'cards' | 'skipped') =>
         book.chapters.reduce(
             (total, chapter) =>
@@ -195,7 +196,9 @@ const CourseBody = ({
                 gap={1}
                 sx={{ my: 3, minHeight: '2.5rem' }}
             >
-                {isReady && <NextSteps book={book} chapters={rows} />}
+                {(isReady || isGuest) && (
+                    <NextSteps book={book} chapters={rows} />
+                )}
                 {course.status === 'loading' && (
                     <Skeleton variant="rounded" width="16rem" height="2.5rem" />
                 )}
@@ -220,12 +223,14 @@ const CourseBody = ({
                     </Alert>
                 )}
                 {/* Above the chapters, since a book can have dozens. */}
-                <Button
-                    component={RouterLink}
-                    to={`${bookPath(book.slug)}/add`}
-                >
-                    {t('textbooks.addSeveral')}
-                </Button>
+                {!isGuest && (
+                    <Button
+                        component={RouterLink}
+                        to={`${bookPath(book.slug)}/add`}
+                    >
+                        {t('textbooks.addSeveral')}
+                    </Button>
+                )}
             </Stack>
             <Box
                 component="ul"

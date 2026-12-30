@@ -4,6 +4,8 @@ import { setReturnState } from './setReturnState';
 test.each([
     ['/view/abc', { from: '/view/abc' }],
     ['/study/abc/flashcards', { from: '/view/abc' }],
+    ['/textbooks', { from: '/textbooks' }],
+    ['/textbooks/algae/4', { from: '/textbooks/algae/4' }],
     ['/explore', undefined],
     ['/', undefined],
 ])('%s', (pathname, state) => {

@@ -45,11 +45,16 @@ const mocks = vi.hoisted(() => ({
     loadProgress: vi.fn(),
     markStale: vi.fn(),
     getStudyStats: vi.fn(),
+    isAuthenticated: true,
     library: { data: undefined, isError: false } as {
         data?: { studysets: unknown[] };
         isError: boolean;
     },
 }));
+vi.mock('shared/auth/useAuth', () => ({
+    useAuth: () => ({ isAuthenticated: mocks.isAuthenticated }),
+}));
+vi.mock('state/api/authProvidersAPI', () => ({ useCanSignUp: () => true }));
 vi.mock('state/api/studysetsAPI', () => ({
     useCreateStudyset: () => ({ mutateAsync: mocks.createSet }),
     useGetAllStudysets: () => ({
@@ -88,8 +93,14 @@ const setLibrary = (...sets: TestSet[]) => {
 };
 
 const Where = () => {
-    const { pathname } = useLocation();
-    return <p data-testid="where">{pathname}</p>;
+    const { pathname, state } = useLocation();
+    const from = (state as { from?: string } | null)?.from;
+    return (
+        <p data-testid="where">
+            {pathname}
+            {from && ` from ${from}`}
+        </p>
+    );
 };
 const where = () => screen.getByTestId('where').textContent;
 
@@ -162,6 +173,7 @@ beforeEach(() => {
     stats = {};
     setLibrary();
     mocks.library.isError = false;
+    mocks.isAuthenticated = true;
     mocks.loadProgress.mockResolvedValue(true);
     mocks.getStudyStats.mockImplementation(
         async (sets: TestSet[]) =>
@@ -190,6 +202,43 @@ afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+});
+
+describe('without an account', () => {
+    beforeEach(() => {
+        mocks.isAuthenticated = false;
+        // Left from an account that has just signed out.
+        setLibrary(setFor(1));
+    });
+    afterEach(() => {
+        expect(mocks.loadProgress).not.toHaveBeenCalled();
+        expect(mocks.getStudyStats).not.toHaveBeenCalled();
+    });
+
+    it('lists the chapters and where to start', async () => {
+        await openBook();
+        expect(rows()).toEqual([
+            '1. Ducks 2 Cards',
+            '2. Newts 2 Cards',
+            '3. Reeds 2 Cards',
+        ]);
+        expect(
+            screen.getByRole('link', { name: 'Start: 1. Ducks' })
+        ).toBeTruthy();
+        expect(
+            screen.queryByRole('link', { name: 'Add several chapters' })
+        ).toBeNull();
+    });
+
+    it('shows a chapter, and asks for an account to study it', async () => {
+        renderAt(`${bookPath}/2`);
+        expect(await screen.findByText('Term 2a')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Study' })).toBeNull();
+        fireEvent.click(
+            screen.getByRole('link', { name: 'Create a free account' })
+        );
+        expect(where()).toBe(`/signUp from ${bookPath}/2`);
+    });
 });
 
 describe('TextbookPage', () => {

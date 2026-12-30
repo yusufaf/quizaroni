@@ -1078,6 +1078,7 @@
         "notStarted": "Sin empezar",
         "allStudied": "Has estudiado todas las tarjetas. Próximo repaso: {{when}}.",
         "progressFailed": "No se pudo cargar tu progreso.",
+        "guestHint": "Para estudiar este capítulo, usa una cuenta gratis. Guarda tu progreso y te muestra cada tarjeta justo antes de que la olvides.",
         "addSeveral": "Añadir varios capítulos",
         "chapterNumber": "Capítulo {{number}}",
         "study": "Estudiar",

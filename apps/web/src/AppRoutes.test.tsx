@@ -56,6 +56,13 @@ vi.mock('views/CombineSets/CombineSets', () => ({
 }));
 vi.mock('views/Import/Import', () => ({ default: () => 'import page' }));
 vi.mock('views/Explore/Explore', () => ({ default: () => 'explore page' }));
+vi.mock('views/Textbooks/Textbooks', () => ({ default: () => 'book list' }));
+vi.mock('views/Textbooks/TextbookPage', () => ({
+    default: () => 'book page',
+}));
+vi.mock('views/Textbooks/ChapterPage', () => ({
+    default: () => 'chapter page',
+}));
 vi.mock('views/NotFound/NotFound', () => ({ default: () => 'not found' }));
 vi.mock('views/Study/StudyMode', () => ({ default: () => 'study page' }));
 vi.mock('views/PublicStudySet/PublicStudySet', () => ({
@@ -161,15 +168,21 @@ describe('AppRoutes', () => {
     it.each([
         '/import',
         '/create',
-        '/textbooks',
-        '/textbooks/algae',
         '/textbooks/algae/add',
-        '/textbooks/algae/4',
     ])('sends a logged-out visitor to login and remembers %s', async (path) => {
         renderAt(path);
 
         expect(await screen.findByText('login page')).toBeTruthy();
         expect(screen.getByText(`from:${path}`)).toBeTruthy();
+    });
+
+    it.each([
+        ['/textbooks', 'book list'],
+        ['/textbooks/algae', 'book page'],
+        ['/textbooks/algae/4', 'chapter page'],
+    ])('serves %s to a logged-out visitor', async (path, page) => {
+        renderAt(path);
+        expect(await screen.findByText(page)).toBeTruthy();
     });
 
     it('serves the admin page when signed in', async () => {

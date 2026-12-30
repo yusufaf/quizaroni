@@ -1017,6 +1017,7 @@
         "notStarted": "Nicht begonnen",
         "allStudied": "Du hast alle Karten gelernt. Nächste Wiederholung: {{when}}.",
         "progressFailed": "Dein Fortschritt konnte nicht geladen werden.",
+        "guestHint": "Zum Lernen dieses Kapitels brauchst du ein kostenloses Konto. Es speichert deinen Fortschritt und zeigt dir jede Karte, kurz bevor du sie vergisst.",
         "addSeveral": "Mehrere Kapitel hinzufügen",
         "chapterNumber": "Kapitel {{number}}",
         "study": "Lernen",

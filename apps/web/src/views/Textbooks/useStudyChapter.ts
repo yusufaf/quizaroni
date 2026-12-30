@@ -23,7 +23,8 @@ export const useStudyChapter = (
     knownUUID: string | undefined
 ) => {
     const navigate = useNavigate();
-    const library = useGetAllStudysets();
+    // Only refetched on Study: a visitor without an account has no library.
+    const library = useGetAllStudysets({ enabled: false });
     const { mutateAsync: createStudyset } = useCreateStudyset('textbook');
     const [isStarting, setIsStarting] = useState(false);
     const [error, setError] = useState<

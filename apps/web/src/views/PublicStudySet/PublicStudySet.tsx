@@ -218,7 +218,7 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                     >
                         {t('publicView.ctaSubtitle')}
                     </Typography>
-                    <AccountLinks studysetUUID={studysetUUID} />
+                    <AccountLinks from={`/view/${studysetUUID}`} />
                 </Paper>
             )}
 
