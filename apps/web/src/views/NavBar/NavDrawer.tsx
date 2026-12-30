@@ -12,7 +12,6 @@ import {
     Typography,
 } from '@mui/material/';
 import {
-    AccountCircle,
     Close,
     Feedback,
     HelpOutline,
@@ -31,6 +30,7 @@ import {
     docsUrl,
     NewTabHint,
 } from 'shared/components/DocsLink/DocsLink';
+import UserAvatar from 'shared/components/UserAvatar/UserAvatar';
 import {
     activeNavLinkSx,
     AuthenticationButton,
@@ -124,7 +124,7 @@ const NavDrawer = () => {
                                 sx={activeNavLinkSx}
                             >
                                 <ListItemIcon sx={{ minWidth: '2rem' }}>
-                                    <AccountCircle />
+                                    <UserAvatar size={1.5} />
                                 </ListItemIcon>
                                 <ListItemText primary={t('nav.profile')} />
                             </ListItemButton>

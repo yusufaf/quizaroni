@@ -1,12 +1,7 @@
 import { styled } from '@mui/system';
 import { Button, IconButton, Paper } from '@mui/material';
 import { alpha, type SxProps, type Theme } from '@mui/material/styles';
-import {
-    AccountCircle,
-    DarkMode,
-    LightMode,
-    KeyboardArrowDown,
-} from '@mui/icons-material';
+import { DarkMode, LightMode, KeyboardArrowDown } from '@mui/icons-material';
 import { NavLink } from 'react-router-dom';
 
 export const activeNavLinkSx: SxProps<Theme> = {
@@ -129,15 +124,6 @@ export const LogoutIconButton = styled(IconButton)(({ theme }) => ({
     '&:hover': {
         color: theme.palette.text.primary,
         backgroundColor: theme.palette.action.hover,
-    },
-}));
-
-export const StyledAccountIcon = styled(AccountCircle)(({ theme }) => ({
-    fontSize: '2rem',
-    color: theme.palette.text.secondary,
-    transition: 'color 0.2s ease',
-    '&:hover': {
-        color: theme.palette.text.primary,
     },
 }));
 

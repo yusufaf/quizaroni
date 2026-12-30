@@ -12,6 +12,7 @@ import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import ProfileDropdown from 'views/Profile/ProfileDropdown';
 import { useTheme } from 'theme/useTheme';
 import LogoMark from 'shared/components/LogoMark/LogoMark';
+import UserAvatar from 'shared/components/UserAvatar/UserAvatar';
 import { ROUTES } from 'shared/constants';
 import { setReturnState } from 'shared/utilities/setReturnState';
 import { DISPLAY_FONT } from 'shared/theme/fonts';
@@ -25,7 +26,6 @@ import {
     NavLinksContainer,
     NavRightActions,
     ProfileIconContainer,
-    StyledAccountIcon,
     StyledNavLink,
 } from './NavStyles';
 import DarkModeToggleButton from './DarkModeToggleButton';
@@ -187,7 +187,7 @@ const NavBar = (props: Props) => {
                                         onClick={displayDropdown}
                                         ref={dropdownRef}
                                     >
-                                        <StyledAccountIcon />
+                                        <UserAvatar size={2} />
                                     </ProfileIconContainer>
                                     <ProfileDropdown
                                         showDropdown={showDropdown}

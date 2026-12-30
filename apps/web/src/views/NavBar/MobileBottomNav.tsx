@@ -1,15 +1,10 @@
 import { useEffect } from 'react';
-import {
-    AccountCircle,
-    AddCircleOutline,
-    Explore,
-    Home,
-    Login,
-} from '@mui/icons-material';
+import { AddCircleOutline, Explore, Home, Login } from '@mui/icons-material';
 import { BottomNavigation, BottomNavigationAction } from '@mui/material';
 import { useAuth } from 'shared/auth/useAuth';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
+import UserAvatar from 'shared/components/UserAvatar/UserAvatar';
 import { ROUTES } from 'shared/constants';
 import { isStudyRoute } from 'shared/utilities/routes';
 import { setReturnState } from 'shared/utilities/setReturnState';
@@ -77,6 +72,13 @@ const MobileBottomNav = () => {
         },
     } as const;
 
+    // A picture can't take the primary color like the other tabs' icons.
+    const activeAvatarSx = {
+        outline: '2px solid',
+        outlineColor: 'primary.main',
+        outlineOffset: '1px',
+    } as const;
+
     return (
         <BottomNavPaper
             role="navigation"
@@ -121,7 +123,20 @@ const MobileBottomNav = () => {
                     to={authenticated ? '/profile' : ROUTES.LOGIN}
                     state={authenticated ? undefined : setReturnState(location)}
                     label={authenticated ? t('nav.profile') : t('nav.login')}
-                    icon={authenticated ? <AccountCircle /> : <Login />}
+                    icon={
+                        authenticated ? (
+                            <UserAvatar
+                                size={1.5}
+                                sx={
+                                    value === BOTTOM_NAV_VALUES.ACCOUNT
+                                        ? activeAvatarSx
+                                        : undefined
+                                }
+                            />
+                        ) : (
+                            <Login />
+                        )
+                    }
                     aria-current={ariaCurrent(BOTTOM_NAV_VALUES.ACCOUNT)}
                     sx={actionSx}
                 />

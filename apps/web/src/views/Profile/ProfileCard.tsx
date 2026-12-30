@@ -16,6 +16,7 @@ const ProfilePictureDialog = lazy(() => import('./ProfilePictureDialog'));
 import { useGetAllStudysets } from 'state/api/studysetsAPI';
 import { User } from 'shared/types';
 import { formatDateUsingPreferred } from 'utilities/general';
+import { getUserInitial } from 'utilities/userInitial';
 import { DATE_FORMATS, TIME_FORMATS } from 'shared/constants';
 import { useTranslation } from 'react-i18next';
 
@@ -41,10 +42,7 @@ const ProfileCard = ({ userData }: Props) => {
 
     const avatarSrc = userData.metadata.avatar?.value;
     const hasAvatar = !!avatarSrc;
-    // Array.from keeps an emoji or other surrogate pair whole.
-    const initial = Array.from(
-        userData.username || userData.email || ''
-    )[0]?.toUpperCase();
+    const initial = getUserInitial(userData);
 
     return (
         <>

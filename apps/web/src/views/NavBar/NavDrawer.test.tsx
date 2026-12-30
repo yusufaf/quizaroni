@@ -54,6 +54,18 @@ vi.mock('shared/auth/useAuth', () => ({
     useAuth: () => ({ isAuthenticated, signOut: vi.fn() }),
 }));
 
+const PICTURE = '/api/files/avatars/u1/picture';
+vi.mock('state/api/usersAPI', () => ({
+    useGetUser: () => ({
+        data: {
+            user: {
+                username: 'yara',
+                metadata: { avatar: { type: 'upload', value: PICTURE } },
+            },
+        },
+    }),
+}));
+
 let classesEnabled = false;
 vi.mock('state/api/teacherAPI', () => ({
     useClassesEnabled: () => classesEnabled,
@@ -178,5 +190,18 @@ describe('NavDrawer', () => {
         openDrawer();
         fireEvent.click(screen.getByText('nav.feedback'));
         expect(useGlobalStore.getState().feedbackDialogOpen).toBe(true);
+    });
+
+    it('shows the picture only when signed in', () => {
+        const { unmount } = setup();
+        openDrawer();
+        const picture = () => document.querySelector(`img[src="${PICTURE}"]`);
+        expect(picture()).toBeTruthy();
+        unmount();
+
+        isAuthenticated = false;
+        setup();
+        openDrawer();
+        expect(picture()).toBeNull();
     });
 });
