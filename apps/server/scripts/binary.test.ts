@@ -361,10 +361,7 @@ describe.skipIf(!BINARY)('standalone binary', () => {
             );
             writeFileSync(
                 join(dir, 'manifest-files.json'),
-                JSON.stringify({
-                    itemCount: 1,
-                    dataFileS3Key: 'x/data/part.json.gz',
-                }) + '\n'
+                JSON.stringify({ itemCount: 1, dataFileS3Key: 'x/data/part.json.gz' }) + '\n'
             );
             writeFileSync(
                 join(dir, 'manifest-summary.json'),
