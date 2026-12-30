@@ -1,7 +1,6 @@
 {
     "aiChat": {
         "title": "Assistant d'étude IA",
-        "openPanel": "Ouvrir l'assistant IA",
         "closePanel": "Fermer l'assistant IA",
         "modes": {
             "chat": "Discussion",

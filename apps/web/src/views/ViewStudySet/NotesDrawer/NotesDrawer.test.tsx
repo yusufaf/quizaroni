@@ -118,7 +118,13 @@ const studyset = {
 
 const LoadedDrawer = () => {
     const { data } = useGetStudyset({ studysetUUID: ID });
-    return data ? <NotesDrawer selectedStudyset={data.studyset} /> : null;
+    return data ? (
+        <NotesDrawer
+            selectedStudyset={data.studyset}
+            open
+            onOpenChange={() => {}}
+        />
+    ) : null;
 };
 
 const shown = () =>

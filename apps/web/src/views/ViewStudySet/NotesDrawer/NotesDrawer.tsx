@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import {
   Close as CloseIcon,
-  MenuOpen as MenuOpenIcon,
   Search as SearchIcon,
   Sort as SortIcon,
   StickyNote2 as NoteIcon,
@@ -9,7 +8,6 @@ import {
 import {
   Badge,
   Box,
-  Fab,
   IconButton,
   InputAdornment,
   Menu,
@@ -17,15 +15,7 @@ import {
   TextField,
   Tooltip,
   Typography,
-  useMediaQuery,
 } from "@mui/material/";
-import { useTheme } from "theme/useTheme";
-import {
-  BoldTypography,
-  SimpleFlexContainer,
-  SpacedFlexContainer,
-} from "styles/AppStyles";
-import CloseDialogButton from "components/StandardDialogTitle/StandardDialogTitle";
 import useCustomMutation from "hooks/useCustomMutation";
 import { OpenCardNotes, Studyset, UUID } from "shared/types";
 import { useMemo, useState } from "react";
@@ -34,45 +24,26 @@ import {
   useEditNote,
   useUpdateStudyset,
 } from "state/api/studysetsAPI";
-import { NOTES_DRAWER_INITIAL_APPEARANCE } from "shared/constants";
 import { NotesCardList } from "./NotesCard";
-import { StyledDrawer, EmptyStateBox } from "./styles";
+import { EmptyStateBox } from "./styles";
+import SidePanel from "../SidePanel/SidePanel";
 import { useTranslation } from "react-i18next";
 
 type Props = {
   selectedStudyset: Studyset;
-  isHidden?: boolean;
-  onToggle?: (hidden: boolean) => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 };
 
-const transitionDuration = 1000; //can also use theme.transitions.duration
-
 const NotesDrawer = (props: Props) => {
-  const { selectedStudyset, isHidden: externalHidden, onToggle } = props;
+  const { selectedStudyset, open, onOpenChange } = props;
   const { t } = useTranslation();
-  const { muiTheme } = useTheme();
-  // Wide screens get the floating side panel; narrower ones get a temporary
-  // drawer that slides over the content instead of overlapping it.
-  const isWideScreen = useMediaQuery(muiTheme.breakpoints.up("lg"));
 
   const {
     studysetUUID = "",
-    metadata: { notesDrawerInitial = "", notesDrawerPosition = "right" } = {},
+    metadata: { notesDrawerPosition = "right" } = {},
   } = selectedStudyset || {};
 
-  // Use external hidden state if provided, otherwise use internal state
-  const [internalHidden, setInternalHidden] = useState<boolean>(
-    notesDrawerInitial === NOTES_DRAWER_INITIAL_APPEARANCE.CLOSED,
-  );
-
-  const hidden = externalHidden !== undefined ? externalHidden : internalHidden;
-  const setHidden = (value: boolean) => {
-    if (onToggle) {
-      onToggle(value);
-    } else {
-      setInternalHidden(value);
-    }
-  };
   const [openNotes, setOpenNotes] = useState<OpenCardNotes>(new Set());
   const [currentEditKey, setCurrentEditKey] = useState<string>("");
   const [sortAnchorEl, setSortAnchorEl] = useState<null | HTMLElement>(null);
@@ -110,13 +81,6 @@ const NotesDrawer = (props: Props) => {
 
   const { mutate: updateStudyset } = useUpdateStudyset();
 
-  const fabPosition = useMemo(() => {
-    if (notesDrawerPosition === "right") {
-      return { right: "1.5rem", top: "22rem" };
-    }
-    return { left: "1.5rem", top: "22rem" };
-  }, [notesDrawerPosition]);
-
   const rows = useMemo(() => {
     const numbered = (selectedStudyset?.cards ?? []).map((card, index) => ({
       card,
@@ -137,10 +101,6 @@ const NotesDrawer = (props: Props) => {
       lastSearchQueryRef.current = searchQuery;
     }
   }, [searchQuery, rows]);
-
-  const onClose = () => {
-    setHidden(true);
-  };
 
   const handleSortMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
     setSortAnchorEl(event.currentTarget);
@@ -208,76 +168,25 @@ const NotesDrawer = (props: Props) => {
     [studysetUUID, createNote],
   );
 
-  return hidden ? (
-    <>
-      <Fab
-        onClick={() => setHidden(false)}
-        color="primary"
-        size="small"
-        aria-label={t("notesDrawer.openNotesDrawer")}
-        title={t("notesDrawer.openNotesDrawer")}
-        sx={{
-          position: "fixed",
-          ...fabPosition,
-          backgroundColor: (theme) => theme.palette.other.accentFill.main,
-          color: (theme) => theme.palette.other.accentFill.contrastText,
-          "&:hover": {
-            backgroundColor: (theme) => theme.palette.other.accentFill.hover,
-          },
-        }}
-      >
-        <MenuOpenIcon fontSize="medium" />
-      </Fab>
-    </>
-  ) : (
-    <StyledDrawer
-      variant={isWideScreen ? "permanent" : "temporary"}
-      anchor={notesDrawerPosition}
-      open={true}
-      onClose={onClose}
-      isFloating={isWideScreen}
-      ModalProps={{ keepMounted: true }}
-      transitionDuration={{
-        enter: transitionDuration,
-        exit: transitionDuration,
-      }}
+  return (
+    <SidePanel
+      side={notesDrawerPosition}
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t("notesDrawer.title")}
+      icon={<NoteIcon />}
+      closeLabel={t("notesDrawer.closeNotesDrawer")}
+      unmountOnClose
+      actions={
+        <Tooltip title={t("notesDrawer.sortNotes")}>
+          <IconButton onClick={handleSortMenuOpen} size="small">
+            <SortIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      }
     >
-      <SpacedFlexContainer
-        sx={{ mb: "0.5rem", pl: "1rem", pr: "1.5rem", pt: "1rem" }}
-      >
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: "0.5rem",
-          }}
-        >
-          <NoteIcon sx={{ color: "primary.main" }} />
-          <BoldTypography variant="h5" component="h2">
-            {t("notesDrawer.title")}
-          </BoldTypography>
-        </Box>
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: "0.25rem",
-          }}
-        >
-          <Tooltip title={t("notesDrawer.sortNotes")}>
-            <IconButton
-              onClick={handleSortMenuOpen}
-              size="small"
-            >
-              <SortIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
-          <CloseDialogButton onClose={onClose} />
-        </Box>
-      </SpacedFlexContainer>
-
       {/* Search Bar */}
-      <Box sx={{ pl: "0.5rem", pr: "1.5rem", mb: "1rem" }}>
+      <Box sx={{ px: 2, mb: "1rem" }}>
         <TextField
           fullWidth
           size="small"
@@ -347,7 +256,7 @@ const NotesDrawer = (props: Props) => {
       </Menu>
 
       {rows.length > 0 ? (
-        <Box sx={{ pl: "0.5rem", pr: "1.5rem", pb: "1rem" }}>
+        <Box sx={{ px: 2, pb: "1rem" }}>
           <NotesCardList
             key={studysetUUID}
             rows={rows}
@@ -385,7 +294,7 @@ const NotesDrawer = (props: Props) => {
           </Typography>
         </EmptyStateBox>
       )}
-    </StyledDrawer>
+    </SidePanel>
   );
 };
 

@@ -11,7 +11,7 @@ import {
     type ParseResult,
 } from '../users/metadata';
 
-// The display settings a brand-new set starts with (the Lambda's
+// The display settings of a set that never stored its own (the Lambda's
 // defaultStudysetMetadata).
 export const DEFAULT_STUDYSET_METADATA: Readonly<JsonObject> = Object.freeze({
     backgroundColorVisible: false,
@@ -25,6 +25,13 @@ export const DEFAULT_STUDYSET_METADATA: Readonly<JsonObject> = Object.freeze({
     publiclyViewable: false,
     terminology: 'Term/Definition',
     textColorVisible: false,
+});
+
+// The defaults above also fill in what an older set never stored, so a changed
+// starting value goes here and leaves those sets as they were.
+export const NEW_STUDYSET_METADATA: Readonly<JsonObject> = Object.freeze({
+    ...DEFAULT_STUDYSET_METADATA,
+    notesDrawerInitial: 'closed',
 });
 
 export const CLIENT_EDITABLE_STUDYSET_FIELDS = [

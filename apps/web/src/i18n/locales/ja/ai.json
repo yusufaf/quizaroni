@@ -1,7 +1,6 @@
 {
     "aiChat": {
         "title": "AI学習アシスタント",
-        "openPanel": "AIアシスタントを開く",
         "closePanel": "AIアシスタントを閉じる",
         "modes": {
             "chat": "チャット",

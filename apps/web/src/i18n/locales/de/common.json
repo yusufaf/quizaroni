@@ -543,7 +543,7 @@
     "notesDrawer": {
         "title": "Notizen",
         "sortNotes": "Notizen sortieren",
-        "openNotesDrawer": "Notizenleiste öffnen",
+        "closeNotesDrawer": "Notizen schließen",
         "aToZ": "A → Z",
         "zToA": "Z → A",
         "newestFirst": "Neueste zuerst",

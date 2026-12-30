@@ -560,7 +560,7 @@
     "notesDrawer": {
         "title": "Notes",
         "sortNotes": "Sort notes",
-        "openNotesDrawer": "Open notes drawer",
+        "closeNotesDrawer": "Close notes",
         "searchPlaceholder": "Search notes...",
         "searchLabel": "Search notes",
         "clearSearch": "Clear search",

@@ -31,7 +31,7 @@ const GuestStudyModes = ({ studysetUUID }: { studysetUUID: string }) => {
     return (
         <StudyModesSection
             aria-labelledby={titleId}
-            sx={{ mb: 3, pl: { md: 0 } }}
+            sx={{ mb: 3 }}
         >
             <Typography
                 id={titleId}

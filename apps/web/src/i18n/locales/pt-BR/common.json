@@ -544,7 +544,7 @@
     "notesDrawer": {
         "title": "Notas",
         "sortNotes": "Ordenar notas",
-        "openNotesDrawer": "Abrir painel de notas",
+        "closeNotesDrawer": "Fechar notas",
         "aToZ": "A → Z",
         "zToA": "Z → A",
         "newestFirst": "Mais Recentes Primeiro",

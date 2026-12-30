@@ -535,7 +535,7 @@
     "notesDrawer": {
         "title": "メモ",
         "sortNotes": "メモを並べ替え",
-        "openNotesDrawer": "メモドロワーを開く",
+        "closeNotesDrawer": "メモを閉じる",
         "aToZ": "A → Z",
         "zToA": "Z → A",
         "newestFirst": "新しい順",

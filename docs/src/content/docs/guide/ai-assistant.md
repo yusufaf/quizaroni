@@ -26,11 +26,11 @@ The key is saved in this browser only. It's scrambled there, but that doesn't st
 
 ## Use the assistant
 
-On a set's page, select **Open AI Assistant** (the sparkle button). Pick a mode:
+On a set's page, select **AI Study Assistant**: a tab on the edge of the screen, or a button above the cards on a phone or tablet. Pick a mode:
 
 - **Chat**: ask anything about the set.
 - **Quiz Me**: the assistant asks you questions.
-- **Explain**: go deeper into a card. You can also select the sparkle button on any card.
+- **Explain**: go deeper into a card. You can also select the speech bubble button on any card.
 - **Key Concepts**: select **Generate Key Concepts** for a summary.
 - **Suggest Cards**: select **Generate Cards**, then add the ones you want to the set.
 
