@@ -19,6 +19,7 @@ services:
         #     QZ_REPORT_NOTIFY_EMAIL: you@example.org # email this address when a public set is reported; needs the QZ_SMTP_* settings
         #     QZ_GOOGLE_CLIENT_ID: '' # sign in with Google; also set QZ_GOOGLE_CLIENT_SECRET
         #     QZ_GITHUB_CLIENT_ID: '' # sign in with GitHub; also set QZ_GITHUB_CLIENT_SECRET
+        #     QZ_OIDC_ISSUER: https://id.example.org # single sign-on with your own provider; also set QZ_OIDC_CLIENT_ID and QZ_OIDC_CLIENT_SECRET
         healthcheck:
             test: ['CMD', '/usr/local/bin/quizaroni', 'healthcheck']
             interval: 15s

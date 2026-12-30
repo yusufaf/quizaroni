@@ -101,7 +101,8 @@
         "methods": {
             "password": "Password",
             "google": "Google",
-            "github": "GitHub"
+            "github": "GitHub",
+            "oidc": "Single sign-on"
         },
         "sets_one": "{{count}} set",
         "sets_other": "{{count}} sets",

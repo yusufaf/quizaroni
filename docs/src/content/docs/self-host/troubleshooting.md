@@ -35,13 +35,18 @@ Only one server can use a data directory at a time. If one is already running, a
 
 An older release can't open a database a newer one has upgraded. Run the newer release, or restore the backup you made before upgrading.
 
-## Google or GitHub sign-in fails
+## Signing in with a provider fails
 
 Check that:
 
 - the server is on HTTPS, and `QZ_PUBLIC_URL` matches the address in the browser;
-- the redirect URI registered with the provider is exactly `<public URL>/api/auth/callback/google` or `…/github`;
+- the redirect URI registered with the provider is exactly `<public URL>/api/auth/callback/google`, or the same with `github` or `oidc` at the end;
 - registration is open to **Anyone** if new people should sign up this way.
+
+For [single sign-on](/self-host/sign-in-providers/#single-sign-on-openid-connect), also check that:
+
+- the Quizaroni server itself can open the issuer URL with `/.well-known/openid-configuration` added;
+- the provider sends an email address and says it's verified: see [Verified emails](/self-host/sign-in-providers/#verified-emails).
 
 ## I lost the setup token
 

@@ -324,6 +324,21 @@ describe('DeleteAccountDialog for a user without a password', () => {
         ).toBeNull();
     });
 
+    it('names the OIDC provider as the server does', () => {
+        mocks.info.data = { ...STALE_INFO, providers: ['oidc'] };
+        mocks.providers = {
+            providers: ['oidc'],
+            registrationOpen: true,
+            oidcName: 'School login',
+        };
+        renderDialog();
+        expect(
+            screen.getByRole('button', {
+                name: 'deleteAccountDialog.reauthButton:{"provider":"School login"}',
+            })
+        ).toBeTruthy();
+    });
+
     it('only offers providers that are linked and still configured', () => {
         mocks.info.data = { ...STALE_INFO, providers: ['google', 'github'] };
         mocks.providers = { providers: ['github'], registrationOpen: true };

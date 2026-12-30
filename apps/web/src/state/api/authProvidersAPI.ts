@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     SOCIAL_PROVIDERS,
     type SocialProvider,
-} from 'shared/auth/session/sessionClient';
+} from 'shared/auth/session/providers';
 import { AuthProvidersResponseSchema } from 'shared/schemas';
 import { validate } from 'shared/validation';
 import { BASE_API_URL, fetchJson } from './apiClient';
@@ -15,6 +15,9 @@ export type AuthProviders = {
     providers: SocialProvider[];
     registrationOpen: boolean;
     ageCheck: AgeCheckStatus;
+    oidcName?: string;
+    /** OIDC creates accounts even while registration is closed. */
+    oidcSignUp?: boolean;
 };
 
 const useProvidersQuery = () =>
@@ -32,11 +35,10 @@ const useProvidersQuery = () =>
                 reThrow: true,
             });
             return {
+                ...parsed,
                 providers: SOCIAL_PROVIDERS.filter((id) =>
                     parsed.providers.includes(id)
                 ),
-                registrationOpen: parsed.registrationOpen,
-                ageCheck: parsed.ageCheck,
             };
         },
         retry: false,

@@ -90,7 +90,8 @@
         "methods": {
             "password": "Passwort",
             "google": "Google",
-            "github": "GitHub"
+            "github": "GitHub",
+            "oidc": "Single Sign-on"
         },
         "sets_one": "{{count}} Lernset",
         "sets_other": "{{count}} Lernsets",

@@ -1,13 +1,13 @@
 ---
 title: Sign-in providers
-description: Let people sign in with Google or GitHub.
+description: Let people sign in with Google, GitHub or your own identity provider (single sign-on with OpenID Connect).
 sidebar:
   order: 8
 ---
 
-Besides email and password, Quizaroni can offer **Google** and **GitHub** sign-in. Each is off until you give it a client id and secret.
+Besides email and password, Quizaroni can offer **Google** and **GitHub** sign-in, and [single sign-on](#single-sign-on-openid-connect) with an identity provider you run or use, such as Authentik, Keycloak, Okta or Microsoft Entra ID. Each is off until you give it a client id and secret.
 
-Both need the server on HTTPS with [`QZ_PUBLIC_URL`](/self-host/configuration/#qz_public_url) set: the providers send people back to an address built from it, and they expect HTTPS.
+They need the server on HTTPS with [`QZ_PUBLIC_URL`](/self-host/configuration/#qz_public_url) set: the providers send people back to an address built from it, and they expect HTTPS.
 
 ## Google
 
@@ -38,7 +38,46 @@ Don't leave the publishing status at **Testing**. Google then ends each connecti
 2. Set its callback URL to `https://quiz.example.org/api/auth/callback/github`, with your own public URL.
 3. Set `QZ_GITHUB_CLIENT_ID` and `QZ_GITHUB_CLIENT_SECRET`, and restart the server.
 
+## Single sign-on (OpenID Connect)
+
+Quizaroni works with one provider that supports OpenID Connect.
+
+1. In your provider, create a web application (sometimes called a client) that uses the authorization code flow and has a client secret.
+2. Add `https://quiz.example.org/api/auth/callback/oidc` as its redirect URI, with your own public URL.
+3. Allow it the `openid`, `profile` and `email` scopes. If it asks how the client sends its secret, choose `client_secret_post`.
+4. Set `QZ_OIDC_ISSUER` to the provider's issuer URL. Opening that address with `/.well-known/openid-configuration` added must show a page of settings.
+5. Set `QZ_OIDC_CLIENT_ID` and `QZ_OIDC_CLIENT_SECRET`.
+6. Optionally, set `QZ_OIDC_NAME` to the name people know it by. The button says **Continue with SSO** otherwise.
+7. Restart the server.
+
+If the provider can't be reached, signing in with a password and everything else still works.
+
+### Who gets an account
+
+By default, new people can sign up with single sign-on only while registration is open to **Anyone**. On an invite-only server, set [`QZ_OIDC_ALLOW_SIGNUP`](/self-host/configuration/#qz_oidc_allow_signup) to `true` to give an account to anyone your provider lets in. They get it the first time they select the button on the login page. Limit who can use the application in your provider.
+
+Removing someone from your provider stops them signing in that way, but doesn't sign them out of Quizaroni. [Ban or delete them](/self-host/admin/) as well.
+
+### Verified emails
+
+Quizaroni creates accounts only for email addresses the provider says are verified, with the `email_verified` claim.
+
+- **The provider leaves the claim out**, as Microsoft Entra ID does: set [`QZ_OIDC_TRUST_EMAIL`](/self-host/configuration/#qz_oidc_trust_email) to `true`.
+- **The provider sends `false`**, as Authentik does by default since 2025.10: change it in the provider. In Authentik, [replace the `email` scope mapping](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/verify-email-address/) with one that returns `True`. Quizaroni never overrides a `false`.
+
+:::danger
+Do either only if people can't change their own email address at the provider. Someone who can may set it to another person's address and get into that person's Quizaroni account, **including the admin's**.
+:::
+
+### Microsoft Entra ID
+
+Use your own tenant's issuer, `https://login.microsoftonline.com/<tenant ID>/v2.0`, and set `QZ_OIDC_TRUST_EMAIL` to `true`. The shared addresses with `common` or `organizations` in place of the tenant ID don't work.
+
+### Changing provider
+
+Accounts are tied to the issuer URL. If you change `QZ_OIDC_ISSUER`, people signing in are new to Quizaroni, and are matched to their old account only by a verified email.
+
 ## Who can use them
 
-- New accounts can sign up through Google or GitHub only while registration is open to **Anyone**. On an invite-only server, they can't.
-- An existing account is linked to a Google or GitHub sign-in with the same email only if its email is verified, as the admin account's is.
+- New accounts can sign up through Google or GitHub only while registration is open to **Anyone**. On an invite-only server, they can't. Single sign-on works the same way unless you [allow sign-up](#who-gets-an-account).
+- An existing account is linked to a sign-in with the same email only if its email is verified. The admin's, imported ones and those created with a provider are. Accounts created with an email and password, including by invite link, aren't, so those people keep signing in with their password.

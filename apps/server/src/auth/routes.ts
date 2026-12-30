@@ -5,7 +5,8 @@ import type { Db } from '../db';
 import { parseBirthMonth } from './age-check';
 import { type AuthHandle, CLIENT_IP_HEADER, registrationOpen } from './auth';
 import { pickClientIp, socketIp } from './client-ip';
-import type { SocialProviderId } from './social-config';
+import type { SocialProviderId } from './provider-ids';
+import type { OidcConfig } from './social-config';
 
 // Only the endpoints the web app uses; everything else under /api/auth falls
 // through to the /api 404 so endpoints like update-user stay unreachable.
@@ -41,6 +42,7 @@ export function authRoutes(deps: {
     auth: AuthHandle;
     trustProxy: boolean;
     social?: readonly SocialProviderId[];
+    oidc?: Pick<OidcConfig, 'name' | 'allowSignUp'>;
 }): Hono<Env> {
     const routes = new Hono<Env>();
     let warnedUntrustedProxy = false;
@@ -78,6 +80,10 @@ export function authRoutes(deps: {
             providers: [...(deps.social ?? [])],
             registrationOpen: registrationOpen(deps.db),
             ageCheck: ageCheck.status(getCookie(c, ageCheck.cookieName)),
+            ...(deps.oidc && {
+                oidcName: deps.oidc.name,
+                oidcSignUp: deps.oidc.allowSignUp,
+            }),
         });
     });
 

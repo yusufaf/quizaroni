@@ -1,10 +1,11 @@
 import { eq } from 'drizzle-orm';
+import type { SocialProviderId } from '../auth/provider-ids';
 import type { Db } from '../db';
 import { sanitizeLogArg } from '../db/errors';
 import { account } from '../db/schema';
 import type { Mailer } from './mailer';
 
-export type SignupMethod = 'google' | 'github' | 'email' | 'invite' | 'other';
+export type SignupMethod = SocialProviderId | 'email' | 'invite' | 'other';
 
 export type SignupEvent = {
     userId: string;
@@ -19,6 +20,7 @@ export const SIGNUP_NOTICE_LIMIT = { max: 30, windowMs: 60 * 60 * 1000 };
 const METHOD_LABELS: Record<SignupMethod, string> = {
     google: 'Google',
     github: 'GitHub',
+    oidc: 'single sign-on',
     email: 'email and password',
     invite: 'email and password (invite link)',
     other: 'another method',

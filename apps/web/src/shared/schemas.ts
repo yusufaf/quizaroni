@@ -14,6 +14,7 @@ import {
     SUBJECT_IDS,
 } from '@quizaroni/shared-types';
 import type { PublishError } from '@quizaroni/shared-types';
+import { SOCIAL_PROVIDERS } from 'shared/auth/session/providers';
 import { DEFAULT_PRINT_CONFIG } from 'shared/constants';
 import {
     DARK_THEME_IDS,
@@ -1193,6 +1194,13 @@ export const ReportDecisionResponseSchema = z.object({
 // #endregion
 
 // #region Admin User Schemas
+// Drops ids this version doesn't know, so a server with a newer sign-in method
+// doesn't fail the whole response.
+const knownIds = <T extends string>(known: readonly T[]) =>
+    z
+        .array(z.string())
+        .transform((ids) => known.filter((id) => ids.includes(id)));
+
 export const AdminUsersResponseSchema = z.object({
     users: z.array(
         z.object({
@@ -1202,7 +1210,7 @@ export const AdminUsersResponseSchema = z.object({
             email: z.string().nullable(),
             role: z.string(),
             joinedAt: TimestampSchema,
-            methods: z.array(z.enum(['password', 'google', 'github'])),
+            methods: knownIds(['password', ...SOCIAL_PROVIDERS]),
             studysets: z.number().int(),
             listedSets: z.number().int(),
             bannedAt: TimestampSchema.nullable(),
@@ -1232,7 +1240,7 @@ export const UserDeletionInfoSchema = z.object({
     classStudents: z.number().int(),
     reauth: z.enum(['password', 'recent-sign-in']),
     recentSignInSecondsLeft: z.number(),
-    providers: z.array(z.enum(['google', 'github'])),
+    providers: knownIds(SOCIAL_PROVIDERS),
 });
 
 export const DeleteUserResponseSchema = z.object({
@@ -1260,5 +1268,8 @@ export const AuthProvidersResponseSchema = z.object({
     registrationOpen: z.boolean(),
     // Missing from servers that don't have the age check yet.
     ageCheck: z.enum(['off', 'needed', 'passed', 'failed']).catch('off'),
+    // Only from servers with an OIDC provider.
+    oidcName: z.string().optional(),
+    oidcSignUp: z.boolean().optional(),
 });
 // #endregion

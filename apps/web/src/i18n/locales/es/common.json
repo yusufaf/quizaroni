@@ -1813,6 +1813,7 @@
             "signUp": "Registrarse y unirse",
             "logIn": "Iniciar sesión y unirse",
             "inviteOnly": "Las cuentas nuevas en este servidor necesitan una invitación. Pide una cuenta a tu docente o a un administrador.",
+            "oidcSignUp": "¿Es tu primera vez aquí? Selecciona Iniciar sesión y unirse y luego Continuar con {{provider}}.",
             "alreadyMember": "Ya estás en esta clase.",
             "openClass": "Abrir clase",
             "submit": "Unirse a la clase",

@@ -28,6 +28,7 @@ const failed = (status: number): Query => ({
 const mocks = vi.hoisted(() => ({
     authenticated: false,
     registrationOpen: true,
+    oidcSignUp: undefined as boolean | undefined,
     classesEnabled: true,
     preview: { isPending: true, isError: false } as Query,
     join: vi.fn(),
@@ -51,6 +52,8 @@ vi.mock('shared/auth/session/SessionProvider', () => ({
 vi.mock('state/api/authProvidersAPI', () => ({
     useAuthProviders: () => ({
         registrationOpen: mocks.registrationOpen,
+        oidcSignUp: mocks.oidcSignUp,
+        oidcName: 'School login',
         social: [],
     }),
 }));
@@ -79,6 +82,7 @@ const PREVIEW = {
 beforeEach(() => {
     mocks.authenticated = false;
     mocks.registrationOpen = true;
+    mocks.oidcSignUp = undefined;
     mocks.classesEnabled = true;
     mocks.preview = { isPending: true, isError: false };
     mocks.join.mockReset();
@@ -135,6 +139,15 @@ describe('JoinClass', () => {
         expect(screen.getByTestId('where').textContent).toBe(
             '/signUp|{"from":"/join/ABCDEFGH","joinClass":true}'
         );
+    });
+
+    it('points new people to OIDC when it can create their account', () => {
+        mocks.preview = done(PREVIEW);
+        mocks.registrationOpen = false;
+        mocks.oidcSignUp = true;
+        renderPage();
+        expect(screen.getByText(/^classes\.join\.oidcSignUp/)).toBeTruthy();
+        expect(screen.queryByText('classes.join.inviteOnly')).toBeNull();
     });
 
     it('offers only log-in when registration is closed', () => {

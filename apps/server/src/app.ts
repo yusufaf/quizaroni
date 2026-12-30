@@ -6,7 +6,8 @@ import { adminRoutes } from './admin/routes';
 import { type AiDeps, aiRoutes } from './ai/routes';
 import { AUTH_BASE_PATH, type AuthHandle } from './auth/auth';
 import { authRoutes } from './auth/routes';
-import type { SocialProviderId } from './auth/social-config';
+import type { SocialProviderId } from './auth/provider-ids';
+import type { OidcConfig } from './auth/social-config';
 import { classRoutes, type JoinLimits } from './classes/routes';
 import { StreamHub } from './classes/stream-hub';
 import type { Db } from './db';
@@ -73,6 +74,7 @@ export type AppDeps = {
     mailer: Mailer;
     /** Providers with a sign-in route; omitted means none. */
     social?: readonly SocialProviderId[];
+    oidc?: Pick<OidcConfig, 'name' | 'allowSignUp'>;
     /** Omitted means AI chat is off. */
     ai?: AiDeps;
     /** Omitted means image search is off. */
@@ -151,6 +153,7 @@ export function createApp({
     limits = NO_LIMITS,
     mailer,
     social,
+    oidc,
     ai = { enabled: false },
     images = { enabled: false },
     textbooks = { enabled: false },
@@ -194,7 +197,7 @@ export function createApp({
         apiRequestGuard(() => auth().publicUrl)
     );
 
-    app.route(AUTH_BASE_PATH, authRoutes({ db, auth, trustProxy, social }));
+    app.route(AUTH_BASE_PATH, authRoutes({ db, auth, trustProxy, social, oidc }));
 
     app.route('/api/users', userRoutes({ db, auth, files }));
 

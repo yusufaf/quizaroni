@@ -90,7 +90,8 @@
         "methods": {
             "password": "Senha",
             "google": "Google",
-            "github": "GitHub"
+            "github": "GitHub",
+            "oidc": "Login único"
         },
         "sets_one": "{{count}} conjunto",
         "sets_other": "{{count}} conjuntos",

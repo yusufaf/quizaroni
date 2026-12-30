@@ -90,7 +90,8 @@
         "methods": {
             "password": "Mot de passe",
             "google": "Google",
-            "github": "GitHub"
+            "github": "GitHub",
+            "oidc": "Authentification unique"
         },
         "sets_one": "{{count}} liste",
         "sets_other": "{{count}} listes",

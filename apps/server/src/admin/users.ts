@@ -1,5 +1,9 @@
 import { foldForSearch, searchTokens } from '@quizaroni/shared-types';
 import { and, count, desc, eq, inArray } from 'drizzle-orm';
+import {
+    SOCIAL_PROVIDER_IDS,
+    type SocialProviderId,
+} from '../auth/provider-ids';
 import type { Db } from '../db';
 import { account, studyset, user, userProfile } from '../db/schema';
 import { matchesTokens } from '../public/explore';
@@ -9,7 +13,7 @@ import { isPlaceholderEmail } from '../users/placeholder-email';
 export const USERS_PAGE_SIZE = 20;
 export const USERS_QUERY_MAX_CHARS = 200;
 
-export type SignInMethod = 'password' | 'google' | 'github';
+export type SignInMethod = 'password' | SocialProviderId;
 
 export type AdminUserView = {
     id: string;
@@ -63,7 +67,7 @@ function signInMethods(
         ...(rows.some((r) => r.providerId === 'credential' && r.password)
             ? (['password'] as const)
             : []),
-        ...(['google', 'github'] as const).filter(has),
+        ...SOCIAL_PROVIDER_IDS.filter(has),
     ];
 }
 
