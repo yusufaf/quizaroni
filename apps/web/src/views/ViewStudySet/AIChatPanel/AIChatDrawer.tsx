@@ -31,9 +31,9 @@ type SendOptions = {
     mode?: AIChatMode;
 };
 
-// Renders the panel itself, not only what's in it: below `lg` closing the panel
-// unmounts its contents, and an answer in progress and a typed draft must
-// outlive that.
+// Renders the panel itself, not only what's in it: crossing `lg` remounts the
+// panel's contents, and an answer in progress and a typed draft must outlive
+// that.
 const AIChatDrawer = ({ selectedStudyset, side }: Props) => {
     const { t } = useTranslation('ai');
     const { data: { user } = {} } = useGetUser();

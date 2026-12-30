@@ -117,7 +117,9 @@ const SidePanel = ({
             aria-expanded={open}
             onClick={handleOpen}
         >
-            {title}
+            <Box component="span" className="label">
+                {title}
+            </Box>
         </Button>
     );
 
@@ -129,6 +131,13 @@ const SidePanel = ({
                 anchor={side}
                 open={open}
                 onClose={() => onOpenChange(false)}
+                ModalProps={{ keepMounted: !unmountOnClose }}
+                sx={
+                    isWideScreen
+                        ? undefined
+                        : // Above the app bar, which sits over a plain drawer.
+                          { zIndex: (theme) => theme.zIndex.modal }
+                }
                 transitionDuration={prefersReducedMotion ? 0 : undefined}
                 SlideProps={{
                     onEntered: handleEntered,

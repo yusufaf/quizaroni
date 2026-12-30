@@ -27,7 +27,11 @@ import {
     INITIAL_CONFIRM_DIALOG_PROPS,
 } from 'shared/constants';
 import GlobalConfirmDialog from 'shared/components/GlobalConfirmDialog/GlobalConfirmDialog';
-import { loadConversation, saveConversation } from 'shared/ai/aiChatStorage';
+import {
+    clearConversation,
+    loadConversation,
+    saveConversation,
+} from 'shared/ai/aiChatStorage';
 import { getApiKey, hasApiKey } from 'shared/ai/aiKeyStorage';
 import { streamAIChat } from 'shared/ai/aiService';
 import { createLightTheme } from 'shared/theme/themes';
@@ -157,7 +161,8 @@ afterAll(() => {
     Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
 });
 
-beforeEach(() => {
+beforeEach(async () => {
+    await clearConversation(studysetUUID);
     useAIChatStore.setState({
         ...useAIChatStore.getInitialState(),
         isOpen: true,
@@ -192,13 +197,37 @@ describe('typed draft', () => {
 
         act(() => useAIChatStore.getState().setOpen(false));
         await waitFor(() =>
-            expect(
-                screen.queryByPlaceholderText('aiChat.input.placeholder')
-            ).toBeNull()
+            expect(screen.queryByRole('dialog')).toBeNull()
         );
 
         act(() => useAIChatStore.getState().setOpen(true));
         expect((await input()).value).toBe('Half a ques');
+    });
+});
+
+describe('suggested cards', () => {
+    it('keep their state after closing and reopening the panel', async () => {
+        vi.mocked(getApiKey).mockResolvedValue('fake-key');
+        await saveConversation(studysetUUID, [
+            {
+                ...savedMessages[0]!,
+                role: 'assistant',
+                suggestedCards: [{ term: 'T', definition: 'D' }],
+            },
+        ]);
+        renderActions(true, 'chat');
+        const box = await screen.findByRole<HTMLInputElement>('checkbox');
+        fireEvent.click(box);
+        expect(box.checked).toBe(false);
+
+        act(() => useAIChatStore.getState().setOpen(false));
+        await waitFor(() =>
+            expect(screen.queryByRole('dialog')).toBeNull()
+        );
+        act(() => useAIChatStore.getState().setOpen(true));
+        expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(
+            false
+        );
     });
 });
 
@@ -212,9 +241,7 @@ describe('answer in progress', () => {
 
         act(() => useAIChatStore.getState().setOpen(false));
         await waitFor(() =>
-            expect(
-                screen.queryByPlaceholderText('aiChat.input.placeholder')
-            ).toBeNull()
+            expect(screen.queryByRole('dialog')).toBeNull()
         );
         expect(request.signal.aborted).toBe(false);
         await act(async () => {

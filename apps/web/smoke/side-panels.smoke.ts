@@ -127,3 +127,27 @@ test('on a phone the buttons stay in reach and the panel fits', async ({
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
 });
+
+test('on a tablet the panel covers the app bar', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 1300 });
+    await openSet(page);
+    await tab(page, 'AI Study Assistant').click();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.getByRole('button', { name: 'Close AI Assistant' }).click();
+    await expect(
+        page.getByRole('dialog', { name: 'AI Study Assistant' })
+    ).toBeHidden();
+});
+
+test('long labels keep the phone buttons on one line', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openSet(page);
+    await page.evaluate(() => localStorage.setItem('i18nextLng', 'es'));
+    await page.reload();
+    const notes = await boxOf(page.getByRole('button', { name: 'Notas' }));
+    const assistant = await boxOf(
+        page.getByRole('button', { name: 'Asistente de Estudio de IA' })
+    );
+    expect(assistant.y).toBe(notes.y);
+    expect(assistant.x + assistant.width).toBeLessThanOrEqual(320);
+});

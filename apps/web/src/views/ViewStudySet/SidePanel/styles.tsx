@@ -12,16 +12,28 @@ export const SidePanelTriggers = styled('div')(({ theme }) => ({
         top: 0,
         zIndex: 2,
         display: 'flex',
-        flexWrap: 'wrap',
         gap: '0.5rem',
-        padding: '0.5rem 0',
+        padding: 'calc(0.5rem + env(safe-area-inset-top, 0px)) 0 0.5rem',
+        // One line in every language, so triggersScrollPadding holds: the
+        // longer second label gives way.
+        '& > button': { minWidth: 0 },
+        '& > button:first-of-type': { flexShrink: 0 },
+        '& .label': {
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+        },
         backgroundColor: theme.palette.background.default,
     },
 }));
 
 // Focus scrolling stops below that row (WCAG 2.4.11).
 export const triggersScrollPadding = (theme: Theme) => ({
-    html: { [theme.breakpoints.down('lg')]: { scrollPaddingTop: '4rem' } },
+    html: {
+        [theme.breakpoints.down('lg')]: {
+            scrollPaddingTop: 'calc(4rem + env(safe-area-inset-top, 0px))',
+        },
+    },
 });
 
 export const SidePanelTab = styled(ButtonBase, {
@@ -60,6 +72,7 @@ export const panelPaper = (
 ): SxProps<Theme> => ({
     width: 'min(24rem, calc(100vw - 3rem))',
     backgroundImage: 'none',
+    ...(!isWideScreen && { paddingTop: 'env(safe-area-inset-top, 0px)' }),
     ...(isWideScreen && {
         [side]: '1.5rem',
         top: '5rem',
