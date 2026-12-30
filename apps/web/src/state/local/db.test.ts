@@ -1,11 +1,6 @@
 import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
-import {
-    afterEach,
-    describe,
-    expect,
-    it,
-} from 'vite-plus/test';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { getDatabase, resetDatabase } from './db';
 import { GAMIFICATION_DB_ID } from 'shared/constants';
 import { createInitialGamificationState } from 'shared/utilities/gamification';
