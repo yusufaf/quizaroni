@@ -3,10 +3,7 @@ import { describe, it, expect, vi } from 'vite-plus/test';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type {
-    ExploreSetSummary,
-    TextbookCredit,
-} from '@quizaroni/shared-types';
+import type { ExploreSetSummary, TextbookCredit } from '@quizaroni/shared-types';
 import { createLightTheme } from 'shared/theme/themes';
 import ExploreSetCard from './ExploreSetCard';
 
