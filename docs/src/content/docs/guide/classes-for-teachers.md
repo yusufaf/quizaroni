@@ -31,7 +31,7 @@ Under **Invite students** you'll find three ways in:
 - **Join link**: the same code as a link. Select **Copy link**.
 - A QR code that students can scan.
 
-![A class page with the Invite students panel: the class code WN93-54WR, Copy code and Copy link buttons, a QR code with an Enlarge, print or download button, and the Students can join with this code switch.](../../../assets/guide/class.png)
+![A class page with the Invite students panel: the class code KW5R-B5M2, Copy code and Copy link buttons, a QR code with an Enlarge, print or download button, and the Students can join with this code switch.](../../../assets/guide/class.png)
 
 ### Show, print or download the QR code
 

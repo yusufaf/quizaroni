@@ -46,6 +46,18 @@ vi.mock('shared/auth/useAuth', () => ({
     useAuth: () => ({ isAuthenticated, signOut: vi.fn() }),
 }));
 
+const PICTURE = '/api/files/avatars/u1/picture';
+vi.mock('state/api/usersAPI', () => ({
+    useGetUser: () => ({
+        data: {
+            user: {
+                username: 'yara',
+                metadata: { avatar: { type: 'upload', value: PICTURE } },
+            },
+        },
+    }),
+}));
+
 const setup = (path: string) => {
     pathname = path;
     return render(
@@ -131,5 +143,16 @@ describe('MobileBottomNav', () => {
 
         unmount();
         expect(root.style.getPropertyValue('--bottom-nav-height')).toBe('');
+    });
+
+    it('shows the picture only when signed in', () => {
+        const { unmount } = setup('/');
+        const picture = () => document.querySelector(`img[src="${PICTURE}"]`);
+        expect(picture()).toBeTruthy();
+        unmount();
+
+        isAuthenticated = false;
+        setup('/');
+        expect(picture()).toBeNull();
     });
 });
