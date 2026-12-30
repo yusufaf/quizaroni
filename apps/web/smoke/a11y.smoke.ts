@@ -135,6 +135,8 @@ async function seedSet(page: Page): Promise<string> {
             title: SET_TITLE,
             description: 'Particles for the accessibility scan',
             labels: [LABEL, LONG_LABEL],
+            // More tabs than fit on a phone.
+            categories: ['Inside the nucleus', 'Outside the nucleus'],
             cards: TERMS.map((term) => ({
                 cardUUID: randomUUID(),
                 term,
@@ -524,15 +526,19 @@ test.describe('signed in', () => {
         });
         await expect(categories).toBeVisible();
         await scan(page, testInfo, 'set-320');
-        const overflow = await page.evaluate(
-            () =>
-                document.documentElement.scrollWidth -
-                document.documentElement.clientWidth
-        );
-        expect(overflow).toBeLessThanOrEqual(0);
+        const overflow = () =>
+            page.evaluate(
+                () =>
+                    document.documentElement.scrollWidth -
+                    document.documentElement.clientWidth
+            );
+        expect(await overflow()).toBeLessThanOrEqual(0);
         const box = await categories.boundingBox();
         expect(box!.x + box!.width).toBeLessThanOrEqual(320);
-        await page.getByRole('tab', { name: 'Important' }).click();
+        const last = page.getByRole('tab', { name: 'Outside the nucleus' });
+        await last.click();
+        await expect(last).toHaveAttribute('aria-selected', 'true');
+        expect(await overflow()).toBeLessThanOrEqual(0);
     });
 
     test('create', async ({ page }, testInfo) => {

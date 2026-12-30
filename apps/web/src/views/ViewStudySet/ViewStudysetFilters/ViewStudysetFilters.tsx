@@ -164,7 +164,8 @@ const ViewStudysetFilters = ({
                         </Typography>
                     </Box>
                 )}
-                {/* On a phone these get a line of their own. */}
+                {/* Where the row is too narrow, as on a phone, these get a
+                    line of their own. */}
                 <SimpleFlexContainer
                     style={{ gap: '1rem', minWidth: 0, maxWidth: '100%' }}
                 >
