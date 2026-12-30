@@ -7,7 +7,11 @@ import {
     Stack,
     Typography,
 } from '@mui/material';
-import type { Textbook, TextbookChapter } from '@quizaroni/shared-types';
+import {
+    chapterName,
+    type Textbook,
+    type TextbookChapter,
+} from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -18,6 +22,7 @@ import {
 } from 'shared/hooks/useFinishAfterSignIn';
 import BookPage, { bookPath } from './BookPage';
 import ChapterCards from './ChapterCards';
+import { positionIn, unitOf } from './textbookSets';
 import TryCards from './TryCards';
 import { useCourse } from './useCourse';
 import { useStudyChapter } from './useStudyChapter';
@@ -65,7 +70,7 @@ const ChapterBody = ({
         <>
             <Typography sx={{ mb: 1 }}>
                 {[
-                    t('textbooks.chapterNumber', { number: chapter.number }),
+                    t('textbooks.chapterNumber', positionIn(book, chapter)),
                     t('create.cardCount', { count: chapter.cards.length }),
                 ].join(' · ')}
             </Typography>
@@ -114,18 +119,19 @@ const ChapterBody = ({
                         sx={{ ml: { sm: 'auto' }, overflowWrap: 'anywhere' }}
                     >
                         {t('textbooks.nextChapter', {
-                            title: `${next.number}. ${next.title}`,
+                            title: chapterName(next),
                         })}
                     </Link>
                 )}
             </Stack>
             {error && (
                 <Alert severity="error" sx={{ mb: 2 }}>
-                    {t(error)}
+                    {t(error, unitOf(book))}
                 </Alert>
             )}
             {isGuest && trying === 'open' ? (
                 <TryCards
+                    book={book}
                     cards={tryCards}
                     total={chapter.cards.length}
                     from={path}
@@ -141,12 +147,17 @@ const ChapterBody = ({
                                 state={finishState(path)}
                             >
                                 {t('textbooks.loginToStudy', {
+                                    ...unitOf(book),
                                     count: chapter.cards.length,
                                 })}
                             </Link>
                         </Typography>
                     )}
-                    <ChapterCards cards={chapter.cards} />
+                    <ChapterCards
+                        cards={chapter.cards}
+                        languages={book.languages}
+                        label={chapterName(chapter)}
+                    />
                 </>
             )}
         </>
@@ -161,7 +172,11 @@ const ChapterPage = () => {
     return (
         <BookPage
             backToBook
-            title={(book) => find(book)?.title ?? null}
+            title={(book) => {
+                const chapter = find(book);
+                if (!chapter) return null;
+                return chapter.label ? chapterName(chapter) : chapter.title;
+            }}
             titleLang="en"
         >
             {(book) => {
