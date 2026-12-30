@@ -1018,7 +1018,7 @@
         "notStarted": "Pas commencé",
         "allStudied": "Vous avez étudié toutes les cartes. Prochaine révision : {{when}}.",
         "progressFailed": "Impossible de charger votre progression.",
-        "guestHint": "Pour étudier ce chapitre, utilisez un compte gratuit. Il enregistre vos progrès et vous remontre chaque carte juste avant que vous ne l'oubliiez.",
+        "guestHint": "Il vous faut un compte pour étudier ce chapitre. Il enregistre vos progrès et vous remontre chaque carte juste avant que vous ne l'oubliiez.",
         "addSeveral": "Ajouter plusieurs chapitres",
         "chapterNumber": "Chapitre {{number}}",
         "study": "Étudier",

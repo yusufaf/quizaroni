@@ -97,11 +97,16 @@ test('lets a visitor read a chapter, and brings them back to study it', async ({
     await page.goto('/textbooks/pond-life-2e');
     await page.getByRole('link', { name: /^6\. Lilies.*3 Cards/ }).click();
     await expect(page.getByText('Definition 6a')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Study', exact: true })).toHaveCount(0);
+    await expect(
+        page.getByRole('button', { name: 'Study', exact: true })
+    ).toHaveCount(0);
 
     await page.getByRole('link', { name: 'Login' }).click();
     await page.getByLabel(/email/i).first().fill('textbooks@example.com');
-    await page.getByLabel(/password/i).first().fill('smoke-account-1');
+    await page
+        .getByLabel(/password/i)
+        .first()
+        .fill('smoke-account-1');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/textbooks\/pond-life-2e\/6$/);
     await page.getByRole('button', { name: 'Study', exact: true }).click();

@@ -1077,7 +1077,7 @@
         "notStarted": "Not started",
         "allStudied": "You've studied every card. Next review: {{when}}.",
         "progressFailed": "Couldn't load your progress.",
-        "guestHint": "To study this chapter, use a free account. It keeps your progress and brings each card back just before you'd forget it.",
+        "guestHint": "You need an account to study this chapter. It keeps your progress and brings each card back just before you'd forget it.",
         "addSeveral": "Add several chapters",
         "chapterNumber": "Chapter {{number}}",
         "study": "Study",
