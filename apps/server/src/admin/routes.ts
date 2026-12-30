@@ -3,6 +3,10 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import type { AuthHandle } from '../auth/auth';
+import {
+    BRANDING_BODY_LIMIT_BYTES,
+    saveBranding,
+} from '../branding/branding';
 import { normalizeEmail } from '../config';
 import type { Db } from '../db';
 import { user } from '../db/schema';
@@ -68,6 +72,24 @@ export function adminRoutes(deps: {
     );
 
     routes.route('/users', adminUserRoutes(deps));
+
+    routes.put(
+        '/branding',
+        bodyLimit({
+            maxSize: BRANDING_BODY_LIMIT_BYTES,
+            onError: (c) => c.json({ message: 'Payload too large' }, 413),
+        }),
+        async (c) => {
+            const body = await readJsonBody(c);
+            if (body === INVALID_JSON) {
+                return c.json({ message: 'Invalid JSON' }, 400);
+            }
+            const result = saveBranding(db, body, new Date());
+            return result.ok
+                ? c.json(result.branding)
+                : c.json({ message: result.message }, 400);
+        }
+    );
 
     routes.get('/invites', (c) => c.json({ invites: listInvites(db) }));
 

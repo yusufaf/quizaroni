@@ -39,6 +39,7 @@ import {
     useTeacherRequests,
 } from 'state/api/adminAPI';
 import { useTeacherStatus } from 'state/api/teacherAPI';
+import BrandingSection from './BrandingSection';
 import ReportsSection from './ReportsSection';
 import UsersSection from './UsersSection';
 
@@ -473,6 +474,7 @@ const Admin = () => {
                     </Typography>
                     <Outbox />
                 </Stack>
+                <BrandingSection />
                 <UsersSection />
             </Stack>
         </Container>

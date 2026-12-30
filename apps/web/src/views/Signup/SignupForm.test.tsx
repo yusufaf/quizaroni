@@ -46,6 +46,10 @@ vi.mock('state/api/authProvidersAPI', async () => {
 
 import SignupForm from './SignupForm';
 
+vi.mock('state/api/brandingAPI', () => ({
+    useBranding: () => ({ name: null, logo: null }),
+}));
+
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
 }));

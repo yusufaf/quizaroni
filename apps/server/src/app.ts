@@ -6,6 +6,7 @@ import { adminRoutes } from './admin/routes';
 import { type AiDeps, aiRoutes } from './ai/routes';
 import { AUTH_BASE_PATH, type AuthHandle } from './auth/auth';
 import { authRoutes } from './auth/routes';
+import { instanceRoutes } from './branding/routes';
 import type { SocialProviderId } from './auth/social-config';
 import { classRoutes, type JoinLimits } from './classes/routes';
 import { StreamHub } from './classes/stream-hub';
@@ -220,6 +221,8 @@ export function createApp({
     );
 
     app.route('/api/public', publicRoutes({ db, publish }));
+
+    app.route('/api/instance', instanceRoutes({ db }));
 
     app.route(
         '/api/admin',
