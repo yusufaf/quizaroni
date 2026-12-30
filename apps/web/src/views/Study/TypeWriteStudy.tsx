@@ -195,6 +195,7 @@ const TypeWriteStudy = ({
     const fieldRef = useRef<HTMLTextAreaElement>(null);
     // The result can open below the screen on a small one.
     const resultRef = useRef<HTMLDivElement>(null);
+    const wasRightRef = useRef<HTMLButtonElement>(null);
     useEffect(() => {
         if (result) resultRef.current?.scrollIntoView({ block: 'nearest' });
     }, [result]);
@@ -251,7 +252,7 @@ const TypeWriteStudy = ({
     const handleSelfMark = (correct: boolean) => {
         if (!currentCard || revealedAfter === undefined) return;
         hapticLight();
-        saveAnswer(currentCard, correct, revealedAfter);
+        saveAnswer(currentCard, correct, revealedAfter, SELF_MARKED_QUALITY);
         handleNext();
     };
 
@@ -356,9 +357,22 @@ const TypeWriteStudy = ({
         }
     };
 
+    // Leaving with a saved result open and coming back lands on the same card,
+    // which would save a second answer for it.
+    useEffect(() => {
+        // From the store: the resume check may have just replaced the session.
+        const session = useStudySessionStore.getState().activeSession;
+        const card = session?.cards[session.currentCardIndex];
+        if (session?.answers.some((a) => a.cardUUID === card?.cardUUID)) {
+            handleNext();
+        }
+    }, [cardKey]);
+
     const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-        // In Japanese, for one, Enter also picks the word being typed.
-        if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+        // In Japanese, for one, Enter also picks the word being typed. Safari
+        // has stopped composing by then, and only the old key code tells.
+        const { isComposing, keyCode } = e.nativeEvent;
+        if (e.key !== 'Enter' || isComposing || keyCode === 229) return;
         // Working something out can take several lines.
         if (isSelfMarked && e.shiftKey) return;
         e.preventDefault();
@@ -386,7 +400,7 @@ const TypeWriteStudy = ({
             // must press the button.
             when: () =>
                 !!result &&
-                !resultRef.current?.contains(document.activeElement),
+                !wasRightRef.current?.contains(document.activeElement),
         },
     ]);
 
@@ -600,6 +614,7 @@ const TypeWriteStudy = ({
                                 <Box sx={{ mb: '1.5rem' }}>
                                     <Button
                                         startIcon={<Lightbulb />}
+                                        onMouseDown={keepFocus}
                                         onClick={handleUseHint}
                                         disabled={!!result || hintsUsed >= 3}
                                         size="small"
@@ -749,18 +764,22 @@ const TypeWriteStudy = ({
                                 </Box>
                                 {result && (
                                     <>
-                                        <ClipButtons
-                                            centered
-                                            clips={clipsOn(
-                                                currentCard.files,
-                                                sides.answerSide
-                                            )}
-                                            listen={listenTo(
-                                                studyset.metadata,
-                                                sides.answerSide,
-                                                correctAnswer
-                                            )}
-                                        />
+                                        {/* Moving on would cut the sound
+                                            off. */}
+                                        <Box onClickCapture={cancelAdvance}>
+                                            <ClipButtons
+                                                centered
+                                                clips={clipsOn(
+                                                    currentCard.files,
+                                                    sides.answerSide
+                                                )}
+                                                listen={listenTo(
+                                                    studyset.metadata,
+                                                    sides.answerSide,
+                                                    correctAnswer
+                                                )}
+                                            />
+                                        </Box>
                                         <Stack
                                             direction="row"
                                             justifyContent="center"
@@ -771,6 +790,7 @@ const TypeWriteStudy = ({
                                         >
                                             {!result.isSaved && (
                                                 <Button
+                                                    ref={wasRightRef}
                                                     variant="outlined"
                                                     size="large"
                                                     onMouseDown={keepFocus}

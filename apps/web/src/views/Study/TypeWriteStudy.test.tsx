@@ -161,7 +161,7 @@ describe('marking an answer with math yourself', () => {
                 true,
                 false,
             ]);
-            expect(addPendingGrade).toHaveBeenCalledTimes(2);
+            expect(grades()).toEqual(['good', 'again']);
         }
     );
 
@@ -272,6 +272,21 @@ describe('the result of a typed answer', () => {
         ).toBeTruthy();
     });
 
+    it('never saves a second answer after leaving and coming back', async () => {
+        show(['alpha', 'alpha']);
+        await screen.findByRole('button', { name: 'actions.submitAnswer' });
+        click('typeWriteStudy.dontKnow');
+        cleanup();
+        show(['alpha', 'alpha']);
+        await waitFor(() => expect(session()?.currentCardIndex).toBe(1));
+        click('typeWriteStudy.dontKnow');
+        cleanup();
+        show(['alpha', 'alpha']);
+        // Both cards are done, so what's left is the results.
+        expect(await screen.findByText('results.studyAgain')).toBeTruthy();
+        expect(grades()).toEqual(['again', 'again']);
+    });
+
     it("saves an assignment's mark at once and never lets it change", async () => {
         show(['alpha', 'alpha'], 'assignment-1');
         await answer('nothing like it');
@@ -311,6 +326,8 @@ describe('the result of a typed answer', () => {
         await screen.findByRole('button', { name: 'actions.submitAnswer' });
         fireEvent.change(field(), { target: { value: 'alpha' } });
         press('Enter', { isComposing: true });
+        // Safari's
+        press('Enter', { keyCode: 229 });
         expect(session()?.answers).toEqual([]);
         press('Enter');
         expect(session()?.answers).toHaveLength(1);
