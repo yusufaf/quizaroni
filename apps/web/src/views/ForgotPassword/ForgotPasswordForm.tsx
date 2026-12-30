@@ -11,6 +11,7 @@ import {
     Typography,
 } from '@mui/material';
 import { requestPasswordReset } from 'shared/auth/session/sessionClient';
+import OrgBrand from 'shared/components/OrgBrand/OrgBrand';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { authErrorMessage } from 'views/Login/authErrorMessage';
 import {
@@ -48,6 +49,7 @@ const ForgotPasswordForm = () => {
         <LoginPageContainer>
             <Paper elevation={6}>
                 <LoginContainer>
+                    <OrgBrand sx={{ mb: 2 }} />
                     <LoginTitle variant="h5" as="h1">
                         {t('forgot.title')}
                     </LoginTitle>

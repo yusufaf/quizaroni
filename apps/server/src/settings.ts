@@ -17,6 +17,8 @@ export const SETTING = {
     // JSON, partial: what a new assignment gets for fields its teacher leaves
     // out (#280). No admin UI sets it yet (#285).
     assignmentDefaults: 'assignment_defaults',
+    // JSON: the organization name and logo (branding/branding.ts).
+    branding: 'branding',
 } as const;
 
 export type SettingName = keyof typeof SETTING;
@@ -62,6 +64,22 @@ export function insertSettings(
             : [{ key: SETTING[name as SettingName], value, updatedAt: now }]
     );
     if (rows.length > 0) tx.insert(instanceSettings).values(rows).run();
+}
+
+// For settings an admin can change after setup.
+export function putSetting(
+    tx: Pick<Db, 'insert'>,
+    key: SettingKey,
+    value: string,
+    now: Date
+): void {
+    tx.insert(instanceSettings)
+        .values({ key, value, updatedAt: now })
+        .onConflictDoUpdate({
+            target: instanceSettings.key,
+            set: { value, updatedAt: now },
+        })
+        .run();
 }
 
 // Insert-if-absent, then read back: concurrent boots agree on one secret.

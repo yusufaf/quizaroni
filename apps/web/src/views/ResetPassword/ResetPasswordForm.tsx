@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Box, Button, Link, Paper, Typography } from '@mui/material';
 import { resetPassword } from 'shared/auth/session/sessionClient';
 import PasswordField from 'shared/components/PasswordField/PasswordField';
+import OrgBrand from 'shared/components/OrgBrand/OrgBrand';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { authErrorMessage } from 'views/Login/authErrorMessage';
 import {
@@ -67,6 +68,7 @@ const ResetPasswordForm = () => {
         <LoginPageContainer>
             <Paper elevation={6}>
                 <LoginContainer>
+                    <OrgBrand sx={{ mb: 2 }} />
                     <LoginTitle variant="h5" as="h1">
                         {t('reset.title')}
                     </LoginTitle>

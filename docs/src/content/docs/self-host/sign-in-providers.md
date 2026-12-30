@@ -59,7 +59,7 @@ Quizaroni works with one provider that supports OpenID Connect.
 1. In your provider, create a web application (sometimes called a client) that uses the authorization code flow and has a client secret.
 2. Add `https://quiz.example.org/api/auth/callback/oidc` as its redirect URI, with your own public URL.
 3. Allow it the `openid`, `profile` and `email` scopes. If it asks how the client sends its secret, choose `client_secret_post`.
-4. Set `QZ_OIDC_ISSUER` to the provider's issuer URL. Opening that address with `/.well-known/openid-configuration` added must show a page of settings.
+4. Set `QZ_OIDC_ISSUER` to the provider's issuer URL. Opening that address with `/.well-known/openid-configuration` added must show a page of settings, and every address on it must start with `https://`. If some start with `http://`, the provider doesn't know it's behind HTTPS: fix that first, or secrets travel unprotected.
 5. Set `QZ_OIDC_CLIENT_ID` and `QZ_OIDC_CLIENT_SECRET`.
 6. Optionally, set `QZ_OIDC_NAME` to the name people know it by. The button says **Continue with SSO** otherwise.
 7. Restart the server.
@@ -74,18 +74,24 @@ Removing someone from your provider stops them signing in that way, but doesn't 
 
 ### Verified emails
 
-Quizaroni creates accounts only for email addresses the provider says are verified, with the `email_verified` claim.
+Quizaroni creates accounts only for email addresses the provider says are verified, with the `email_verified` claim. It reads the claim from the ID token, or from the userinfo endpoint if the token has no email address.
 
 - **The provider leaves the claim out**, as Microsoft Entra ID does: set [`QZ_OIDC_TRUST_EMAIL`](/self-host/configuration/#qz_oidc_trust_email) to `true`.
 - **The provider sends `false`**, as Authentik does by default since 2025.10: change it in the provider. In Authentik, [replace the `email` scope mapping](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/verify-email-address/) with one that returns `True`. Quizaroni never overrides a `false`.
 
 :::danger
-Do either only if people can't change their own email address at the provider. Someone who can may set it to another person's address and get into that person's Quizaroni account, **including the admin's**.
+Do either only if people can't choose their own email address at the provider, neither when they register nor by editing it later. Someone who can may enter another person's address and get into that person's Quizaroni account, **including the admin's**.
 :::
 
 ### Microsoft Entra ID
 
-Use your own tenant's issuer, `https://login.microsoftonline.com/<tenant ID>/v2.0`, and set `QZ_OIDC_TRUST_EMAIL` to `true`. The shared addresses with `common` or `organizations` in place of the tenant ID don't work.
+Use your own tenant's issuer, `https://login.microsoftonline.com/<tenant ID>/v2.0`, and set `QZ_OIDC_TRUST_EMAIL` to `true`. The warning above applies: Microsoft doesn't guarantee that a guest's address is their own. In the enterprise application's properties, turn on **Assignment required?**, and assign only members of your organization, not guests.
+
+The shared addresses with `common` or `organizations` in place of the tenant ID don't work.
+
+### Shared computers
+
+Logging out of Quizaroni doesn't sign people out of your provider. On a shared computer, the next person to select the button may get into the last person's account without being asked anything. Tell people to sign out of the provider too.
 
 ### Changing provider
 

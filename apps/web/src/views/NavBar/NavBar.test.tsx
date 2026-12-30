@@ -7,6 +7,10 @@ import NavBar from './NavBar';
 
 const muiTheme = createLightTheme();
 
+vi.mock('state/api/brandingAPI', () => ({
+    useBranding: () => ({ name: null, logo: null }),
+}));
+
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k }),
 }));

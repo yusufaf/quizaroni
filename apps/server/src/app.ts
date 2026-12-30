@@ -8,6 +8,7 @@ import { AUTH_BASE_PATH, type AuthHandle } from './auth/auth';
 import { authRoutes } from './auth/routes';
 import type { SocialProviderId } from './auth/provider-ids';
 import type { OidcConfig } from './auth/social-config';
+import { instanceRoutes } from './branding/routes';
 import { classRoutes, type JoinLimits } from './classes/routes';
 import { StreamHub } from './classes/stream-hub';
 import type { Db } from './db';
@@ -223,6 +224,8 @@ export function createApp({
     );
 
     app.route('/api/public', publicRoutes({ db, publish }));
+
+    app.route('/api/instance', instanceRoutes({ db }));
 
     app.route(
         '/api/admin',

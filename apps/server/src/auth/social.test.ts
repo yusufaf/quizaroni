@@ -1191,6 +1191,7 @@ type OidcStub = {
     key: typeof privateKey;
     discovery: 'up' | 'down' | 'hang';
     userInfo?: Record<string, unknown>;
+    noIdToken?: boolean;
     calls: { url: string; body: string }[];
 };
 
@@ -1240,7 +1241,7 @@ function stubOidc(o: Partial<OidcStub> = {}): OidcStub {
                 refresh_token: 'oidc-refresh-token',
                 token_type: 'Bearer',
                 expires_in: 3600,
-                id_token: signedJwt(
+                id_token: stub.noIdToken ? undefined : signedJwt(
                     {
                         iss: stub.issuer,
                         aud: CLIENT_ID,
@@ -1417,6 +1418,33 @@ describe('OIDC', () => {
         expect(accountsOf(h, h.adminId)).toHaveLength(2);
     });
 
+    test('refuses an answer without an ID token, even with good user info', async () => {
+        const h = await harness({ social: oidcConfig(TRUST) });
+        const stub = stubOidc({
+            noIdToken: true,
+            userInfo: { sub: OIDC_SUB, email: ADMIN_EMAIL },
+        });
+        const res = await oidcSignIn(h, stub);
+        expect(errorOf(res)).toBe('unable_to_get_user_info');
+        expect(sessionCookie(res)).toBeUndefined();
+        expect(accountsOf(h, h.adminId)).toHaveLength(1);
+    });
+
+    test('a claim named emailVerified does not stand in for email_verified', async () => {
+        const h = await harness({ social: oidcConfig() });
+        const res = await oidcSignIn(
+            h,
+            stubOidc({
+                claims: {
+                    email: ADMIN_EMAIL,
+                    email_verified: false,
+                    emailVerified: true,
+                },
+            })
+        );
+        expect(errorOf(res)).toBe('account_not_linked');
+    });
+
     test('an unverified email cannot create a user', async () => {
         const h = await harness({ social: oidcConfig(TRUST), open: true });
         const stub = stubOidc({ claims: { email_verified: false } });
@@ -1453,6 +1481,11 @@ describe('OIDC', () => {
         expect(errorOf(res)).toBeNull();
         expect(sessionCookie(res)).toBeTruthy();
         expect(rowCount(h, user)).toBe(2);
+        await Bun.sleep(0);
+        await h.mailer.flush();
+        expect(h.sent.map((m) => m.text)).toEqual([
+            expect.stringContaining('Signed up with: single sign-on\n'),
+        ]);
 
         stubProviders({ google: googleProfile('new@example.com') });
         const started = await startSignIn(h, 'google', SIGN_UP);
@@ -1559,6 +1592,10 @@ describe('OIDC', () => {
             expect(((await refused.json()) as { code: string }).code).toBe(
                 'PROVIDER_NOT_FOUND'
             );
+
+            const fetches = stub.calls.length;
+            await call(h, '/get-session?provider=oidc', { method: 'GET' });
+            expect(stub.calls).toHaveLength(fetches);
 
             stub.discovery = 'up';
             stub.claims = { email: ADMIN_EMAIL };
