@@ -1,40 +1,5 @@
-import { Drawer, Box, Chip } from '@mui/material';
+import { Box, Chip } from '@mui/material';
 import { styled } from '@mui/material/styles';
-
-export const AIChatStyledDrawer = styled(Drawer)<{ anchor?: 'left' | 'right' }>(
-    ({ theme, anchor }) => ({
-        '& .MuiDrawer-paper': {
-            position: 'fixed',
-            top: '5rem',
-            height: 'calc(100vh - 6.5rem - var(--footer-overlap, 0px))',
-            width: '24rem',
-            ...(anchor === 'left' ? { left: '1.5rem' } : { right: '1.5rem' }),
-            overflowY: 'auto',
-            border: 'none',
-            background: 'transparent',
-            display: 'flex',
-            flexDirection: 'column',
-            // Below the scroll-to-top button, which shares this corner. Narrow
-            // screens keep the drawer layer so the mobile nav stays underneath.
-            [theme.breakpoints.up('lg')]: {
-                zIndex: theme.zIndex.fab - 1,
-            },
-            '& > div': {
-                background: theme.palette.background.paper,
-                borderRadius: '0.75rem',
-                overflow: 'hidden',
-                boxShadow: theme.shadows[8],
-                display: 'flex',
-                flexDirection: 'column',
-                height: '100%',
-                border:
-                    theme.palette.mode === 'light'
-                        ? '1px solid rgba(0, 0, 0, 0.08)'
-                        : 'none',
-            },
-        },
-    })
-);
 
 export const MessageBubble = styled(Box, {
     shouldForwardProp: (prop) => prop !== 'isUser',

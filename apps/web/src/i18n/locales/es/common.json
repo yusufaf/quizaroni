@@ -561,7 +561,7 @@
     "notesDrawer": {
         "title": "Notas",
         "sortNotes": "Ordenar notas",
-        "openNotesDrawer": "Abrir panel de notas",
+        "closeNotesDrawer": "Cerrar notas",
         "searchPlaceholder": "Buscar notas...",
         "searchLabel": "Buscar notas",
         "clearSearch": "Borrar búsqueda",

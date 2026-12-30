@@ -131,6 +131,7 @@ describe('buildPublicCopy', () => {
         });
         expect(copy.metadata).not.toHaveProperty('authorNote');
         expect(copy.metadata.termLanguage).toBe('es');
+        expect(copy.metadata.notesDrawerInitial).toBe('closed');
     });
 });
 

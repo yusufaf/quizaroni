@@ -1,7 +1,6 @@
 {
     "aiChat": {
         "title": "KI-Lernassistent",
-        "openPanel": "KI-Assistent öffnen",
         "closePanel": "KI-Assistent schließen",
         "modes": {
             "chat": "Chat",

@@ -83,6 +83,11 @@ test('starring a card right after editing a note keeps both', async ({
             ],
         },
     });
+    await post(page, 'studysets/update-studyset', {
+        studysetUUID,
+        updates: { notesDrawerInitial: 'open' },
+        isMetadataUpdate: true,
+    });
 
     const nextSave = () =>
         page.waitForResponse('**/api/studysets/update-studyset');
