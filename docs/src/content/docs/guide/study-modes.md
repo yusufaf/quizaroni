@@ -31,6 +31,8 @@ Classic flip cards.
 2. Under **How well did you recall this?**, pick **Again**, **Hard**, **Good** or **Easy**. Each button shows when you'll see the card again. You can also press 1 to 4.
 3. The next card appears. Use the arrows, or the arrow keys, to move back and forward.
 
+To skip a card, select **Next Card** or press the right arrow key without rating it. On the last card, select **Finish**. Skipping leaves the card’s review schedule unchanged.
+
 On a touch screen, swipe up to flip. After flipping, swipe left for **Again** or right for **Good**.
 
 ![A flipped flashcard reading "the dog", with the Again, Hard, Good and Easy buttons below it showing 1d, 2d, 3d and 8d.](../../../assets/guide/flashcards.png)
@@ -76,6 +78,6 @@ Select **Save Settings** to keep them.
 
 ## When you finish
 
-The results show your score, how many you got right, your accuracy and your time. Select **Study Again** to go again, or study only the cards you missed. **Back to Set** opens the set's page.
+The results show your score, how many you got right, your accuracy and your time. Accuracy counts only the cards you answered. The results also show how many you skipped. To earn **Perfect Score**, answer every card correctly. Select **Study Again** to go again, or study only the cards you missed. **Back to Set** opens the set's page.
 
 **Review Due** shows how many cards are still to do instead of a score, and a button to study the next ones. When nothing is left in a [textbook chapter](/guide/textbooks/), **Next: …** opens the next chapter, or **Back to …** opens the book after the last one.

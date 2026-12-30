@@ -654,6 +654,7 @@
         "goHome": "Quizaroniへ移動"
     },
     "create": {
+        "backToHome": "ホームに戻る",
         "backToViewing": "学習セットの表示に戻る",
         "editYourStudySet": "学習セットを編集",
         "title": "タイトル",

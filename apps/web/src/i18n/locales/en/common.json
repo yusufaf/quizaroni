@@ -726,6 +726,7 @@
         "goHome": "Go to Quizaroni"
     },
     "create": {
+        "backToHome": "Back to Home",
         "backToViewing": "Back to Viewing Study Set",
         "editYourStudySet": "Edit your study set",
         "title": "Title",

@@ -10,10 +10,14 @@ import CreateSetHeader from './CreateSetHeader';
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k }),
 }));
+const router = vi.hoisted(() => ({
+    navigate: vi.fn(),
+    params: {} as { id?: string },
+}));
 vi.mock('react-router-dom', () => ({
     Link: () => null,
-    useNavigate: () => vi.fn(),
-    useParams: () => ({}),
+    useNavigate: () => router.navigate,
+    useParams: () => router.params,
 }));
 const user = vi.hoisted(() => ({ labels: [] as string[] }));
 vi.mock('state/api/usersAPI', () => ({
@@ -32,6 +36,8 @@ const onLabelsChange = vi.fn();
 afterEach(() => {
     cleanup();
     user.labels = [];
+    router.params = {};
+    router.navigate.mockClear();
     onLabelsChange.mockClear();
 });
 
@@ -54,6 +60,23 @@ const renderHeader = (showSaveDisabledReason: boolean, labels: string[] = []) =>
             />
         </ThemeProvider>
     );
+
+it('offers a way home when creating a new set', () => {
+    renderHeader(false);
+    screen.getByRole('heading', { name: 'nav.createStudySet' });
+    fireEvent.click(screen.getByRole('button', { name: 'create.backToHome' }));
+    expect(router.navigate).toHaveBeenCalledWith('/');
+});
+
+it('returns to the current set when editing it', () => {
+    router.params = { id: 'set-123' };
+    renderHeader(false);
+    screen.getByRole('heading', { name: 'create.editYourStudySet' });
+    fireEvent.click(
+        screen.getByRole('button', { name: 'create.backToViewing' })
+    );
+    expect(router.navigate).toHaveBeenCalledWith('/view/set-123');
+});
 
 it('names every input (#406)', () => {
     useCreateSetStore.getState().setAdvancedSectionProps({

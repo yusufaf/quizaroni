@@ -727,6 +727,7 @@
         "goHome": "Ir a Quizaroni"
     },
     "create": {
+        "backToHome": "Volver al inicio",
         "backToViewing": "Volver a Ver Set de Estudio",
         "editYourStudySet": "Edita tu set de estudio",
         "title": "Título",

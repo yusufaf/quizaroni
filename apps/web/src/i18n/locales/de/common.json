@@ -666,6 +666,7 @@
         "goHome": "Zu Quizaroni"
     },
     "create": {
+        "backToHome": "Zurück zur Startseite",
         "backToViewing": "Zurück zur Lernset-Ansicht",
         "editYourStudySet": "Lernset bearbeiten",
         "title": "Titel",

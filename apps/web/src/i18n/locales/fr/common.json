@@ -667,6 +667,7 @@
         "goHome": "Aller sur Quizaroni"
     },
     "create": {
+        "backToHome": "Retour à l'accueil",
         "backToViewing": "Retour à la liste d'étude",
         "editYourStudySet": "Modifier votre liste d'étude",
         "title": "Titre",

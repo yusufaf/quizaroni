@@ -667,6 +667,7 @@
         "goHome": "Ir para o Quizaroni"
     },
     "create": {
+        "backToHome": "Voltar para o início",
         "backToViewing": "Voltar para o Conjunto de Estudo",
         "editYourStudySet": "Edite seu conjunto de estudo",
         "title": "Título",

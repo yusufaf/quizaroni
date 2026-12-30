@@ -8,6 +8,7 @@ import {
     vi,
 } from 'vite-plus/test';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireConfetti } from 'shared/utilities/confetti';
 import type { StudySessionResult } from 'shared/types';
 import type { NextChapter } from 'views/Textbooks/useSetChapter';
 import StudyResults, { type ReviewLeft } from './StudyResults';
@@ -39,11 +40,15 @@ const result: StudySessionResult = {
     missedCardUUIDs: ['a', 'b', 'c'],
 };
 const onStudyAgain = vi.fn();
-const show = (reviewLeft?: ReviewLeft, nextChapter?: NextChapter) =>
+const show = (
+    reviewLeft?: ReviewLeft,
+    nextChapter?: NextChapter,
+    session = result
+) =>
     render(
         <StudyResults
             open
-            result={result}
+            result={session}
             credits={undefined}
             reviewLeft={reviewLeft}
             nextChapter={nextChapter}
@@ -59,8 +64,39 @@ describe('StudyResults', () => {
     beforeEach(() => {
         navigate.mockReset();
         onStudyAgain.mockReset();
+        vi.mocked(fireConfetti).mockClear();
     });
     afterEach(cleanup);
+
+    it('keeps accuracy for answered cards but reports skips without celebrating', () => {
+        show(undefined, undefined, {
+            ...result,
+            mode: 'flashcards',
+            totalCards: 10,
+            answeredCards: 1,
+            correctAnswers: 1,
+            accuracy: 100,
+        });
+        expect(screen.getByText('100%')).toBeTruthy();
+        expect(screen.getByText('results.cardsSkipped 9')).toBeTruthy();
+        expect(screen.getByText('results.sessionDone')).toBeTruthy();
+        expect(screen.queryByText('results.outstanding')).toBeNull();
+        expect(fireConfetti).not.toHaveBeenCalled();
+    });
+
+    it('celebrates a perfect session with all cards rated', () => {
+        show(undefined, undefined, {
+            ...result,
+            mode: 'flashcards',
+            totalCards: 10,
+            answeredCards: 10,
+            correctAnswers: 10,
+            accuracy: 100,
+        });
+        expect(screen.getByText('results.outstanding')).toBeTruthy();
+        expect(screen.queryByText(/results.cardsSkipped/)).toBeNull();
+        expect(fireConfetti).toHaveBeenCalledOnce();
+    });
 
     it('says what is left after a review and offers the next session', () => {
         show({

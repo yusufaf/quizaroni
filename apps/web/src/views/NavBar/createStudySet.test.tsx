@@ -172,7 +172,8 @@ describe.each([
     ['top bar', 'nav.createStudySet'],
     ['bottom bar', 'nav.create'],
 ])('Create Study Set in the %s', (_bar, name) => {
-    const clickCreate = () => fireEvent.click(screen.getByText(name));
+    const clickCreate = () =>
+        fireEvent.click(screen.getByRole('link', { name }));
 
     it('creates nothing when the user stays in the editor (#629)', async () => {
         const router = open(`/edit/${ID}`);

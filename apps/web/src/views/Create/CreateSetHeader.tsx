@@ -75,8 +75,8 @@ const CreateSetHeader = ({
         ? 'create-save-disabled-reason'
         : undefined;
 
-    const handleBackToViewing = () => {
-        navigate(`/view/${studySetUUID}`);
+    const handleBack = () => {
+        navigate(studySetUUID ? `/view/${studySetUUID}` : '/');
     };
 
     return (
@@ -84,13 +84,17 @@ const CreateSetHeader = ({
             <HeaderContainer>
                 <HeaderLeft>
                     <BackToViewButton
-                        onClick={handleBackToViewing}
+                        onClick={handleBack}
                         startIcon={<ArrowBack color="primary" />}
                     >
-                        {t('create.backToViewing')}
+                        {studySetUUID
+                            ? t('create.backToViewing')
+                            : t('create.backToHome')}
                     </BackToViewButton>
                     <BoldTypography variant="h5" component="h1">
-                        {t('create.editYourStudySet')}
+                        {studySetUUID
+                            ? t('create.editYourStudySet')
+                            : t('nav.createStudySet')}
                     </BoldTypography>
                     <CreateSetInputsContainer>
                         <div>

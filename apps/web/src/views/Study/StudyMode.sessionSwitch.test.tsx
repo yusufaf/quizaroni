@@ -1135,9 +1135,7 @@ describe('StudyMode resuming after the set changes (#244)', () => {
         first.unmount();
 
         let release!: () => void;
-        vi.mocked(
-            cardProgressRepository
-        ).getReviewState.mockImplementationOnce(
+        vi.mocked(cardProgressRepository).getReviewState.mockImplementationOnce(
             () =>
                 new Promise((resolve) => {
                     release = () =>
@@ -1163,9 +1161,9 @@ describe('StudyMode resuming after the set changes (#244)', () => {
         await screen.findByText('Alpha one');
         first.unmount();
 
-        vi.mocked(
-            cardProgressRepository
-        ).getReviewState.mockRejectedValueOnce(new Error('blocked'));
+        vi.mocked(cardProgressRepository).getReviewState.mockRejectedValueOnce(
+            new Error('blocked')
+        );
         const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
         try {
             open('review');
@@ -1439,10 +1437,13 @@ describe('review results and the next session (#526)', () => {
         );
         return 1;
     };
-    const nextDisabled = async () =>
+    const expectUnratedStart = async () => {
         expect(
             await screen.findByRole('button', { name: 'actions.nextCard' })
-        ).toHaveProperty('disabled', true);
+        ).toHaveProperty('disabled', false);
+        expect(active()?.currentCardIndex).toBe(0);
+        expect(active()?.answers).toEqual([]);
+    };
     // Lets a held grade write finish, even when a test fails first.
     let release: (() => void) | undefined;
 
@@ -1567,7 +1568,25 @@ describe('review results and the next session (#526)', () => {
         fireEvent.click(await screen.findByText('results.studyMore'));
 
         await waitFor(() => expect(sessionIds()).toEqual(['b3', 'b4']));
-        await nextDisabled();
+        await expectUnratedStart();
+    });
+
+    it('skips an unrated flashcard without recording an answer or a grade', async () => {
+        routeParams = { studysetId: SET_A, mode: 'flashcards' };
+        render(ui());
+        await screen.findByText('Alpha one');
+        const grades = vi.mocked(cardProgressRepository).addPendingGrade.mock
+            .calls;
+        const before = grades.length;
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'actions.nextCard' })
+        );
+
+        expect(await screen.findByText('Alpha two')).toBeTruthy();
+        expect(active()?.currentCardIndex).toBe(1);
+        expect(active()?.answers).toEqual([]);
+        expect(grades).toHaveLength(before);
     });
 
     it('flashcards outside Review restarts behind its results, and Study again starts over', async () => {
@@ -1590,7 +1609,7 @@ describe('review results and the next session (#526)', () => {
 
         expect(active()?.sessionId).not.toBe(behind);
         expect(sessionIds()).toEqual(['a1', 'a2', 'a3']);
-        await nextDisabled();
+        await expectUnratedStart();
         expect(cardProgressRepository.getReviewState).not.toHaveBeenCalled();
     });
 

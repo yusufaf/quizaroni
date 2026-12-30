@@ -101,6 +101,27 @@ describe('updateDailyStreak', () => {
 });
 
 describe('evaluatePresetAchievements', () => {
+    it('requires every card for Perfect Score even at 100% accuracy', () => {
+        const earned = (answeredCards: number) => {
+            const session = baseSession({
+                totalCards: 10,
+                answeredCards,
+                correctAnswers: answeredCards,
+            });
+            return evaluatePresetAchievements({
+                gamification: applySessionToGamification(
+                    createInitialGamificationState(),
+                    session
+                ),
+                statistics: baseStatistics(),
+                session,
+            });
+        };
+
+        expect(earned(1)).not.toContain('perfect-score');
+        expect(earned(10)).toContain('perfect-score');
+    });
+
     it('unlocks first study and perfect score on initial session', () => {
         const session = baseSession();
         const gamification = applySessionToGamification(
