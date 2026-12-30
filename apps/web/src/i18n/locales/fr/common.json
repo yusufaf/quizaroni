@@ -894,6 +894,10 @@
         "newSets": "Nouvelles listes",
         "decksHeading": "Paquets",
         "mergeDecks": "Fusionner en une seule liste",
+        "keepSchedule": "Conserver mon calendrier de révision Anki",
+        "dueToday_one": "{{count}} carte sera à réviser aujourd'hui.",
+        "dueToday_other": "{{count}} cartes seront à réviser aujourd'hui.",
+        "scheduleFailed": "Votre liste a été créée, mais son calendrier de révision Anki n'a pas pu être enregistré. Ses cartes commencent comme nouvelles.",
         "deckToPreview": "Paquet à afficher",
         "setsHeading": "Listes d'étude",
         "selectAllSets": "Sélectionner toutes les listes",
@@ -952,8 +956,8 @@
             },
             "anki": {
                 "title": "Anki",
-                "steps": "Dans Anki, choisissez Fichier > Exporter, sélectionnez le format Paquet de paquets Anki, ou Paquet de collection Anki pour tout exporter, et exportez. Déposez le fichier ici.",
-                "missing": "Votre calendrier de révision et les notes Image Occlusion."
+                "steps": "Dans Anki, choisissez Fichier > Exporter, sélectionnez le format Paquet de paquets Anki, ou Paquet de collection Anki pour tout exporter, et exportez. Pour conserver votre calendrier de révision dans un paquet de paquets, cochez Inclure les données de planification. Déposez le fichier ici.",
+                "missing": "Les notes Image Occlusion."
             },
             "obsidian": {
                 "title": "Obsidian",

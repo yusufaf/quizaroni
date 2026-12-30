@@ -272,12 +272,11 @@ const CreateSet = (props: Props) => {
         const newActionsStack = [...actionsStack];
         const lastAction = newActionsStack.pop();
         if (!lastAction) {
-            return newActionsStack;
+            return;
         }
         const { undoCallback } = lastAction;
         undoCallback(createdSetCards, setCreatedSetCards);
-
-        return newActionsStack;
+        setActionsStack(newActionsStack);
     }, [createdSetCards, actionsStack]);
 
     /* */
