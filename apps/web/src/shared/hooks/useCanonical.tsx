@@ -1,10 +1,14 @@
 import { useEffect, useRef } from 'react';
 
-// index.html ships one canonical naming the home page, and only /view/* is
-// rewritten server-side (apps/server/src/seo/pages.ts). Without this,
+// index.html ships one canonical naming the home page, and only /view/* and
+// textbook pages are rewritten server-side (apps/server/src/seo/pages.ts). Without this,
 // every other route claims to be "/" and fails Lighthouse's canonical audit.
 const isIndexable = (path: string) =>
-    path === '/' || path === '/explore' || /^\/view\/[^/]+$/.test(path);
+    path === '/' ||
+    path === '/explore' ||
+    /^\/view\/[^/]+$/.test(path) ||
+    // Not a book's chapters, which repeat its own glossary.
+    /^\/textbooks(?:\/[^/]+)?$/.test(path);
 
 // React Router serves /explore/ and /explore alike; name one of them.
 const normalize = (pathname: string) =>
@@ -20,7 +24,7 @@ export default function useCanonical(pathname: string) {
         let link = document.head.querySelector<HTMLLinkElement>(
             'link[rel="canonical"]'
         );
-        // The server marks a private or missing set noindex and strips the
+        // The server marks a private or missing set or book noindex and strips the
         // canonical; don't put one back.
         const noindexSet =
             pathname === servedPath.current &&

@@ -299,6 +299,7 @@ describe('without an account', () => {
 describe('TextbookPage', () => {
     it('describes the book and starts with the first chapter', async () => {
         await openBook();
+        expect(document.title).toBe('Quizaroni | Pond Life 2e flashcards');
         expect(screen.getByText('3 chapters · 6 Cards')).toBeTruthy();
         expect(screen.getByText(/Access for free at/)).toBeTruthy();
         expect(

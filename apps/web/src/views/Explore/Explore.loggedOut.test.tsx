@@ -131,6 +131,22 @@ describe('Explore, logged out', () => {
         ).toBeTruthy();
     });
 
+    it('leads to the textbooks on a server that has them', async () => {
+        const answer = fetchMock.getMockImplementation()!;
+        fetchMock.mockImplementation(async (url) =>
+            url.endsWith('/textbooks/status')
+                ? (Response.json({ enabled: true }) as never)
+                : answer(url)
+        );
+        renderExplore();
+
+        const link = await screen.findByRole('link', {
+            name: 'textbooks.browse',
+        });
+        expect(link.getAttribute('href')).toBe('/textbooks');
+        fetchMock.mockImplementation(answer);
+    });
+
     it('makes only unauthenticated public requests', async () => {
         renderExplore();
 
@@ -139,6 +155,8 @@ describe('Explore, logged out', () => {
 
         expect(fetchMock).toHaveBeenCalled();
         for (const [url, init] of fetchMock.mock.calls) {
+            // Whether the server has textbooks, which needs no account either.
+            if (url.endsWith('/textbooks/status')) continue;
             expect(url).toContain('/public/explore');
             expect(url).not.toContain('get-all-studysets');
             expect(init?.method).toBe('GET');

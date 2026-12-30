@@ -7,6 +7,7 @@ import { useSearchParams } from 'react-router-dom';
 import { QUERY_PARAMS } from 'shared/constants';
 import { exploreFeedOptions, useFeaturedSets } from 'state/api/exploreAPI';
 import { HomeContainer, HomePage, HomePaper } from 'views/Home/HomeStyles';
+import BrowseTextbooks from './BrowseTextbooks';
 import CommunitySection from './CommunitySection';
 import { VisuallyHidden } from 'shared/components/VisuallyHidden/VisuallyHidden';
 import ExploreSearchField from './ExploreSearchField';
@@ -85,7 +86,10 @@ const Explore = () => {
                     {isAuthenticated ? (
                         <PersonalSection searching={searching} />
                     ) : (
-                        <SignUpBanner />
+                        <>
+                            <SignUpBanner />
+                            {!searching && <BrowseTextbooks />}
+                        </>
                     )}
                     {/* Below the empty-library state and the banner too: a
                         new user can still browse public sets. Featured

@@ -13,9 +13,9 @@ Available when your server has textbooks turned on. Admins: see [`QZ_TEXTBOOKS`]
 
 ## Study a chapter
 
-Anyone can open the textbook pages and read a chapter's cards. To try a chapter, select **Try 10 cards** on its page. Nothing you do there is saved. To study the whole chapter, you need an account.
+Anyone can open the textbook pages from **Explore** and read a chapter's cards. To try a chapter, select **Try 10 cards** on its page. Nothing you do there is saved. To study the whole chapter, you need an account.
 
-1. Sign in, then select **Textbooks** on **Home**. **Browse textbooks** on the import page goes to the same place.
+1. Select **Browse textbooks** on **Explore**. If you're signed in and don't have any sets yet, it's called **Start from a textbook**. **Textbooks** on **Home** and **Browse textbooks** on the import page go to the same place.
 2. Find your book. Type part of its title into **Search books**, or select a subject.
 3. Select the book, then a chapter. The chapter's page lists its cards.
 4. Select **Study**. If you don't have a set for the chapter yet, this makes one. It opens in [**Review Due**](/guide/study-modes/#review-due), which starts with a few new cards instead of the whole chapter.

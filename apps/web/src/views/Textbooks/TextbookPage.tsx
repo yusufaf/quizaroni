@@ -256,12 +256,24 @@ const CourseBody = ({
 };
 
 /** A book's chapters in order, and how far the student has got. */
-const TextbookPage = () => (
-    <BookPage title={(book) => book.title} titleLang="en">
-        {(book, headingRef) => (
-            <CourseBody key={book.slug} book={book} headingRef={headingRef} />
-        )}
-    </BookPage>
-);
+const TextbookPage = () => {
+    const { t } = useTranslation();
+    return (
+        <BookPage
+            title={(book) => book.title}
+            // Search engines that run scripts read it.
+            tabTitle={({ title }) => t('textbooks.bookTabTitle', { title })}
+            titleLang="en"
+        >
+            {(book, headingRef) => (
+                <CourseBody
+                    key={book.slug}
+                    book={book}
+                    headingRef={headingRef}
+                />
+            )}
+        </BookPage>
+    );
+};
 
 export default TextbookPage;

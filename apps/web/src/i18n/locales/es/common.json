@@ -1079,6 +1079,7 @@
         "notStarted": "Sin empezar",
         "allStudied": "Has estudiado todas las tarjetas. Próximo repaso: {{when}}.",
         "progressFailed": "No se pudo cargar tu progreso.",
+        "bookTabTitle": "Tarjetas de {{title}}",
         "tryCards_one": "Probar {{count}} tarjeta",
         "tryCards_other": "Probar {{count}} tarjetas",
         "tryPosition": "Tarjeta {{number}} de {{total}}",
