@@ -18,5 +18,5 @@ export * from './imageCredit';
 export * from './textbookCredit';
 export * from './setLanguages';
 export * from './shareLink';
-export type * from './textbooks';
+export * from './textbooks';
 export * from './leaderboards';

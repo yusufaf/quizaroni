@@ -13,6 +13,32 @@ const header = {
     subject: 'science',
     credit,
 };
+const course = {
+    slug: 'pond-spanish',
+    title: 'Pond Spanish',
+    subject: 'languages',
+    credit: {
+        provider: 'uiowa',
+        title: 'Pond Spanish',
+        authors: 'Ada and Ben',
+        license: 'CC BY 4.0',
+        licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+        url: 'https://pressbooks.uiowa.edu/pond-spanish/',
+    },
+    languages: { termLanguage: 'es', definitionLanguage: 'en' },
+};
+const lessons = [
+    {
+        number: 1,
+        label: '01AB',
+        title: 'By the pond',
+        skipped: 1,
+        cards: [
+            { term: 'el pato', definition: 'duck' },
+            { term: 'la rana', definition: 'frog' },
+        ],
+    },
+];
 const NAMES = ['Ducks', 'Newts', 'Reeds', 'Frogs', 'Snails', 'Lilies'];
 const chapters = Array.from({ length: 24 }, (_, i) => ({
     number: i + 1,
@@ -25,7 +51,7 @@ const chapters = Array.from({ length: 24 }, (_, i) => ({
 }));
 
 /**
- * Answers for the textbooks with one invented book. The smoke server runs with
+ * Answers for the textbooks with one invented book and language course. The smoke server runs with
  * them off, and CI must not depend on the real books.
  */
 export async function stubTextbooks(page: Page) {
@@ -36,7 +62,9 @@ export async function stubTextbooks(page: Page) {
     await answer('/status', { enabled: true });
     await answer('', {
         books: [{ ...header, chapters: 24, cards: 72, skipped: 3 }],
+        languageBooks: [{ ...course, chapters: 1, cards: 2, skipped: 1 }],
         unavailable: ['Pebble Studies'],
     });
     await answer(`/${header.slug}`, { ...header, chapters });
+    await answer(`/${course.slug}`, { ...course, chapters: lessons });
 }

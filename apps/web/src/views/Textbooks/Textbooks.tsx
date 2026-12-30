@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     Box,
     Button,
@@ -28,6 +28,7 @@ import {
 import SubjectChips from 'views/Explore/SubjectChips';
 import { parseSubjectParam, withSubject } from 'views/Explore/subjectFilter';
 import NotFound from 'views/NotFound/NotFound';
+import { unitOf } from './textbookSets';
 import TextbooksUnavailable from './TextbooksUnavailable';
 
 // Shorter searches match too many titles to say which book is missing.
@@ -70,7 +71,14 @@ const BookList = ({ list }: { list: TextbookList }) => {
     const { t } = useTranslation();
     // In the URL, so Back from a book returns to the same results.
     const [params, setParams] = useSearchParams();
-    const withBooks = new Set(list.books.map((book) => book.subject));
+    const all = useMemo(
+        () =>
+            [...list.books, ...list.languageBooks].sort((a, b) =>
+                a.title.localeCompare(b.title, 'en')
+            ),
+        [list]
+    );
+    const withBooks = new Set(all.map((book) => book.subject));
     const subjectParam = parseSubjectParam(
         params.get(QUERY_PARAMS.EXPLORE_SUBJECT)
     );
@@ -101,7 +109,7 @@ const BookList = ({ list }: { list: TextbookList }) => {
     }, [search]);
 
     const matches = matcher(search);
-    const books = list.books.filter(
+    const books = all.filter(
         (book) => (!subject || book.subject === subject) && matches(book.title)
     );
     const missing =
@@ -109,7 +117,7 @@ const BookList = ({ list }: { list: TextbookList }) => {
             ? list.unavailable.filter(matches)
             : [];
     const isElsewhere =
-        books.length === 0 && list.books.some((book) => matches(book.title));
+        books.length === 0 && all.some((book) => matches(book.title));
     const setSubject = (next: SubjectId | null) =>
         setParams((prev) => withSubject(prev, next), { replace: true });
 
@@ -156,6 +164,7 @@ const BookList = ({ list }: { list: TextbookList }) => {
                             <Typography variant="body2" color="text.secondary">
                                 {[
                                     t('textbooks.chapterCount', {
+                                        ...unitOf(book),
                                         count: book.chapters,
                                     }),
                                     t('create.cardCount', {

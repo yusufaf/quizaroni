@@ -16,7 +16,7 @@ import NewSetsPanel from 'views/Import/NewSetsPanel';
 import BookPage, { bookPath } from './BookPage';
 import ChapterPicker from './ChapterPicker';
 import { ownedChapters } from './courseProgress';
-import { chapterDecks } from './textbookSets';
+import { chapterDecks, unitOf } from './textbookSets';
 
 type StepsProps = {
     book: Textbook;
@@ -74,7 +74,7 @@ const ChapterSteps = ({ book, isRestart, onCreate }: StepsProps) => {
             >
                 {isChecking
                     ? t('textbooks.checkSets')
-                    : t('textbooks.chooseChapters')}
+                    : t('textbooks.chooseChapters', unitOf(book))}
             </Typography>
             {isChecking ? (
                 <NewSetsPanel
@@ -106,13 +106,16 @@ const ChapterSteps = ({ book, isRestart, onCreate }: StepsProps) => {
 const AddChapters = () => {
     const { t } = useTranslation();
     return (
-        <BookPage backToBook title={() => t('textbooks.addSeveral')}>
+        <BookPage
+            backToBook
+            title={(book) => t('textbooks.addSeveral', unitOf(book))}
+        >
             {(book) => (
                 <ImportRun
                     key={book.slug}
                     origin={`${bookPath(book.slug)}/add`}
                     source="textbook"
-                    moreLabel={t('textbooks.moreChapters')}
+                    moreLabel={t('textbooks.moreChapters', unitOf(book))}
                 >
                     {(start, isRestart) => (
                         <ChapterSteps

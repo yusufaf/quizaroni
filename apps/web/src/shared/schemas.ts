@@ -1098,16 +1098,30 @@ const TextbookHeaderSchema = z.object({
     title: z.string(),
     subject: z.enum(SUBJECT_IDS).catch('other'),
     credit: TextbookCreditSchema,
+    languages: z
+        .object({ termLanguage: z.string(), definitionLanguage: z.string() })
+        .optional(),
+});
+
+const TextbookSummarySchema = TextbookHeaderSchema.extend({
+    chapters: z.number(),
+    cards: z.number(),
+    skipped: z.number(),
 });
 
 export const TextbookListSchema = z.object({
-    books: z.array(
-        TextbookHeaderSchema.extend({
-            chapters: z.number(),
-            cards: z.number(),
-            skipped: z.number(),
-        })
-    ),
+    books: z.array(TextbookSummarySchema),
+    // Missing from an older server's answer. A newer one can list a course
+    // this version can't credit, which must not cost the others.
+    languageBooks: z
+        .array(z.unknown())
+        .catch([])
+        .transform((items) =>
+            items.flatMap((item) => {
+                const book = TextbookSummarySchema.safeParse(item);
+                return book.success ? [book.data] : [];
+            })
+        ),
     unavailable: z.array(z.string()),
 });
 
@@ -1115,6 +1129,7 @@ export const TextbookSchema = TextbookHeaderSchema.extend({
     chapters: z.array(
         z.object({
             number: z.number(),
+            label: z.string().optional(),
             title: z.string(),
             skipped: z.number(),
             cards: z.array(
