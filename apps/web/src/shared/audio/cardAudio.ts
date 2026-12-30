@@ -223,21 +223,43 @@ function loadVoices(): Promise<SpeechSynthesisVoice[]> {
     });
 }
 
+/**
+ * Makes Chrome load its voices, so a later tap finds them ready: speech that
+ * starts long after a tap may be blocked.
+ */
+export function preloadVoices(): void {
+    window.speechSynthesis?.getVoices();
+}
+
 const listenKey = ({ text, lang }: ListenText) => `${lang}:${text}`;
 
 /**
  * Reads a text in its language instead of whatever was playing. Unlike
  * `playSounds`, it never falls back to a voice for another language: hearing a
- * word pronounced wrongly is worse than not hearing it.
+ * word pronounced wrongly is worse than not hearing it. `stop` does nothing once
+ * something else plays.
  */
-export async function listen(
+export function listen(
     what: ListenText,
     preferredURI?: string
-): Promise<Outcome | 'noVoice'> {
+): { stop: () => void; outcome: Promise<Outcome | 'noVoice'> } {
     stopCardAudio();
+    const id = run;
+    return {
+        stop: () => {
+            if (id === run) stopCardAudio();
+        },
+        outcome: readInLanguage(what, id, preferredURI),
+    };
+}
+
+async function readInLanguage(
+    what: ListenText,
+    id: number,
+    preferredURI?: string
+): Promise<Outcome | 'noVoice'> {
     const { speechSynthesis } = window;
     if (!speechSynthesis) return 'noVoice';
-    const id = run;
     setState({ listening: listenKey(what) });
     // Asked for in the tap itself when possible, which Safari needs.
     let voices = speechSynthesis.getVoices();

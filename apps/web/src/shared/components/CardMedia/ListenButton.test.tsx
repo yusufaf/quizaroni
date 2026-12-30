@@ -8,7 +8,7 @@ import {
     screen,
 } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
-import { stopCardAudio } from 'shared/audio/cardAudio';
+import { listen, stopCardAudio } from 'shared/audio/cardAudio';
 import type { CardFileMetadata } from 'shared/types';
 import ClipButtons from './ClipButtons';
 
@@ -122,6 +122,16 @@ it('stops, and forgets the message, when the card changes', async () => {
     await act(async () => {});
     expect(screen.queryByRole('button', { name: STOP })).toBeNull();
     expect(window.speechSynthesis.cancel).toHaveBeenCalled();
+});
+
+it("leaves alone what started after it when it's removed", async () => {
+    const { unmount } = render(side('hola'));
+    await press(LISTEN);
+    // As the next card's recording does, before this card has gone.
+    act(() => void listen({ text: 'adiós', lang: 'es' }));
+    vi.mocked(window.speechSynthesis.cancel).mockClear();
+    unmount();
+    expect(window.speechSynthesis.cancel).not.toHaveBeenCalled();
 });
 
 it('gives way to a recording', () => {

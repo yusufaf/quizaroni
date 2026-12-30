@@ -1,4 +1,5 @@
 import type { SetLanguages } from '@quizaroni/shared-types';
+import { sameLanguage } from 'shared/audio/pickVoice';
 import type { CardSide } from 'shared/types';
 
 /** What to read when someone selects Listen. */
@@ -32,7 +33,7 @@ export const listenTo = (
         languages,
         side === 'term' ? 'definition' : 'term'
     );
-    return lang && other && lang !== other && text.trim()
+    return lang && other && !sameLanguage(lang, other) && text.trim()
         ? { text, lang }
         : undefined;
 };

@@ -9,7 +9,12 @@ import {
 import { dateLocale } from 'i18n/languages';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { listen, stopCardAudio, useIsListening } from 'shared/audio/cardAudio';
+import {
+    listen,
+    preloadVoices,
+    stopCardAudio,
+    useIsListening,
+} from 'shared/audio/cardAudio';
 import type { GetUserResponse } from 'shared/types';
 import type { ListenText } from 'shared/utilities/cardLanguage';
 import { languageName } from 'shared/utilities/languageNames';
@@ -23,30 +28,28 @@ const ListenButton = ({ text, lang }: ListenText) => {
     const queryClient = useQueryClient();
     const listening = useIsListening({ text, lang });
     const [problem, setProblem] = useState<'noVoice' | 'failed'>();
-    const mine = useRef(false);
+    const current = useRef<ReturnType<typeof listen>>();
+    useEffect(preloadVoices, []);
     useEffect(() => {
         setProblem(undefined);
         return () => {
-            if (mine.current) stopCardAudio();
-            mine.current = false;
+            current.current?.stop();
+            current.current = undefined;
         };
     }, [text, lang]);
 
     const start = async () => {
         setProblem(undefined);
-        mine.current = true;
-        const outcome = await listen(
+        const reading = listen(
             { text, lang },
             queryClient.getQueryData<GetUserResponse>(['user'])?.user?.metadata
                 ?.ttsVoice
         );
-        // Something else is playing by now, or another card is shown.
-        if (outcome === 'stopped') return;
-        const shown = mine.current;
-        mine.current = false;
-        if (shown && (outcome === 'noVoice' || outcome === 'failed')) {
-            setProblem(outcome);
-        }
+        current.current = reading;
+        const outcome = await reading.outcome;
+        // Another card is shown by now, or Listen was pressed again.
+        if (current.current !== reading) return;
+        if (outcome === 'noVoice' || outcome === 'failed') setProblem(outcome);
     };
 
     const label = listening

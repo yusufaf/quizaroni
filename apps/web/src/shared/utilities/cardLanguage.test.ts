@@ -16,6 +16,7 @@ describe('listenTo', () => {
         ['no languages', undefined],
         ['one language', { termLanguage: 'es', definitionLanguage: '' }],
         ['twice the same', { termLanguage: 'en', definitionLanguage: 'en' }],
+        ['regions of one', { termLanguage: 'es-MX', definitionLanguage: 'es' }],
     ])('offers nothing for %s', (_name, languages) => {
         expect(listenTo(languages, 'term', 'hola')).toBeUndefined();
     });

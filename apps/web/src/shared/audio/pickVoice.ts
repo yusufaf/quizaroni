@@ -26,9 +26,13 @@ const languageOf = (lang: string): string => {
     return SAME_LANGUAGE[base] ?? base;
 };
 
+/** Whether two tags name one language, in any of its regions. */
+export const sameLanguage = (a: string, b: string): boolean =>
+    languageOf(a) === languageOf(b);
+
 /** Whether a voice reads this language, in any of its regions. */
 export const speaks = (voice: Pick<Voice, 'lang'>, lang: string): boolean =>
-    languageOf(voice.lang) === languageOf(lang);
+    sameLanguage(voice.lang, lang);
 
 /**
  * The voice to read a text with: the account's own voice if it speaks the
