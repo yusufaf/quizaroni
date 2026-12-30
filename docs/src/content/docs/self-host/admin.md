@@ -34,19 +34,19 @@ Signed-in users can [report a public set](/guide/explore/#report-a-set). Reporte
 
 For each set, select one of these:
 
-- **Hide** takes the set off **Explore**, stops its public link and keeps its owner from publishing it again. You're asked to confirm, because only `quizaroni hide --clear` on the server undoes it.
-- **Unpublish** takes the set off **Explore** and stops its public link. The owner can publish it again.
+- **Hide** takes the set off **Explore**, stops its public link, turns off its [share link](/guide/explore/#share-a-set-by-link) and keeps its owner from publishing or sharing it again. You're asked to confirm, because only `quizaroni hide --clear` on the server undoes it.
+- **Unpublish** takes the set off **Explore**, stops its public link and turns off its share link. The owner can publish it again or create a new link.
 - **Dismiss** leaves the set as it is.
 
 Each of them deletes all of the set's reports, and no history is kept. If the set is still public, or becomes public again, the same people can report it again.
 
-**Hide all by owner** appears when the set's owner has other public sets. It takes down all the sets they have public now, in one step, and deletes the reports on those sets. Classes that use them lose access too. If the owner already took the reported set off **Explore**, or it came off because it has too few complete cards, it isn't hidden and stays in the list: select **Hide** on it too. The owner can still publish other sets, within the [limits](/self-host/configuration/#qz_max_published_sets).
+**Hide all by owner** appears when the set's owner has other public sets, on **Explore** or shared by link. It takes down all the sets they have public now, in one step, and deletes the reports on those sets. Classes that use them lose access too. If the owner already took the reported set off **Explore**, or it came off because it has too few complete cards, and it has no share link, it isn't hidden and stays in the list: select **Hide** on it too. The owner can still publish other sets, within the [limits](/self-host/configuration/#qz_max_published_sets).
 
 To undo it, run `quizaroni hide --clear <set>` for each set. The server log lists their ids: read it with `docker compose logs quizaroni`, `journalctl -u quizaroni`, or in the window the server runs in. If you might want to undo it, copy the ids right away: updating the Docker container clears its log.
 
 If nobody has reported an account's sets, use `quizaroni hide <set> --owner` with a link to any of them. See [Command-line tools](#command-line-tools).
 
-**Not public** next to a title means nobody can open the set's public page right now: its owner unpublished it, it has too few complete cards, or publishing is off.
+**Not public** next to a title means nobody can open the set's public page right now: it's off **Explore** and has no share link, or publishing is off.
 
 To get an email when a set is reported, set [`QZ_REPORT_NOTIFY_EMAIL`](/self-host/email/#report-notices).
 
@@ -59,7 +59,7 @@ Student accounts that a teacher created have no email of their own, so none is s
 ### Ban an account
 
 1. Select **Ban** next to the person. Admin accounts don't have this button.
-2. **Also hide their public sets** is ticked. Clear it to leave those sets on Explore.
+2. **Also hide their public sets** is ticked. These are the sets on **Explore** and the ones shared by link. Clear it to leave them as they are.
 3. Select **Ban**.
 
 They're signed out everywhere at once and can't sign in, with a password or with Google or GitHub. After entering the right password, they see a message that the account is banned and to contact you. Their account, study sets and classes are kept, and their Google Drive backups pause.
@@ -93,13 +93,13 @@ The server program has a few admin commands for moderating Explore. They're safe
 ```sh
 quizaroni feature <set>     # show a listed set at the front of Explore's Featured row
 quizaroni feature --clear <set>
-quizaroni unpublish <set>   # take a set off Explore; its owner can publish it again
-quizaroni hide <set>        # take a set down: off Explore and its link, and its owner can't republish it
+quizaroni unpublish <set>   # make a set private: off Explore, and its share link turned off
+quizaroni hide <set>        # take a set down: as unpublish, and its owner can't publish or share it again
 quizaroni hide --clear <set>
-quizaroni hide <set> --owner  # take down every listed set of that set's owner, and print their ids
+quizaroni hide <set> --owner  # take down every public set of that set's owner, and print their ids
 ```
 
-`<set>` is a study set id or its public link, `https://<host>/view/<id>`.
+`<set>` is a study set id, its public link or its share link. Both links look like `https://<host>/view/...`.
 
 `unpublish` and `hide` also delete the set's [reports](#reports), as the buttons on the admin page do.
 

@@ -139,7 +139,7 @@ On the set's page, the buttons under the description include:
 - **Delete Study Set**: delete the set. This can't be undone. A set that's assigned in a class can't be deleted; see [Delete an assigned set](/guide/classes-for-teachers/#delete-an-assigned-set).
 - **Study Set Settings**: rename **Term** and **Definition** for this set, for example to **Question** and **Answer**, and set the languages.
 
-To share a set with everyone, [publish it to Explore](/guide/explore/#publish-a-set).
+To share a set with everyone, [publish it to Explore](/guide/explore/#publish-a-set). To share it only with people you choose, [create a share link](/guide/explore/#share-a-set-by-link).
 
 ## Combine sets
 
