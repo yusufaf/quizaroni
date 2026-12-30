@@ -1,9 +1,7 @@
 import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import {
-    afterAll,
     afterEach,
-    beforeAll,
     describe,
     expect,
     it,
@@ -12,19 +10,7 @@ import { getDatabase, resetDatabase } from './db';
 import { GAMIFICATION_DB_ID } from 'shared/constants';
 import { createInitialGamificationState } from 'shared/utilities/gamification';
 import { newProgress } from 'shared/utilities/srs';
-
-// Assigning TZ re-reads the zone; deleting it does not, so restore by name.
-const useTimeZone = (zone: string) => {
-    const host = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    let previous: string | undefined;
-    beforeAll(() => {
-        previous = process.env.TZ;
-        process.env.TZ = zone;
-    });
-    afterAll(() => {
-        process.env.TZ = previous ?? host;
-    });
-};
+import { useTimeZone } from '../../testing/useTimeZone';
 
 // Schema and SM-2 rows as stored before the FSRS migration.
 async function seedV4(): Promise<void> {

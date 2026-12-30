@@ -211,7 +211,7 @@ export const relaxUnicase = (db: Database): void => {
     db.run('PRAGMA writable_schema = RESET');
 };
 
-const hasTable = (db: Database, name: string): boolean =>
+export const hasTable = (db: Database, name: string): boolean =>
     db.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", [
         name,
     ]).length > 0;
