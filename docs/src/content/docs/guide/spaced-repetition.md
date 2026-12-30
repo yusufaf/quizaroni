@@ -14,7 +14,7 @@ Quizaroni schedules cards with FSRS, a method Anki also offers.
 Every time you answer a card in any study mode, Quizaroni works out when to show it next.
 
 - In **Flashcards** you grade yourself: **Again**, **Hard**, **Good** or **Easy**. Each button shows the gap it would give, such as 3d for three days.
-- In **Multiple Choice** and **Type & Write**, a right answer counts as remembered and a wrong one as forgotten. In **Type & Write**, using hints counts as remembering it less well. An answer you mark with **I was right** counts as **Good** at best.
+- In **Multiple Choice** and **Type & Write**, a right answer counts as remembered and a wrong one as forgotten. In **Type & Write**, using hints counts as remembering it less well. An answer that's right with a note, or that you mark as right yourself, counts as **Good** at best.
 - In **Matching Game**, each pair you match counts as remembered.
 
 Gaps are always whole days. A card you get wrong comes back tomorrow, not later in the same session.

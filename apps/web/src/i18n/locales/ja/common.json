@@ -513,7 +513,7 @@
         "termLanguage": "用語の言語",
         "definitionLanguage": "定義の言語",
         "notSet": "未設定",
-        "hint": "発音に使われます。"
+        "hint": "発音と、入力した答えの判定に使われます。"
     },
     "studysetSettings": {
         "title": "学習セットの設定",
@@ -1056,7 +1056,9 @@
             "selectTile": "タイル 1〜9 を選択",
             "moveHighlight": "ハイライトを移動",
             "confirm": "確認 / 次へ",
-            "submit": "解答を送信"
+            "submit": "解答を送信",
+            "countRight": "正解にする",
+            "countWrong": "不正解にする"
         }
     },
     "pwa": {

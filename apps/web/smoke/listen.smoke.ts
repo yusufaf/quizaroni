@@ -5,13 +5,16 @@ import { post, signInOrSignUp } from './account';
 // A set in two languages offers Listen in the modes that ask one card at a
 // time. Pressing it mustn't flip a flashcard.
 test('a language set can be listened to', async ({ page }) => {
-    // The machine's own voices differ, so the page gets one that speaks Spanish.
+    // The machine's own voices differ, so the page gets its own.
     await page.addInitScript(() => {
         const spoken: string[] = [];
         Object.assign(window, { spoken });
-        const voice = { voiceURI: 'es', name: 'Spanish', lang: 'es-ES' };
+        const voices = [
+            { voiceURI: 'es', name: 'Spanish', lang: 'es-ES' },
+            { voiceURI: 'en', name: 'English', lang: 'en-US' },
+        ];
         const synth = window.speechSynthesis;
-        synth.getVoices = () => [voice] as SpeechSynthesisVoice[];
+        synth.getVoices = () => voices as SpeechSynthesisVoice[];
         synth.speak = (speech) => spoken.push(speech.text);
         // The real one takes only the browser's own voices.
         Object.assign(window, {
@@ -67,6 +70,34 @@ test('a language set can be listened to', async ({ page }) => {
         await listen.click();
         await expect.poll(spoken).toHaveLength(1);
     }
+
+    // Typed answers are checked by language, and focus never leaves the field.
+    const answer = page.getByRole('textbox', { name: 'Your answer' });
+    await page.getByRole('button', { name: /^Spanish → English/ }).click();
+    await expect(page.getByText('Starts with the next card.')).toBeVisible();
+    await page.getByRole('button', { name: "I don't know" }).click();
+    await listen.last().click();
+    await expect.poll(spoken).toHaveLength(2);
+    await page.getByRole('button', { name: 'Next Card' }).click();
+    await expect(page.getByText('Type the answer in Spanish:')).toBeVisible();
+    await answer.click();
+    // Every verb here is one letter from this: close, whichever card it is.
+    const verb = {
+        'to eat': 'comr',
+        'to drink': 'bebr',
+        'to read': 'lerr',
+        'to sleep': 'dormr',
+    };
+    const prompt = await page.locator('p[lang="en"]').first().innerText();
+    await page.keyboard.type(verb[prompt as keyof typeof verb]);
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Close', { exact: true })).toBeVisible();
+    await expect(answer).toBeFocused();
+    // Typing on at once lands in the next card's empty field.
+    await page.keyboard.press('1');
+    await page.keyboard.type('x');
+    await expect(answer).toHaveValue('x');
+    await expect(page.getByText('1 Streak')).toBeVisible();
 
     await study('matching');
     await expect(page.locator('[lang="es"]')).toHaveCount(4);

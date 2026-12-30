@@ -122,7 +122,21 @@
         "difficultyHard": "schwer",
         "feedbackCorrect": "✓ Richtig!",
         "feedbackIncorrect": "✗ Falsch",
-        "dontKnow": "Weiß ich nicht"
+        "dontKnow": "Weiß ich nicht",
+        "feedbackClose": "Fast richtig",
+        "cardSays": "Auf dieser Karte steht",
+        "noteAccents": "Achte auf die Akzente",
+        "noteInFull": "Vollständig",
+        "noteArticle": "Achte auf den Artikel. Auf dieser Karte steht",
+        "noteSpelling": "Achte auf die Schreibweise. Auf dieser Karte steht",
+        "countRight": "Als richtig zählen",
+        "countWrong": "Als falsch zählen",
+        "closeKeys": "Drücke 1 für richtig, 2 für falsch.",
+        "typeInLanguage": "Gib die Antwort ein. Sprache: {{language}}",
+        "accentedLetters": "Buchstaben mit Akzent",
+        "direction": "{{from}} → {{to}}",
+        "switchDirection": "{{direction}}. Sprache der Antwort wechseln: {{language}}.",
+        "startsNextCard": "Gilt ab der nächsten Karte."
     },
     "results": {
         "guestNotSaved": "Diese Sitzung wurde nicht gespeichert.",
@@ -202,7 +216,8 @@
         "reviewSection": "Wiederholungseinstellungen",
         "newCardsPerSession": "Neue Karten pro Sitzung: {{limit}}",
         "newCardsHint": "Gilt ab der nächsten Wiederholungssitzung.",
-        "setByTeacher": "Von deiner Lehrkraft festgelegt"
+        "setByTeacher": "Von deiner Lehrkraft festgelegt",
+        "answerIn": "Antworten auf"
     },
     "unavailable": {
         "noStarred": {

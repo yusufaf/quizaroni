@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import type { CardSide } from 'shared/types';
-import { chooseMark, createMarker, type Evidence } from './checkAnswer';
+import { accentedLetters } from './accentedLetters';
+import {
+    chooseMark,
+    createMarker,
+    findSlip,
+    hintTextFor,
+    type Evidence,
+} from './checkAnswer';
+import { judgeAnswer, typoLimit } from './judgeAnswer';
 
 // Real entries. Spanish: Elementary Spanish I and II, University of Iowa,
 // CC BY 4.0. French, German and Italian: Wikivoyage phrasebooks, CC BY-SA 4.0.
@@ -261,5 +269,86 @@ describe('createMarker', () => {
 
     it('marks a card that has left the set as wrong', () => {
         expect(spanish('la mesa', 'gone')).toBe('wrong');
+    });
+});
+
+describe('findSlip', () => {
+    it.each([
+        ['buenos dias', 'Buenos días', 'es', 'accents'],
+        ['suess', 'süß', 'de', 'accents'],
+        ['mesa', 'la mesa', 'es', 'missing'],
+        ['eau', "l'eau", 'fr', 'missing'],
+        ['sleep', 'to sleep', 'en', 'missing'],
+        ['el mesa', 'la mesa', 'es-MX', 'article'],
+        ['the dog', 'a dog', 'en', 'other'],
+        ['the dog', 'dog', 'en', 'other'],
+        ['el café', 'la cafetería / el café', 'es', 'other'],
+        ['dormir', 'dormir (o-ue)', 'es', 'other'],
+        ['¿Qué tal?', '¿Cómo estás?', 'es', 'other'],
+        ['buenos días', '¡Buenos días!', 'es', undefined],
+    ])('%s for %s (%s) is %s', (typed, card, lang, slip) => {
+        expect(findSlip(typed, card, lang)).toBe(slip);
+    });
+});
+
+describe('hintTextFor', () => {
+    it.each([
+        ['¿Qué tal?', 'es', 'Qué tal'],
+        ['la cafetería / el café', 'es', 'cafetería'],
+        ["l'eau", 'fr', 'eau'],
+        ['el/la estudiante', 'es', 'estudiante'],
+        ['noir/noire', 'fr', 'noir'],
+        ['dormir (o-ue)', 'es', 'dormir'],
+        ['to sleep', 'en', 'sleep'],
+        ['la', 'es', 'la'],
+        ['(?)', 'es', '(?)'],
+    ])('%s (%s) hints at %s', (card, lang, hint) => {
+        expect(hintTextFor(card, lang)).toBe(hint);
+    });
+});
+
+it('offers the accented letters a set uses, and no other script', () => {
+    expect(
+        accentedLetters(['Él', 'mañana', '¿Qué?', '1º', 'がй한'], 'es')
+    ).toEqual(['é', 'ñ']);
+});
+
+describe('judgeAnswer', () => {
+    it.each([
+        // mark, then easy, medium, hard
+        ['correct', 'correct', 'correct', 'correct'],
+        ['note', 'note', 'note', 'wrong'],
+        ['typo', 'note', 'close', 'wrong'],
+        ['part', 'close', 'close', 'wrong'],
+        ['wrong', 'wrong', 'wrong', 'wrong'],
+    ] as const)('%s is %s, %s or %s', (mark, ...verdicts) => {
+        const levels = ['easy', 'medium', 'hard'] as const;
+        expect(
+            levels.map((difficulty) =>
+                judgeAnswer(mark, { difficulty, isAssignment: false })
+            )
+        ).toEqual(verdicts);
+    });
+
+    it('never leaves an assignment open, and keeps its typo limits', () => {
+        const mediumAssignment = {
+            difficulty: 'medium',
+            isAssignment: true,
+        } as const;
+        expect(judgeAnswer('typo', mediumAssignment)).toBe('note');
+        expect(judgeAnswer('part', mediumAssignment)).toBe('wrong');
+        expect(typoLimit(mediumAssignment)).toBe(0.85);
+
+        const cards = [
+            { cardUUID: 'a', term: 'el pollo', definition: 'chicken' },
+        ];
+        const languages = { termLanguage: 'es', definitionLanguage: 'en' };
+        // One slip in seven letters is 86% alike, and two are 71%.
+        const strict = createMarker(cards, languages, 0.85);
+        expect(strict('chiken', 'a', 'definition')).toBe('typo');
+        expect(strict('polo', 'a', 'term')).toBe('wrong');
+        expect(createMarker(cards, languages)('polo', 'a', 'term')).toBe(
+            'typo'
+        );
     });
 });

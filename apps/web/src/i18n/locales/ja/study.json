@@ -117,7 +117,21 @@
         "difficultyHard": "難しい",
         "feedbackCorrect": "✓ 正解！",
         "feedbackIncorrect": "✗ 不正解",
-        "dontKnow": "わからない"
+        "dontKnow": "わからない",
+        "feedbackClose": "惜しい",
+        "cardSays": "このカードの答え",
+        "noteAccents": "アクセント記号を確認してください",
+        "noteInFull": "省略しない形",
+        "noteArticle": "冠詞を確認してください。このカードの答え",
+        "noteSpelling": "つづりを確認してください。このカードの答え",
+        "countRight": "正解にする",
+        "countWrong": "不正解にする",
+        "closeKeys": "正解なら1、不正解なら2を押してください。",
+        "typeInLanguage": "{{language}}で答えを入力してください:",
+        "accentedLetters": "アクセント付きの文字",
+        "direction": "{{from}} → {{to}}",
+        "switchDirection": "{{direction}}。{{language}}で答えるように切り替えます。",
+        "startsNextCard": "次のカードから適用されます。"
     },
     "results": {
         "guestNotSaved": "このセッションは保存されていません。",
@@ -194,7 +208,8 @@
         "reviewSection": "復習の設定",
         "newCardsPerSession": "1回あたりの新規カード数: {{limit}}",
         "newCardsHint": "次回の復習セッションから適用されます。",
-        "setByTeacher": "先生が設定しています"
+        "setByTeacher": "先生が設定しています",
+        "answerIn": "答える言語"
     },
     "unavailable": {
         "noStarred": {

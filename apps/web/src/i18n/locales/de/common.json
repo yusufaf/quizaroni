@@ -521,7 +521,7 @@
         "termLanguage": "Sprache des Begriffs",
         "definitionLanguage": "Sprache der Definition",
         "notSet": "Nicht festgelegt",
-        "hint": "Wird für die Aussprache verwendet."
+        "hint": "Wird für die Aussprache und zum Prüfen getippter Antworten verwendet."
     },
     "studysetSettings": {
         "title": "Lernset-Einstellungen",
@@ -1112,7 +1112,9 @@
             "selectTile": "Kachel 1–9 auswählen",
             "moveHighlight": "Markierung bewegen",
             "confirm": "Bestätigen / weiter",
-            "submit": "Antwort absenden"
+            "submit": "Antwort absenden",
+            "countRight": "Als richtig zählen",
+            "countWrong": "Als falsch zählen"
         }
     },
     "pwa": {

@@ -539,7 +539,7 @@
         "termLanguage": "Idioma del término",
         "definitionLanguage": "Idioma de la definición",
         "notSet": "Sin definir",
-        "hint": "Se usa para la pronunciación."
+        "hint": "Se usa para la pronunciación y para corregir las respuestas escritas."
     },
     "studysetSettings": {
         "title": "Configuración del Set",
@@ -1181,7 +1181,9 @@
             "selectTile": "Seleccionar ficha 1-9",
             "moveHighlight": "Mover resaltado",
             "confirm": "Confirmar / siguiente",
-            "submit": "Enviar respuesta"
+            "submit": "Enviar respuesta",
+            "countRight": "Contar como correcta",
+            "countWrong": "Contar como incorrecta"
         }
     },
     "pwa": {

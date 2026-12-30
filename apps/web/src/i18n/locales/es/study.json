@@ -149,7 +149,21 @@
         "difficultyHard": "difícil",
         "feedbackCorrect": "✓ ¡Correcto!",
         "feedbackIncorrect": "✗ Incorrecto",
-        "dontKnow": "No lo sé"
+        "dontKnow": "No lo sé",
+        "feedbackClose": "Casi",
+        "cardSays": "Esta tarjeta dice",
+        "noteAccents": "Revisa las tildes",
+        "noteInFull": "Completa",
+        "noteArticle": "Revisa el artículo. Esta tarjeta dice",
+        "noteSpelling": "Revisa la ortografía. Esta tarjeta dice",
+        "countRight": "Contar como correcta",
+        "countWrong": "Contar como incorrecta",
+        "closeKeys": "Pulsa 1 para correcta, 2 para incorrecta.",
+        "typeInLanguage": "Escribe la respuesta. Idioma: {{language}}",
+        "accentedLetters": "Letras con tilde",
+        "direction": "{{from}} → {{to}}",
+        "switchDirection": "{{direction}}. Cambiar el idioma de la respuesta: {{language}}.",
+        "startsNextCard": "Se aplica a partir de la próxima tarjeta."
     },
     "results": {
         "guestNotSaved": "Esta sesión no se guardó.",
@@ -229,7 +243,8 @@
         "reviewSection": "Ajustes de repaso",
         "newCardsPerSession": "Tarjetas nuevas por sesión: {{limit}}",
         "newCardsHint": "Se aplica a partir de la próxima sesión de repaso.",
-        "setByTeacher": "Lo decide tu profesor"
+        "setByTeacher": "Lo decide tu profesor",
+        "answerIn": "Responder en"
     },
     "scope": {
         "starred": "Los modos de estudio usan solo tus tarjetas importantes.",

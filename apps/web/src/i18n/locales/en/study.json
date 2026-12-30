@@ -149,7 +149,21 @@
         "difficultyHard": "hard",
         "feedbackCorrect": "✓ Correct!",
         "feedbackIncorrect": "✗ Incorrect",
-        "dontKnow": "I don't know"
+        "dontKnow": "I don't know",
+        "feedbackClose": "Close",
+        "cardSays": "This card says",
+        "noteAccents": "Check the accents",
+        "noteInFull": "In full",
+        "noteArticle": "Check the article. This card says",
+        "noteSpelling": "Check the spelling. This card says",
+        "countRight": "Count as right",
+        "countWrong": "Count as wrong",
+        "closeKeys": "Press 1 for right, 2 for wrong.",
+        "typeInLanguage": "Type the answer in {{language}}:",
+        "accentedLetters": "Accented letters",
+        "direction": "{{from}} → {{to}}",
+        "switchDirection": "{{direction}}. Switch to answering in {{language}}.",
+        "startsNextCard": "Starts with the next card."
     },
     "results": {
         "guestNotSaved": "This session wasn't saved.",
@@ -229,7 +243,8 @@
         "reviewSection": "Review Settings",
         "newCardsPerSession": "New cards per session: {{limit}}",
         "newCardsHint": "Applies to your next Review session.",
-        "setByTeacher": "Set by your teacher"
+        "setByTeacher": "Set by your teacher",
+        "answerIn": "Answer in"
     },
     "scope": {
         "starred": "Study modes use only your important cards.",

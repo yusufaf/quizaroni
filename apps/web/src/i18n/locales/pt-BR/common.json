@@ -522,7 +522,7 @@
         "termLanguage": "Idioma do termo",
         "definitionLanguage": "Idioma da definição",
         "notSet": "Não definido",
-        "hint": "Usado para a pronúncia."
+        "hint": "Usado para a pronúncia e para corrigir respostas digitadas."
     },
     "studysetSettings": {
         "title": "Configurações do Conjunto",
@@ -1113,7 +1113,9 @@
             "selectTile": "Selecionar peça 1-9",
             "moveHighlight": "Mover destaque",
             "confirm": "Confirmar / próximo",
-            "submit": "Enviar resposta"
+            "submit": "Enviar resposta",
+            "countRight": "Contar como certa",
+            "countWrong": "Contar como errada"
         }
     },
     "pwa": {

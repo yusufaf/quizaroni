@@ -74,8 +74,26 @@ const makeSet = (definitions: string[]) =>
         })),
     }) as unknown as StudiedSet;
 
-const show = (definitions: string[], assignmentId?: string) => {
-    const studyset = makeSet(definitions);
+const SPANISH = {
+    studysetUUID: SET,
+    title: 'Spanish',
+    metadata: { termLanguage: 'es', definitionLanguage: 'en' },
+    cards: [
+        ['la mesa', 'table'],
+        ['aburrida', 'boring'],
+        ['Buenos días', 'Good morning'],
+        ['el pollo', 'chicken'],
+    ].map(([term, definition], i) => ({
+        cardUUID: `card-${i}`,
+        term,
+        definition,
+        notes: [],
+    })),
+} as unknown as StudiedSet;
+
+const show = (definitions: string[], assignmentId?: string) =>
+    showSet(makeSet(definitions), assignmentId);
+const showSet = (studyset: StudiedSet, assignmentId?: string) => {
     return render(
         <QueryClientProvider client={new QueryClient()}>
             <MemoryRouter>
@@ -120,7 +138,7 @@ beforeEach(() => {
     localStorage.clear();
     addPendingGrade.mockClear();
     useStudySessionStore.setState({ activeSession: null });
-    useStudySettingsStore.setState({ byMode: {} });
+    useStudySettingsStore.setState({ byMode: {}, directionBySet: {} });
     vi.stubGlobal(
         'fetch',
         vi.fn(() => Promise.resolve(new Response('{}', { status: 401 })))
@@ -344,5 +362,113 @@ describe('the result of a typed answer', () => {
         expect(
             screen.queryByRole('button', { name: /studyMissed/ })
         ).toBeNull();
+    });
+});
+
+describe('a set in two languages', () => {
+    const showSpanish = async (
+        difficulty: string,
+        answerWith = 'term',
+        assignmentId?: string
+    ) => {
+        useStudySettingsStore.setState({
+            byMode: {
+                'type-write': {
+                    difficulty,
+                    shuffleCards: false,
+                    autoAdvance: false,
+                },
+            },
+            directionBySet: { [SET]: answerWith },
+        } as never);
+        showSet(SPANISH, assignmentId);
+        await screen.findByRole('button', { name: 'actions.submitAnswer' });
+    };
+    const direction = () =>
+        screen.getByRole('button', { name: 'typeWriteStudy.switchDirection' });
+
+    it('accepts a missing article with a note, graded Good at best', async () => {
+        await showSpanish('medium');
+        answerNow('mesa');
+        expect(screen.getByText('typeWriteStudy.noteInFull')).toBeTruthy();
+        expect(session()?.answers).toMatchObject([{ correct: true }]);
+        expect(grades()).toEqual(['good']);
+    });
+
+    it.each([
+        ['1', true, 'good'],
+        ['2', false, 'again'],
+    ])(
+        'lets the student decide on a close answer with %s',
+        async (key, correct, grade) => {
+            await showSpanish('medium');
+            answerNow('la mesa');
+            press('Enter');
+            addPendingGrade.mockClear();
+
+            answerNow('aburrido');
+            expect(
+                screen.getByText('typeWriteStudy.feedbackClose')
+            ).toBeTruthy();
+            press('Enter');
+            press(key, { repeat: true });
+            expect(session()?.currentCardIndex).toBe(1);
+            expect(session()?.answers).toHaveLength(1);
+
+            press(key);
+            expect(session()?.currentCardIndex).toBe(2);
+            expect(session()?.answers[1]).toMatchObject({
+                correct,
+                answer: 'aburrido',
+            });
+            expect(grades()).toEqual([grade]);
+        }
+    );
+
+    it('types digits as usual until there is something to decide', async () => {
+        await showSpanish('medium');
+        press('1');
+        expect(session()?.answers).toEqual([]);
+        answerNow('nothing like it');
+        press('1');
+        expect(session()?.currentCardIndex).toBe(0);
+    });
+
+    it('marks a close answer in an assignment by itself', async () => {
+        await showSpanish('medium', 'definition', 'assignment-1');
+        answerNow('tabel');
+        // One slip in five letters is 80% alike, and Medium asks for 85%.
+        expect(session()?.answers).toMatchObject([{ correct: false }]);
+        expect(screen.queryByText('typeWriteStudy.feedbackClose')).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: 'typeWriteStudy.wasRight' })
+        ).toBeNull();
+    });
+
+    it('switches direction from the next card, for this set only', async () => {
+        await showSpanish('medium', 'definition');
+        expect(field().lang).toBe('en');
+        fireEvent.click(direction());
+        expect(field().lang).toBe('en');
+        expect(screen.getByText('typeWriteStudy.startsNextCard')).toBeTruthy();
+        answerNow('table');
+        press('Enter');
+        expect(field().lang).toBe('es');
+        expect(screen.queryByText('typeWriteStudy.startsNextCard')).toBeNull();
+        const { byMode, directionBySet } = useStudySettingsStore.getState();
+        expect(directionBySet).toEqual({ [SET]: 'term' });
+        expect(byMode['type-write']?.answerWith).toBe('definition');
+    });
+
+    it('types an accented letter at the cursor', async () => {
+        await showSpanish('medium');
+        fireEvent.change(field(), { target: { value: 'Buenos das' } });
+        field().setSelectionRange(8, 8);
+        click('í');
+        expect(field().value).toBe('Buenos días');
+        expect(field().selectionStart).toBe(9);
+        // Deleting it again reaches the app too.
+        fireEvent.change(field(), { target: { value: 'Buenos das' } });
+        expect(field().value).toBe('Buenos das');
     });
 });

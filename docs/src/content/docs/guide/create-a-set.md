@@ -139,7 +139,7 @@ In the editor, select **Save Changes** to keep them. In **Study Set Settings** t
 
 Your own [**Text-to-Speech Voice**](/guide/profile-and-settings/) is used when it speaks the language. Otherwise Quizaroni picks one of your device's voices that does. If there's none, it uses your usual voice. Text in parentheses, such as "dormir (o-ue)", isn't read aloud on a side that has a language.
 
-If the two languages are different, the study modes also get a [**Listen**](/guide/study-modes/#listen-to-a-word) button. It never uses a voice for another language.
+If the two languages are different, the study modes also get a [**Listen**](/guide/study-modes/#listen-to-a-word) button. It never uses a voice for another language. [Type & Write](/guide/study-modes/#sets-in-two-languages) also checks typed answers by language, with accents and articles in mind.
 
 **Swap All** in the editor swaps the languages too. People who save a copy of your set get its languages.
 

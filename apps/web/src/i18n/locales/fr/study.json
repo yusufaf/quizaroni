@@ -122,7 +122,21 @@
         "difficultyHard": "difficile",
         "feedbackCorrect": "✓ Correct !",
         "feedbackIncorrect": "✗ Incorrect",
-        "dontKnow": "Je ne sais pas"
+        "dontKnow": "Je ne sais pas",
+        "feedbackClose": "Presque",
+        "cardSays": "Cette carte indique",
+        "noteAccents": "Vérifiez les accents",
+        "noteInFull": "En entier",
+        "noteArticle": "Vérifiez l'article. Cette carte indique",
+        "noteSpelling": "Vérifiez l'orthographe. Cette carte indique",
+        "countRight": "Compter comme juste",
+        "countWrong": "Compter comme fausse",
+        "closeKeys": "Appuyez sur 1 pour juste, 2 pour fausse.",
+        "typeInLanguage": "Tapez la réponse. Langue : {{language}}",
+        "accentedLetters": "Lettres accentuées",
+        "direction": "{{from}} → {{to}}",
+        "switchDirection": "{{direction}}. Changer la langue de la réponse : {{language}}.",
+        "startsNextCard": "À partir de la prochaine carte."
     },
     "results": {
         "guestNotSaved": "Cette session n'a pas été enregistrée.",
@@ -202,7 +216,8 @@
         "reviewSection": "Paramètres de révision",
         "newCardsPerSession": "Nouvelles cartes par session : {{limit}}",
         "newCardsHint": "S'applique à partir de la prochaine session de révision.",
-        "setByTeacher": "Défini par ton enseignant"
+        "setByTeacher": "Défini par ton enseignant",
+        "answerIn": "Répondre en"
     },
     "unavailable": {
         "noStarred": {

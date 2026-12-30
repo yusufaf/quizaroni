@@ -40,7 +40,12 @@ import { useResumeCheck } from './shared/useResumeCheck';
 import { shuffle } from 'shared/utilities/shuffle';
 import { pickCards } from 'shared/utilities/studyCardFilter';
 import { BasePage } from 'styles/AppStyles';
-import { cardTextProps, listenTo } from 'shared/utilities/cardLanguage';
+import {
+    cardTextProps,
+    hasTwoLanguages,
+    listenTo,
+} from 'shared/utilities/cardLanguage';
+import { createMarker } from 'shared/utilities/checkAnswer';
 import { cardTextSx } from 'styles/cardText';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import useHaptics from 'shared/hooks/useHaptics';
@@ -112,7 +117,10 @@ const MultipleChoiceStudy = ({
         STUDY_MODES.MULTIPLE_CHOICE,
         activeSession
     );
-    const changeSettings = useChangeSettings(STUDY_MODES.MULTIPLE_CHOICE, cards);
+    const changeSettings = useChangeSettings(
+        STUDY_MODES.MULTIPLE_CHOICE,
+        cards
+    );
 
     const { light: hapticLight, sessionComplete: hapticSessionComplete } =
         useHaptics({ guest });
@@ -181,9 +189,7 @@ const MultipleChoiceStudy = ({
         [studyset.cards, activeSession?.cards]
     );
     const optionText = (option: QuizOption) =>
-        option.cardUUID
-            ? (cardsByUUID.get(option.cardUUID)?.[side] ?? '')
-            : '';
+        option.cardUUID ? (cardsByUUID.get(option.cardUUID)?.[side] ?? '') : '';
 
     const resetAnswerState = () => {
         setSelectedOption(null);
@@ -222,7 +228,8 @@ const MultipleChoiceStudy = ({
     }, [activeSession?.settings, showFeedback, currentCard]);
 
     // Distractors come from the whole set, so a small subset or a retry
-    // still gets real ones. Repeated or empty texts are skipped before the
+    // still gets real ones. In a language set, another card can hold a second
+    // right answer, which would be marked wrong. Repeated or empty texts are skipped before the
     // three are picked, so no two options read the same.
     const generateOptions = (
         correctCard: CardType,
@@ -240,11 +247,23 @@ const MultipleChoiceStudy = ({
             (card) => card.cardUUID !== correctCard.cardUUID
         );
         const shuffledOthers = shuffle(otherCards);
+        const mark =
+            studyset.metadata && hasTwoLanguages(studyset.metadata)
+                ? createMarker(pool, studyset.metadata)
+                : undefined;
+        const isAlsoRight = (card: CardType) => {
+            const verdict = mark?.(
+                card[answerSide],
+                correctCard.cardUUID,
+                answerSide
+            );
+            return verdict === 'correct' || verdict === 'note';
+        };
 
         for (const card of shuffledOthers) {
             if (options.length === 4) break;
             const text = normalize(card);
-            if (!text || seen.has(text)) continue;
+            if (!text || seen.has(text) || isAlsoRight(card)) continue;
             seen.add(text);
             options.push({
                 cardUUID: card.cardUUID,
@@ -691,20 +710,20 @@ const MultipleChoiceStudy = ({
                                                                     : 400,
                                                         }}
                                                     >
-                                                        {option.placeholderNumber
-                                                            ? t(
-                                                                  'multipleChoice.optionPlaceholder',
-                                                                  {
-                                                                      n: option.placeholderNumber,
-                                                                  },
-                                                              )
-                                                            : (
-                                                                  <CardText
-                                                                      text={optionText(
-                                                                          option
-                                                                      )}
-                                                                  />
-                                                              )}
+                                                        {option.placeholderNumber ? (
+                                                            t(
+                                                                'multipleChoice.optionPlaceholder',
+                                                                {
+                                                                    n: option.placeholderNumber,
+                                                                }
+                                                            )
+                                                        ) : (
+                                                            <CardText
+                                                                text={optionText(
+                                                                    option
+                                                                )}
+                                                            />
+                                                        )}
                                                     </Typography>
                                                 }
                                                 sx={{ width: '100%', m: 0 }}

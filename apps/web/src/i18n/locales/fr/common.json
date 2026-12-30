@@ -522,7 +522,7 @@
         "termLanguage": "Langue du terme",
         "definitionLanguage": "Langue de la définition",
         "notSet": "Non définie",
-        "hint": "Utilisée pour la prononciation."
+        "hint": "Utilisée pour la prononciation et pour vérifier les réponses tapées."
     },
     "studysetSettings": {
         "title": "Paramètres de la liste",
@@ -1113,7 +1113,9 @@
             "selectTile": "Sélectionner la tuile 1-9",
             "moveHighlight": "Déplacer la sélection",
             "confirm": "Confirmer / suivant",
-            "submit": "Valider la réponse"
+            "submit": "Valider la réponse",
+            "countRight": "Compter comme juste",
+            "countWrong": "Compter comme fausse"
         }
     },
     "pwa": {

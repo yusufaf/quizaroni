@@ -53,6 +53,7 @@ const SelfMark = ({
                 sx={{ mb: '1.5rem', '&:focus': { outline: 'none' } }}
             >
                 <AnswerText
+                    label={t('typeWriteStudy.correctAnswer')}
                     answer={answer}
                     textProps={textProps}
                     isLabelHidden

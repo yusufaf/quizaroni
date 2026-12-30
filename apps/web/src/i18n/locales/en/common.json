@@ -538,7 +538,7 @@
         "termLanguage": "Term language",
         "definitionLanguage": "Definition language",
         "notSet": "Not set",
-        "hint": "Used for pronunciation."
+        "hint": "Used for pronunciation and for checking typed answers."
     },
     "studysetSettings": {
         "title": "Studyset Settings",
@@ -1180,7 +1180,9 @@
             "selectTile": "Select tile 1-9",
             "moveHighlight": "Move highlight",
             "confirm": "Confirm / next",
-            "submit": "Submit answer"
+            "submit": "Submit answer",
+            "countRight": "Count as right",
+            "countWrong": "Count as wrong"
         }
     },
     "pwa": {

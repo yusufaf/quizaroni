@@ -19,21 +19,23 @@ export const cardTextProps = (
     side: CardSide
 ) => ({ lang: languageOf(languages, side), dir: 'auto' }) as const;
 
-/**
- * Listen is for learning a language, so only sets whose sides are in two
- * different ones have it.
- */
+/** A set for learning a language: its sides are in two different ones. */
+export const hasTwoLanguages = (
+    languages: SetLanguages | undefined
+): boolean => {
+    const term = languageOf(languages, 'term');
+    const definition = languageOf(languages, 'definition');
+    return !!term && !!definition && !sameLanguage(term, definition);
+};
+
+/** Listen is for learning a language, so only sets for that have it. */
 export const listenTo = (
     languages: SetLanguages | undefined,
     side: CardSide,
     text: string
 ): ListenText | undefined => {
     const lang = languageOf(languages, side);
-    const other = languageOf(
-        languages,
-        side === 'term' ? 'definition' : 'term'
-    );
-    return lang && other && !sameLanguage(lang, other) && text.trim()
+    return lang && hasTwoLanguages(languages) && text.trim()
         ? { text, lang }
         : undefined;
 };
