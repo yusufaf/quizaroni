@@ -28,7 +28,11 @@ import { isPlaceholderEmail } from '../users/placeholder-email';
 import type { AgeCheck } from './age-check';
 import { displayName, NAME_MAX } from './display-name';
 import { oidcPlugin } from './oidc';
-import { OIDC_PROVIDER_ID, SOCIAL_PROVIDER_IDS } from './provider-ids';
+import {
+    MICROSOFT_PROVIDER_ID,
+    OIDC_PROVIDER_ID,
+    SOCIAL_PROVIDER_IDS,
+} from './provider-ids';
 import type { SocialConfig } from './social-config';
 
 export const AUTH_BASE_PATH = '/api/auth';
@@ -259,6 +263,33 @@ function passwordChanged(cfg: AuthConfig, userId: string): void {
     }
 }
 
+/**
+ * Someone may have signed up through Microsoft with an address that isn't
+ * theirs. A password reset hands the account to whoever reads that mailbox, so
+ * the Microsoft sign-in has to stop working, along with any session it opened
+ * since Better Auth ended the others.
+ */
+function dropMicrosoftLink(
+    db: Db,
+    u: { id: string; emailVerified: boolean }
+): void {
+    if (u.emailVerified) return;
+    db.transaction((tx) => {
+        const dropped = tx
+            .delete(account)
+            .where(
+                and(
+                    eq(account.userId, u.id),
+                    eq(account.providerId, MICROSOFT_PROVIDER_ID)
+                )
+            )
+            .returning({ id: account.id })
+            .all();
+        if (dropped.length === 0) return;
+        tx.delete(session).where(eq(session.userId, u.id)).run();
+    });
+}
+
 function rejectUnchangedPassword(body: unknown): void {
     const { currentPassword, newPassword } = (body ?? {}) as {
         currentPassword?: unknown;
@@ -407,6 +438,20 @@ function socialProviders(social: SocialConfig) {
             },
         }),
         ...(social.github && { github: { ...social.github, ...shared } }),
+        ...(social.microsoft && {
+            microsoft: {
+                ...social.microsoft,
+                ...shared,
+                prompt: 'select_account' as const,
+                // Only what the ID token needs: no Graph or offline access.
+                disableDefaultScope: true,
+                scope: ['openid', 'profile', 'email'],
+                disableProfilePhoto: true,
+                // Any tenant can put any address in its tokens, so an email
+                // from Microsoft must never reach an existing account.
+                mapProfileToUser: () => ({ emailVerified: false }),
+            },
+        }),
     };
 }
 
@@ -473,6 +518,7 @@ export function createAuth(cfg: AuthConfig) {
                 );
             },
             onPasswordReset: async ({ user: u }) => {
+                dropMicrosoftLink(cfg.db, u);
                 cfg.mailer.clearOutbox('password_reset', u.email);
                 passwordChanged(cfg, u.id);
             },
@@ -533,7 +579,13 @@ export function createAuth(cfg: AuthConfig) {
                                     'The email on that account cannot be used here.',
                             });
                         }
-                        if (social && !u.emailVerified) {
+                        // A Microsoft email is never verified; such an account
+                        // is no more trusted than an email sign-up.
+                        if (
+                            social &&
+                            !u.emailVerified &&
+                            ctx.params?.id !== MICROSOFT_PROVIDER_ID
+                        ) {
                             throw APIError.from('FORBIDDEN', {
                                 code: 'SOCIAL_EMAIL_UNVERIFIED',
                                 message:

@@ -109,6 +109,16 @@ describe('SocialSignIn', () => {
         expect(screen.getByText('social.or')).toBeTruthy();
     });
 
+    it('offers Microsoft', () => {
+        providers.value = { providers: ['microsoft'], registrationOpen: true };
+        renderSocial('signup');
+        expect(
+            screen.getByRole('button', {
+                name: 'social.continueWith:{"provider":"Microsoft"}',
+            })
+        ).toBeTruthy();
+    });
+
     it('names the OIDC button as the server says, or SSO', () => {
         providers.value = {
             providers: ['oidc'],

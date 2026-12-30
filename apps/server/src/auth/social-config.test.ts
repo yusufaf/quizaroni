@@ -16,6 +16,11 @@ const SECRET = ['s3cret', 'VALUE', 'xyz'].join('-');
 const google = { QZ_GOOGLE_CLIENT_ID: ID, QZ_GOOGLE_CLIENT_SECRET: SECRET };
 const github = { QZ_GITHUB_CLIENT_ID: ID, QZ_GITHUB_CLIENT_SECRET: SECRET };
 
+const microsoft = {
+    QZ_MICROSOFT_CLIENT_ID: ID,
+    QZ_MICROSOFT_CLIENT_SECRET: SECRET,
+};
+
 function configError(
     env: Record<string, string | undefined>,
     minAge?: number
@@ -48,9 +53,14 @@ describe('parseSocialConfig', () => {
         expect(parseSocialConfig(github)).toEqual({
             github: { clientId: ID, clientSecret: SECRET },
         });
+        expect(parseSocialConfig(microsoft)).toEqual({
+            microsoft: { clientId: ID, clientSecret: SECRET },
+        });
         expect(
-            socialProviderIds(parseSocialConfig({ ...google, ...github }))
-        ).toEqual(['google', 'github']);
+            socialProviderIds(
+                parseSocialConfig({ ...microsoft, ...google, ...github })
+            )
+        ).toEqual(['google', 'github', 'microsoft']);
     });
 
     test('trims values', () => {
@@ -83,6 +93,8 @@ describe('parseSocialConfig', () => {
             { QZ_GOOGLE_CLIENT_SECRET: SECRET },
             { QZ_GITHUB_CLIENT_ID: ID },
             { QZ_GITHUB_CLIENT_SECRET: SECRET },
+            { QZ_MICROSOFT_CLIENT_ID: ID },
+            { QZ_MICROSOFT_CLIENT_SECRET: SECRET },
         ];
         for (const env of cases) {
             const { message } = configError(env);
