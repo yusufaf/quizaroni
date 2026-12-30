@@ -71,7 +71,7 @@ const TITLE_MAX = 200;
 const AUTHORS_MAX = 300;
 
 const isProvider = (value: unknown): value is TextbookProvider =>
-    typeof value === 'string' && Object.hasOwn(SOURCES, value);
+    typeof value === 'string' && Object.keys(SOURCES).includes(value);
 
 /**
  * The credit in `value`, rebuilt field by field, or undefined when it isn't
@@ -154,7 +154,7 @@ export const textbookSlug = (credit: TextbookCredit): string =>
         .filter(Boolean)
         .pop()!
         .toLowerCase()
-        .replaceAll('_', '-');
+        .replace(/_/g, '-');
 
 export const isSameTextbook = (a: TextbookCredit, b: TextbookCredit): boolean =>
     bookOf(a) === bookOf(b);
