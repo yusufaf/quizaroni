@@ -460,14 +460,18 @@ describe('rate limits', () => {
         expect((await signIn(h, { body: wrong })).status).toBe(401);
     });
 
-    test('the 6th sign-up from one IP within ten minutes gets 429', async () => {
+    test('a class can sign up from one IP, but the 41st in ten minutes gets 429', async () => {
         const h = await harness();
         setRegistrationMode(h.db, 'open');
         const ip = nextTestIp();
-        for (let i = 0; i < 5; i++) {
-            expect((await signUp(h, {}, { ip })).status).toBe(200);
+        // Refused tries count too, and are quicker than hashing 40 passwords.
+        for (let i = 0; i < 39; i++) {
+            const refused = await signUp(h, { password: 'short' }, { ip });
+            expect(refused.status).toBe(400);
         }
+        expect((await signUp(h, {}, { ip })).status).toBe(200);
         expect((await signUp(h, {}, { ip })).status).toBe(429);
+        expect((await signUp(h)).status).toBe(200);
     });
 });
 

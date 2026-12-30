@@ -43,7 +43,7 @@ Under the QR code, select **Enlarge, print or download**. The QR code, class cod
 Posters and images stop working when you select **New code**, when the code expires, or while you have it turned off.
 
 :::tip
-If your students don't have accounts yet, don't have the whole class sign up at once. The server accepts only five email sign-ups every ten minutes from one network, and a school usually counts as one. Ask students to sign up at home, or [add them from a spreadsheet](#add-students-from-a-spreadsheet).
+If your students don't have accounts yet, one class can sign up together. The server accepts 40 email sign-ups every ten minutes from one network, and a school usually counts as one. Failed tries count too. If several classes start at the same time, ask students to sign up at home, or [add them from a spreadsheet](#add-students-from-a-spreadsheet).
 :::
 
 ### Turn off or replace the code
