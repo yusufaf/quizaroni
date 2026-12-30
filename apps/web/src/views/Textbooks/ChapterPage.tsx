@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
     Alert,
     Button,
@@ -10,12 +11,18 @@ import type { Textbook, TextbookChapter } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import AccountLinks from 'shared/components/AccountLinks/AccountLinks';
 import SetCredit from 'shared/components/SetCredit/SetCredit';
+import {
+    finishAfterSignIn,
+    useFinishAfterSignIn,
+} from 'shared/hooks/useFinishAfterSignIn';
 import BookPage, { bookPath } from './BookPage';
 import ChapterCards from './ChapterCards';
+import TryCards from './TryCards';
 import { useCourse } from './useCourse';
 import { useStudyChapter } from './useStudyChapter';
+
+const TRY_CARDS = 10;
 
 const ChapterBody = ({
     book,
@@ -36,6 +43,10 @@ const ChapterBody = ({
         // Until then, a set studied on another device could be the one to open.
         status === 'loading' ? undefined : chapters?.[index]?.set?.studysetUUID
     );
+
+    useFinishAfterSignIn(path, study);
+    const [trying, setTrying] = useState<'open' | 'closed'>();
+    const tryCards = chapter.cards.slice(0, TRY_CARDS);
 
     const handleCopy = async () => {
         const position = toast.POSITION.BOTTOM_LEFT;
@@ -59,21 +70,27 @@ const ChapterBody = ({
                 ].join(' · ')}
             </Typography>
             <SetCredit credits={[book.credit]} />
-            {isGuest && (
-                <Typography sx={{ mt: 3 }}>
-                    {t('textbooks.guestHint')}
-                </Typography>
-            )}
             <Stack
                 direction="row"
                 useFlexGap
                 flexWrap="wrap"
                 alignItems="center"
                 gap={1}
-                sx={{ mt: isGuest ? 1 : 3, mb: 2 }}
+                sx={{ mt: 3, mb: 2 }}
             >
                 {isGuest ? (
-                    <AccountLinks from={path} />
+                    trying !== 'open' && (
+                        <Button
+                            variant="contained"
+                            // Focus was on the button that closed the cards.
+                            autoFocus={trying === 'closed'}
+                            onClick={() => setTrying('open')}
+                        >
+                            {t('textbooks.tryCards', {
+                                count: tryCards.length,
+                            })}
+                        </Button>
+                    )
                 ) : (
                     <Button
                         variant="contained"
@@ -107,7 +124,33 @@ const ChapterBody = ({
                     {t(error)}
                 </Alert>
             )}
-            <ChapterCards cards={chapter.cards} />
+            {isGuest && trying === 'open' ? (
+                <TryCards
+                    cards={tryCards}
+                    total={chapter.cards.length}
+                    from={path}
+                    onSignIn={() => finishAfterSignIn(path)}
+                    onClose={() => setTrying('closed')}
+                />
+            ) : (
+                <>
+                    {isGuest && (
+                        <Typography sx={{ mb: 2 }}>
+                            <Link
+                                component={RouterLink}
+                                to="/login"
+                                state={{ from: path }}
+                                onClick={() => finishAfterSignIn(path)}
+                            >
+                                {t('textbooks.loginToStudy', {
+                                    count: chapter.cards.length,
+                                })}
+                            </Link>
+                        </Typography>
+                    )}
+                    <ChapterCards cards={chapter.cards} />
+                </>
+            )}
         </>
     );
 };

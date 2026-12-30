@@ -79,7 +79,7 @@ describe('SaveAndStudy', () => {
 
     it('opens the copy already saved on this visit', async () => {
         open(COPY);
-        fireEvent.click(button());
+        fireEvent.click(screen.getByRole('button', { name: 'save.open' }));
         await screen.findByText(`at:/view/${COPY}`);
         expect(fetchMock).not.toHaveBeenCalled();
     });

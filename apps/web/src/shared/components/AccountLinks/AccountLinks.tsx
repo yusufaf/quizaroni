@@ -6,12 +6,14 @@ import { useCanSignUp } from 'state/api/authProvidersAPI';
 type Props = {
     /** The page to come back to. */
     from: string;
+    /** Called when they select one. */
+    onLeave?: () => void;
     /** For a place whose main action is something else. */
     secondary?: boolean;
 };
 
 /** Sign up, where the server allows it, or log in, and come back. */
-const AccountLinks = ({ from, secondary = false }: Props) => {
+const AccountLinks = ({ from, onLeave, secondary = false }: Props) => {
     const { t } = useTranslation('common');
     const canSignUp = useCanSignUp();
     const state = { from };
@@ -27,6 +29,7 @@ const AccountLinks = ({ from, secondary = false }: Props) => {
                     component={RouterLink}
                     to="/signUp"
                     state={state}
+                    onClick={onLeave}
                 >
                     {t('publicView.ctaButton')}
                 </Button>
@@ -36,6 +39,7 @@ const AccountLinks = ({ from, secondary = false }: Props) => {
                 component={RouterLink}
                 to="/login"
                 state={state}
+                onClick={onLeave}
             >
                 {t('nav.login')}
             </Button>

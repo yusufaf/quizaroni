@@ -70,7 +70,13 @@ const SaveAndStudy = ({ studysetUUID, copyUUID }: Props) => {
                 onClick={() => void saveAndStudy()}
                 aria-disabled={isPending || undefined}
             >
-                {t(isPending ? 'save.saving' : 'save.andStudy')}
+                {t(
+                    copyUUID
+                        ? 'save.open'
+                        : isPending
+                          ? 'save.saving'
+                          : 'save.andStudy'
+                )}
             </Button>
         </Paper>
     );

@@ -7,7 +7,13 @@ import {
     beforeEach,
     afterEach,
 } from 'vite-plus/test';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createLightTheme } from 'shared/theme/themes';
@@ -87,6 +93,7 @@ const copyCalls = () =>
 describe('SavePublicSetButton', () => {
     beforeEach(() => {
         authenticated = false;
+        sessionStorage.clear();
         fetchMock = vi.fn(() =>
             respond(200, {
                 message: 'Successfully saved study set',
@@ -116,6 +123,23 @@ describe('SavePublicSetButton', () => {
             );
             fireEvent.click(link);
             expect(fetchMock).not.toHaveBeenCalled();
+        }
+    );
+
+    it.each(['text', 'icon'] as const)(
+        'saves the set once they are back on its page (%s)',
+        async (variant) => {
+            renderButton(variant);
+            fireEvent.click(screen.getByRole('link'));
+            cleanup();
+            authenticated = true;
+
+            renderButton('icon');
+            expect(copyCalls()).toHaveLength(0);
+            cleanup();
+            renderButton('text');
+            await screen.findByRole('button', { name: 'save.saved' });
+            expect(copyCalls()).toHaveLength(1);
         }
     );
 

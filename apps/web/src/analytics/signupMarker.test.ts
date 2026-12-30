@@ -36,14 +36,17 @@ describe('consumeSignupMarker', () => {
         });
     });
 
-    test('says when sign-up began on a public set', () => {
+    test.each([
+        ['/view/some-id', 'public-set'],
+        ['/textbooks/algae/4', 'textbook'],
+    ])('says when sign-up began on %s', (path, source) => {
         const track = vi.fn();
         vi.stubGlobal('umami', { track });
-        history.replaceState(null, '', '/view/some-id?signup=google');
+        history.replaceState(null, '', `${path}?signup=google`);
         consumeSignupMarker();
         expect(track).toHaveBeenCalledWith('signup', {
             method: 'google',
-            source: 'public-set',
+            source,
         });
     });
 

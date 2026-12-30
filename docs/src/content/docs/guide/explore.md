@@ -37,7 +37,7 @@ Select **Save** on a public set, or on its card in **Explore**. You get your own
 
 The copy is separate from the original. Later changes the author makes don't reach it, and labels and notes aren't copied.
 
-If you're not signed in, **Save** takes you to sign in first. Come back to the set and select **Save** again afterwards.
+If you're not signed in, **Save** takes you to sign in first. You then come back to the set, and it's saved for you. **Open in your library** opens your copy.
 
 ## Report a set
 
