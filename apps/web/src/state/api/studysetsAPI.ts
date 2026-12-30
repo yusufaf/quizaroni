@@ -753,22 +753,23 @@ export const useUpdateStudyset = ({
             // that saves cards goes through this hook (#170).
             if (data?.unpublished) {
                 onPublicationChange(data, variables);
-                const gate = data.unpublished.errors.find(
+                const { errors } = data.unpublished;
+                const gate = errors.find(
                     (error) => error.code === 'notEnoughCards'
                 );
+                // First, because adding cards can't solve it.
+                const licenseConflict = errors.some(
+                    (error) => error.code === 'licenseConflict'
+                );
                 toast.warning(
-                    gate
-                        ? t('publish.unpublishedOnSave', {
-                              required: gate.required,
-                              actual: gate.actual,
-                          })
-                        : t(
-                              data.unpublished.errors.some(
-                                  (error) => error.code === 'licenseConflict'
-                              )
-                                  ? 'publish.unpublishedForLicense'
-                                  : 'publish.unpublishSuccess'
-                          ),
+                    licenseConflict
+                        ? t('publish.unpublishedForLicense')
+                        : gate
+                          ? t('publish.unpublishedOnSave', {
+                                required: gate.required,
+                                actual: gate.actual,
+                            })
+                          : t('publish.unpublishSuccess'),
                     { position: toast.POSITION.BOTTOM_LEFT, autoClose: 10000 }
                 );
             }

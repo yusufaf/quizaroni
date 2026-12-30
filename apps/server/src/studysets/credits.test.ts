@@ -101,6 +101,14 @@ describe('sources', () => {
     test.each([
         ['uiowa', SPANISH_CREDIT, 'elementary-spanish-i'],
         ['wikivoyage', PHRASEBOOK_CREDIT, 'french-phrasebook'],
+        [
+            'a hyphenated phrasebook',
+            {
+                ...PHRASEBOOK_CREDIT,
+                url: 'https://en.wikivoyage.org/wiki/Serbo-Croatian_phrasebook',
+            },
+            'serbo-croatian-phrasebook',
+        ],
     ])('reads a credit from %s', (_, credit, slug) => {
         expect(readTextbookCredit({ ...credit, extra: 1 })).toEqual(credit);
         expect(textbookSlug(credit)).toBe(slug);

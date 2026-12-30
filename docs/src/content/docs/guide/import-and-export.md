@@ -154,7 +154,7 @@ If the import page says the download doesn't include study sets, download it aga
 
 The JSON, Markdown and CSV downloads can be imported into Quizaroni again. Use JSON for the most complete copy: CSV brings back only terms, definitions and any textbook credit. Images aren't in any of the files.
 
-If the set has key terms from an OpenStax textbook, every download credits the book, whether or not you tick **Include metadata?**. Importing the JSON, CSV or Markdown file again keeps the credit. A set from more than four books names them all in the file, but a Word or PowerPoint file lists them at the end instead of on each page or slide.
+If the set has cards from a [free textbook](/guide/textbooks/), every download credits the book, whether or not you tick **Include metadata?**. Importing the JSON, CSV or Markdown file again keeps the credit. A set from more than four books names them all in the file, but a Word or PowerPoint file lists them at the end instead of on each page or slide.
 
 ### Excel
 
@@ -180,7 +180,7 @@ A PowerPoint download can have up to 500 cards. For a bigger set, choose another
 
 On the set's page, select **Print**. Pick a layout and what to include, then select **Download PDF**. Choose **Important Only** under **Cards to Print** to print only your starred cards.
 
-If the set has key terms from an OpenStax textbook, the credit is at the bottom of every page. With more than four books, each page says how many, and the list comes after the cards.
+If the set has cards from a [free textbook](/guide/textbooks/), the credit is at the bottom of every page. With more than four books, each page says how many, and the list comes after the cards.
 
 ## Download all your data
 

@@ -46,7 +46,7 @@ const SOURCES: Record<TextbookProvider, Source> = {
     wikivoyage: {
         publisher: 'Wikivoyage',
         licenses: [CC_BY_SA],
-        url: /^https:\/\/en\.wikivoyage\.org\/wiki\/[A-Za-z_]+_phrasebook$/,
+        url: /^https:\/\/en\.wikivoyage\.org\/wiki\/[A-Za-z_-]+_phrasebook$/,
         hasAuthors: false,
     },
 };
