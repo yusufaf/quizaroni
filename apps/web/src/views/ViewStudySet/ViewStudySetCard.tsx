@@ -10,6 +10,7 @@ import { createContext, memo, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAIChatStore } from 'state/stores/aiChat';
 import { BoldTypography, SimpleFlexContainer } from 'styles/AppStyles';
+import { cardTextProps } from 'shared/utilities/cardLanguage';
 import { cardTextSx } from 'styles/cardText';
 import { Card } from 'shared/types';
 import { useTheme } from 'theme/useTheme';
@@ -179,6 +180,7 @@ const CardBody = memo(function CardBody({
                         </Typography>
                     )}
                     <Typography
+                        {...cardTextProps(display, 'term')}
                         sx={{
                             color:
                                 card.textColor && display.textColorVisible
@@ -207,6 +209,7 @@ const CardBody = memo(function CardBody({
                         </Typography>
                     )}
                     <Typography
+                        {...cardTextProps(display, 'definition')}
                         sx={{
                             color:
                                 card.textColor && display.textColorVisible

@@ -30,6 +30,7 @@ import SetCredit from 'components/SetCredit/SetCredit';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
 import type { Note, Studyset } from 'shared/types';
+import { cardTextProps } from 'shared/utilities/cardLanguage';
 import { cardTextSx } from 'styles/cardText';
 import { useClass } from 'state/api/classesAPI';
 import { useGetUser } from 'state/api/usersAPI';
@@ -290,6 +291,7 @@ const ClassStudySet = ({ studyset }: Props) => {
                         <Typography
                             variant="h6"
                             component="h2"
+                            {...cardTextProps(studyset.metadata, 'term')}
                             sx={{ mb: 1.5, ...cardTextSx }}
                         >
                             {card.term}
@@ -303,7 +305,11 @@ const ClassStudySet = ({ studyset }: Props) => {
                         <Typography variant="overline" color="text.secondary">
                             {t('publicView.definition')}
                         </Typography>
-                        <Typography variant="body1" sx={cardTextSx}>
+                        <Typography
+                            variant="body1"
+                            {...cardTextProps(studyset.metadata, 'definition')}
+                            sx={cardTextSx}
+                        >
                             {card.definition}
                         </Typography>
                         <CardMedia

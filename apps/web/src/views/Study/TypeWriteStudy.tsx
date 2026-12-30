@@ -44,6 +44,7 @@ import { sidesFor } from 'shared/utilities/studySettings';
 import { useResumeCheck } from './shared/useResumeCheck';
 import { pickCards } from 'shared/utilities/studyCardFilter';
 import { BasePage } from 'styles/AppStyles';
+import { cardTextProps, listenTo } from 'shared/utilities/cardLanguage';
 import { cardTextSx } from 'styles/cardText';
 import { useTranslation } from 'react-i18next';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
@@ -412,6 +413,10 @@ const TypeWriteStudy = ({
                             <Typography
                                 variant="h5"
                                 component="p"
+                                {...cardTextProps(
+                                    studyset.metadata,
+                                    sides.promptSide
+                                )}
                                 sx={{
                                     fontWeight: 600,
                                     mb: '2rem',
@@ -424,6 +429,11 @@ const TypeWriteStudy = ({
                             <ClipButtons
                                 centered
                                 clips={clipsOn(currentCard.files, sides.promptSide)}
+                                listen={listenTo(
+                                    studyset.metadata,
+                                    sides.promptSide,
+                                    sides.prompt
+                                )}
                             />
 
                             <Typography

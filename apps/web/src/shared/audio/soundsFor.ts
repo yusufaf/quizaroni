@@ -14,7 +14,7 @@ export type Sound = {
 );
 
 // Such as "dormir (o-ue)": a hint, not part of the word.
-const withoutHints = (text: string) => {
+export const withoutHints = (text: string) => {
     let rest = text;
     let before;
     do {

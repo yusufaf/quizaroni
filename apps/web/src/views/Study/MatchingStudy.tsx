@@ -46,6 +46,7 @@ import { VisuallyHidden } from 'shared/components/VisuallyHidden/VisuallyHidden'
 import { shuffle } from 'shared/utilities/shuffle';
 import { pickCards } from 'shared/utilities/studyCardFilter';
 import { BasePage } from 'styles/AppStyles';
+import { cardTextProps } from 'shared/utilities/cardLanguage';
 import { cardTextSx } from 'styles/cardText';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import useHaptics from 'shared/hooks/useHaptics';
@@ -217,6 +218,7 @@ const MatchingStudy = ({
             ({ card, prompt, promptSide }) => ({
                 id: `prompt-${card.cardUUID}`,
                 text: prompt,
+                side: promptSide,
                 column: 'prompt',
                 cardUUID: card.cardUUID,
                 key: tileKey(card, promptSide),
@@ -228,6 +230,7 @@ const MatchingStudy = ({
             ({ card, answer, answerSide }) => ({
                 id: `answer-${card.cardUUID}`,
                 text: answer,
+                side: answerSide,
                 column: 'answer',
                 cardUUID: card.cardUUID,
                 key: tileKey(card, answerSide),
@@ -659,6 +662,11 @@ const MatchingStudy = ({
                                 >
                                     <Typography
                                         variant="body1"
+                                        {...(card.side &&
+                                            cardTextProps(
+                                                studyset.metadata,
+                                                card.side
+                                            ))}
                                         sx={{
                                             fontWeight: 500,
                                             ...cardTextSx,
@@ -769,6 +777,11 @@ const MatchingStudy = ({
                                 >
                                     <Typography
                                         variant="body1"
+                                        {...(card.side &&
+                                            cardTextProps(
+                                                studyset.metadata,
+                                                card.side
+                                            ))}
                                         sx={{
                                             fontWeight: 500,
                                             ...cardTextSx,

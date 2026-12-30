@@ -3,6 +3,8 @@ import { imagesOn } from './cardFiles';
 
 export type MatchTile = {
     id: string;
+    /** The side of the card its text is from, for the text's language. */
+    side?: CardSide;
     text: string;
     // Left column: what is asked; right column: what answers it (#426).
     column: 'prompt' | 'answer';

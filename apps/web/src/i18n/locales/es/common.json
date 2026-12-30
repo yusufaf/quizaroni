@@ -289,6 +289,11 @@
         "addFailed": "No se pudo añadir la imagen. Inténtalo de nuevo o elige otra."
     },
     "cardAudio": {
+        "listen": "Escuchar: {{text}}",
+        "listenShort": "Escuchar",
+        "stopListening": "Detener",
+        "noVoice": "Este dispositivo no tiene voz para este idioma: {{language}}.",
+        "addVoice": "Añadir una voz",
         "playTerm": "Reproducir audio del término",
         "playDefinition": "Reproducir audio de la definición",
         "stopTerm": "Detener audio del término",

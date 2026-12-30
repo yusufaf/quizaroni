@@ -9,6 +9,7 @@ import {
     filesOn,
     imagesOn,
 } from 'shared/utilities/cardFiles';
+import type { ListenText } from 'shared/utilities/cardLanguage';
 import ClipButtons from './ClipButtons';
 
 type Props = Omit<ComponentProps<typeof ImageGallery>, 'files'> & {
@@ -17,14 +18,22 @@ type Props = Omit<ComponentProps<typeof ImageGallery>, 'files'> & {
     side: CardSide;
     /** Leaves out images only: a clip isn't one. */
     hideImages?: boolean;
+    /** Offers to read the side aloud if it has no clip. */
+    listen?: ListenText;
 };
 
 /** The images and audio clips on one side of a card. */
-const CardMedia = ({ files, side, hideImages = false, ...gallery }: Props) => {
+const CardMedia = ({
+    files,
+    side,
+    hideImages = false,
+    listen,
+    ...gallery
+}: Props) => {
     const { t } = useTranslation();
     return (
         <>
-            <ClipButtons clips={clipsOn(files, side)} />
+            <ClipButtons clips={clipsOn(files, side)} listen={listen} />
             {!hideImages && (
                 <ImageGallery files={imagesOn(files, side)} {...gallery} />
             )}

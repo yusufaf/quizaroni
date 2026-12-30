@@ -9,6 +9,9 @@ import {
     useClipState,
 } from 'shared/audio/cardAudio';
 import type { CardFileMetadata } from 'shared/types';
+import type { ListenText } from 'shared/utilities/cardLanguage';
+import ListenButton from './ListenButton';
+import { Item, PlayButton } from './playButton';
 
 const Row = styled('div')({
     display: 'flex',
@@ -16,32 +19,6 @@ const Row = styled('div')({
     gap: '0.5rem',
     marginTop: '0.75rem',
     marginBottom: '0.75rem',
-});
-
-const Item = styled('div')({
-    display: 'flex',
-    alignItems: 'center',
-});
-
-// Takes the text's own color, which is readable on every card face.
-const PlayButton = styled('button')({
-    font: 'inherit',
-    color: 'inherit',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '0.25rem',
-    minWidth: '2.75rem',
-    height: '2.75rem',
-    padding: '0 0.5rem',
-    background: 'none',
-    border: '0.125rem solid currentColor',
-    borderRadius: '1.375rem',
-    cursor: 'pointer',
-    '&:focus-visible': {
-        outline: '0.1875rem solid currentColor',
-        outlineOffset: '0.125rem',
-    },
 });
 
 type ClipButtonProps = {
@@ -119,12 +96,17 @@ const keepPress = (press: Event) => {
     window.addEventListener('pointercancel', release, true);
 };
 
-/** Play buttons for a card side's clips. File names are never shown. */
+/**
+ * Play buttons for a card side's clips, or Listen for a side without any. File
+ * names are never shown.
+ */
 const ClipButtons = ({
     clips,
+    listen,
     centered = false,
 }: {
     clips: CardFileMetadata[];
+    listen?: ListenText;
     centered?: boolean;
 }) => {
     const row = useRef<HTMLDivElement | null>(null);
@@ -134,7 +116,7 @@ const ClipButtons = ({
         row.current = node;
     }, []);
 
-    if (clips.length === 0) return null;
+    if (clips.length === 0 && !listen) return null;
     return (
         // Not a control: it only keeps clicks from flipping the card.
         <Row
@@ -150,6 +132,7 @@ const ClipButtons = ({
                     number={clips.length > 1 ? i + 1 : undefined}
                 />
             ))}
+            {clips.length === 0 && listen && <ListenButton {...listen} />}
         </Row>
     );
 };

@@ -279,6 +279,11 @@
         "addFailed": "Das Bild konnte nicht hinzugefügt werden. Versuche es erneut oder wähle ein anderes."
     },
     "cardAudio": {
+        "listen": "Anhören: {{text}}",
+        "listenShort": "Anhören",
+        "stopListening": "Stoppen",
+        "noVoice": "Dieses Gerät hat keine Stimme für {{language}}.",
+        "addVoice": "Stimme hinzufügen",
         "playTerm": "Audio zum Begriff abspielen",
         "playDefinition": "Audio zur Definition abspielen",
         "stopTerm": "Audio zum Begriff stoppen",

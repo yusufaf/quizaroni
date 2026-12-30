@@ -15,6 +15,14 @@ Every mode records how well you knew each card, which feeds [spaced repetition](
 
 Without an account, you can use every mode except Review Due on [public sets](/guide/explore/#study-a-public-set). Your progress isn't saved, and the flashcard buttons don't show when you'll see a card again.
 
+## Listen to a word
+
+If a set names [two different languages](/guide/create-a-set/#set-the-languages), a speaker button (**Listen**) appears under the card's text in Flashcards and Review Due, and under the question in Multiple Choice and Type & Write. It reads the text in its own language. Select it again to stop.
+
+Text in parentheses isn't read. A side with its own [audio](/guide/create-a-set/#add-audio) has a play button instead.
+
+If Quizaroni says your device has no voice for the language, [add one](/guide/add-a-voice/).
+
 ## Flashcards
 
 Classic flip cards.

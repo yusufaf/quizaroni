@@ -278,6 +278,11 @@
         "addFailed": "画像を追加できませんでした。もう一度試すか、別の画像を選んでください。"
     },
     "cardAudio": {
+        "listen": "聞く: {{text}}",
+        "listenShort": "聞く",
+        "stopListening": "停止",
+        "noVoice": "このデバイスには{{language}}の音声がありません。",
+        "addVoice": "音声を追加",
         "playTerm": "用語の音声を再生",
         "playDefinition": "定義の音声を再生",
         "stopTerm": "用語の音声を停止",

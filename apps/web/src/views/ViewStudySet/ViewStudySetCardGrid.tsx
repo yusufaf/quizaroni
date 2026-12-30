@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { Card } from 'shared/types';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from 'theme/useTheme';
+import { cardTextProps } from 'shared/utilities/cardLanguage';
 import { cardTextSx } from 'styles/cardText';
 import { ViewGridCard, GridCardContent, GridCardSection } from './styles';
 import type { CardDisplay } from './useCardDisplay';
@@ -46,6 +47,7 @@ const ViewStudySetCardGrid = ({ card, display, saveCards }: Props) => {
                         </Typography>
                     )}
                     <Typography
+                        {...cardTextProps(display, 'term')}
                         sx={{
                             color:
                                 card.textColor && display.textColorVisible
@@ -79,6 +81,7 @@ const ViewStudySetCardGrid = ({ card, display, saveCards }: Props) => {
                         </Typography>
                     )}
                     <Typography
+                        {...cardTextProps(display, 'definition')}
                         sx={{
                             color:
                                 card.textColor && display.textColorVisible

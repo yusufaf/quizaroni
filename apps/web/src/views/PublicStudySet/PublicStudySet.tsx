@@ -21,6 +21,7 @@ import AccountLinks from 'shared/components/AccountLinks/AccountLinks';
 import { publicCardFiles } from 'shared/utilities/publicStudyset';
 import ReportSetButton from 'shared/components/ReportSetButton/ReportSetButton';
 import SavePublicSetButton from 'shared/components/SavePublicSetButton/SavePublicSetButton';
+import { cardTextProps } from 'shared/utilities/cardLanguage';
 import { cardTextSx } from 'styles/cardText';
 import GuestStudyModes from './GuestStudyModes';
 import SaveAndStudy from './SaveAndStudy';
@@ -158,6 +159,7 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                         <Typography
                             variant="h6"
                             component="h2"
+                            {...cardTextProps(studyset.languages, 'term')}
                             sx={{ mb: 1.5, ...cardTextSx }}
                         >
                             {card.term}
@@ -175,7 +177,11 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                         <Typography variant="overline" color="text.secondary">
                             {t('publicView.definition')}
                         </Typography>
-                        <Typography variant="body1" sx={cardTextSx}>
+                        <Typography
+                            variant="body1"
+                            {...cardTextProps(studyset.languages, 'definition')}
+                            sx={cardTextSx}
+                        >
                             {card.definition}
                         </Typography>
                         <CardMedia

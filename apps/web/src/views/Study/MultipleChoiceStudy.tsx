@@ -40,6 +40,7 @@ import { useResumeCheck } from './shared/useResumeCheck';
 import { shuffle } from 'shared/utilities/shuffle';
 import { pickCards } from 'shared/utilities/studyCardFilter';
 import { BasePage } from 'styles/AppStyles';
+import { cardTextProps, listenTo } from 'shared/utilities/cardLanguage';
 import { cardTextSx } from 'styles/cardText';
 import { useShortcuts } from 'shared/keyboard/useShortcuts';
 import useHaptics from 'shared/hooks/useHaptics';
@@ -509,6 +510,10 @@ const MultipleChoiceStudy = ({
                         <Typography
                             variant="h5"
                             component="p"
+                            {...cardTextProps(
+                                studyset.metadata,
+                                sides.promptSide
+                            )}
                             sx={{
                                 fontWeight: 600,
                                 mb: '2rem',
@@ -521,6 +526,11 @@ const MultipleChoiceStudy = ({
                         <ClipButtons
                             centered
                             clips={clipsOn(currentCard.files, sides.promptSide)}
+                            listen={listenTo(
+                                studyset.metadata,
+                                sides.promptSide,
+                                sides.prompt
+                            )}
                         />
 
                         {/* Feedback Alert */}
@@ -658,6 +668,11 @@ const MultipleChoiceStudy = ({
                                                 }
                                                 label={
                                                     <Typography
+                                                        {...(!option.placeholderNumber &&
+                                                            cardTextProps(
+                                                                studyset.metadata,
+                                                                sides.answerSide
+                                                            ))}
                                                         sx={{
                                                             ...cardTextSx,
                                                             fontWeight:

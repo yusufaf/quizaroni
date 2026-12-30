@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import type { CardFileMetadata } from 'shared/types';
-import { pickVoice } from './pickVoice';
-import type { Sound } from './soundsFor';
+import type { ListenText } from 'shared/utilities/cardLanguage';
+import { pickVoice, speaks } from './pickVoice';
+import { type Sound, withoutHints } from './soundsFor';
 
 type Clip = Pick<CardFileMetadata, 'signedURL' | 'size'>;
 type Outcome = 'ended' | 'stopped' | 'blocked' | 'failed';
@@ -9,6 +10,8 @@ type State = {
     /** The URL of the clip that is loading or playing. */
     playing: string | undefined;
     failed: ReadonlySet<string>;
+    /** The text that Listen is reading or about to read. */
+    listening: string | undefined;
 };
 
 /**
@@ -19,7 +22,11 @@ type State = {
 export const FULL_LOAD_BYTES = 3_000_000;
 const MAX_LOADED = 20;
 
-let state: State = { playing: undefined, failed: new Set() };
+let state: State = {
+    playing: undefined,
+    failed: new Set(),
+    listening: undefined,
+};
 const listeners = new Set<() => void>();
 const setState = (next: Partial<State>) => {
     state = { ...state, ...next };
@@ -165,7 +172,9 @@ export function stopCardAudio(): void {
         utterance = undefined;
         window.speechSynthesis?.cancel();
     }
-    if (state.playing) setState({ playing: undefined });
+    if (state.playing || state.listening) {
+        setState({ playing: undefined, listening: undefined });
+    }
 }
 
 /**
@@ -198,6 +207,54 @@ export function playSounds(sounds: Sound[], voiceURI?: string): () => void {
     };
 }
 
+const VOICES_WAIT_MS = 2000;
+
+/** The device's voices. Chrome lists none until it has loaded them. */
+function loadVoices(): Promise<SpeechSynthesisVoice[]> {
+    const { speechSynthesis } = window;
+    return new Promise((resolve) => {
+        const done = () => {
+            clearTimeout(timer);
+            speechSynthesis.removeEventListener('voiceschanged', done);
+            resolve(speechSynthesis.getVoices());
+        };
+        const timer = setTimeout(done, VOICES_WAIT_MS);
+        speechSynthesis.addEventListener('voiceschanged', done);
+    });
+}
+
+const listenKey = ({ text, lang }: ListenText) => `${lang}:${text}`;
+
+/**
+ * Reads a text in its language instead of whatever was playing. Unlike
+ * `playSounds`, it never falls back to a voice for another language: hearing a
+ * word pronounced wrongly is worse than not hearing it.
+ */
+export async function listen(
+    what: ListenText,
+    preferredURI?: string
+): Promise<Outcome | 'noVoice'> {
+    stopCardAudio();
+    const { speechSynthesis } = window;
+    if (!speechSynthesis) return 'noVoice';
+    const id = run;
+    setState({ listening: listenKey(what) });
+    // Asked for in the tap itself when possible, which Safari needs.
+    let voices = speechSynthesis.getVoices();
+    if (voices.length === 0) {
+        voices = await loadVoices();
+        if (id !== run) return 'stopped';
+    }
+    const { lang } = what;
+    const voice = pickVoice(voices, { lang, preferredURI });
+    const outcome =
+        voice && speaks(voice, lang)
+            ? await speak(withoutHints(what.text.trim()), lang, preferredURI)
+            : 'noVoice';
+    if (id === run) stopCardAudio();
+    return outcome;
+}
+
 const subscribe = (listener: () => void) => {
     listeners.add(listener);
     return () => listeners.delete(listener);
@@ -207,4 +264,9 @@ const subscribe = (listener: () => void) => {
 export function useClipState({ signedURL }: Clip) {
     const { playing, failed } = useSyncExternalStore(subscribe, () => state);
     return { playing: playing === signedURL, failed: failed.has(signedURL) };
+}
+
+export function useIsListening(what: ListenText): boolean {
+    const { listening } = useSyncExternalStore(subscribe, () => state);
+    return listening === listenKey(what);
 }
