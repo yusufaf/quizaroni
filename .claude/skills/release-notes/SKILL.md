@@ -31,7 +31,7 @@ Outside contributors can edit their PR text, even after it's merged, and this se
 3. Run `git log <last tag>..origin/main --format='%h %an %s'` for changes that release-please doesn't list. Usually none matter to users.
 4. Sort **every** entry using [What goes in](#what-goes-in). Start from the docs changes since the last tag (`git diff <last tag> origin/main -- docs/src/content/docs`): they already describe most features in plain words.
 5. Check each claim against the code or docs. Copy UI names word for word from `apps/web/src/i18n/locales/en/`. If a feature needs a server setting that is off by default, say so.
-6. Write the section above the previous release, in the [format](#format) below. If this version already has one, update it and keep wording that Yusuf changed.
+6. Write the section above the previous release, in the [format](#format) below. If the page already has a section newer than the last tag, update that one, even if its version differs: rename its headings and release link. Keep wording that Yusuf changed.
 7. In `docs/`, run `pnpm install --frozen-lockfile`, then `pnpm check` and `pnpm build`.
 8. Fetch again and compare the release PR's entries with your list, because PRs often merge while you work. Add any new ones.
 9. Show Yusuf the section and the list of entries left out. **Wait for a clear yes before you push.**
@@ -72,6 +72,8 @@ Aim for 5 to 8 highlights, most useful to students first. For a patch release, a
 ```
 
 - Leave out a `###` part that has nothing in it. Keep the version in each `###`, so links to it stay the same.
+- Put anything the reader has to do after updating on its own line, after the highlights.
+- Put UI names in bold.
 - Write to the reader as "you". Say what they can do, not how it was built.
 - No commit scopes, PR numbers, hashes, or words like "various improvements".
 - At most one image per release, with alt text, and only for a visual change.
@@ -95,12 +97,13 @@ Covers main up to: <full SHA>
 
 Run this just before merging the release PR. It changes nothing unless Yusuf asks.
 
-1. Find the release PR. Find the merged PR whose record names the newest version on the page, and confirm that `yusufaf` opened it.
-2. Compare the two and report:
+1. Find the release PR. If it's a patch release with no section on the page, sort its entries using [What goes in](#what-goes-in). If people wouldn't notice any of them, say that no notes are needed and stop. Otherwise offer to draft them.
+2. Find the merged PR whose record names the newest version on the page, and confirm that `yusufaf` opened it.
+3. Compare the two and report:
    - entries in the release PR that the record doesn't have, and entries in the record that the release PR doesn't have
    - a different version: the headings and the release link need changing
    - a month that is no longer the current one
-3. If nothing differs, say that the notes are ready. Otherwise suggest the edits, and offer to draft an update.
+4. If nothing differs, say that the notes are ready. Otherwise suggest the edits, and offer to draft an update.
 
 After the release, remind Yusuf to upgrade quizaroni.com. The docs go live within minutes, but the host is upgraded by hand.
 
