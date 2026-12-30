@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { copyErrorKey } from 'shared/utilities/copyErrorKey';
-import { useCopyPublicStudyset } from 'state/api/studysetsAPI';
+import { useCopyPublicStudyset, useIsCopying } from 'state/api/studysetsAPI';
 
 type Props = {
     studysetUUID: string;
@@ -20,8 +20,10 @@ type Props = {
 const SaveAndStudy = ({ studysetUUID, copyUUID }: Props) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const { mutateAsync, isPending } = useCopyPublicStudyset();
-    // isPending only flips after a render, so a fast double click would
+    const { mutateAsync } = useCopyPublicStudyset();
+    // Counts the page's other Save button, which can start by itself.
+    const isCopying = useIsCopying();
+    // isCopying only flips after a render, so a fast double click would
     // otherwise save two copies.
     const inFlight = useRef(false);
     // Someone who has moved on isn't pulled back to the copy.
@@ -39,6 +41,7 @@ const SaveAndStudy = ({ studysetUUID, copyUUID }: Props) => {
             void navigate(`/view/${copyUUID}`);
             return;
         }
+        if (isCopying) return;
         inFlight.current = true;
         try {
             const { studyset } = await mutateAsync({ studysetUUID });
@@ -68,12 +71,12 @@ const SaveAndStudy = ({ studysetUUID, copyUUID }: Props) => {
                 size="large"
                 startIcon={<BookmarkAddOutlined />}
                 onClick={() => void saveAndStudy()}
-                aria-disabled={isPending || undefined}
+                aria-disabled={isCopying || undefined}
             >
                 {t(
                     copyUUID
                         ? 'save.open'
-                        : isPending
+                        : isCopying
                           ? 'save.saving'
                           : 'save.andStudy'
                 )}

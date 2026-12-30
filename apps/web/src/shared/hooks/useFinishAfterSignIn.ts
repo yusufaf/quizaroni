@@ -1,15 +1,35 @@
 import { useEffect, useRef } from 'react';
 import { useAuth } from 'shared/auth/useAuth';
+import { toReturnPath } from 'shared/utilities/returnPath';
 
 // In this tab's storage rather than the address or router state: a link from
 // elsewhere can't set it, and it survives signing in on Google's page.
 const KEY = 'quizaroni.finishAfterSignIn';
 const MAX_AGE_MS = 60 * 60_000;
 
-/** Call when a visitor leaves `path` to sign in, to finish what they chose. */
-export const finishAfterSignIn = (path: string) => {
+/** Router state for a sign-in link that finishes what they chose on `from`. */
+export const finishState = (from: string) => ({ from, finish: true });
+
+/**
+ * Called with the sign-in page's router state as someone signs in, not when
+ * they leave to do so, since they may not go through with it. A sign-in that
+ * has nothing to finish drops what an abandoned one left.
+ */
+export const keepFinish = (state: unknown) => {
+    const { from, finish } = (state ?? {}) as {
+        from?: unknown;
+        finish?: unknown;
+    };
+    const path = finish === true ? toReturnPath(from) : null;
     try {
-        sessionStorage.setItem(KEY, JSON.stringify({ path, at: Date.now() }));
+        if (path) {
+            sessionStorage.setItem(
+                KEY,
+                JSON.stringify({ path, at: Date.now() })
+            );
+        } else {
+            sessionStorage.removeItem(KEY);
+        }
     } catch {
         // Storage is blocked: they can choose it again.
     }

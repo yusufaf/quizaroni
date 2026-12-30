@@ -20,7 +20,7 @@ Anyone can open the textbook pages and read a chapter's cards. To try a chapter,
 3. Select the book, then a chapter. The chapter's page lists its cards.
 4. Select **Study**. If you don't have a set for the chapter yet, this makes one. It opens in [**Review Due**](/guide/study-modes/#review-due), which starts with a few new cards instead of the whole chapter.
 
-To send someone to a chapter, select **Copy link** on its page. They can read its cards without an account. They can also try the first 10. If they then select **Create a free account** or **Login**, or the link to log in, the chapter's set is made and opens as soon as they're signed in.
+To send someone to a chapter, select **Copy link** on its page. They can read its cards without an account. They can also try the first 10. After the last one they can select **Create a free account** or **Login**, and the chapter's set is made and opens as soon as they're signed in. The link to log in above the chapter's cards does the same.
 
 ## See how far you've got
 

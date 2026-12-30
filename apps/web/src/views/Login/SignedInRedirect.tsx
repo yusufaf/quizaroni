@@ -1,4 +1,6 @@
+import { useLayoutEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import { keepFinish } from 'shared/hooks/useFinishAfterSignIn';
 import { toReturnPath } from 'shared/utilities/returnPath';
 
 // Outside the component, so rendering again doesn't navigate again.
@@ -13,6 +15,8 @@ const JOIN_STATE = { joinClass: true };
  */
 const SignedInRedirect = () => {
     const { state } = useLocation();
+    // A layout effect, so it's kept before Navigate opens the page.
+    useLayoutEffect(() => keepFinish(state), [state]);
     return (
         <Navigate
             to={toReturnPath(state?.from) ?? '/'}

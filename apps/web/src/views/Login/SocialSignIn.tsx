@@ -9,6 +9,7 @@ import {
     startSocialSignIn,
     type SocialProvider,
 } from 'shared/auth/session/sessionClient';
+import { keepFinish } from 'shared/hooks/useFinishAfterSignIn';
 import { toReturnPath } from 'shared/utilities/returnPath';
 import { useAuthProviders } from 'state/api/authProvidersAPI';
 import { authErrorMessage } from './authErrorMessage';
@@ -91,6 +92,8 @@ const SocialSignIn = ({ mode, onError }: Props) => {
                       }
                     : {}),
             });
+            // The router state doesn't survive the provider's page.
+            keepFinish(location.state);
             window.location.assign(url);
         } catch (err) {
             onError(authErrorMessage(err, t));

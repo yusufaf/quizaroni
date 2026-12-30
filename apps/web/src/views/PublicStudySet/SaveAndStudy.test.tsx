@@ -16,6 +16,9 @@ import {
 } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
+import SavePublicSetButton from 'shared/components/SavePublicSetButton/SavePublicSetButton';
+import { ThemeProvider } from '@mui/material/styles';
+import { createLightTheme } from 'shared/theme/themes';
 import SaveAndStudy from './SaveAndStudy';
 
 const SET = '11111111-1111-4111-8111-111111111111';
@@ -30,6 +33,10 @@ const toastMock = vi.hoisted(() => ({
     POSITION: { BOTTOM_LEFT: 'bottom-left' },
 }));
 vi.mock('react-toastify', () => ({ toast: toastMock }));
+
+vi.mock('shared/auth/useAuth', () => ({
+    useAuth: () => ({ isAuthenticated: true }),
+}));
 
 const fetchMock = vi.fn();
 const respond = (status: number, body: unknown) =>
@@ -75,6 +82,32 @@ describe('SaveAndStudy', () => {
         fireEvent.click(button());
         await screen.findByText(`at:/view/${COPY}`);
         expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('waits for a save the other button started', async () => {
+        fetchMock.mockReturnValue(new Promise(() => {}));
+        render(
+            <ThemeProvider theme={createLightTheme()}>
+                <QueryClientProvider client={new QueryClient()}>
+                    <MemoryRouter>
+                        <SavePublicSetButton
+                            studysetUUID={SET}
+                            title="Set"
+                            variant="text"
+                        />
+                        <SaveAndStudy studysetUUID={SET} />
+                    </MemoryRouter>
+                </QueryClientProvider>
+            </ThemeProvider>
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'save.action' }));
+        await waitFor(() =>
+            expect(
+                screen.getAllByRole('button', { name: 'save.saving' })
+            ).toHaveLength(2)
+        );
+        for (const each of screen.getAllByRole('button')) fireEvent.click(each);
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     });
 
     it('opens the copy already saved on this visit', async () => {

@@ -16,6 +16,7 @@ import {
 } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { keepFinish } from 'shared/hooks/useFinishAfterSignIn';
 import { createLightTheme } from 'shared/theme/themes';
 import SavePublicSetButton from './SavePublicSetButton';
 
@@ -119,6 +120,7 @@ describe('SavePublicSetButton', () => {
             expect(JSON.parse(link.getAttribute('data-state') ?? '{}')).toEqual(
                 {
                     from: `/view/${UUID}`,
+                    finish: true,
                 }
             );
             fireEvent.click(link);
@@ -130,7 +132,11 @@ describe('SavePublicSetButton', () => {
         'saves the set once they are back on its page (%s)',
         async (variant) => {
             renderButton(variant);
-            fireEvent.click(screen.getByRole('link'));
+            keepFinish(
+                JSON.parse(
+                    screen.getByRole('link').getAttribute('data-state') ?? '{}'
+                )
+            );
             cleanup();
             authenticated = true;
 

@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
 import { cleanup, renderHook } from '@testing-library/react';
 import {
-    finishAfterSignIn,
+    finishState,
+    keepFinish,
     useFinishAfterSignIn,
 } from './useFinishAfterSignIn';
 
@@ -25,7 +26,7 @@ afterEach(() => {
 });
 
 it('finishes once, on the page they left', () => {
-    finishAfterSignIn('/a');
+    keepFinish(finishState('/a'));
     open('/b', true);
     open(null, true);
     expect(finish).not.toHaveBeenCalled();
@@ -40,7 +41,7 @@ it('does nothing for a page opened from a link', () => {
 });
 
 it('forgets it when they come back without signing in', () => {
-    finishAfterSignIn('/a');
+    keepFinish(finishState('/a'));
     open('/a', false);
     open('/a', true);
     expect(finish).not.toHaveBeenCalled();
@@ -48,7 +49,7 @@ it('forgets it when they come back without signing in', () => {
 
 it('forgets it after an hour', () => {
     vi.useFakeTimers();
-    finishAfterSignIn('/a');
+    keepFinish(finishState('/a'));
     vi.advanceTimersByTime(60 * 60_000);
     open('/a', true);
     expect(finish).not.toHaveBeenCalled();
@@ -56,6 +57,16 @@ it('forgets it after an hour', () => {
 
 it('ignores storage it cannot read', () => {
     sessionStorage.setItem('quizaroni.finishAfterSignIn', 'nonsense');
+    open('/a', true);
+    expect(finish).not.toHaveBeenCalled();
+});
+
+it.each([
+    ['finishes nothing', { from: '/a' }],
+    ['has no state', null],
+])('forgets it at a later sign-in that %s', (_, state) => {
+    keepFinish(finishState('/a'));
+    keepFinish(state);
     open('/a', true);
     expect(finish).not.toHaveBeenCalled();
 });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { StrictMode } from 'react';
+import { StrictMode, useState } from 'react';
 import {
     afterEach,
     beforeAll,
@@ -28,6 +28,7 @@ import { createLightTheme } from 'shared/theme/themes';
 import { HttpError } from 'state/api/apiClient';
 import type { NewStudyset } from 'state/api/studysetsAPI';
 import type { StudyStats } from 'state/local/repositories';
+import SignedInRedirect from 'views/Login/SignedInRedirect';
 import { testBook } from '../../testing/textbooks';
 import ChapterPage from './ChapterPage';
 import TextbookPage from './TextbookPage';
@@ -104,6 +105,16 @@ const Where = () => {
 };
 const where = () => screen.getByTestId('where').textContent;
 
+const SignUp = () => {
+    const [isDone, setIsDone] = useState(false);
+    if (isDone) return <SignedInRedirect />;
+    const signUp = () => {
+        mocks.isAuthenticated = true;
+        setIsDone(true);
+    };
+    return <button onClick={signUp}>Sign up</button>;
+};
+
 const theme = createLightTheme();
 const renderAt = (path: string) =>
     render(
@@ -121,6 +132,7 @@ const renderAt = (path: string) =>
                                 path="/textbooks/:slug/:chapter"
                                 element={<ChapterPage />}
                             />
+                            <Route path="/signUp" element={<SignUp />} />
                             <Route path="*" element={null} />
                         </Routes>
                     </MemoryRouter>
@@ -235,7 +247,7 @@ describe('without an account', () => {
         fireEvent.click(screen.getByRole('button', { name }));
 
     it('lets them try a chapter, then asks for an account', async () => {
-        const { unmount } = renderAt(`${bookPath}/2`);
+        renderAt(`${bookPath}/2`);
         expect(await screen.findByText('Term 2b')).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Study' })).toBeNull();
 
@@ -265,10 +277,7 @@ describe('without an account', () => {
         expect(where()).toBe(`/signUp from ${bookPath}/2`);
         expect(mocks.createSet).not.toHaveBeenCalled();
 
-        unmount();
-        mocks.isAuthenticated = true;
-        setLibrary();
-        renderAt(`${bookPath}/2`);
+        press('Sign up');
         await vi.waitFor(() =>
             expect(where()).toMatch(/^\/study\/.+\/review$/)
         );

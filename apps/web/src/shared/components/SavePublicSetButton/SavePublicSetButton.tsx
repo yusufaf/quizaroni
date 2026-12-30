@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import {
-    finishAfterSignIn,
+    finishState,
     useFinishAfterSignIn,
 } from 'shared/hooks/useFinishAfterSignIn';
 import { copyErrorKey } from 'shared/utilities/copyErrorKey';
@@ -75,8 +75,7 @@ const SavePublicSetButton = ({
         const loginProps = {
             component: RouterLink,
             to: '/login',
-            state: { from: page },
-            onClick: () => finishAfterSignIn(page),
+            state: finishState(page),
         };
         return variant === 'icon' ? (
             <Tooltip title={t('save.action')}>

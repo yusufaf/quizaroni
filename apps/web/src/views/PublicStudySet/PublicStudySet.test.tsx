@@ -184,6 +184,7 @@ describe('PublicStudySet', () => {
         expect(save.getAttribute('href')).toBe('/login');
         expect(JSON.parse(save.getAttribute('data-state') ?? '{}')).toEqual({
             from: `/view/${ID}`,
+            finish: true,
         });
     });
 

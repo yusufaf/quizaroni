@@ -10,8 +10,6 @@ type Props = {
     total: number;
     /** The chapter's page, to come back to. */
     from: string;
-    /** Called when they leave to sign up or log in. */
-    onSignIn: () => void;
     onClose: () => void;
 };
 
@@ -20,7 +18,7 @@ type Props = {
  * stores nothing: progress saved on the device would go to whichever account
  * signs in there next.
  */
-const TryCards = ({ cards, total, from, onSignIn, onClose }: Props) => {
+const TryCards = ({ cards, total, from, onClose }: Props) => {
     const { t } = useTranslation();
     const [index, setIndex] = useState(0);
     const [isShown, setIsShown] = useState(false);
@@ -75,7 +73,7 @@ const TryCards = ({ cards, total, from, onSignIn, onClose }: Props) => {
                     </Typography>
                 )}
             </Box>
-            {isDone && <AccountLinks from={from} onLeave={onSignIn} />}
+            {isDone && <AccountLinks from={from} finish />}
             <Stack
                 direction="row"
                 useFlexGap

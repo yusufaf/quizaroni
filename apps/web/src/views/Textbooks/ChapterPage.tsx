@@ -13,7 +13,7 @@ import { Link as RouterLink, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import SetCredit from 'shared/components/SetCredit/SetCredit';
 import {
-    finishAfterSignIn,
+    finishState,
     useFinishAfterSignIn,
 } from 'shared/hooks/useFinishAfterSignIn';
 import BookPage, { bookPath } from './BookPage';
@@ -129,7 +129,6 @@ const ChapterBody = ({
                     cards={tryCards}
                     total={chapter.cards.length}
                     from={path}
-                    onSignIn={() => finishAfterSignIn(path)}
                     onClose={() => setTrying('closed')}
                 />
             ) : (
@@ -139,8 +138,7 @@ const ChapterBody = ({
                             <Link
                                 component={RouterLink}
                                 to="/login"
-                                state={{ from: path }}
-                                onClick={() => finishAfterSignIn(path)}
+                                state={finishState(path)}
                             >
                                 {t('textbooks.loginToStudy', {
                                     count: chapter.cards.length,
