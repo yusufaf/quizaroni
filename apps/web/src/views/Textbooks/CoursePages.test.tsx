@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { StrictMode } from 'react';
+import { StrictMode, useState } from 'react';
 import {
     afterEach,
     beforeAll,
@@ -28,6 +28,7 @@ import { createLightTheme } from 'shared/theme/themes';
 import { HttpError } from 'state/api/apiClient';
 import type { NewStudyset } from 'state/api/studysetsAPI';
 import type { StudyStats } from 'state/local/repositories';
+import SignedInRedirect from 'views/Login/SignedInRedirect';
 import { testBook } from '../../testing/textbooks';
 import ChapterPage from './ChapterPage';
 import TextbookPage from './TextbookPage';
@@ -104,6 +105,16 @@ const Where = () => {
 };
 const where = () => screen.getByTestId('where').textContent;
 
+const SignUp = () => {
+    const [isDone, setIsDone] = useState(false);
+    if (isDone) return <SignedInRedirect />;
+    const signUp = () => {
+        mocks.isAuthenticated = true;
+        setIsDone(true);
+    };
+    return <button onClick={signUp}>Sign up</button>;
+};
+
 const theme = createLightTheme();
 const renderAt = (path: string) =>
     render(
@@ -121,6 +132,7 @@ const renderAt = (path: string) =>
                                 path="/textbooks/:slug/:chapter"
                                 element={<ChapterPage />}
                             />
+                            <Route path="/signUp" element={<SignUp />} />
                             <Route path="*" element={null} />
                         </Routes>
                     </MemoryRouter>
@@ -206,6 +218,7 @@ afterEach(() => {
 
 describe('without an account', () => {
     beforeEach(() => {
+        sessionStorage.clear();
         mocks.isAuthenticated = false;
         // Left from an account that has just signed out.
         setLibrary(setFor(1));
@@ -230,14 +243,56 @@ describe('without an account', () => {
         ).toBeNull();
     });
 
-    it('shows a chapter, and asks for an account to study it', async () => {
+    const press = (name: string) =>
+        fireEvent.click(screen.getByRole('button', { name }));
+
+    it('lets them try a chapter, then asks for an account', async () => {
         renderAt(`${bookPath}/2`);
-        expect(await screen.findByText('Term 2a')).toBeTruthy();
+        expect(await screen.findByText('Term 2b')).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Study' })).toBeNull();
+
+        press('Try 2 cards');
+        expect(screen.getByText('Card 1 of 2')).toBeTruthy();
+        expect(screen.queryByText('Definition 2a')).toBeNull();
+        expect(document.activeElement?.getAttribute('role')).toBe('group');
+        press('Show answer');
+        expect(screen.getByText('Definition 2a')).toBeTruthy();
+        press('Next card');
+        expect(screen.getByText('Term 2b')).toBeTruthy();
+        expect(screen.queryByText('Term 2a')).toBeNull();
+        press('Show answer');
+        press('Next card');
+        expect(
+            screen.getByText(/^With an account, you can study all 2 cards\./)
+        ).toBeTruthy();
+        press('Try again');
+        expect(screen.getByText('Card 1 of 2')).toBeTruthy();
+        for (let i = 0; i < 2; i++) {
+            press('Show answer');
+            press('Next card');
+        }
         fireEvent.click(
             screen.getByRole('link', { name: 'Create a free account' })
         );
         expect(where()).toBe(`/signUp from ${bookPath}/2`);
+        expect(mocks.createSet).not.toHaveBeenCalled();
+
+        press('Sign up');
+        await vi.waitFor(() =>
+            expect(where()).toMatch(/^\/study\/.+\/review$/)
+        );
+        expect(mocks.createSet).toHaveBeenCalledTimes(1);
+        mocks.loadProgress.mockClear();
+        mocks.getStudyStats.mockClear();
+    });
+
+    it('goes back to the list of cards', async () => {
+        renderAt(`${bookPath}/2`);
+        await screen.findByText('Term 2b');
+        press('Try 2 cards');
+        press('Show all cards');
+        expect(screen.getByText('Definition 2b')).toBeTruthy();
+        expect(document.activeElement?.textContent).toBe('Try 2 cards');
     });
 });
 

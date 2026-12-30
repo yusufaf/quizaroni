@@ -36,6 +36,15 @@ const Footer = () => {
                         {t('nav.docs')}
                         <NewTabHint />
                     </Link>
+                    <Link
+                        variant="body2"
+                        color="inherit"
+                        href={docsUrl('/whats-new/')}
+                        {...docsLinkProps}
+                    >
+                        {t('nav.whatsNew')}
+                        <NewTabHint />
+                    </Link>
                     {privacyUrl && (
                         <Link
                             variant="body2"

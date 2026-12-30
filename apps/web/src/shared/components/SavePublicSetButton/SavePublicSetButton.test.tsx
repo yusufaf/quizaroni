@@ -7,9 +7,16 @@ import {
     beforeEach,
     afterEach,
 } from 'vite-plus/test';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { keepFinish } from 'shared/hooks/useFinishAfterSignIn';
 import { createLightTheme } from 'shared/theme/themes';
 import SavePublicSetButton from './SavePublicSetButton';
 
@@ -87,6 +94,7 @@ const copyCalls = () =>
 describe('SavePublicSetButton', () => {
     beforeEach(() => {
         authenticated = false;
+        sessionStorage.clear();
         fetchMock = vi.fn(() =>
             respond(200, {
                 message: 'Successfully saved study set',
@@ -112,10 +120,32 @@ describe('SavePublicSetButton', () => {
             expect(JSON.parse(link.getAttribute('data-state') ?? '{}')).toEqual(
                 {
                     from: `/view/${UUID}`,
+                    finish: true,
                 }
             );
             fireEvent.click(link);
             expect(fetchMock).not.toHaveBeenCalled();
+        }
+    );
+
+    it.each(['text', 'icon'] as const)(
+        'saves the set once they are back on its page (%s)',
+        async (variant) => {
+            renderButton(variant);
+            keepFinish(
+                JSON.parse(
+                    screen.getByRole('link').getAttribute('data-state') ?? '{}'
+                )
+            );
+            cleanup();
+            authenticated = true;
+
+            renderButton('icon');
+            expect(copyCalls()).toHaveLength(0);
+            cleanup();
+            renderButton('text');
+            await screen.findByRole('button', { name: 'save.saved' });
+            expect(copyCalls()).toHaveLength(1);
         }
     );
 

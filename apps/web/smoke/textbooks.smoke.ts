@@ -101,6 +101,11 @@ test('lets a visitor read a chapter, and brings them back to study it', async ({
         page.getByRole('button', { name: 'Study', exact: true })
     ).toHaveCount(0);
 
+    await page.getByRole('button', { name: 'Try 3 cards' }).click();
+    for (let i = 0; i < 3; i++) {
+        await page.getByRole('button', { name: 'Show answer' }).click();
+        await page.getByRole('button', { name: 'Next card' }).click();
+    }
     await page.getByRole('link', { name: 'Login' }).click();
     await page.getByLabel(/email/i).first().fill('textbooks@example.com');
     await page
@@ -108,8 +113,6 @@ test('lets a visitor read a chapter, and brings them back to study it', async ({
         .first()
         .fill('smoke-account-1');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/textbooks\/pond-life-2e\/6$/);
-    await page.getByRole('button', { name: 'Study', exact: true }).click();
     await expect(page).toHaveURL(/\/study\/[0-9a-f-]+\/review$/);
 });
 

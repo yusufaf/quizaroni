@@ -137,6 +137,18 @@ describe('SocialSignIn', () => {
         });
     });
 
+    it('keeps what to finish while at the provider', async () => {
+        fetchMock.mockImplementation(async () => respond({ url: GOOGLE_URL }));
+        renderSocial('login', { from: '/view/abc', finish: true });
+        expect(sessionStorage).toHaveLength(0);
+        fireEvent.click(screen.getByRole('button', { name: /Google/ }));
+        await waitFor(() => expect(assign).toHaveBeenCalled());
+        expect(sessionStorage.getItem('quizaroni.finishAfterSignIn')).toContain(
+            '"path":"/view/abc"'
+        );
+        sessionStorage.clear();
+    });
+
     it('starts a sign-up with requestSignUp and the sign-up error page', async () => {
         fetchMock.mockResolvedValue(
             respond({ url: 'https://github.com/login/oauth/authorize?x=1' })

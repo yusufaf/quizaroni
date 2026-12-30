@@ -11,8 +11,8 @@ export type SetSource =
     | 'copy'
     | 'textbook';
 
-/** Whether sign-up began on a public set's page, however the visitor found it. */
-export type SignupSource = 'public-set' | 'other';
+/** Whether sign-up began on a public set's or a textbook's page, however the visitor found it. */
+export type SignupSource = 'public-set' | 'textbook' | 'other';
 
 /** Each event's data. Enum values and counts only: never a title, UUID, card text, email or user ID. */
 export type AnalyticsEvents = {

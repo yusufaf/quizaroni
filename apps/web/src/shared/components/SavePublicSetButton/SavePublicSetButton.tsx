@@ -5,6 +5,10 @@ import { useAuth } from 'shared/auth/useAuth';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import {
+    finishState,
+    useFinishAfterSignIn,
+} from 'shared/hooks/useFinishAfterSignIn';
 import { copyErrorKey } from 'shared/utilities/copyErrorKey';
 import { useCopyPublicStudyset } from 'state/api/studysetsAPI';
 import { TileAction } from 'views/Explore/ExploreStyles';
@@ -19,8 +23,8 @@ type Props = {
 
 /**
  * Saves someone else's public set into the viewer's library (#140). A
- * logged-out visitor is sent to login and back to the set; there's no
- * automatic save after login. Never `disabled`, so keyboard focus stays put
+ * logged-out visitor is sent to login and back to the set's page, which then
+ * saves it. Never `disabled`, so keyboard focus stays put
  * while a save is pending or done.
  */
 const SavePublicSetButton = ({
@@ -36,34 +40,6 @@ const SavePublicSetButton = ({
     // isPending only flips after a render, so a fast double click would
     // otherwise send two saves.
     const inFlight = useRef(false);
-
-    if (!isAuthenticated) {
-        const loginProps = {
-            component: RouterLink,
-            to: '/login',
-            state: { from: `/view/${studysetUUID}` },
-        };
-        return variant === 'icon' ? (
-            <Tooltip title={t('save.action')}>
-                <TileAction
-                    size="small"
-                    {...loginProps}
-                    aria-label={t('save.cardLabel', { title })}
-                >
-                    <BookmarkAddOutlined fontSize="small" />
-                </TileAction>
-            </Tooltip>
-        ) : (
-            <Button
-                variant="contained"
-                size="small"
-                startIcon={<BookmarkAddOutlined />}
-                {...loginProps}
-            >
-                {t('save.action')}
-            </Button>
-        );
-    }
 
     const save = () => {
         if (inFlight.current || saved) return;
@@ -90,6 +66,38 @@ const SavePublicSetButton = ({
                 inFlight.current = false;
             });
     };
+
+    const page = `/view/${studysetUUID}`;
+    // Not the icon on Explore's cards: they come back to the set's page.
+    useFinishAfterSignIn(variant === 'text' ? page : null, save);
+
+    if (!isAuthenticated) {
+        const loginProps = {
+            component: RouterLink,
+            to: '/login',
+            state: finishState(page),
+        };
+        return variant === 'icon' ? (
+            <Tooltip title={t('save.action')}>
+                <TileAction
+                    size="small"
+                    {...loginProps}
+                    aria-label={t('save.cardLabel', { title })}
+                >
+                    <BookmarkAddOutlined fontSize="small" />
+                </TileAction>
+            </Tooltip>
+        ) : (
+            <Button
+                variant="contained"
+                size="small"
+                startIcon={<BookmarkAddOutlined />}
+                {...loginProps}
+            >
+                {t('save.action')}
+            </Button>
+        );
+    }
 
     const busy = isPending || saved;
     const icon = saved ? <BookmarkAdded /> : <BookmarkAddOutlined />;

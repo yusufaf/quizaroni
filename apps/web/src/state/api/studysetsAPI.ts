@@ -3,6 +3,7 @@ import {
     QueryState,
     useQuery,
     type NetworkMode,
+    useIsMutating,
     useMutation,
     useQueryClient,
     UseQueryOptions,
@@ -388,9 +389,15 @@ export const useDuplicateStudyset = () => {
     });
 };
 
+const COPY_KEY = ['copy-public-studyset'];
+
+/** Whether a public set is being saved, by any button. */
+export const useIsCopying = () => useIsMutating({ mutationKey: COPY_KEY }) > 0;
+
 export const useCopyPublicStudyset = () => {
     const queryClient = useQueryClient();
     return useMutation({
+        mutationKey: COPY_KEY,
         mutationFn: async ({ studysetUUID }: CopyPublicStudysetRequest) => {
             const data = await fetchJson(
                 `${BASE_API_URL}/studysets/copy-public-studyset`,

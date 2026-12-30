@@ -2,6 +2,11 @@
 
 Versioning is one repo-wide line via release-please (`release-please-config.json`, `.release-please-manifest.json`): a single `quizaroni` component at the root, tagged `vX.Y.Z`. The release PR also bumps the `apps/web`, `apps/server` and `apps/api` package.json versions. Publishing a release runs `.github/workflows/release.yml`, which attaches the five binaries and pushes `ghcr.io/yusufaf/quizaroni`. The `web-v*`/`api-v*` tags are history from before the switch.
 
+## User-facing release notes
+
+- https://docs.quizaroni.com/whats-new/ (`docs/src/content/docs/whats-new.md`) tells users what changed. `/release-notes` (`.claude/skills/release-notes/SKILL.md`) drafts it. Only Yusuf can start it, so remind him before a release PR is merged: run `/release-notes`, merge its PR, then run `/release-notes check`.
+- Don't edit the release PR by hand. release-please rebuilds it and the edits are lost.
+
 ## Milestones
 
 - One GitHub milestone per release, named to match the tag: `v0.4.0`.

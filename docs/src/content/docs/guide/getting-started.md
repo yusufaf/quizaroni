@@ -48,7 +48,7 @@ On the right are icons that show whether your progress is synced, sign you out (
 
 While you have no sets, **Home** shows **Create Your First Study Set** and **Import Cards**. Later, **Import Cards** stays above your sets.
 
-**Help & docs**, in that menu (the side menu on phones) and at the bottom of the page, opens these docs in a new tab.
+**Help & docs**, in that menu (the side menu on phones) and at the bottom of the page, opens these docs in a new tab. **What's new**, next to it, lists [what changed in each release](/whats-new/).
 
 **Feedback**, in the same menu, sends a message to the people who run your server, if they've turned it on. Type it in the **Feedback** box and select **Submit**. **Report a bug on GitHub** in that dialog opens a new issue on the Quizaroni project instead.
 
