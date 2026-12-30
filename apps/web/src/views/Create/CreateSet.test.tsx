@@ -307,6 +307,31 @@ describe('CreateSet card editor', () => {
         expect(terms()).toEqual(['edited', 'term c']);
     });
 
+    it('undoes each deletion once, most recent first (#811)', () => {
+        renderCreateSet();
+        const undo = () =>
+            fireEvent.keyDown(document, {
+                key: 'z',
+                ctrlKey: true,
+                altKey: true,
+            });
+
+        fireEvent.click(
+            screen.getAllByLabelText('create.deleteCard')[1] as Element
+        );
+        fireEvent.click(
+            screen.getAllByLabelText('create.deleteCard')[0] as Element
+        );
+        expect(terms()).toEqual(['term c']);
+
+        undo();
+        expect(terms()).toEqual(['term a', 'term c']);
+        undo();
+        expect(terms()).toEqual(['term a', 'term b', 'term c']);
+        undo();
+        expect(terms()).toEqual(['term a', 'term b', 'term c']);
+    });
+
     it('adds a card below the clicked one, and not below the last card', () => {
         renderCreateSet();
         expect(screen.getAllByTitle('create.addCardBelow')).toHaveLength(2);
