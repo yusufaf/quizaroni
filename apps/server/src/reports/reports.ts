@@ -15,7 +15,12 @@ const TITLE_MAX_CHARS = 200;
 
 export type ReportResult =
     | { status: 'not_found' | 'own_set' | 'already_reported' }
-    | { status: 'created'; firstOpen: boolean; title: string };
+    | {
+          status: 'created';
+          firstOpen: boolean;
+          studysetUUID: string;
+          title: string;
+      };
 
 export type ReportedSetView = {
     studysetUUID: string;
@@ -83,7 +88,12 @@ export function createReport(
                 .all();
             return inserted.length === 0
                 ? { status: 'already_reported' }
-                : { status: 'created', firstOpen: !open, title: set.title };
+                : {
+                      status: 'created',
+                      firstOpen: !open,
+                      studysetUUID: set.studysetUUID,
+                      title: set.title,
+                  };
         },
         { behavior: 'immediate' }
     );

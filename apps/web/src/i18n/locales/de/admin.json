@@ -58,9 +58,9 @@
         "dismiss": "Verwerfen",
         "dismissFor": "Verwerfen: Meldungen zu {{title}}",
         "confirmTitle": "{{title}} ausblenden?",
-        "confirmBody": "Das Lernset verschwindet aus „Entdecken“, sein öffentlicher Link funktioniert nicht mehr und sein Besitzer kann es nicht erneut veröffentlichen. Rückgängig machen lässt sich das nur mit quizaroni hide --clear auf dem Server.",
+        "confirmBody": "Das Lernset verschwindet aus „Entdecken“, sein öffentlicher Link und sein Freigabelink funktionieren nicht mehr und sein Besitzer kann es nicht erneut veröffentlichen oder teilen. Rückgängig machen lässt sich das nur mit quizaroni hide --clear auf dem Server.",
         "confirmOwnerTitle": "Alle öffentlichen Lernsets von {{name}} ausblenden?",
-        "confirmOwnerBody": "Öffentliche Lernsets: {{total}}. Sie verschwinden aus „Entdecken“, ihre öffentlichen Links funktionieren nicht mehr und ihr Besitzer kann sie nicht erneut veröffentlichen. Auch Kurse, die sie verwenden, verlieren den Zugriff. Rückgängig machen lässt sich das nur mit quizaroni hide --clear auf dem Server, für jedes Lernset einzeln. Die IDs der Lernsets stehen im Serverprotokoll.",
+        "confirmOwnerBody": "Öffentliche Lernsets: {{total}}. Sie verschwinden aus „Entdecken“, ihre öffentlichen Links und Freigabelinks funktionieren nicht mehr und ihr Besitzer kann sie nicht erneut veröffentlichen oder teilen. Auch Kurse, die sie verwenden, verlieren den Zugriff. Rückgängig machen lässt sich das nur mit quizaroni hide --clear auf dem Server, für jedes Lernset einzeln. Die IDs der Lernsets stehen im Serverprotokoll.",
         "hidden": "{{title}} ist ausgeblendet.",
         "ownerHidden": "Alle öffentlichen Lernsets von {{name}} sind ausgeblendet.",
         "unpublished": "{{title}} ist nicht mehr veröffentlicht.",
@@ -129,7 +129,7 @@
             "body": "Die Person wird überall abgemeldet und kann sich nicht mehr anmelden. Ihr Konto und ihre Lernsets bleiben erhalten, und du kannst sie jederzeit entsperren.",
             "hideSets": "Auch ihre öffentlichen Lernsets ausblenden ({{total}})",
             "hideAnySets": "Auch ihre öffentlichen Lernsets ausblenden",
-            "hideSetsHelp": "Die Lernsets verschwinden aus „Entdecken“, ihre öffentlichen Links funktionieren nicht mehr und Kurse, die sie verwenden, verlieren den Zugriff. Durch das Entsperren kommen sie nicht zurück: Das geht nur mit quizaroni hide --clear auf dem Server, für jedes Lernset einzeln. Die IDs der Lernsets stehen im Serverprotokoll.",
+            "hideSetsHelp": "Die Lernsets verschwinden aus „Entdecken“, ihre öffentlichen Links und Freigabelinks funktionieren nicht mehr und Kurse, die sie verwenden, verlieren den Zugriff. Durch das Entsperren kommen sie nicht zurück: Das geht nur mit quizaroni hide --clear auf dem Server, für jedes Lernset einzeln. Die IDs der Lernsets stehen im Serverprotokoll.",
             "failed": "Diese Person konnte nicht gesperrt werden. Versuche es erneut."
         }
     }

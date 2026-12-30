@@ -31,6 +31,7 @@ const message = (
         to: OPS,
         publicUrl: 'https://quiz.example.org',
         studysetUUID: ID,
+        ref: ID,
         title: 'Bones',
         reason: 'copyright',
         details: 'Copied from a textbook.',
@@ -48,6 +49,7 @@ describe('reportNoticeMessage', () => {
             '',
             'Title: Bones',
             `Link: https://quiz.example.org/view/${ID}`,
+            `Study set id: ${ID}`,
             'Reason: Copyright infringement',
             'Details: Copied from a textbook.',
             'Time: 2026-12-01T10:00:00.000Z',
@@ -57,6 +59,12 @@ describe('reportNoticeMessage', () => {
             '',
             'You get this email because QZ_REPORT_NOTIFY_EMAIL is set on this server.',
         ]);
+    });
+
+    test('a set opened by its share link is named by its id too', () => {
+        const token = 'ab'.repeat(16);
+        const { text } = message({ ref: token });
+        expect(text).toContain(`/view/${token}\nStudy set id: ${ID}\n`);
     });
 
     test('a title or details cannot add lines', () => {

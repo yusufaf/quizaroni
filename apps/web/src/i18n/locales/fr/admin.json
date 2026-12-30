@@ -58,9 +58,9 @@
         "dismiss": "Ignorer",
         "dismissFor": "Ignorer les signalements de {{title}}",
         "confirmTitle": "Masquer {{title}} ?",
-        "confirmBody": "La liste disparaît d'Explorer, son lien public ne fonctionne plus et son propriétaire ne peut plus la publier. Seule la commande quizaroni hide --clear sur le serveur permet d'annuler.",
+        "confirmBody": "La liste disparaît d'Explorer, son lien public et son lien de partage ne fonctionnent plus et son propriétaire ne peut plus la publier ni la partager. Seule la commande quizaroni hide --clear sur le serveur permet d'annuler.",
         "confirmOwnerTitle": "Masquer toutes les listes publiques de {{name}} ?",
-        "confirmOwnerBody": "Listes publiques : {{total}}. Elles disparaissent d'Explorer, leurs liens publics ne fonctionnent plus et leur propriétaire ne peut plus les publier. Les classes qui les utilisent perdent aussi l'accès. Seule la commande quizaroni hide --clear sur le serveur permet d'annuler, une liste à la fois. Les identifiants des listes figurent dans le journal du serveur.",
+        "confirmOwnerBody": "Listes publiques : {{total}}. Elles disparaissent d'Explorer, leurs liens publics et de partage ne fonctionnent plus et leur propriétaire ne peut plus les publier ni les partager. Les classes qui les utilisent perdent aussi l'accès. Seule la commande quizaroni hide --clear sur le serveur permet d'annuler, une liste à la fois. Les identifiants des listes figurent dans le journal du serveur.",
         "hidden": "{{title}} est masquée.",
         "ownerHidden": "Toutes les listes publiques de {{name}} sont masquées.",
         "unpublished": "{{title}} n'est plus publiée.",
@@ -129,7 +129,7 @@
             "body": "Cette personne est déconnectée partout et ne peut plus se connecter. Son compte et ses listes sont conservés, et vous pouvez la débannir à tout moment.",
             "hideSets": "Masquer aussi ses listes publiques ({{total}})",
             "hideAnySets": "Masquer aussi ses listes publiques",
-            "hideSetsHelp": "Les listes disparaissent d'Explorer, leurs liens publics ne fonctionnent plus et les classes qui les utilisent perdent l'accès. Débannir ne les rétablit pas : seule la commande quizaroni hide --clear sur le serveur le permet, une liste à la fois. Les identifiants des listes figurent dans le journal du serveur.",
+            "hideSetsHelp": "Les listes disparaissent d'Explorer, leurs liens publics et de partage ne fonctionnent plus et les classes qui les utilisent perdent l'accès. Débannir ne les rétablit pas : seule la commande quizaroni hide --clear sur le serveur le permet, une liste à la fois. Les identifiants des listes figurent dans le journal du serveur.",
             "failed": "Impossible de bannir cet utilisateur. Réessayez."
         }
     }

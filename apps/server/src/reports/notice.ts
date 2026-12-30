@@ -19,6 +19,8 @@ const REASON_LABELS: Record<ReportReason, string> = {
 
 type ReportEvent = {
     studysetUUID: string;
+    /** What opened it, in /view/<ref>: its id or its share link's token. */
+    ref: string;
     title: string;
     reason: ReportReason;
     details: string | null;
@@ -34,7 +36,9 @@ export function reportNoticeMessage(
             `A study set was reported on the Quizaroni server at ${o.publicUrl}.`,
             '',
             `Title: ${oneLine(o.title).trim() || '(untitled)'}`,
-            `Link: ${o.publicUrl}/view/${o.studysetUUID}`,
+            `Link: ${o.publicUrl}/view/${o.ref}`,
+            // Still finds the set once its owner turns the share link off.
+            `Study set id: ${o.studysetUUID}`,
             `Reason: ${REASON_LABELS[o.reason]}`,
             ...(o.details === null ? [] : [`Details: ${oneLine(o.details)}`]),
             `Time: ${o.at.toISOString()}`,

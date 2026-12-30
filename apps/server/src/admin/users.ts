@@ -21,8 +21,10 @@ export type AdminUserView = {
     joinedAt: string;
     methods: SignInMethod[];
     studysets: number;
-    /** How many of those are public now; QZ_PUBLISH being off isn't counted. */
-    /** Sets anyone can open: on Explore or by a share link. */
+    /**
+     * How many of those are public now, on Explore or by a share link;
+     * QZ_PUBLISH being off isn't counted.
+     */
     listedSets: number;
     bannedAt: string | null;
 };

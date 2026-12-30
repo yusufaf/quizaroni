@@ -58,9 +58,9 @@
         "dismiss": "Descartar",
         "dismissFor": "Descartar las denuncias de {{title}}",
         "confirmTitle": "¿Ocultar {{title}}?",
-        "confirmBody": "El set sale de Explorar, su enlace público deja de funcionar y su propietario no puede volver a publicarlo. Solo se puede deshacer con quizaroni hide --clear en el servidor.",
+        "confirmBody": "El set sale de Explorar, su enlace público y su enlace para compartir dejan de funcionar y su propietario no puede volver a publicarlo ni compartirlo. Solo se puede deshacer con quizaroni hide --clear en el servidor.",
         "confirmOwnerTitle": "¿Ocultar todos los sets públicos de {{name}}?",
-        "confirmOwnerBody": "Sets públicos: {{total}}. Salen de Explorar, sus enlaces públicos dejan de funcionar y su propietario no puede volver a publicarlos. Las clases que los usan también pierden el acceso. Solo se puede deshacer con quizaroni hide --clear en el servidor, set por set. Los ID de los sets aparecen en el registro del servidor.",
+        "confirmOwnerBody": "Sets públicos: {{total}}. Salen de Explorar, sus enlaces públicos y para compartir dejan de funcionar y su propietario no puede volver a publicarlos ni compartirlos. Las clases que los usan también pierden el acceso. Solo se puede deshacer con quizaroni hide --clear en el servidor, set por set. Los ID de los sets aparecen en el registro del servidor.",
         "hidden": "{{title}} está oculto.",
         "ownerHidden": "Todos los sets públicos de {{name}} están ocultos.",
         "unpublished": "{{title}} ya no está publicado.",
@@ -140,7 +140,7 @@
             "body": "Se cierra su sesión en todas partes y no puede volver a iniciarla. Su cuenta y sus sets se conservan, y puedes desbloquear a esta persona en cualquier momento.",
             "hideSets": "Ocultar también sus sets públicos ({{total}})",
             "hideAnySets": "Ocultar también sus sets públicos",
-            "hideSetsHelp": "Los sets salen de Explorar, sus enlaces públicos dejan de funcionar y las clases que los usan pierden el acceso. Desbloquear no los recupera: solo se puede con quizaroni hide --clear en el servidor, set por set. Los ID de los sets aparecen en el registro del servidor.",
+            "hideSetsHelp": "Los sets salen de Explorar, sus enlaces públicos y para compartir dejan de funcionar y las clases que los usan pierden el acceso. Desbloquear no los recupera: solo se puede con quizaroni hide --clear en el servidor, set por set. Los ID de los sets aparecen en el registro del servidor.",
             "failed": "No se pudo bloquear a este usuario. Inténtalo de nuevo."
         }
     }

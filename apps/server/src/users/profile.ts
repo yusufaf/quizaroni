@@ -42,7 +42,7 @@ export type UserDataExport = {
     version: 1;
     exportedAt: string;
     user: UserView & { name: string; role: string };
-    studysets?: StudysetView[];
+    studysets?: Omit<StudysetView, 'shareToken'>[];
 };
 
 export class MetadataTooLargeError extends Error {
@@ -319,7 +319,12 @@ export function buildUserDataExport(
         exportedAt: now.toISOString(),
         user: { ...view, name: account.name, role: account.role },
         ...(options.includeStudysets
-            ? { studysets: listStudysets(db, userId) }
+            ? {
+                  // People pass this file on; a live link would go with it.
+                  studysets: listStudysets(db, userId).map(
+                      ({ shareToken: _shareToken, ...set }) => set
+                  ),
+              }
             : {}),
     };
 }

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { closeDatabase, type Db, openDatabase } from '../db';
 import { account, session, user, userProfile } from '../db/schema';
+import { shareStudyset } from '../studysets/share-link';
 import { createStudyset, getStudyset } from '../studysets/store';
 import {
     DEFAULT_NOTIFICATION_PREFERENCES,
@@ -455,13 +456,15 @@ describe('buildUserDataExport', () => {
         expect(text).not.toContain('session-token-value');
     });
 
-    test("adds the user's own sets when asked", () => {
+    // Someone who gets the file must not get a live link with it.
+    test("adds the user's own sets when asked, without share links", () => {
         const db = freshDb();
         const a = addUser(db, 'a');
         const b = addUser(db, 'b');
         const own = createStudyset(db, a);
         createStudyset(db, b);
         if (own.status !== 'ok') throw new Error('create failed');
+        shareStudyset(db, a, own.studyset.studysetUUID);
         const exported = buildUserDataExport(db, a, {
             includeStudysets: true,
         });

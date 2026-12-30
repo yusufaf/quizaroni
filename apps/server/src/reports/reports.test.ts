@@ -50,7 +50,12 @@ describe('createReport', () => {
         const reporterId = addUser(d, 'r1');
         expect(
             report(d, id, reporterId, { reason: 'copyright', details: 'p. 3' })
-        ).toEqual({ status: 'created', firstOpen: true, title: 'Bones' });
+        ).toEqual({
+            status: 'created',
+            firstOpen: true,
+            studysetUUID: id,
+            title: 'Bones',
+        });
         expect(rows(d)).toEqual([
             {
                 studysetUUID: id,

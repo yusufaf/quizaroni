@@ -214,6 +214,13 @@ const OwnedStudySet = (props: Props) => {
     serverRead.data?.studyset?.studysetUUID === studysetUUID;
   // Someone else's set (or a missing one): show the read-only public view (#133).
   const isOutsideLibrary = isHttpStatus(serverRead.error, 404);
+  // Your own share link opens your set, not the page others see.
+  const ownSharedSetId = isOutsideLibrary
+    ? studysets.find((set) => set.shareToken === studysetUUID)?.studysetUUID
+    : undefined;
+  useEffect(() => {
+    if (ownSharedSetId) navigate(`/view/${ownSharedSetId}`, { replace: true });
+  }, [ownSharedSetId]);
 
   const { mutate: updateStudySet } = useUpdateStudyset();
   // lastViewed is a background write the user didn't ask for, so it fails
@@ -376,6 +383,7 @@ const OwnedStudySet = (props: Props) => {
 
   const padding = getPadding();
 
+  if (ownSharedSetId) return null;
   if (isOutsideLibrary) {
     return <OutsideLibrarySet studysetUUID={studysetUUID} />;
   }

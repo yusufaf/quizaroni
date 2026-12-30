@@ -55,6 +55,7 @@ vi.mock('react-toastify', async (importOriginal) => ({
 let routeId = ID1;
 let routeState: unknown = null;
 // Mocked like the other component tests until #102 moves them to MemoryRouter.
+const navigateMock = vi.hoisted(() => vi.fn());
 vi.mock('react-router-dom', () => {
     const FakeLink = ({
         to,
@@ -69,7 +70,7 @@ vi.mock('react-router-dom', () => {
         </a>
     );
     return {
-        useNavigate: () => vi.fn(),
+        useNavigate: () => navigateMock,
         useParams: () => ({ id: routeId }),
         useLocation: () => ({
             pathname: `/view/${routeId}`,
@@ -183,6 +184,7 @@ const json = (status: number, body: unknown) =>
 
 type GetStudysetHandler = (requestedId: string) => Promise<Response>;
 let getStudyset: GetStudysetHandler;
+let librarySets: unknown[] = [];
 type PublicHandler = () => Promise<Response>;
 let getPublicStudyset: PublicHandler;
 type UpdateHandler = (requestedId: string) => Promise<Response>;
@@ -207,7 +209,7 @@ const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
         return json(200, DEFAULT_USER_RESPONSE);
     }
     if (url.endsWith('/studysets/get-all-studysets')) {
-        return json(200, { studysets: [] });
+        return json(200, { studysets: librarySets });
     }
     if (url.endsWith('/studysets/get-studyset')) {
         const { studysetUUID } = JSON.parse(String(init?.body ?? '{}'));
@@ -271,6 +273,8 @@ const renderView = (seed?: (qc: QueryClient) => void) => {
 
 beforeEach(() => {
     routeId = ID1;
+    librarySets = [];
+    navigateMock.mockClear();
     routeState = null;
     aiEnabled = false;
     teacherStatus = () => json(200, { enabled: false });
@@ -459,6 +463,32 @@ describe('ViewStudySet for a set outside your library', () => {
         expect(callsTo('/studysets/get-studyset')).toHaveLength(1);
         expect(updateCalls()).toHaveLength(0);
         expect(qc.getMutationCache().getAll()).toHaveLength(0);
+    });
+
+    it.each([
+        ['opens your own set', 'ab'.repeat(16), true],
+        ["stays on the page for someone else's", 'cd'.repeat(16), false],
+    ])('a share link: %s', async (_name, shareToken, redirects) => {
+        authenticated = true;
+        routeId = 'ab'.repeat(16);
+        librarySets = [ownedSet(ID1, { shareToken })];
+        getStudyset = () => json(404, { message: 'not found' });
+        getPublicStudyset = () => json(200, { studyset: publicSet() });
+        renderView();
+
+        if (redirects) {
+            await waitFor(() =>
+                expect(navigateMock).toHaveBeenCalledWith(`/view/${ID1}`, {
+                    replace: true,
+                })
+            );
+            expect(
+                screen.queryByRole('button', { name: 'save.action' })
+            ).toBeNull();
+        } else {
+            await screen.findByRole('button', { name: 'save.action' });
+            expect(navigateMock).not.toHaveBeenCalled();
+        }
     });
 
     // A prefix invalidation of ['studysets'] refetched the 404'd set, which

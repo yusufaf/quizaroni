@@ -109,7 +109,8 @@ export function reportRoutes(
                     case 'created':
                         if (result.firstOpen) {
                             notify?.({
-                                studysetUUID,
+                                studysetUUID: result.studysetUUID,
+                                ref: studysetUUID,
                                 title: result.title,
                                 reason,
                                 details,

@@ -58,9 +58,9 @@
         "dismiss": "Dismiss",
         "dismissFor": "Dismiss the reports on {{title}}",
         "confirmTitle": "Hide {{title}}?",
-        "confirmBody": "The set comes off Explore, its public link stops working and its owner can't publish it again. Only quizaroni hide --clear on the server can undo this.",
+        "confirmBody": "The set comes off Explore, its public link and share link stop working and its owner can't publish or share it again. Only quizaroni hide --clear on the server can undo this.",
         "confirmOwnerTitle": "Hide all public sets by {{name}}?",
-        "confirmOwnerBody": "Public sets: {{total}}. They come off Explore, their public links stop working and their owner can't publish them again. Any classes using them lose access too. Only quizaroni hide --clear on the server can undo this, one set at a time. The server log lists the set ids.",
+        "confirmOwnerBody": "Public sets: {{total}}. They come off Explore, their public links and share links stop working and their owner can't publish or share them again. Any classes using them lose access too. Only quizaroni hide --clear on the server can undo this, one set at a time. The server log lists the set ids.",
         "hidden": "{{title}} is hidden.",
         "ownerHidden": "All public sets by {{name}} are hidden.",
         "unpublished": "{{title}} is unpublished.",
@@ -140,7 +140,7 @@
             "body": "They're signed out everywhere and can't sign in. Their account and study sets are kept, and you can unban them at any time.",
             "hideSets": "Also hide their public sets ({{total}})",
             "hideAnySets": "Also hide their public sets",
-            "hideSetsHelp": "The sets come off Explore, their public links stop working and any classes using them lose access. Unbanning doesn't bring them back: only quizaroni hide --clear on the server can, one set at a time. The server log lists the set ids.",
+            "hideSetsHelp": "The sets come off Explore, their public links and share links stop working and any classes using them lose access. Unbanning doesn't bring them back: only quizaroni hide --clear on the server can, one set at a time. The server log lists the set ids.",
             "failed": "Could not ban this user. Try again."
         }
     }
