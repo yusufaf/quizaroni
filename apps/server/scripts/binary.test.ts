@@ -155,6 +155,21 @@ function run(args: string[], extraEnv: Record<string, string> = {}) {
     };
 }
 
+// Windows can keep a stopped program's files locked for a moment, and Bun
+// ignores rmSync's maxRetries.
+async function removeDir(dir: string) {
+    const deadline = Date.now() + 10_000;
+    for (;;) {
+        try {
+            rmSync(dir, { recursive: true, force: true });
+            return;
+        } catch (error) {
+            if (Date.now() > deadline) throw error;
+            await Bun.sleep(100);
+        }
+    }
+}
+
 describe.skipIf(!BINARY)('standalone binary', () => {
     beforeAll(() => {
         // The binary reports its real path, so expand 8.3 short names and symlinks.
@@ -180,20 +195,7 @@ describe.skipIf(!BINARY)('standalone binary', () => {
         });
     });
 
-    afterAll(async () => {
-        // Windows can keep a stopped program's files locked for a moment, and
-        // Bun ignores rmSync's maxRetries.
-        const deadline = Date.now() + 10_000;
-        for (;;) {
-            try {
-                rmSync(tmp, { recursive: true, force: true });
-                return;
-            } catch (error) {
-                if (Date.now() > deadline) throw error;
-                await Bun.sleep(100);
-            }
-        }
-    }, 20_000);
+    afterAll(() => removeDir(tmp), 20_000);
 
     test('starts alone, uses the app-data dir and serves the app', async () => {
         const dataDir = appDataDir(process.platform, env, home);
@@ -485,7 +487,7 @@ describe.skipIf(!BINARY)('standalone binary', () => {
                 await server.stop();
             }
         } finally {
-            rmSync(portable, { recursive: true, force: true });
+            await removeDir(portable);
         }
     }, 60_000);
 
