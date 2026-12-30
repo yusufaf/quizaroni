@@ -186,6 +186,67 @@ describe('createMarker', () => {
         expect(german('suss', 'süß')).toBe('note');
     });
 
+    it.each([
+        ['favorito/a', 'favorita', 'correct'],
+        ['libro/s', 'libros', 'correct'],
+        ['libro/s', 'librs', 'typo'],
+        ['¿Cuánto/a/os/as?', 'cuántas', 'correct'],
+        ['Estoy perdido/da.', 'Estoy perdido', 'correct'],
+        ['Estoy perdido/da.', 'Estoy perdida', 'correct'],
+        ['Voy a ser/ir allí', 'voy a ir allí', 'correct'],
+        ['usted/tú', 'tú', 'correct'],
+        ['ser/ir', 'ir', 'correct'],
+        ['el/la estudiante', 'la estudiante', 'correct'],
+        ['el/la estudiante', 'el', 'wrong'],
+        ['nin\u0303o/a', 'niña', 'correct'],
+        ['nin\u0303o/a', 'a', 'wrong'],
+        ['Me llamo…', 'me llamo', 'correct'],
+    ])('reads %s: %s is %s', (answer, typed, mark) => {
+        expect(markerFor([[answer, 'x']], 'es')(typed, answer)).toBe(mark);
+    });
+
+    it.each([
+        ['127', 'one hundred twenty-seven', 'correct'],
+        ['127', 'one hundred twenty-one', 'wrong'],
+        ['1/2', '1/2', 'correct'],
+        ['1/2', '12', 'wrong'],
+        ['11/12', '11/13', 'wrong'],
+    ])('reads the number %s: %s is %s', (answer, typed, mark) => {
+        const numbers = markerFor([['x', answer]], 'es');
+        expect(numbers(typed, 'x', 'definition')).toBe(mark);
+    });
+
+    it("doesn't take cards without a text prompt for the same prompt", () => {
+        const pictures = createMarker(
+            [
+                { cardUUID: 'dog', term: '', definition: 'dog' },
+                { cardUUID: 'cat', term: '', definition: 'cat' },
+            ],
+            { termLanguage: 'es', definitionLanguage: 'en' }
+        );
+        expect(pictures('cat', 'dog', 'definition')).toBe('wrong');
+        expect(pictures('dog', 'dog', 'definition')).toBe('correct');
+    });
+
+    it('keeps й and и apart, but not ё and е', () => {
+        const russian = markerFor(
+            [
+                ['мой', 'my'],
+                ['ещё', 'more'],
+            ],
+            'ru'
+        );
+        expect(russian('мои', 'мой')).toBe('wrong');
+        expect(russian('еще', 'ещё')).toBe('note');
+    });
+
+    it('reads full-width parentheses as optional text', () => {
+        const card = '勉強（べんきょう）';
+        expect(markerFor([[card, 'study']], 'ja')('勉強', card)).toBe(
+            'correct'
+        );
+    });
+
     it('treats a Japanese voicing mark as another letter', () => {
         const japanese = markerFor([['かき', 'persimmon']], 'ja');
         expect(japanese('かき', 'かき')).toBe('correct');

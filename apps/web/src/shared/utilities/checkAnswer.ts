@@ -41,16 +41,20 @@ const ONES =
     );
 const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
 
+// Short endings written after a slash, as in "casado/a" and "Lehrer/in".
+const ENDINGS = new Set('a o e s n r as os es en er in'.split(' '));
+
 const TYPO_SIMILARITY = 0.75;
 const MIN_PART_LETTERS = 3;
 
 const languageCode = (tag: string) => (tag.split('-')[0] ?? '').toLowerCase();
 
+const isArticle = (word: string, lang: string): boolean =>
+    !!ARTICLES[lang]?.split(' ').includes(word.toLowerCase());
+
 const dropArticle = (words: string, lang: string): string => {
     const [first = '', ...rest] = words.split(' ');
-    return rest.length > 0 && ARTICLES[lang]?.split(' ').includes(first)
-        ? rest.join(' ')
-        : words;
+    return rest.length > 0 && isArticle(first, lang) ? rest.join(' ') : words;
 };
 
 const simplify = (text: string, apostrophe: '' | ' '): string =>
@@ -62,18 +66,20 @@ const simplify = (text: string, apostrophe: '' | ' '): string =>
         .replace(/æ/g, 'ae')
         .replace(/['’‘`´]/g, apostrophe)
         .replace(/-/g, '')
-        .replace(/[¿?¡!.,;:"“”„«»()/、。！？・]/g, ' ')
+        // Not a separator in 1/2, which isn't 12.
+        .replace(/(\d)\/(?=\d)/g, '$1⁄')
+        .replace(/[¿?¡!.,;:"“”„«»()/…、。！？・，；：（）]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
 
 const joined = (text: string) => simplify(text, '').replace(/ /g, '');
 
 // Only Latin, Greek and Cyrillic accents: the marks in Japanese or Arabic
-// make a different letter.
+// make a different letter, and so does the one in the Russian й.
 const withoutAccents = (text: string) =>
     text
         .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/(и\u0306)|[\u0300-\u036f]/g, '$1')
         .normalize('NFC');
 
 const looseWords = (text: string, lang: string): string =>
@@ -103,10 +109,37 @@ const numberInEnglish = (text: string): string | undefined => {
     return say(Number(text));
 };
 
-const withoutParentheses = (text: string) => text.replace(/\([^)]*\)/g, ' ');
+const isDigits = (text: string) => /^[\d⁄]+$/.test(text);
 
-/** "favorito/a" is favorito or favorita, and "noir/noire" is either word. */
-const splitEndings = (text: string): string[] => {
+const withoutParentheses = (text: string) =>
+    text.replace(/\([^)]*\)|（[^）]*）/g, ' ');
+
+/** What "/a" makes of the word before it, or the word it is by itself. */
+const withEnding = (word: string, ending: string): string => {
+    // "perdido/da" repeats the consonant.
+    if (ending.length === 2 && word.at(-2) === ending[0]) {
+        return word.slice(0, -2) + ending;
+    }
+    // "usted/tú" is two words.
+    if (!ENDINGS.has(ending)) return ending;
+    // "casado/a" swaps the last vowel, and "libro/s" adds to the word.
+    return /^[aeio]/.test(ending)
+        ? word.replace(/[aeo]$/, '') + ending
+        : word + ending;
+};
+
+/**
+ * "favorito/a" is favorito or favorita, "noir/noire" is either word, and
+ * "el/la estudiante" takes either article.
+ */
+const splitSlashes = (text: string, lang: string): string[] => {
+    const articles = /^\s*(\p{L}+)\/(\p{L}+)(\s.+)$/u.exec(text);
+    if (articles) {
+        const [, first = '', second = '', rest = ''] = articles;
+        if (isArticle(first, lang) && isArticle(second, lang)) {
+            return [first + rest, second + rest];
+        }
+    }
     if (/^\s*\p{L}+(\/\p{L}+)+\s*$/u.test(text)) {
         const [first = '', ...others] = text.trim().split('/');
         if (first.length <= 2 || others.some((word) => word.length > 2)) {
@@ -115,16 +148,9 @@ const splitEndings = (text: string): string[] => {
     }
     const match = /(\p{L}{3,})((?:\/\p{L}{1,2})+)(?!\p{L})/u.exec(text);
     const word = match?.[1];
-    const endings = match?.[2];
+    const endings = match?.[2]?.slice(1).split('/');
     if (!match || !word || !endings) return [text];
-    const stem = /[aeo]$/.test(word) ? word.slice(0, -1) : word;
-    return [
-        word,
-        ...endings
-            .slice(1)
-            .split('/')
-            .map((ending) => stem + ending),
-    ].map(
+    return [word, ...endings.map((ending) => withEnding(word, ending))].map(
         (form) =>
             text.slice(0, match.index) +
             form +
@@ -144,16 +170,18 @@ type Answer = {
     pieces: Set<string>;
 };
 
-const readAnswer = (text: string, lang: string): Answer => {
+const readAnswer = (cardText: string, lang: string): Answer => {
+    const text = cardText.normalize('NFC');
     const plain = withoutParentheses(text);
     const variants = new Set([text]);
-    for (const version of [plain, text.replace(/[()]/g, ' ')]) {
-        for (const form of splitEndings(version)) {
-            for (const option of [form, ...form.split(/ \/ | \/|\/ |;/)]) {
+    for (const version of [plain, text.replace(/[()（）]/g, ' ')]) {
+        for (const form of splitSlashes(version, lang)) {
+            for (const option of [form, ...form.split(/ \/ | \/|\/ |[;；]/)]) {
                 if (joined(option)) variants.add(option);
             }
         }
     }
+    const isNumber = [...variants].every((option) => isDigits(joined(option)));
     if (lang === 'en') {
         for (const option of variants) {
             const words = numberInEnglish(option);
@@ -169,15 +197,15 @@ const readAnswer = (text: string, lang: string): Answer => {
         loose: new Set(options.flatMap((option) => looseForms(option, lang))),
         listed,
         longest: Math.max(...listed.map((option) => option.length)),
-        isNumber: options.every((option) => /^\d+$/.test(joined(option))),
+        isNumber,
         words: new Set(
-            splitEndings(plain).flatMap((form) =>
+            splitSlashes(plain, lang).flatMap((form) =>
                 looseWords(form, lang).split(' ')
             )
         ),
         pieces: new Set(
             plain
-                .split(/[/;,?]| or | o /)
+                .split(/[/;,?；，、？]| or | o /)
                 .filter((piece) => joined(piece))
                 .map((piece) => looseForms(piece, lang)[0])
         ),
@@ -275,13 +303,15 @@ const collectEvidence = (
             .flatMap((form) => index.get(form) ?? [])
             .filter((other) => other !== card);
     const hasSamePrompt = (other: number) =>
+        // A card that shows only a picture or sound has no prompt to share.
+        !!promptSide.prompts[card] &&
         promptSide.prompts[other] === promptSide.prompts[card];
     const exactCards = cardsWith(answerSide.exact, exact);
     const looseCards = cardsWith(answerSide.loose, loose);
 
     const matches = (isExact: boolean, isLoose: boolean): Match =>
         isExact ? 'exact' : isLoose ? 'loose' : 'none';
-    const isNumber = /^\d+$/.test(first) || answer.isNumber;
+    const isNumber = isDigits(first) || answer.isNumber;
     const words = looseWords(typed, lang).split(' ').filter(Boolean);
 
     return {
