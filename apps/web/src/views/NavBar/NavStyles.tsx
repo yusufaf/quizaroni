@@ -75,11 +75,16 @@ export const ProfileIconContainer = styled('div')(({ theme }) => ({
 export const NavItemsContainer = styled('div')(({ theme }) => ({
     display: 'flex',
     alignItems: 'center',
-    width: '100%',
+    flex: '1 1 auto',
     marginLeft: '1rem',
     padding: '0.5rem 0',
     transition: '0.2s ease',
     userSelect: 'none',
+    // From here the bar may also hold the organization (NavBar.tsx), which
+    // shortens instead of a label wrapping. Below it, wrapping is the way out.
+    [theme.breakpoints.up(1080)]: {
+        whiteSpace: 'nowrap',
+    },
     [theme.breakpoints.up('lg')]: {
         marginLeft: '3rem',
     },

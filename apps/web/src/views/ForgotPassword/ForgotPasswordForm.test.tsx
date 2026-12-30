@@ -11,6 +11,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ForgotPasswordForm from './ForgotPasswordForm';
 
+vi.mock('state/api/brandingAPI', () => ({
+    useBranding: () => ({ name: null, logo: null }),
+}));
+
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (k: string, o?: Record<string, unknown>) =>

@@ -5,6 +5,7 @@ import { Alert, Box, Button, Paper, Typography } from '@mui/material';
 import { useSession } from 'shared/auth/session/SessionProvider';
 import PasswordField from 'shared/components/PasswordField/PasswordField';
 import { toReturnPath } from 'shared/utilities/returnPath';
+import OrgBrand from 'shared/components/OrgBrand/OrgBrand';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { authErrorMessage } from 'views/Login/authErrorMessage';
 import {
@@ -60,6 +61,7 @@ const ChangePasswordForm = () => {
         <LoginPageContainer>
             <Paper elevation={6}>
                 <LoginContainer>
+                    <OrgBrand sx={{ mb: 2 }} />
                     <LoginTitle variant="h5" as="h1">
                         {t('changePassword.title')}
                     </LoginTitle>

@@ -15,8 +15,10 @@ import {
     Typography,
 } from '@mui/material';
 import { useSession } from 'shared/auth/session/SessionProvider';
+import OrgBrand from 'shared/components/OrgBrand/OrgBrand';
 import PasswordField from 'shared/components/PasswordField/PasswordField';
 import useBrowserTitle from 'hooks/useBrowserTitle';
+import { useBranding } from 'state/api/brandingAPI';
 import { authErrorMessage } from './authErrorMessage';
 import SignedInRedirect from './SignedInRedirect';
 import SocialSignIn from './SocialSignIn';
@@ -32,6 +34,7 @@ const LoginForm = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [pending, setPending] = useState(false);
+    const hasOrg = useBranding().name !== null;
     const oauthError = useOAuthError(t);
     const [error, setError] = useState<string | null>(oauthError);
 
@@ -54,7 +57,8 @@ const LoginForm = () => {
             {isAuthenticated && <SignedInRedirect />}
             <Paper elevation={6}>
                 <LoginContainer>
-                    <LoginTitle variant="h5" as="h1">
+                    <OrgBrand nameId="login-org" sx={{ mb: 2 }} />
+                    <LoginTitle variant="h5" as="h1" id="login-title">
                         {t('login.title')}
                     </LoginTitle>
                     {location.state?.notice === 'passwordReset' && (
@@ -75,6 +79,11 @@ const LoginForm = () => {
                     <SocialSignIn mode="login" onError={setError} />
                     <Box
                         component="form"
+                        // The email field takes focus on load, past the
+                        // title and the organization.
+                        aria-labelledby={
+                            hasOrg ? 'login-title login-org' : 'login-title'
+                        }
                         noValidate
                         onSubmit={onSubmit}
                         sx={{

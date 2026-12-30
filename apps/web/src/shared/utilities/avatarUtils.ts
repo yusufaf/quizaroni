@@ -101,7 +101,8 @@ export const prepareImageForUpload = async (
     const options = {
         maxSizeMB,
         maxWidthOrHeight,
-        useWebWorker: true,
+        // Its worker would load a script from a CDN and run it as this site.
+        useWebWorker: false,
     };
 
     const compressedFile = await imageCompression(file, options);
