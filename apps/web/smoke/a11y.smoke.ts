@@ -516,6 +516,25 @@ test.describe('signed in', () => {
         await scan(page, testInfo, 'set');
     });
 
+    test('set-320', async ({ page }, testInfo) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await page.goto(`/view/${setId}`);
+        const categories = page.getByRole('button', {
+            name: 'Manage Categories',
+        });
+        await expect(categories).toBeVisible();
+        await scan(page, testInfo, 'set-320');
+        const overflow = await page.evaluate(
+            () =>
+                document.documentElement.scrollWidth -
+                document.documentElement.clientWidth
+        );
+        expect(overflow).toBeLessThanOrEqual(0);
+        const box = await categories.boundingBox();
+        expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+        await page.getByRole('tab', { name: 'Important' }).click();
+    });
+
     test('create', async ({ page }, testInfo) => {
         await page.goto('/create');
         await expect(page.locator('input, textarea').first()).toBeVisible();
