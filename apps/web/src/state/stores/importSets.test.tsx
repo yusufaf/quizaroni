@@ -13,6 +13,7 @@ import { renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Card, CreateStudysetResponse } from 'shared/types';
 import type { PlannedSet } from 'shared/utilities/importSets';
+import { newProgress } from 'shared/utilities/srs';
 import { HttpError } from 'state/api/apiClient';
 import { useCreateStudyset, type NewStudyset } from 'state/api/studysetsAPI';
 import { useGlobalStore } from './global';
@@ -32,6 +33,11 @@ const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('react-toastify', () => ({ toast: toastMock }));
 const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock('../../analytics/events', () => ({ trackEvent }));
+const bulkUpsert = vi.hoisted(() => vi.fn());
+vi.mock('state/local/repositories', async (original) => ({
+    ...(await original<typeof import('state/local/repositories')>()),
+    cardProgressRepository: { bulkUpsert },
+}));
 
 const planned = (title: string, categories: string[] = []): PlannedSet => ({
     title,
@@ -232,6 +238,55 @@ describe('useImportSetsStore', () => {
         expect(store().items[0]).toMatchObject({
             status: 'created',
             cards: [],
+        });
+    });
+
+    describe('with a review schedule', () => {
+        const progress = [newProgress('c1')];
+        const scheduled = { ...planned('a'), progress };
+        const idOf = () => store().items[0]!.studysetUUID;
+
+        it('saves it once the set exists, without sending it', async () => {
+            const create = creator((set) => {
+                expect(bulkUpsert).not.toHaveBeenCalled();
+                expect(set).not.toHaveProperty('progress');
+                return ok(set);
+            });
+            await store().start([scheduled], fromImport('apkg'), create);
+            expect(bulkUpsert.mock.calls).toEqual([[progress, idOf()]]);
+            expect(store().items[0]).toMatchObject({
+                status: 'created',
+                progress: undefined,
+            });
+        });
+
+        it('saves it for a set that landed earlier', async () => {
+            await store().start(
+                [scheduled],
+                fromImport('apkg'),
+                failing({ a: new HttpError(409, 'conflict') })
+            );
+            expect(bulkUpsert.mock.calls).toEqual([[progress, idOf()]]);
+        });
+
+        it('saves it only when a failed set is created by a retry', async () => {
+            await store().start(
+                [scheduled],
+                fromImport('apkg'),
+                failing({ a: new Error('network') })
+            );
+            expect(bulkUpsert).not.toHaveBeenCalled();
+            await store().retry(creator());
+            expect(bulkUpsert.mock.calls).toEqual([[progress, idOf()]]);
+        });
+
+        it('says so when it cannot be saved, and keeps the set', async () => {
+            bulkUpsert.mockRejectedValueOnce(new Error('disk full'));
+            await store().start([scheduled], fromImport('apkg'), creator());
+            expect(store().items[0]?.status).toBe('created');
+            expect(toastMock.error).toHaveBeenCalledWith(
+                expect.stringContaining('import.scheduleFailed')
+            );
         });
     });
 

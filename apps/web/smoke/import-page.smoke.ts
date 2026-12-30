@@ -8,8 +8,8 @@ import { post, signInOrSignUp } from './account';
 // The import page (#573): every kind of file becomes a new set without the
 // editor, a deck over the size limit becomes numbered sets, an Anki
 // collection with several decks becomes one set per deck (#576), its images and
-// audio are added to their cards (#578), an account
-// download restores its sets (#575), and leaving the page doesn't stop the sets
+// audio are added to their cards (#578), its review schedule can come along
+// (#579), an account download restores its sets (#575), and leaving the page doesn't stop the sets
 // still being made.
 
 // Its own address, for its own sign-up and session checks (see
@@ -28,7 +28,14 @@ test.beforeEach(async ({ page }) => {
 async function buildCollection(
     schema: 11 | 18,
     decks: { id: number; name: string }[],
-    notes: { tags: string; flds: string; did: number }[]
+    notes: {
+        tags: string;
+        flds: string;
+        did: number;
+        /** Days from the collection's creation to a review; none if new. */
+        due?: number;
+    }[],
+    created = 0
 ): Promise<Uint8Array> {
     const SQL = await initSqlJs();
     const db = new SQL.Database();
@@ -36,28 +43,48 @@ async function buildCollection(
         'CREATE TABLE notes (id INTEGER PRIMARY KEY, mid INTEGER, tags TEXT, flds TEXT)'
     );
     db.run(
-        'CREATE TABLE cards (id INTEGER PRIMARY KEY, nid INTEGER, did INTEGER, ord INTEGER, odid INTEGER)'
+        'CREATE TABLE cards (id INTEGER PRIMARY KEY, nid INTEGER, did INTEGER, ord INTEGER, type INTEGER, queue INTEGER, due INTEGER, ivl INTEGER, factor INTEGER, reps INTEGER, lapses INTEGER, odue INTEGER, odid INTEGER, data TEXT)'
     );
-    db.run('CREATE TABLE col (id INTEGER PRIMARY KEY, decks TEXT)');
+    db.run(
+        'CREATE TABLE col (id INTEGER PRIMARY KEY, crt INTEGER, conf TEXT, decks TEXT)'
+    );
     notes.forEach((note, index) => {
         db.run('INSERT INTO notes (id, tags, flds) VALUES (?, ?, ?)', [
             index + 1,
             note.tags,
             note.flds,
         ]);
-        db.run('INSERT INTO cards (nid, did, ord, odid) VALUES (?, ?, 0, 0)', [
-            index + 1,
-            note.did,
-        ]);
+        const [type, ivl, factor, reps] =
+            note.due === undefined ? [0, 0, 0, 0] : [2, 30, 2500, 5];
+        db.run(
+            "INSERT INTO cards (nid, did, ord, type, queue, due, ivl, factor, reps, lapses, odue, odid, data) VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?, 0, 0, 0, '')",
+            [
+                index + 1,
+                note.did,
+                type,
+                type,
+                note.due ?? index,
+                ivl,
+                factor,
+                reps,
+            ]
+        );
     });
     if (schema === 11) {
-        db.run('INSERT INTO col (id, decks) VALUES (1, ?)', [
-            JSON.stringify(
-                Object.fromEntries(decks.map((deck) => [deck.id, deck]))
-            ),
-        ]);
+        db.run(
+            "INSERT INTO col (id, crt, conf, decks) VALUES (1, ?, '{}', ?)",
+            [
+                created,
+                JSON.stringify(
+                    Object.fromEntries(decks.map((deck) => [deck.id, deck]))
+                ),
+            ]
+        );
     } else {
-        db.run("INSERT INTO col (id, decks) VALUES (1, '')");
+        db.run(
+            "INSERT INTO col (id, crt, conf, decks) VALUES (1, ?, '{}', '')",
+            [created]
+        );
         db.run('CREATE TABLE decks (id INTEGER PRIMARY KEY, name TEXT)');
         decks.forEach((deck) =>
             db.run('INSERT INTO decks (id, name) VALUES (?, ?)', [
@@ -381,6 +408,37 @@ test('images and audio in an Anki package are added to their cards', async ({
             image.evaluate((img) => (img as HTMLImageElement).naturalWidth)
         )
         .toBe(1);
+});
+
+test('an Anki review schedule comes along when chosen', async ({ page }) => {
+    const collection = await buildCollection(
+        11,
+        [{ id: 1, name: 'Default' }],
+        [
+            { tags: '', flds: 'Baum\x1ftree', did: 1, due: 90 },
+            { tags: '', flds: 'Haus\x1fhouse', did: 1 },
+        ],
+        // A hundred days ago, so the first card is ten days overdue.
+        Math.floor(Date.now() / 1000) - 100 * 86_400
+    );
+    await page.goto('/import');
+    await chooseFile(
+        page,
+        'Reviewed.apkg',
+        Buffer.from(zipSync({ 'collection.anki2': collection }))
+    );
+
+    await page
+        .getByRole('checkbox', { name: 'Keep my Anki review schedule' })
+        .check();
+    await expect(page.getByText('1 card will be due today.')).toBeVisible();
+    await page.getByRole('button', { name: 'Create set' }).click();
+    await expect(page).toHaveURL(/\/view\/[0-9a-f-]{36}$/);
+
+    const review = page.getByRole('button', { name: /^1 card due/ });
+    await expect(review).toBeVisible();
+    await page.reload();
+    await expect(review).toBeVisible();
 });
 
 test('an account download restores the chosen sets', async ({ page }) => {

@@ -340,6 +340,7 @@ describe('Import page with images and audio', () => {
                 skipped,
             },
             cardRefs: new Map(),
+            progress: new Map(),
             reverseCardCount: 0,
             imageOcclusionSkipped: 0,
         });

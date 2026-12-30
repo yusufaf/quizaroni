@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 import { getDatabase, resetDatabase, type LocalCardProgress } from '../db';
 import { subscribeCardProgress } from '../cardProgressChanges';
 import {
@@ -328,6 +335,74 @@ describe('CardProgressRepository.deleteForStudyset', () => {
         await repo.deleteForStudyset('A');
         unsubscribe();
         expect(listener).toHaveBeenCalled();
+    });
+});
+
+describe('CardProgressRepository.bulkUpsert', () => {
+    let repo: CardProgressRepository;
+    const studied = (cardUUID: string, lastStudied: string) =>
+        reviewCard(newProgress(cardUUID), 'good', new Date(lastStudied));
+    const notifications = () => {
+        const listener = vi.fn();
+        return { listener, stop: subscribeCardProgress(listener) };
+    };
+
+    beforeEach(() => {
+        repo = new CardProgressRepository();
+        writeStoredOwner('u1');
+        setClaimedOwner('u1');
+    });
+
+    afterEach(async () => {
+        setClaimedOwner(null);
+        localStorage.removeItem(LOCAL_DATA_OWNER_KEY);
+        await resetDatabase();
+    });
+
+    it('stores every row as pending and notifies once', async () => {
+        const { listener, stop } = notifications();
+        await repo.bulkUpsert([studied('a1', PAST), studied('a2', PAST)], 'A');
+        stop();
+        expect(await repo.getPending(10)).toEqual([
+            expect.objectContaining({
+                ...studied('a1', PAST),
+                studysetUUID: 'A',
+            }),
+            expect.objectContaining({
+                ...studied('a2', PAST),
+                studysetUUID: 'A',
+            }),
+        ]);
+        expect(listener).toHaveBeenCalledTimes(1);
+    });
+
+    it('does nothing for an empty list', async () => {
+        const { listener, stop } = notifications();
+        await repo.bulkUpsert([], 'A');
+        stop();
+        expect(listener).not.toHaveBeenCalled();
+    });
+
+    it('keeps a newer review made here', async () => {
+        await repo.upsert(studied('a1', PAST), 'A');
+        const { listener, stop } = notifications();
+        await repo.bulkUpsert([studied('a1', OLDER)], 'A');
+        expect(listener).not.toHaveBeenCalled();
+        await repo.bulkUpsert(
+            [studied('a1', OLDER), studied('a2', OLDER)],
+            'A'
+        );
+        stop();
+        expect((await repo.getByCard('a1'))?.lastStudied).toBe(PAST);
+        expect((await repo.getByCard('a2'))?.lastStudied).toBe(OLDER);
+    });
+
+    it('writes nothing once another account owns the device', async () => {
+        setClaimedOwner(null);
+        rememberOwnerAtLoad();
+        writeStoredOwner('u2');
+        await repo.bulkUpsert([studied('a1', PAST)], 'A');
+        expect(await getDatabase().cardProgress.count()).toBe(0);
     });
 });
 

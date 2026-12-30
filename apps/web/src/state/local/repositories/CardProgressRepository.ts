@@ -1,3 +1,4 @@
+import { compareProgress } from '@quizaroni/shared-types';
 import { notifyCardProgressChanged } from '../cardProgressChanges';
 import {
     getDatabase,
@@ -206,6 +207,36 @@ export class CardProgressRepository {
         await this.db.cardProgress.put(local);
         notifyCardProgressChanged();
         return local;
+    }
+
+    // Adds a set's progress from elsewhere, such as an Anki schedule, with one
+    // notification. The latest review of a card wins, as in sync.
+    async bulkUpsert(
+        progress: readonly CardProgress[],
+        studysetUUID: UUID
+    ): Promise<void> {
+        if (progress.length === 0) return;
+        await this.ensureMigrated();
+        const { cardProgress } = this.db;
+        const changed = await this.db.transaction(
+            'rw',
+            cardProgress,
+            async () => {
+                if (isOwnerSuperseded()) return false;
+                const current = await cardProgress.bulkGet(
+                    progress.map(({ cardUUID }) => cardUUID)
+                );
+                const rows = progress
+                    .filter((row, index) => {
+                        const existing = current[index];
+                        return !existing || compareProgress(row, existing) > 0;
+                    })
+                    .map((row) => pendingRow(row, studysetUUID));
+                await cardProgress.bulkPut(rows);
+                return rows.length > 0;
+            }
+        );
+        if (changed) notifyCardProgressChanged();
     }
 
     // Stores a grade until it can be applied (#643). Nothing is awaited before

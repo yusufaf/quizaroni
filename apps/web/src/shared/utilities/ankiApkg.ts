@@ -1,4 +1,4 @@
-import { Card } from 'shared/types';
+import type { Card, CardProgress } from 'shared/types';
 import { clozeNumbers, joinClozeAnswers, renderCloze } from './ankiCloze';
 import {
     cardLabel,
@@ -19,6 +19,7 @@ import {
     readNotetypes,
     relaxUnicase,
 } from './ankiNotetypes';
+import { ankiCardKey, readAnkiProgress } from './ankiSchedule';
 import { normalizeCard } from './importUtils';
 
 /**
@@ -62,10 +63,12 @@ export type ApkgParseResult = {
     /** The cards' images and audio, and the files that can't be imported. */
     media: ImportMedia;
     /**
-     * Each card's Anki note and template, keyed by `cardUUID`, for matching
-     * Anki review history later (#579).
+     * Each card's Anki note and template, keyed by `cardUUID`, which match it
+     * to its Anki review schedule.
      */
     cardRefs: Map<string, AnkiCardRef>;
+    /** Each reviewed card's schedule, keyed by `cardUUID`. */
+    progress: Map<string, CardProgress>;
     /** Cards the `reversedCards` option adds (or added). */
     reverseCardCount: number;
     /** Image Occlusion notes left out. */
@@ -238,6 +241,7 @@ const failure = (error: string, errorKey: ApkgErrorKey): ApkgParseResult => ({
     errorKey,
     media: { files: new Map(), skipped: [] },
     cardRefs: new Map(),
+    progress: new Map(),
     reverseCardCount: 0,
     imageOcclusionSkipped: 0,
 });
@@ -645,6 +649,13 @@ export const parseApkg = async (
             });
         });
 
+        const ankiProgress = readAnkiProgress(db, new Date());
+        const progress = new Map<string, CardProgress>();
+        cardRefs.forEach(({ noteId, ord }, cardUUID) => {
+            const row = ankiProgress.get(ankiCardKey(noteId, ord));
+            if (row) progress.set(cardUUID, { ...row, cardUUID });
+        });
+
         const decks = [...deckCards.entries()]
             .map(([id, cards]) => ({
                 id,
@@ -676,6 +687,7 @@ export const parseApkg = async (
             errorKey: null,
             media,
             cardRefs,
+            progress,
             reverseCardCount,
             imageOcclusionSkipped,
         };

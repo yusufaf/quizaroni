@@ -60,7 +60,7 @@ There are three ways.
 - **A collection package.** To bring everything at once, pick **Anki Collection Package** instead and drop the `.colpkg` file. A backup that Anki made on its own works too.
 - **Plain text.** In Anki, export **Notes in Plain Text** with **Include tags** unticked, because any column after the first two ends up in the definition. Then drop or paste the result.
 
-A package is read in your browser, not uploaded. Only its cards, and the images and audio on them, are sent to the server when you create the set. Each note's term is the field on the front of its card, and the definition is the first field on the back: in Anki's **Basic** note type, **Front** and **Back**. Any other field goes into the card's notes, labelled with its field name. The note's tags become categories, with a tab for each on the new set's page.
+A package is read in your browser, not uploaded. Only its cards, the images and audio on them, and your review schedule if you choose to keep it, are sent to the server when you create the set. Each note's term is the field on the front of its card, and the definition is the first field on the back: in Anki's **Basic** note type, **Front** and **Back**. Any other field goes into the card's notes, labelled with its field name. The note's tags become categories, with a tab for each on the new set's page.
 
 Formatting such as bold and color is dropped. List items and table rows go on separate lines, with `|` between the cells of a row. Code in a `<pre>` block keeps its first line’s indentation, including in cloze answers, unless the block is in a table.
 
@@ -70,7 +70,19 @@ A note that Anki studies both ways, such as **Basic (and reversed card)**, becom
 
 When a package holds more than one deck, **Decks** lists each deck with its card count. Untick a deck to leave it out, and choose one under **Deck to preview** to see its cards. Each deck becomes its own set, named with its full path, such as "Spanish › Verbs". Tick **Merge into one set** to make a single set instead; it leaves out an exact copy of a card from an earlier deck. Cards with the same text but different images or audio aren't exact copies. Cards in a filtered deck go to their home deck.
 
-Your review schedule doesn't carry over, and **Image Occlusion** notes are skipped. Quizaroni tells you how many it skipped.
+**Image Occlusion** notes are skipped. Quizaroni tells you how many it skipped.
+
+#### Your review schedule from Anki
+
+To keep reviewing each card when Anki would have shown it, tick **Include scheduling information** when you export a deck package. A collection package always includes it. Then tick **Keep my Anki review schedule** on the import page, above the button that creates the set. The option appears only if the file has cards you've reviewed.
+
+Before you create the set, Quizaroni says how many of its cards will be due today. After a long break from Anki that can be a lot, but a [review session](/guide/spaced-repetition/#review-whats-due) has at most 40 cards unless you change it.
+
+- Each card keeps its next review date, how well you know it and how often you forgot it. The log of every past review stays in Anki.
+- Cards you never studied stay new.
+- A schedule belongs to one Anki card. If you import a **Basic (and reversed card)** note as one card, it takes the front-to-back card's schedule. If you leave out one of two identical cards, the one you keep has only its own schedule.
+- Suspended and buried cards are scheduled like any other, because Quizaroni can't suspend cards.
+- **Import Cards** in the [set editor](#add-cards-to-a-set-you-already-have) doesn't keep a schedule, and neither does a plain text export.
 
 #### Images and audio from Anki
 

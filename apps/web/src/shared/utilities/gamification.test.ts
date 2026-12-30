@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vite-plus/test';
 import {
     applySessionToGamification,
     createInitialGamificationState,
@@ -12,6 +12,7 @@ import {
     updateDailyStreak,
 } from './gamification';
 import type { StudySessionResult, StudyStatistics } from 'shared/types';
+import { useTimeZone } from '../../testing/useTimeZone';
 
 const baseSession = (
     overrides: Partial<StudySessionResult> = {}
@@ -281,19 +282,6 @@ describe('getEffectiveStreak', () => {
         });
     });
 });
-
-// Assigning TZ re-reads the zone; deleting it does not, so restore by name.
-const useTimeZone = (zone: string) => {
-    const host = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    let previous: string | undefined;
-    beforeAll(() => {
-        previous = process.env.TZ;
-        process.env.TZ = zone;
-    });
-    afterAll(() => {
-        process.env.TZ = previous ?? host;
-    });
-};
 
 const at = (iso: string) => new Date(iso);
 

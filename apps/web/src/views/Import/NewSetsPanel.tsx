@@ -3,6 +3,8 @@ import {
     Alert,
     Box,
     Button,
+    Checkbox,
+    FormControlLabel,
     Stack,
     TextField,
     ToggleButton,
@@ -20,7 +22,9 @@ import {
     planSets,
     type PlannedSet,
     withMedia,
+    withProgress,
 } from 'shared/utilities/importSets';
+import { isDue } from 'shared/utilities/srs';
 import type { Card } from 'shared/types';
 import { useGetAllStudysets } from 'state/api/studysetsAPI';
 
@@ -52,8 +56,16 @@ const NewSetsPanel = ({
     isOwned,
     onCreate,
 }: Props) => {
-    const { cards, suggestedTitle, onBack, decks, credits, languages, media } =
-        preview;
+    const {
+        cards,
+        suggestedTitle,
+        onBack,
+        decks,
+        credits,
+        languages,
+        media,
+        progress,
+    } = preview;
     const hasLanguages = !!languages && Object.keys(languages).length > 0;
     const { t } = useTranslation();
     const listHeadingId = useId();
@@ -66,6 +78,7 @@ const NewSetsPanel = ({
     const [choices, setChoices] = useState<
         ReadonlyMap<string, 'copy' | 'skip'>
     >(new Map());
+    const [keepSchedule, setKeepSchedule] = useState(false);
     const [isOffline, setIsOffline] = useState(false);
 
     // Files are stored with their card, so they count towards the size of its
@@ -168,6 +181,18 @@ const NewSetsPanel = ({
     }, [sets, choices, takenDefault, isOwned, studysets, t]);
 
     const toCreate = rows.filter((row) => !row.skipped);
+    // The tick stays when the package is read again with other options.
+    const schedule = keepSchedule && progress?.size ? progress : undefined;
+    const countDueToday = (due: NonNullable<typeof progress>) => {
+        const endOfToday = new Date();
+        endOfToday.setHours(23, 59, 59, 999);
+        return toCreate
+            .flatMap(({ set }) => set.cards)
+            .filter(({ cardUUID }) => {
+                const row = due.get(cardUUID);
+                return row !== undefined && isDue(row, endOfToday);
+            }).length;
+    };
     const anyTaken = rows.some((row) => row.taken);
     // A refetch counts too: after Import more, the cached list doesn't have
     // the sets made a moment ago yet.
@@ -186,7 +211,8 @@ const NewSetsPanel = ({
         onCreate(
             toCreate.map(({ set, name }) => {
                 const named = { ...set, title: name };
-                return media ? withMedia(named, media) : named;
+                const planned = media ? withMedia(named, media) : named;
+                return schedule ? withProgress(planned, schedule) : planned;
             })
         );
     };
@@ -306,6 +332,33 @@ const NewSetsPanel = ({
                             </Box>
                         ))}
                     </Box>
+                </Box>
+            )}
+
+            {!!progress?.size && (
+                <Box>
+                    <FormControlLabel
+                        control={
+                            <Checkbox
+                                size="small"
+                                checked={keepSchedule}
+                                onChange={(e) =>
+                                    setKeepSchedule(e.target.checked)
+                                }
+                            />
+                        }
+                        label={t('import.keepSchedule')}
+                    />
+                    <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        role="status"
+                    >
+                        {schedule &&
+                            t('import.dueToday', {
+                                count: countDueToday(schedule),
+                            })}
+                    </Typography>
                 </Box>
             )}
 

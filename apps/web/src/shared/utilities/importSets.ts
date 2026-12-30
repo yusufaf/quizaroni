@@ -3,7 +3,7 @@ import {
     type TextbookCredit,
 } from '@quizaroni/shared-types';
 import { DEFAULT_CATEGORIES } from 'shared/constants';
-import type { Card, StudysetMetadata } from 'shared/types';
+import type { Card, CardProgress, StudysetMetadata } from 'shared/types';
 import type { OpenUpload } from 'state/api/uploadCardFile';
 import {
     type CardMedia,
@@ -54,6 +54,8 @@ export type PlannedSet = {
     media?: MediaJob[];
     /** Files left out before the import, kept to list them at the end. */
     skippedMedia?: SkippedMedia[];
+    /** The cards' review schedule, saved once the set exists. */
+    progress?: CardProgress[];
 };
 
 export const IMPORT_TITLE_MAX = 200;
@@ -270,6 +272,15 @@ export const withMedia = (
         ),
     };
 };
+
+/** Gives a planned set the review schedule of its own cards. */
+export const withProgress = (
+    set: PlannedSet,
+    progress: ReadonlyMap<string, CardProgress>
+): PlannedSet => ({
+    ...set,
+    progress: set.cards.flatMap(({ cardUUID }) => progress.get(cardUUID) ?? []),
+});
 
 /**
  * Joins decks into one list, leaving out a card that exactly repeats one in
