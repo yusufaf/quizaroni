@@ -7,7 +7,7 @@ import {
 } from '../testing/route-harness';
 import { installFixtureShell } from '../testing/shell-fixture';
 import type { TextbookDeps } from '../textbooks/routes';
-import { book, fakeSite, index, summary } from '../textbooks/testing';
+import { book, fakeSite, index, spanish, summary } from '../textbooks/testing';
 
 let h: RouteHarness | undefined;
 afterEach(() => {
@@ -51,6 +51,22 @@ test("a book's page names itself and links its chapters", async () => {
     expect(html).toContain('by OpenStax, adapted into flashcards');
     expect(html).toContain('CC BY-NC-SA 4.0</a>');
     expect(html).not.toContain('<b>Ponds');
+});
+
+test('a language course is listed with its lessons and authors', async () => {
+    const site = await setup();
+    const courseIndex = {
+        ...index(summary('a')),
+        languageBooks: [summary('spanish', spanish)],
+    };
+    site.bodies['index.json'] = courseIndex;
+    site.bodies['books/spanish.json'] = book('spanish', spanish);
+    for (const path of ['/textbooks', '/sitemap.xml']) {
+        expect((await open(path)).html).toContain('/textbooks/spanish');
+    }
+    const { html } = await open('/textbooks/spanish');
+    expect(html).toContain('1 free flashcard in 1 lesson');
+    expect(html).toContain('by Ada, Ben and Cy, University of Iowa, adapted');
 });
 
 test('the list links every book', async () => {

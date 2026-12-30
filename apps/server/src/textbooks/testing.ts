@@ -36,6 +36,19 @@ export const book = (slug: string, over: object = {}) => ({
     ...over,
 });
 
+/** What a language course has instead of the fields above. */
+export const spanish = {
+    authors: ['Ada', 'Ben', 'Cy'],
+    subject: 'languages',
+    license: {
+        name: 'CC BY 4.0',
+        url: 'https://creativecommons.org/licenses/by/4.0/',
+    },
+    url: 'https://pressbooks.uiowa.edu/spanish/',
+    termLanguage: 'es',
+    definitionLanguage: 'en',
+};
+
 export const index = (...books: unknown[]) => ({
     publisher: 'OpenStax',
     books,

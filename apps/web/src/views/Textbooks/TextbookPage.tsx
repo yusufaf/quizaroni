@@ -9,7 +9,7 @@ import {
     Typography,
 } from '@mui/material';
 import { Check } from '@mui/icons-material';
-import type { Textbook } from '@quizaroni/shared-types';
+import { chapterName, type Textbook } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
 import SetCredit from 'shared/components/SetCredit/SetCredit';
@@ -22,10 +22,8 @@ import {
     isDone,
     relativeDay,
 } from './courseProgress';
+import { unitOf } from './textbookSets';
 import { useCourse } from './useCourse';
-
-const chapterName = ({ chapter }: Pick<ChapterProgress, 'chapter'>) =>
-    `${chapter.number}. ${chapter.title}`;
 
 const NextSteps = ({
     book,
@@ -57,7 +55,7 @@ const NextSteps = ({
                         next.isStart
                             ? 'textbooks.startWith'
                             : 'textbooks.continueWith',
-                        { title: chapterName(next.progress) }
+                        { title: chapterName(next.progress.chapter) }
                     )}
                 </Button>
             )}
@@ -72,7 +70,7 @@ const NextSteps = ({
                         {t('textbooks.reviewDue', { count: review.due })}
                     </span>{' '}
                     <Typography component="span" variant="caption" lang="en">
-                        {chapterName(review)}
+                        {chapterName(review.chapter)}
                     </Typography>
                 </Button>
             )}
@@ -122,7 +120,7 @@ const ChapterRow = ({
                 }}
             >
                 <Box sx={{ minWidth: 0 }}>
-                    <span lang="en">{chapterName(progress)}</span>{' '}
+                    <span lang="en">{chapterName(chapter)}</span>{' '}
                     <Typography
                         component="span"
                         variant="body2"
@@ -177,15 +175,24 @@ const CourseBody = ({
             <Typography sx={{ mb: 1 }}>
                 {[
                     t('textbooks.chapterCount', {
+                        ...unitOf(book),
                         count: book.chapters.length,
                     }),
                     t('create.cardCount', { count: sum('cards') }),
                 ].join(' · ')}
             </Typography>
             <SetCredit credits={[book.credit]} />
+            {book.languages && (
+                <Typography variant="body2" color="text.secondary">
+                    {t('textbooks.ownWords')}
+                </Typography>
+            )}
             {skipped > 0 && (
                 <Typography variant="body2" color="text.secondary">
-                    {t('textbooks.skipped', { count: skipped })}
+                    {t('textbooks.skipped', {
+                        ...unitOf(book),
+                        count: skipped,
+                    })}
                 </Typography>
             )}
             <Stack
@@ -228,7 +235,7 @@ const CourseBody = ({
                         component={RouterLink}
                         to={`${bookPath(book.slug)}/add`}
                     >
-                        {t('textbooks.addSeveral')}
+                        {t('textbooks.addSeveral', unitOf(book))}
                     </Button>
                 )}
             </Stack>

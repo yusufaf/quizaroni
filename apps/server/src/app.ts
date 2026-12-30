@@ -39,6 +39,7 @@ import {
     stripIdentityTags,
 } from './seo/pages';
 import {
+    allBooks,
     renderTextbookShell,
     renderTextbooksShell,
 } from './seo/textbook-pages';
@@ -353,7 +354,7 @@ export function createApp({
                 ? []
                 : [
                       '/textbooks',
-                      ...list.books.map(({ slug }) => `/textbooks/${slug}`),
+                      ...allBooks(list).map(({ slug }) => `/textbooks/${slug}`),
                   ];
         // The home page takes one.
         const max = SITEMAP_MAX_URLS - 1 - paths.length;

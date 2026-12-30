@@ -366,7 +366,7 @@ async function scanImportPage(
 }
 
 // Scans the list of textbooks, a search for a missing one, a book, one of its
-// chapters, the chapter picker with a chapter open and ticked, and the check
+// chapters, a lesson of a language course, the chapter picker with a chapter open and ticked, and the check
 // before creating.
 async function scanTextbooks(
     page: Page,
@@ -391,6 +391,10 @@ async function scanTextbooks(
     await page.getByRole('link', { name: /^1\. Ducks/ }).click();
     await expect(page.getByRole('button', { name: 'Study' })).toBeVisible();
     await scan(page, testInfo, `textbook-chapter${suffix}`, options);
+
+    await page.goto('/textbooks/pond-spanish/1');
+    await expect(page.getByText('Lesson 1 of 1 · 2 Cards')).toBeVisible();
+    await scan(page, testInfo, `textbook-lesson${suffix}`, options);
 
     await page.goto('/textbooks/pond-life-2e/add');
     await page.getByRole('checkbox', { name: /^1\. Ducks/ }).check();
