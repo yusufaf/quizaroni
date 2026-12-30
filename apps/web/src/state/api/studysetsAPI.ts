@@ -832,10 +832,10 @@ const usePublicationMutationSuccess = () => {
 // Raw fetch rather than fetchJson: a 400 carries the server's error codes,
 // which fetchJson would flatten into a message.
 const postPublication = async (
-    path: 'publish-studyset' | 'share-studyset',
+    url: string,
     body: { studysetUUID: UUID; subject?: SubjectId }
 ): Promise<unknown> => {
-    const response = await fetch(`${BASE_API_URL}/studysets/${path}`, {
+    const response = await fetch(url, {
         ...(await getCommonPostRequestProps()),
         body: JSON.stringify(body),
     });
@@ -861,10 +861,10 @@ export const usePublishStudyset = () => {
         }) => {
             return validate({
                 schema: PublishStudysetResponseSchema,
-                data: await postPublication('publish-studyset', {
-                    studysetUUID,
-                    subject,
-                }),
+                data: await postPublication(
+                    `${BASE_API_URL}/studysets/publish-studyset`,
+                    { studysetUUID, subject }
+                ),
                 type: 'response',
                 context: 'PublishStudyset',
             });
@@ -917,7 +917,10 @@ export const useShareStudyset = () => {
         mutationFn: async ({ studysetUUID }: { studysetUUID: UUID }) =>
             validate({
                 schema: PublishStudysetResponseSchema,
-                data: await postPublication('share-studyset', { studysetUUID }),
+                data: await postPublication(
+                    `${BASE_API_URL}/studysets/share-studyset`,
+                    { studysetUUID }
+                ),
                 type: 'response',
                 context: 'ShareStudyset',
             }),
