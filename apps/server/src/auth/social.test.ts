@@ -4,7 +4,7 @@ import { createSign, generateKeyPairSync } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { count, eq } from 'drizzle-orm';
+import { count, eq, sql } from 'drizzle-orm';
 import { createApp } from '../app';
 import { closeDatabase, type Db, openDatabase } from '../db';
 import {
@@ -1730,8 +1730,9 @@ describe('Microsoft', () => {
     test('an invite-only server and the age check still apply', async () => {
         const closed = await harness({ social: MICROSOFT });
         expect(errorOf(await signUpWith(closed, { email: EMAIL }))).toBe(
-            'REGISTRATION_CLOSED'
+            'signup_disabled'
         );
+        expect(rowCount(closed, user)).toBe(1);
         closeDatabase(sqlite!);
         rmSync(root!, { recursive: true, force: true });
 
@@ -1746,7 +1747,47 @@ describe('Microsoft', () => {
         expect(byEmail(h, EMAIL)?.ageCheckedAt).toBeInstanceOf(Date);
     });
 
-    async function resetPassword(h: Harness, email: string): Promise<void> {
+    test('an invite-only server gives the same answer whether or not an email has an account', async () => {
+        const h = await harness({ social: MICROSOFT });
+        const answers = new Set<string | null>();
+        for (const claims of [
+            { email: ADMIN_EMAIL },
+            { email: EMAIL },
+            { email: 'unknown@sign-in.invalid' },
+            {},
+        ]) {
+            for (const body of [{}, { requestSignUp: true }]) {
+                const res = await signInWith(h, claims, body);
+                answers.add(redirectOf(res).search);
+            }
+        }
+        expect(answers.size).toBe(1);
+        expect([...answers][0]).toContain('error=signup_disabled');
+    });
+
+    test('people already connected still get in after registration closes', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        await signUpWith(h, { email: EMAIL });
+        setRegistrationMode(h.db, 'invite_only');
+        const res = await signInWith(h, { email: EMAIL });
+        expect(errorOf(res)).toBeNull();
+        expect(sessionCookie(res)).toBeTruthy();
+    });
+
+    test('an open server does not reveal which placeholder addresses exist', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        const taken = 'pupil@sign-in.invalid';
+        h.db.update(user)
+            .set({ email: taken })
+            .where(eq(user.id, h.adminId))
+            .run();
+        for (const email of [taken, 'nobody@sign-in.invalid']) {
+            const res = await signInWith(h, { email });
+            expect(errorOf(res)).toBe('SOCIAL_EMAIL_INVALID');
+        }
+    });
+
+    async function resetPassword(h: Harness, email: string): Promise<number> {
         const asked = await call(h, '/request-password-reset', {
             body: { email },
         });
@@ -1757,7 +1798,7 @@ describe('Microsoft', () => {
         const reset = await call(h, '/reset-password', {
             body: { token, newPassword: 'the-real-owner-1' },
         });
-        expect(reset.status).toBe(200);
+        return reset.status;
     }
 
     test('a password reset by the address owner locks the Microsoft sign-in out', async () => {
@@ -1765,7 +1806,7 @@ describe('Microsoft', () => {
         const squatter = await signUpWith(h, { email: EMAIL });
         const id = byEmail(h, EMAIL)!.id;
 
-        await resetPassword(h, EMAIL);
+        expect(await resetPassword(h, EMAIL)).toBe(200);
 
         expect(accountsOf(h, id).map((a) => a.providerId)).toEqual([
             'credential',
@@ -1785,6 +1826,32 @@ describe('Microsoft', () => {
         expect(owner.status).toBe(200);
     });
 
+    test('a reset that cannot remove the Microsoft link stores no password', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        await signUpWith(h, { email: EMAIL });
+        const id = byEmail(h, EMAIL)!.id;
+        h.db.run(
+            sql`CREATE TRIGGER no_delete BEFORE DELETE ON account BEGIN SELECT RAISE(ABORT, 'busy'); END`
+        );
+        expect(await resetPassword(h, EMAIL)).toBe(500);
+        expect(accountsOf(h, id).map((a) => a.providerId)).toEqual([
+            'microsoft',
+        ]);
+    });
+
+    test('a sign-in under way during the reset gets no session', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        await signUpWith(h, { email: EMAIL });
+        h.db.run(
+            sql`CREATE TRIGGER reset_meanwhile AFTER INSERT ON session BEGIN DELETE FROM account WHERE provider_id = 'microsoft'; END`
+        );
+        const before = rowCount(h, session);
+        const res = await signInWith(h, { email: EMAIL });
+        expect(errorOf(res)).toBe('signup_disabled');
+        expect(sessionCookie(res)).toBeUndefined();
+        expect(rowCount(h, session)).toBe(before);
+    });
+
     test('a password reset keeps links that a verified email made', async () => {
         const h = await harness({ social: BOTH, open: true });
         stubProviders({ google: googleProfile(EMAIL) });
@@ -1793,7 +1860,7 @@ describe('Microsoft', () => {
             'google',
             await startSignIn(h, 'google', { requestSignUp: true })
         );
-        await resetPassword(h, EMAIL);
+        expect(await resetPassword(h, EMAIL)).toBe(200);
         expect(
             accountsOf(h, byEmail(h, EMAIL)!.id)
                 .map((a) => a.providerId)

@@ -263,31 +263,79 @@ function passwordChanged(cfg: AuthConfig, userId: string): void {
     }
 }
 
+function microsoftLinkOf(userId: string) {
+    return and(
+        eq(account.providerId, MICROSOFT_PROVIDER_ID),
+        eq(account.userId, userId)
+    );
+}
+
 /**
  * Someone may have signed up through Microsoft with an address that isn't
  * theirs. A password reset hands the account to whoever reads that mailbox, so
- * the Microsoft sign-in has to stop working, along with any session it opened
- * since Better Auth ended the others.
+ * the Microsoft sign-in and its sessions have to go. Called before the first
+ * password is stored, so if this fails the reset does too.
  */
-function dropMicrosoftLink(
-    db: Db,
-    u: { id: string; emailVerified: boolean }
-): void {
-    if (u.emailVerified) return;
+function dropMicrosoftLink(db: Db, userId: string): void {
     db.transaction((tx) => {
+        const owner = tx
+            .select({ emailVerified: user.emailVerified })
+            .from(user)
+            .where(eq(user.id, userId))
+            .get();
+        if (!owner || owner.emailVerified) return;
         const dropped = tx
             .delete(account)
-            .where(
-                and(
-                    eq(account.userId, u.id),
-                    eq(account.providerId, MICROSOFT_PROVIDER_ID)
-                )
-            )
+            .where(microsoftLinkOf(userId))
             .returning({ id: account.id })
             .all();
         if (dropped.length === 0) return;
-        tx.delete(session).where(eq(session.userId, u.id)).run();
+        tx.delete(session).where(eq(session.userId, userId)).run();
     });
+}
+
+function noLinkedAccount() {
+    return APIError.from('FORBIDDEN', {
+        code: 'signup_disabled',
+        message: 'No account is linked to that sign-in.',
+    });
+}
+
+function socialEmailInvalid() {
+    return APIError.from('FORBIDDEN', {
+        code: 'SOCIAL_EMAIL_INVALID',
+        message: 'The email on that account cannot be used here.',
+    });
+}
+
+/**
+ * Runs before Better Auth looks the email up. Anyone can put any address in a
+ * Microsoft token, so the answer must not tell an outsider which emails have
+ * accounts on an invite-only server, or which usernames exist on any server.
+ */
+function gateMicrosoftNewcomer(db: Db, idToken: string): void {
+    // Better Auth has already read this token and found its `oid`.
+    const { oid, email } = JSON.parse(
+        Buffer.from(idToken.split('.')[1] ?? '', 'base64url').toString()
+    ) as { oid: string; email?: unknown };
+    const known = db
+        .select({ id: account.id })
+        .from(account)
+        .where(
+            and(
+                eq(account.providerId, MICROSOFT_PROVIDER_ID),
+                eq(account.accountId, oid)
+            )
+        )
+        .get();
+    if (known) return;
+    if (!registrationOpen(db)) throw noLinkedAccount();
+    if (
+        typeof email === 'string' &&
+        email.trim().toLowerCase().endsWith('.invalid')
+    ) {
+        throw socialEmailInvalid();
+    }
 }
 
 function rejectUnchangedPassword(body: unknown): void {
@@ -425,7 +473,7 @@ const authLogger = {
     },
 };
 
-function socialProviders(social: SocialConfig) {
+function socialProviders(db: Db, social: SocialConfig) {
     // Sign-up must be asked for (requestSignUp), and the ID-token sign-in
     // shortcut stays off so every sign-in runs the redirect flow.
     const shared = { disableImplicitSignUp: true, disableIdTokenSignIn: true };
@@ -450,6 +498,11 @@ function socialProviders(social: SocialConfig) {
                 // Any tenant can put any address in its tokens, so an email
                 // from Microsoft must never reach an existing account.
                 mapProfileToUser: () => ({ emailVerified: false }),
+                // Stores nothing: it's the one hook before the email lookup.
+                getAccountFields: ({ idToken }: { idToken?: string }) => {
+                    gateMicrosoftNewcomer(db, idToken ?? '');
+                    return null;
+                },
             },
         }),
     };
@@ -476,7 +529,7 @@ export function createAuth(cfg: AuthConfig) {
         // errorURL sends OAuth state errors to the login page, not to
         // Better Auth's /error page, which the server doesn't serve.
         onAPIError: { throw: true, errorURL: `${cfg.publicUrl}/login` },
-        socialProviders: socialProviders(cfg.social),
+        socialProviders: socialProviders(cfg.db, cfg.social),
         plugins: cfg.social.oidc ? [oidcPlugin(cfg.social.oidc)] : [],
         account: {
             // Tokens are never stored or used, so a sign-in has nothing to refresh.
@@ -518,7 +571,6 @@ export function createAuth(cfg: AuthConfig) {
                 );
             },
             onPasswordReset: async ({ user: u }) => {
-                dropMicrosoftLink(cfg.db, u);
                 cfg.mailer.clearOutbox('password_reset', u.email);
                 passwordChanged(cfg, u.id);
             },
@@ -573,11 +625,7 @@ export function createAuth(cfg: AuthConfig) {
                         // placeholder accounts and unknown usernames.
                         const email = normalizeEmail(u.email);
                         if (social && (!email || email.endsWith('.invalid'))) {
-                            throw APIError.from('FORBIDDEN', {
-                                code: 'SOCIAL_EMAIL_INVALID',
-                                message:
-                                    'The email on that account cannot be used here.',
-                            });
+                            throw socialEmailInvalid();
                         }
                         // A Microsoft email is never verified; such an account
                         // is no more trusted than an email sign-up.
@@ -671,22 +719,43 @@ export function createAuth(cfg: AuthConfig) {
                     },
                     // A ban that landed between that check and the insert
                     // had no session to delete yet.
-                    after: async (s) => {
-                        if (!isBanned(cfg.db, s.userId)) return;
-                        cfg.db
-                            .delete(session)
-                            .where(eq(session.userId, s.userId))
-                            .run();
-                        throw accountBanned();
+                    after: async (s, ctx) => {
+                        if (isBanned(cfg.db, s.userId)) {
+                            cfg.db
+                                .delete(session)
+                                .where(eq(session.userId, s.userId))
+                                .run();
+                            throw accountBanned();
+                        }
+                        // Likewise a password reset that removed the Microsoft
+                        // link while this sign-in was under way.
+                        if (
+                            ctx?.path === SOCIAL_CALLBACK_PATH &&
+                            ctx.params?.id === MICROSOFT_PROVIDER_ID &&
+                            !cfg.db
+                                .select({ id: account.id })
+                                .from(account)
+                                .where(microsoftLinkOf(s.userId))
+                                .get()
+                        ) {
+                            cfg.db
+                                .delete(session)
+                                .where(eq(session.id, s.id))
+                                .run();
+                            throw noLinkedAccount();
+                        }
                     },
                 },
             },
             account: {
                 create: {
-                    before: async (a) =>
-                        a.providerId === 'credential'
-                            ? undefined
-                            : { data: { ...a, ...OAUTH_TOKEN_FIELDS } },
+                    before: async (a) => {
+                        if (a.providerId === 'credential') {
+                            dropMicrosoftLink(cfg.db, a.userId);
+                            return;
+                        }
+                        return { data: { ...a, ...OAUTH_TOKEN_FIELDS } };
+                    },
                 },
                 // /change-password stores the new hash through updateAccount.
                 update: {

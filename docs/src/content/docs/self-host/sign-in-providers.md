@@ -50,6 +50,7 @@ This lets anyone with a personal, work or school Microsoft account sign in. To l
 - Microsoft doesn't guarantee that an email address belongs to the person signing in, so Quizaroni never uses it to link an existing account. Someone who already has an account keeps signing in the way they did.
 - If someone who signed up with Microsoft resets their password, they sign in with that password from then on, not with Microsoft. This protects people whose address someone else signed up with.
 - A Microsoft account without an email address can't be used.
+- On an invite-only server, anyone whose Microsoft account isn't already connected sees that no account is linked to it, even if their email address has an account. This keeps strangers from finding out who has one.
 - Some schools and companies block apps their admins haven't approved. Their people then see a message from Microsoft.
 
 ## Single sign-on (OpenID Connect)
