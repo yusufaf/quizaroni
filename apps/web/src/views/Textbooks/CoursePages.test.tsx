@@ -327,6 +327,10 @@ describe('a language course', () => {
                 .getAllByRole('columnheader')
                 .map(({ textContent }) => textContent)
         ).toEqual(['Spanish', 'English']);
+        expect(
+            screen.getByRole('table', { name: '01AB Greetings' })
+        ).toBeTruthy();
+        expect(screen.getAllByRole('rowheader')).toHaveLength(2);
         expect(screen.getByText('Buenos días').lang).toBe('es');
         expect(screen.getByText('Good morning').lang).toBe('en');
         expect(

@@ -156,6 +156,7 @@ const ChapterBody = ({
                     <ChapterCards
                         cards={chapter.cards}
                         languages={book.languages}
+                        label={chapterName(chapter)}
                     />
                 </>
             )}

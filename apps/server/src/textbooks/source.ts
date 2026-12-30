@@ -132,9 +132,13 @@ function readIndex(value: unknown): TextbookList {
     return { books, languageBooks, unavailable: index.data.unavailable };
 }
 
-function readBook(slug: string, value: unknown): Textbook {
+function readBook(slug: string, isCourse: boolean, value: unknown): Textbook {
     const book = Book.safeParse(value);
-    if (!book.success || book.data.slug !== slug) {
+    if (
+        !book.success ||
+        book.data.slug !== slug ||
+        !!book.data.languages !== isCourse
+    ) {
         throw new TextbookSourceError(`unexpected data for ${slug}`);
     }
     return book.data;
@@ -166,11 +170,18 @@ export class TextbookSource {
     async book(slug: string): Promise<Textbook | undefined> {
         // Only a listed slug reaches the URL and the map of cached books.
         const { books, languageBooks } = await this.index();
-        if (![...books, ...languageBooks].some((book) => book.slug === slug)) return undefined;
+        const isCourse = languageBooks.some((book) => book.slug === slug);
+        if (!isCourse && !books.some((book) => book.slug === slug)) {
+            return undefined;
+        }
         let cached = this.books.get(slug);
         if (!cached) {
             cached = this.cached(async () =>
-                readBook(slug, await this.request(`books/${slug}.json`))
+                readBook(
+                    slug,
+                    isCourse,
+                    await this.request(`books/${slug}.json`)
+                )
             );
             this.books.set(slug, cached);
         }

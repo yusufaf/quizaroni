@@ -98,6 +98,7 @@ const ChapterRow = ({
                     id={previewId}
                     cards={cards}
                     languages={book.languages}
+                    label={chapterName(chapter)}
                     sx={{ pl: { xs: 1, sm: 4 }, pb: 1 }}
                 />
             )}

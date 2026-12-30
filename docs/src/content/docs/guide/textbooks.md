@@ -73,6 +73,6 @@ The books are free to reuse as long as they're credited, so a set made from one 
 
 You can [publish these sets to Explore](/guide/explore/#publish-a-set). Most OpenStax books are licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which doesn't allow commercial use, and the whole set is shared under the book's license.
 
-The [AI assistant](/guide/ai-assistant/) is off for these sets, because OpenStax doesn't allow its books in AI tools.
+The [AI assistant](/guide/ai-assistant/) is off for sets from OpenStax books, because OpenStax doesn't allow its books in AI tools.
 
-Quizaroni isn't affiliated with or endorsed by OpenStax.
+Quizaroni isn't affiliated with or endorsed by OpenStax or any other publisher of these books.

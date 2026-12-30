@@ -370,6 +370,26 @@ describe('AddChapters', () => {
         expect(box(/Ducks/).checked).toBe(false);
     });
 
+    it("makes a course's sets with its languages", async () => {
+        const path = `/textbooks/${testCourse.slug}`;
+        replies[`/api${path}`] = () => Response.json(testCourse);
+        renderAt(`${path}/add`);
+        await screen.findByRole('heading', { name: 'Choose lessons' });
+        fireEvent.click(box('Select all lessons'));
+        expect(screen.getByText('2 lessons selected · 3 Cards')).toBeTruthy();
+        click('Continue');
+        click('Create 2 sets');
+        await screen.findByRole('heading', { name: 'Created 2 sets' });
+        for (const [set] of createSet.mock.calls) {
+            expect((set as NewStudyset).metadata).toMatchObject(
+                testCourse.languages!
+            );
+        }
+        expect(
+            screen.getByRole('button', { name: 'Choose more lessons' })
+        ).toBeTruthy();
+    });
+
     it('keeps a tick when the book changes on the server', async () => {
         const client = new QueryClient();
         renderAt(addPath, client);

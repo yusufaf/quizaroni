@@ -126,6 +126,20 @@ describe('reading', () => {
         expect(found?.chapters[0]?.label).toBe('01AB');
     });
 
+    test('refuses a course whose file lacks its languages', async () => {
+        const { source } = setup({
+            'index.json': {
+                ...index(summary('a')),
+                languageBooks: [summary('spanish', spanish)],
+            },
+            'books/spanish.json': book('spanish', {
+                ...spanish,
+                termLanguage: undefined,
+            }),
+        });
+        await expect(source.book('spanish')).rejects.toThrow('unexpected data');
+    });
+
     test('never asks for a book the index lacks', async () => {
         const { source, calls } = setup(working());
         expect(await source.book('../index')).toBeUndefined();

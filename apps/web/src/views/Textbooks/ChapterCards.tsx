@@ -19,6 +19,8 @@ type Props = {
     cards: TextbookChapter['cards'];
     /** Set for a language course. */
     languages?: Required<SetLanguages>;
+    /** Names the table of a language course. */
+    label: string;
     id?: string;
     sx?: SxProps<Theme>;
 };
@@ -26,8 +28,9 @@ type Props = {
 const WordTable = ({
     cards,
     languages,
-}: Required<Pick<Props, 'cards' | 'languages'>>) => (
-    <Table size="small" sx={{ tableLayout: 'fixed' }}>
+    label,
+}: Required<Pick<Props, 'cards' | 'languages' | 'label'>>) => (
+    <Table size="small" aria-label={label} sx={{ tableLayout: 'fixed' }}>
         <TableHead>
             <TableRow>
                 {[languages.termLanguage, languages.definitionLanguage].map(
@@ -51,7 +54,11 @@ const WordTable = ({
                 const reading = listenTo(languages, 'term', term);
                 return (
                     <TableRow key={index}>
-                        <TableCell sx={{ px: 0.5, fontWeight: 600 }}>
+                        <TableCell
+                            component="th"
+                            scope="row"
+                            sx={{ px: 0.5, fontWeight: 600 }}
+                        >
                             <Box
                                 sx={{
                                     display: 'flex',
@@ -82,7 +89,7 @@ const WordTable = ({
     </Table>
 );
 
-const ChapterCards = ({ cards, languages, id, sx }: Props) => {
+const ChapterCards = ({ cards, languages, label, id, sx }: Props) => {
     const styles = [
         { m: 0, overflowWrap: 'anywhere' },
         ...(Array.isArray(sx) ? sx : [sx]),
@@ -90,7 +97,7 @@ const ChapterCards = ({ cards, languages, id, sx }: Props) => {
     if (languages) {
         return (
             <Box id={id} sx={styles}>
-                <WordTable cards={cards} languages={languages} />
+                <WordTable cards={cards} languages={languages} label={label} />
             </Box>
         );
     }
