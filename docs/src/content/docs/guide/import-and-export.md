@@ -58,7 +58,7 @@ There are three ways.
 
 - **A deck package.** In Anki, select **File > Export**, pick **Anki Deck Package** and export. Drop the `.apkg` file on the import page.
 - **A collection package.** To bring everything at once, pick **Anki Collection Package** instead and drop the `.colpkg` file. A backup that Anki made on its own works too.
-- **Plain text.** In Anki, export **Notes in Plain Text** with **Include tags** unticked, because any column after the first two ends up in the definition. Then drop or paste the result.
+- **Plain text.** In Anki, export **Notes in Plain Text**, then drop or paste the result. Tags are left out. Any other column after the first two ends up in the definition.
 
 A package is read in your browser, not uploaded. Only its cards, the images and audio on them, and your review schedule if you choose to keep it, are sent to the server when you create the set. Each note's term is the field on the front of its card, and the definition is the first field on the back: in Anki's **Basic** note type, **Front** and **Back**. Any other field goes into the card's notes, labelled with its field name. The note's tags become categories, with a tab for each on the new set's page.
 
@@ -160,13 +160,26 @@ If the import page says the download doesn't include study sets, download it aga
 ## Download a set
 
 1. On the set's page, select **Download**.
-2. Choose a format: **TXT** (plain text), **JSON**, **CSV**, **MD** (Markdown), **ANKI** (a CSV file for Anki), **Excel (.xlsx)**, **Word (.docx)** or **PowerPoint (.pptx)**.
+2. Choose a format: **TXT** (plain text), **JSON**, **CSV**, **MD** (Markdown), **Anki (.txt)** (a text file for [Anki](#anki)), **Excel (.xlsx)**, **Word (.docx)** or **PowerPoint (.pptx)**.
 3. Tick **Include metadata?** or **Include notes?** if you want them.
 4. Select **Download**.
 
 The JSON, Markdown and CSV downloads can be imported into Quizaroni again. Use JSON for the most complete copy: CSV brings back only terms, definitions and any textbook credit. Images aren't in any of the files.
 
 If the set has cards from a [free textbook](/guide/textbooks/), every download credits the book, whether or not you tick **Include metadata?**. Importing the JSON, CSV or Markdown file again keeps the credit. A set from more than four books names them all in the file, but a Word or PowerPoint file lists them at the end instead of on each page or slide.
+
+### Anki
+
+The file has a note for each card, for Anki on a computer.
+
+1. In Anki, select **File > Import** and choose the file.
+2. Choose the **Basic** note type and the deck you want the cards in.
+3. Check what Anki will do with notes you already have. If one of the same type has the same term, Anki replaces its definition and tags with the new card's, even in another deck, unless you change that in the import window. Two cards with the same term can also overwrite each other if you import the file again.
+4. Select **Import**.
+
+Each category becomes a tag, with `_` in place of spaces. **Include notes?** adds a card's notes under its definition. Images, audio and your review schedule aren't in the file, and Anki skips a card whose term has no text.
+
+To bring a set back into Quizaroni, use JSON instead. The Anki file loses categories, and cards with line breaks, tabs or quotes come back damaged.
 
 ### Excel
 

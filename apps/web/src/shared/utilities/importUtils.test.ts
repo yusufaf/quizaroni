@@ -177,6 +177,28 @@ describe('parseAnkiExport', () => {
         expect(cards[0]).toMatchObject({ term: 'Front1', definition: 'Back1' });
     });
 
+    it('leaves out the tags column', () => {
+        const { cards, rowErrors } = parseAnkiExport(
+            '#separator:tab\n#html:false\n#tags column:3\nQ\tA\tone two\nR\tB\t'
+        );
+        expect(rowErrors).toEqual([]);
+        expect(cards.map((c) => [c.term, c.definition])).toEqual([
+            ['Q', 'A'],
+            ['R', 'B'],
+        ]);
+    });
+
+    it('leaves out the tags of a row with quotes', () => {
+        const { cards } = parseAnkiExport(
+            '#separator:tab\n#tags column:3\nQ\t<b class="x">A</b>\tone\nR\t"x\ty"\ttwo'
+        );
+        expect(cards.map((c) => c.definition)).toEqual([
+            '<b class="x">A</b>',
+            // A separator inside quotes: nothing is dropped.
+            '"x\ty"\ttwo',
+        ]);
+    });
+
     it('defaults to tab separator when no directive is present', () => {
         const text = '#html:true\nQ\tA';
         const { cards } = parseAnkiExport(text);
