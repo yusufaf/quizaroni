@@ -40,7 +40,7 @@ If the check fails, the server keeps running and prints the error. Messages that
 
 ## New sign-up notices
 
-Set `QZ_SIGNUP_NOTIFY_EMAIL` to an address that should get an email whenever someone creates an account. It needs SMTP.
+Set `QZ_SIGNUP_NOTIFY_EMAIL` to an address that should get an email whenever someone creates an account. It needs SMTP. At most 30 of these emails are sent an hour, so a class signing up together can go over that. The accounts are still created.
 
 ## Feedback from users
 

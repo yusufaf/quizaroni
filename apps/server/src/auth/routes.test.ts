@@ -460,7 +460,7 @@ describe('rate limits', () => {
         expect((await signIn(h, { body: wrong })).status).toBe(401);
     });
 
-    test('a class can sign up from one IP, but the 41st in ten minutes gets 429', async () => {
+    test('40 sign-up tries from one IP go through, and the 41st gets 429', async () => {
         const h = await harness();
         setRegistrationMode(h.db, 'open');
         const ip = nextTestIp();
