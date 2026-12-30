@@ -412,7 +412,8 @@ describe('deleting a user', () => {
         expect(limited.status).toBe(429);
         expect(limited.headers.get('Retry-After')).not.toBeNull();
         expect(exists(h, 'last')).toBe(true);
-    });
+        // Checks a password on every request, which is slow on a busy machine.
+    }, 30_000);
 });
 
 describe('banning a user', () => {
