@@ -179,4 +179,19 @@ describe('NavDrawer', () => {
         fireEvent.click(screen.getByText('nav.feedback'));
         expect(useGlobalStore.getState().feedbackDialogOpen).toBe(true);
     });
+
+    it('links to what is new in a new tab, announced as such', () => {
+        isAuthenticated = false;
+        setup();
+        openDrawer();
+        const link = screen.getByRole('link', {
+            name: /nav\.whatsNew.*nav\.opensInNewTab/,
+        });
+        expect(link.getAttribute('href')).toBe(
+            'https://docs.quizaroni.com/whats-new/'
+        );
+        expect(link.getAttribute('target')).toBe('_blank');
+        expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+        expect(link.getAttribute('hreflang')).toBe('en');
+    });
 });

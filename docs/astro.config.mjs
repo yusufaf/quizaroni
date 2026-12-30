@@ -79,6 +79,7 @@ export default defineConfig({
                     label: 'Compare',
                     items: [{ autogenerate: { directory: 'compare' } }],
                 },
+                { label: "What's new", slug: 'whats-new' },
                 { label: 'Contributing', slug: 'contributing' },
                 { label: 'Privacy policy', slug: 'privacy' },
             ],

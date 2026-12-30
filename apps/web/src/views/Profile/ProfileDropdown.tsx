@@ -79,6 +79,17 @@ const ProfileDropdown = (props) => {
                     <NewTabHint />
                 </span>
             </MenuItem>
+            <MenuItem
+                component="a"
+                href={docsUrl('/whats-new/')}
+                {...docsLinkProps}
+                onClick={onClose}
+            >
+                <span>
+                    {tCommon('nav.whatsNew')}
+                    <NewTabHint />
+                </span>
+            </MenuItem>
         </Menu>
     );
 };

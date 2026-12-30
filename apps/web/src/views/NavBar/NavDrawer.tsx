@@ -13,6 +13,7 @@ import {
 } from '@mui/material/';
 import {
     AccountCircle,
+    Campaign,
     Close,
     Feedback,
     HelpOutline,
@@ -188,6 +189,27 @@ const NavDrawer = () => {
                                 primary={
                                     <>
                                         {t('nav.docs')}
+                                        <NewTabHint />
+                                    </>
+                                }
+                            />
+                        </ListItemButton>
+                    </ListItem>
+                    <ListItem disablePadding>
+                        <ListItemButton
+                            component="a"
+                            href={docsUrl('/whats-new/')}
+                            {...docsLinkProps}
+                            onClick={handleCloseDrawer}
+                            sx={{ borderRadius: '0.5rem' }}
+                        >
+                            <ListItemIcon sx={{ minWidth: '2rem' }}>
+                                <Campaign />
+                            </ListItemIcon>
+                            <ListItemText
+                                primary={
+                                    <>
+                                        {t('nav.whatsNew')}
                                         <NewTabHint />
                                     </>
                                 }
