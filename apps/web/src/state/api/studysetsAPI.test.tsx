@@ -27,6 +27,8 @@ import {
     useGetAllStudysets,
     useGetStudyset,
     usePublishStudyset,
+    useShareStudyset,
+    useUnshareStudyset,
     useUpdateStudyset,
 } from './studysetsAPI';
 import { HttpError, isHttpStatus } from './apiClient';
@@ -348,6 +350,70 @@ describe('usePublishStudyset', () => {
     });
 });
 
+describe('share links', () => {
+    const TOKEN = '0123456789abcdef0123456789abcdef';
+    const KEY = ['studysets', ID];
+    // Shown already, but its save hasn't reached the server.
+    const unsaved = [{ ...EMPTY_CARD, cardUUID: 'c1', term: 'new' }];
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    const setup = (respond: (url: string) => Response) => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async (url: RequestInfo | URL) => respond(String(url)))
+        );
+        const qc = new QueryClient();
+        qc.setQueryData(KEY, {
+            message: 'ok',
+            studyset: { ...validSet, cards: unsaved, shareToken: 'old' },
+        });
+        const wrapper = ({ children }: { children: React.ReactNode }) => (
+            <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+        );
+        const cached = () =>
+            qc.getQueryData<{ studyset: Studyset }>(KEY)?.studyset;
+        return { wrapper, cached };
+    };
+    const reply = (studyset: object) =>
+        new Response(JSON.stringify({ message: 'ok', studyset }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+        });
+
+    // Nothing refetches here, as after a failed refetch.
+    it('shows the new link without a refetch and keeps unsaved cards', async () => {
+        const { wrapper, cached } = setup(() =>
+            reply({ ...validSet, shareToken: TOKEN })
+        );
+        const { result } = renderHook(() => useShareStudyset(), { wrapper });
+        await result.current.mutateAsync({ studysetUUID: ID });
+        expect(cached()?.shareToken).toBe(TOKEN);
+        expect(cached()?.cards).toEqual(unsaved);
+    });
+
+    it('drops a link that was turned off without a refetch', async () => {
+        const { wrapper, cached } = setup(() => reply(validSet));
+        const { result } = renderHook(() => useUnshareStudyset(), { wrapper });
+        await result.current.mutateAsync({ studysetUUID: ID });
+        expect(cached()?.shareToken).toBeUndefined();
+        expect(cached()?.cards).toEqual(unsaved);
+    });
+
+    it("rejects with the server's reasons and leaves the cache alone", async () => {
+        const errors = [{ code: 'licenseConflict' }];
+        const { wrapper, cached } = setup(
+            () => new Response(JSON.stringify({ errors }), { status: 400 })
+        );
+        const { result } = renderHook(() => useShareStudyset(), { wrapper });
+        const error = await result.current
+            .mutateAsync({ studysetUUID: ID })
+            .catch((e: unknown) => e);
+        expect((error as PublishStudysetError).errors).toEqual(errors);
+        expect(cached()?.shareToken).toBe('old');
+    });
+});
+
 // #170: a save that drops a published set below the publish gate unpublishes
 // it, and every screen that saves cards goes through this hook.
 describe('useUpdateStudyset', () => {
@@ -422,6 +488,15 @@ describe('useUpdateStudyset', () => {
             'publish.unpublishedForLicense',
             expect.anything()
         );
+    });
+
+    it('says when licenses turned the share link off', async () => {
+        const { invalidate } = await save({ linkTurnedOff: true });
+        expect(toastMock.warning).toHaveBeenCalledWith(
+            'dialogs.share.linkOffForLicense',
+            expect.anything()
+        );
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: ['studysets'] });
     });
 
     it('stays quiet on an ordinary save', async () => {

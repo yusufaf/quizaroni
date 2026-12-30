@@ -95,7 +95,21 @@
             "copy": "Copier le lien",
             "copied": "Lien copié",
             "copyFailed": "Impossible de copier le lien. Sélectionnez-le et copiez-le vous-même.",
-            "notPublished": "Publiez cette liste pour la partager."
+            "intro": "Cette liste est privée. Créez un lien pour les personnes de votre choix, ou publiez-la pour tout le monde.",
+            "anyoneTitle": "Toute personne disposant du lien",
+            "anyoneLabel": "Lien de partage",
+            "anyoneNote": "Toute personne disposant du lien peut ouvrir et étudier cette liste, même sans compte. Elle n'apparaît ni dans Explorer ni dans les moteurs de recherche. Les notes et les étiquettes restent privées.",
+            "listedNote": "Un lien de partage continue de fonctionner si vous retirez la liste d'Explorer. Toute personne qui l'a peut ouvrir la liste, même sans compte.",
+            "createLink": "Créer un lien",
+            "turnOff": "Désactiver le lien",
+            "turnOffNote": "Une fois désactivé, ce lien ne fonctionnera plus jamais. Un nouveau lien sera différent.",
+            "linkOff": "Lien désactivé",
+            "linkOffForLicense": "Lien désactivé. Cette liste contient maintenant des cartes sous deux licences qui ne peuvent pas être combinées, CC BY-SA 4.0 et CC BY-NC-SA 4.0.",
+            "errors": {
+                "licenseConflict": "Cette liste contient des cartes sous deux licences qui ne peuvent pas être combinées, CC BY-SA 4.0 et CC BY-NC-SA 4.0. Elle ne peut donc pas être partagée par lien.",
+                "hidden": "Cette liste a été retirée par les modérateurs et ne peut pas être partagée.",
+                "generic": "Une erreur s'est produite. Réessayez."
+            }
         },
         "confirmationCode": {
             "codeResent": "Code de confirmation renvoyé",
@@ -1171,6 +1185,7 @@
         "unpublish": "Dépublier",
         "success": "Publiée dans Explorer",
         "unpublishSuccess": "Retirée d'Explorer",
+        "unpublishSuccessLinkOn": "Retirée d'Explorer. Toute personne disposant du lien de partage peut encore l'ouvrir.",
         "unpublishedForLicense": "Retirée d'Explorer. Cette liste contient maintenant des cartes sous deux licences qui ne peuvent pas être combinées, CC BY-SA 4.0 et CC BY-NC-SA 4.0.",
         "unpublishedOnSave": "Retirée d'Explorer. Une liste publiée doit contenir au moins {{required}} cartes avec un terme et une définition. Cette liste en contient {{actual}}.",
         "errors": {

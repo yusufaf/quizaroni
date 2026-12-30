@@ -146,6 +146,7 @@ export const StudysetSchema = z.object({
     metadata: StudysetMetadataSchema,
     publishedAt: TimestampSchema.optional(),
     revision: z.number().int().optional(),
+    shareToken: z.string().optional().catch(undefined),
     studysetUUID: UUIDSchema,
     subject: z.enum(SUBJECT_IDS).optional(),
     title: z.string(),
@@ -416,6 +417,8 @@ const StudysetResponseSchema = BaseResponseSchema.extend({
 
 export const UpdateStudysetResponseSchema = StudysetResponseSchema.extend({
     unpublished: z.object({ errors: z.array(PublishErrorSchema) }).optional(),
+    // The save added licenses that can't be combined, so the share link is off.
+    linkTurnedOff: z.literal(true).optional(),
 });
 
 export const PublishStudysetResponseSchema = StudysetResponseSchema;
@@ -1157,6 +1160,7 @@ export const ReportedSetsResponseSchema = z.object({
             studysetUUID: z.string(),
             title: z.string(),
             listed: z.boolean(),
+            shareToken: z.string().nullable().catch(null),
             owner: z.object({
                 id: z.string(),
                 name: z.string(),

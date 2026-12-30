@@ -104,9 +104,14 @@ const PublishDialog = ({ open, onClose, studyset }: Props) => {
             { studysetUUID: studyset.studysetUUID },
             {
                 onSuccess: () => {
-                    toast.success(t('publish.unpublishSuccess'), {
-                        position: toast.POSITION.BOTTOM_LEFT,
-                    });
+                    toast.success(
+                        t(
+                            studyset.shareToken
+                                ? 'publish.unpublishSuccessLinkOn'
+                                : 'publish.unpublishSuccess'
+                        ),
+                        { position: toast.POSITION.BOTTOM_LEFT }
+                    );
                     onClose();
                 },
                 onError: handleError,

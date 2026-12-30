@@ -95,7 +95,21 @@
             "copy": "Copiar link",
             "copied": "Link copiado",
             "copyFailed": "Não foi possível copiar o link. Selecione e copie manualmente.",
-            "notPublished": "Publique este conjunto para compartilhá-lo."
+            "intro": "Este conjunto é privado. Crie um link para as pessoas que você escolher ou publique-o para todos.",
+            "anyoneTitle": "Qualquer pessoa com o link",
+            "anyoneLabel": "Link de compartilhamento",
+            "anyoneNote": "Qualquer pessoa com o link pode abrir e estudar este conjunto, mesmo sem uma conta. Ele não aparece no Explorar nem em mecanismos de busca. Notas e etiquetas continuam privadas.",
+            "listedNote": "Um link de compartilhamento continua funcionando se você remover o conjunto do Explorar. Quem tiver o link pode abrir o conjunto, mesmo sem uma conta.",
+            "createLink": "Criar link",
+            "turnOff": "Desativar link",
+            "turnOffNote": "Ao desativar, este link para de funcionar para sempre. Um novo link será diferente.",
+            "linkOff": "Link desativado",
+            "linkOffForLicense": "Link desativado. Este conjunto agora tem cartões com duas licenças que não podem ser combinadas, CC BY-SA 4.0 e CC BY-NC-SA 4.0.",
+            "errors": {
+                "licenseConflict": "Este conjunto tem cartões com duas licenças que não podem ser combinadas, CC BY-SA 4.0 e CC BY-NC-SA 4.0, por isso não pode ser compartilhado por link.",
+                "hidden": "Este conjunto foi removido pelos moderadores e não pode ser compartilhado.",
+                "generic": "Algo deu errado. Tente novamente."
+            }
         },
         "confirmationCode": {
             "codeResent": "Código de confirmação reenviado",
@@ -1171,6 +1185,7 @@
         "unpublish": "Despublicar",
         "success": "Publicado no Explorar",
         "unpublishSuccess": "Removido do Explorar",
+        "unpublishSuccessLinkOn": "Removido do Explorar. Qualquer pessoa com o link de compartilhamento ainda pode abri-lo.",
         "unpublishedForLicense": "Removido do Explorar. Este conjunto agora tem cartões com duas licenças que não podem ser combinadas, CC BY-SA 4.0 e CC BY-NC-SA 4.0.",
         "unpublishedOnSave": "Removido do Explorar. Um conjunto publicado precisa de pelo menos {{required}} cartões com termo e definição. Este conjunto tem {{actual}}.",
         "errors": {

@@ -13,6 +13,11 @@ const SECRET_PARAMS = ['invite', 'token'];
 // /explore?q= is a search, and /study/...?category= names a set's category.
 const PRIVATE_PARAMS = ['label', 'q', 'category'];
 
+// A share link's token (shared-types' shareLink.ts), alone or with something
+// stuck to it, such as the full stop after a pasted link. A set's id has
+// hyphens, so it never matches.
+const SHARE_TOKEN_IN = /[0-9a-f]{32}/i;
+
 function decodeSegment(segment: string): string {
     try {
         return decodeURIComponent(segment);
@@ -21,14 +26,20 @@ function decodeSegment(segment: string): string {
     }
 }
 
-// /join/:code, /join/invite/:token and /textbooks/:slug, matched the way React Router does:
+// /join/:code, /join/invite/:token, /textbooks/:slug and a share link's
+// /view/:token or /study/:token/:mode, matched the way React Router does:
 // case-insensitive, each segment decoded.
 function redactPath(pathname: string): string | null {
-    const [root, first, second] = pathname.split('/');
+    const [root, first, second, ...rest] = pathname.split('/');
     if (root !== '' || first === undefined || !second) return null;
     const page = decodeSegment(first).toLowerCase();
     // Which book someone studies is theirs to know.
     if (page === 'textbooks') return '/textbooks';
+    if (page === 'view' || page === 'study') {
+        return SHARE_TOKEN_IN.test(decodeSegment(second))
+            ? ['', page, 'link', ...rest].join('/')
+            : null;
+    }
     if (page !== 'join') return null;
     return decodeSegment(second).toLowerCase() === 'invite'
         ? '/join/invite'
@@ -36,8 +47,8 @@ function redactPath(pathname: string): string | null {
 }
 
 /**
- * Strips join codes, class invite tokens, invite/reset tokens, label and
- * category names, textbooks and searches from a URL.
+ * Strips join codes, class invite tokens, share link tokens, invite/reset
+ * tokens, label and category names, textbooks and searches from a URL.
  * A URL with nothing to strip comes back as the same string, so other page
  * views are reported exactly as before.
  */

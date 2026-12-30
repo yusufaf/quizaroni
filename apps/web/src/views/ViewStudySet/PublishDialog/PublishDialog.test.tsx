@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vite-plus/test';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
+import { toast } from 'react-toastify';
 import { SUBJECT_IDS } from '@quizaroni/shared-types';
 import { PublishStudysetError } from 'state/api/studysetsAPI';
 import { Studyset } from 'shared/types';
@@ -143,6 +144,23 @@ describe('PublishDialog', () => {
             { studysetUUID: ID },
             expect.anything()
         );
+    });
+
+    it.each([
+        ['publish.unpublishSuccess', undefined],
+        ['publish.unpublishSuccessLinkOn', 'ab'.repeat(16)],
+    ])('says %s after unpublishing', (text, shareToken) => {
+        unpublishMock.mockImplementation((_vars, options) =>
+            options.onSuccess()
+        );
+        renderDialog(
+            makeStudyset({
+                shareToken,
+                metadata: { publiclyViewable: true } as Studyset['metadata'],
+            })
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'publish.unpublish' }));
+        expect(toast.success).toHaveBeenCalledWith(text, expect.anything());
     });
 
     it('disables both actions while a request is pending', () => {

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vite-plus/test';
 import { render, screen, fireEvent, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { Studyset } from 'shared/types';
 import { INITIAL_CONFIRM_DIALOG_PROPS } from 'shared/constants';
@@ -59,10 +60,12 @@ const makeStudyset = (overrides: Partial<Studyset> = {}) =>
 const renderActions = (studyset = makeStudyset()) =>
     render(
         <ThemeProvider theme={theme}>
-            <StudysetActions
-                updateMetadataField={vi.fn()}
-                selectedStudyset={studyset}
-            />
+            <QueryClientProvider client={new QueryClient()}>
+                <StudysetActions
+                    updateMetadataField={vi.fn()}
+                    selectedStudyset={studyset}
+                />
+            </QueryClientProvider>
         </ThemeProvider>
     );
 
@@ -113,7 +116,7 @@ describe('StudysetActions share dialog', () => {
         openShare();
 
         expect(screen.getByText('dialogs.share.publishingOff')).toBeTruthy();
-        expect(screen.queryByText('dialogs.share.notPublished')).toBeNull();
+        expect(screen.queryByText('dialogs.share.intro')).toBeNull();
         expect(
             screen.queryByRole('button', { name: 'publish.menuPublish' })
         ).toBeNull();
@@ -124,7 +127,7 @@ describe('StudysetActions share dialog', () => {
         renderActions();
         openShare();
 
-        expect(screen.getByText('dialogs.share.notPublished')).toBeTruthy();
+        expect(screen.getByText('dialogs.share.intro')).toBeTruthy();
         expect(
             screen.queryByRole('button', { name: 'publish.menuPublish' })
         ).toBeNull();

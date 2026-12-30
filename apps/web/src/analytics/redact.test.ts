@@ -27,6 +27,36 @@ describe('redactUrl: textbooks', () => {
     });
 });
 
+describe('redactUrl: share links', () => {
+    const SHARE = '0123456789abcdef0123456789abcdef';
+    test.each([
+        [`https://h/view/${SHARE}`, 'https://h/view/link'],
+        [`/view/${SHARE}/?x=1`, '/view/link/?x=1'],
+        [`/study/${SHARE}/flashcards`, '/study/link/flashcards'],
+        [`/VIEW/${SHARE.toUpperCase()}`, '/view/link'],
+        [`/view/${SHARE}.`, '/view/link'],
+        [`/view/%30${SHARE.slice(1)}`, '/view/link'],
+    ])('%s -> %s', (input, expected) => {
+        expect(redactUrl(input)).toBe(expected);
+    });
+
+    test.each([
+        '/view/0b9f4c1e-8f3a-4d2b-9c7e-1a2b3c4d5e6f',
+        '/study/0b9f4c1e-8f3a-4d2b-9c7e-1a2b3c4d5e6f/match',
+    ])('%s keeps the id of a set', (input) => {
+        expect(redactUrl(input)).toBe(input);
+    });
+
+    test('are left out of the referrer too', () => {
+        expect(
+            umamiBeforeSend('event', {
+                url: 'https://h/login',
+                referrer: `/view/${SHARE}`,
+            })
+        ).toEqual({ url: 'https://h/login', referrer: '/view/link' });
+    });
+});
+
 describe('redactUrl: secret query params', () => {
     test.each([
         ['https://h/signUp?invite=T', 'https://h/signUp'],

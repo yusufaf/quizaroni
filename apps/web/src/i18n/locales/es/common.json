@@ -104,7 +104,21 @@
             "copy": "Copiar enlace",
             "copied": "Enlace copiado",
             "copyFailed": "No se pudo copiar el enlace. Selecciónalo y cópialo tú mismo.",
-            "notPublished": "Publica este set para compartirlo.",
+            "intro": "Este set es privado. Crea un enlace para las personas que elijas o publícalo para todos.",
+            "anyoneTitle": "Cualquiera con el enlace",
+            "anyoneLabel": "Enlace para compartir",
+            "anyoneNote": "Cualquiera con el enlace puede abrir y estudiar este set, incluso sin cuenta. No aparece en Explorar ni en los buscadores. Las notas y etiquetas siguen siendo privadas.",
+            "listedNote": "Un enlace para compartir sigue funcionando si retiras el set de Explorar. Quien lo tenga puede abrir el set, incluso sin cuenta.",
+            "createLink": "Crear enlace",
+            "turnOff": "Desactivar enlace",
+            "turnOffNote": "Si lo desactivas, este enlace dejará de funcionar para siempre. Un enlace nuevo será distinto.",
+            "linkOff": "Enlace desactivado",
+            "linkOffForLicense": "Enlace desactivado. Este set tiene ahora tarjetas con dos licencias que no se pueden combinar, CC BY-SA 4.0 y CC BY-NC-SA 4.0.",
+            "errors": {
+                "licenseConflict": "Este set tiene tarjetas con dos licencias que no se pueden combinar, CC BY-SA 4.0 y CC BY-NC-SA 4.0, así que no se puede compartir por enlace.",
+                "hidden": "Los moderadores retiraron este set y no se puede compartir.",
+                "generic": "Algo salió mal. Inténtalo de nuevo."
+            },
             "publishingOff": "Los enlaces públicos están desactivados en este servidor."
         },
         "confirmationCode": {
@@ -1231,6 +1245,7 @@
         "unpublish": "Despublicar",
         "success": "Publicado en Explorar",
         "unpublishSuccess": "Retirado de Explorar",
+        "unpublishSuccessLinkOn": "Retirado de Explorar. Cualquiera con el enlace para compartir todavía puede abrirlo.",
         "unpublishedForLicense": "Retirado de Explorar. Este set tiene ahora tarjetas con dos licencias que no se pueden combinar, CC BY-SA 4.0 y CC BY-NC-SA 4.0.",
         "unpublishedOnSave": "Retirado de Explorar. Un set publicado necesita al menos {{required}} tarjetas con término y definición. Este set tiene {{actual}}.",
         "errors": {

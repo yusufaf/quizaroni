@@ -48,11 +48,13 @@ const ReportedSetItem = ({
     onDismiss,
 }: ItemProps) => {
     const { t } = useTranslation(NAMESPACES);
-    // `listed` is what the database says; with publishing off, the public
-    // page is unavailable all the same.
-    const viewable = usePublishEnabled() !== false && set.listed;
+    // What the database says; with publishing off, the public page is
+    // unavailable all the same.
+    const isPublic = set.listed || set.shareToken !== null;
+    const viewable = usePublishEnabled() !== false && isPublic;
+    const publicRef = set.listed ? set.studysetUUID : set.shareToken;
     const { name, username, email, listedSets } = set.owner;
-    const hasOtherListedSets = listedSets > (set.listed ? 1 : 0);
+    const hasOtherListedSets = listedSets > (isPublic ? 1 : 0);
 
     return (
         <Paper variant="outlined" sx={{ p: 2 }} component="li">
@@ -72,7 +74,7 @@ const ReportedSetItem = ({
                         {viewable ? (
                             <Link
                                 component={RouterLink}
-                                to={`/view/${set.studysetUUID}`}
+                                to={`/view/${publicRef}`}
                             >
                                 {title}
                             </Link>
@@ -154,7 +156,7 @@ const ReportedSetItem = ({
                             {t('reports.hideOwner')}
                         </Button>
                     )}
-                    {set.listed && (
+                    {isPublic && (
                         <Button
                             size="small"
                             disabled={busy}

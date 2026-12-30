@@ -104,7 +104,21 @@
             "copy": "Copy link",
             "copied": "Link copied",
             "copyFailed": "Couldn't copy the link. Select it and copy it yourself.",
-            "notPublished": "Publish this set to share it.",
+            "intro": "This set is private. Create a link for the people you choose, or publish it for everyone.",
+            "anyoneTitle": "Anyone with the link",
+            "anyoneLabel": "Share link",
+            "anyoneNote": "Anyone with the link can open and study this set, even without an account. It isn't shown in Explore or search engines. Notes and labels stay private.",
+            "listedNote": "A share link keeps working if you take the set off Explore. Anyone who has it can open the set, even without an account.",
+            "createLink": "Create link",
+            "turnOff": "Turn off link",
+            "turnOffNote": "Turning it off stops this link for good. A new link will be different.",
+            "linkOff": "Link turned off",
+            "linkOffForLicense": "Link turned off. This set now has cards under two licenses that can't be combined, CC BY-SA 4.0 and CC BY-NC-SA 4.0.",
+            "errors": {
+                "licenseConflict": "This set has cards under two licenses that can't be combined, CC BY-SA 4.0 and CC BY-NC-SA 4.0, so it can't be shared by link.",
+                "hidden": "This set was removed by moderators and can't be shared.",
+                "generic": "Something went wrong. Try again."
+            },
             "publishingOff": "Public links are turned off on this server."
         },
         "confirmationCode": {
@@ -1230,6 +1244,7 @@
         "unpublish": "Unpublish",
         "success": "Published to Explore",
         "unpublishSuccess": "Removed from Explore",
+        "unpublishSuccessLinkOn": "Removed from Explore. Anyone with the share link can still open it.",
         "unpublishedForLicense": "Removed from Explore. This set now has cards under two licenses that can't be combined, CC BY-SA 4.0 and CC BY-NC-SA 4.0.",
         "unpublishedOnSave": "Removed from Explore. A published set needs at least {{required}} cards with both a term and a definition. This set has {{actual}}.",
         "errors": {

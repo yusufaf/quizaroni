@@ -58,6 +58,8 @@ import type { OfflineSetRepository } from 'state/local/repositories/OfflineSetRe
     router.post("/api/studysets/update-studyset", updateStudyset);
     router.post("/api/studysets/publish-studyset", publishStudyset);
     router.post("/api/studysets/unpublish-studyset", unpublishStudyset);
+    router.post("/api/studysets/share-studyset", shareStudyset);
+    router.post("/api/studysets/unshare-studyset", unshareStudyset);
     
     Note Operations
     router.post("/api/studysets/create-note", createNote);
@@ -780,6 +782,13 @@ export const useUpdateStudyset = ({
                     { position: toast.POSITION.BOTTOM_LEFT, autoClose: 10000 }
                 );
             }
+            if (data?.linkTurnedOff) {
+                onPublicationChange(data, variables);
+                toast.warning(t('dialogs.share.linkOffForLicense'), {
+                    position: toast.POSITION.BOTTOM_LEFT,
+                    autoClose: 10000,
+                });
+            }
         },
         // Hook-level so it still runs when a later save on the same hook or
         // an unmount drops the per-call mutate callbacks (#218).
@@ -799,7 +808,7 @@ export const useUpdateStudyset = ({
     });
 };
 
-/** Carries the publish gate's error codes so the dialog can show each one. */
+/** Carries the server's reasons for refusing to publish or share a set. */
 export class PublishStudysetError extends Error {
     constructor(
         public status: number,
@@ -820,6 +829,26 @@ const usePublicationMutationSuccess = () => {
     };
 };
 
+// Raw fetch rather than fetchJson: a 400 carries the server's error codes,
+// which fetchJson would flatten into a message.
+const postPublication = async (
+    path: 'publish-studyset' | 'share-studyset',
+    body: { studysetUUID: UUID; subject?: SubjectId }
+): Promise<unknown> => {
+    const response = await fetch(`${BASE_API_URL}/studysets/${path}`, {
+        ...(await getCommonPostRequestProps()),
+        body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+        const refusal = await response.json().catch(() => ({}));
+        throw new PublishStudysetError(
+            response.status,
+            Array.isArray(refusal.errors) ? refusal.errors : []
+        );
+    }
+    return response.json();
+};
+
 export const usePublishStudyset = () => {
     const onSuccess = usePublicationMutationSuccess();
     return useMutation({
@@ -830,25 +859,12 @@ export const usePublishStudyset = () => {
             studysetUUID: UUID;
             subject: SubjectId;
         }) => {
-            // Raw fetch rather than fetchJson: a 400 carries the gate's
-            // error codes, which fetchJson would flatten into a message.
-            const response = await fetch(
-                `${BASE_API_URL}/studysets/publish-studyset`,
-                {
-                    ...(await getCommonPostRequestProps()),
-                    body: JSON.stringify({ studysetUUID, subject }),
-                }
-            );
-            if (!response.ok) {
-                const body = await response.json().catch(() => ({}));
-                throw new PublishStudysetError(
-                    response.status,
-                    Array.isArray(body.errors) ? body.errors : []
-                );
-            }
             return validate({
                 schema: PublishStudysetResponseSchema,
-                data: await response.json(),
+                data: await postPublication('publish-studyset', {
+                    studysetUUID,
+                    subject,
+                }),
                 type: 'response',
                 context: 'PublishStudyset',
             });
@@ -876,6 +892,66 @@ export const useUnpublishStudyset = () => {
             });
         },
         onSuccess,
+    });
+};
+
+// The Share dialog stays open, so it can't wait for the refetch to show a new
+// link or drop a dead one. Only the token is written: the response's cards
+// could be older than a save that's still on its way.
+const useCacheShareToken = () => {
+    const queryClient = useQueryClient();
+    return (studysetUUID: UUID, shareToken: string | undefined) =>
+        queryClient.setQueryData<GetStudysetResponse>(
+            ['studysets', studysetUUID],
+            (old) =>
+                old?.studyset
+                    ? { ...old, studyset: { ...old.studyset, shareToken } }
+                    : old
+        );
+};
+
+export const useShareStudyset = () => {
+    const cacheToken = useCacheShareToken();
+    const onSuccess = usePublicationMutationSuccess();
+    return useMutation({
+        mutationFn: async ({ studysetUUID }: { studysetUUID: UUID }) =>
+            validate({
+                schema: PublishStudysetResponseSchema,
+                data: await postPublication('share-studyset', { studysetUUID }),
+                type: 'response',
+                context: 'ShareStudyset',
+            }),
+        onSuccess: (data, variables) => {
+            const shareToken = data?.studyset?.shareToken;
+            if (shareToken) cacheToken(variables.studysetUUID, shareToken);
+            onSuccess(data, variables);
+        },
+    });
+};
+
+export const useUnshareStudyset = () => {
+    const cacheToken = useCacheShareToken();
+    const onSuccess = usePublicationMutationSuccess();
+    return useMutation({
+        mutationFn: async ({ studysetUUID }: { studysetUUID: UUID }) => {
+            const data = await fetchJson(
+                `${BASE_API_URL}/studysets/unshare-studyset`,
+                {
+                    ...(await getCommonPostRequestProps()),
+                    body: JSON.stringify({ studysetUUID }),
+                }
+            );
+            return validate({
+                schema: PublishStudysetResponseSchema,
+                data,
+                type: 'response',
+                context: 'UnshareStudyset',
+            });
+        },
+        onSuccess: (data, variables) => {
+            cacheToken(variables.studysetUUID, undefined);
+            onSuccess(data, variables);
+        },
     });
 };
 

@@ -443,6 +443,20 @@ describe('Admin reports', () => {
         expect(screen.queryByText('reports.notPublic')).toBeNull();
     });
 
+    it('links a set shared by link only through its link', async () => {
+        const shareToken = 'ab'.repeat(16);
+        routeFetch({ reports: [{ ...REPORTED, listed: false, shareToken }] });
+        renderAdmin();
+        const link = await screen.findByRole('link', { name: 'Bones' });
+        expect(link.getAttribute('href')).toBe(`/view/${shareToken}`);
+        expect(screen.queryByText('reports.notPublic')).toBeNull();
+        expect(await button('unpublish')).toBeTruthy();
+        // It is the owner's one public set, so there are no others to hide.
+        expect(
+            screen.queryByRole('button', { name: /^reports\.hideOwnerFor/ })
+        ).toBeNull();
+    });
+
     it('says when there are no reports', async () => {
         routeFetch();
         renderAdmin();

@@ -95,7 +95,21 @@
             "copy": "Link kopieren",
             "copied": "Link kopiert",
             "copyFailed": "Link konnte nicht kopiert werden. Markiere und kopiere ihn selbst.",
-            "notPublished": "Veröffentliche dieses Lernset, um es zu teilen."
+            "intro": "Dieses Lernset ist privat. Erstelle einen Link für ausgewählte Personen oder veröffentliche es für alle.",
+            "anyoneTitle": "Alle mit dem Link",
+            "anyoneLabel": "Freigabelink",
+            "anyoneNote": "Alle mit dem Link können dieses Lernset öffnen und damit lernen, auch ohne Konto. Es erscheint weder in Entdecken noch in Suchmaschinen. Notizen und Labels bleiben privat.",
+            "listedNote": "Ein Freigabelink funktioniert weiter, wenn du das Lernset aus Entdecken entfernst. Alle, die ihn haben, können das Lernset öffnen, auch ohne Konto.",
+            "createLink": "Link erstellen",
+            "turnOff": "Link deaktivieren",
+            "turnOffNote": "Wenn du ihn deaktivierst, funktioniert dieser Link nie wieder. Ein neuer Link ist ein anderer.",
+            "linkOff": "Link deaktiviert",
+            "linkOffForLicense": "Link deaktiviert. Dieses Lernset enthält jetzt Karten unter zwei Lizenzen, die sich nicht kombinieren lassen: CC BY-SA 4.0 und CC BY-NC-SA 4.0.",
+            "errors": {
+                "licenseConflict": "Dieses Lernset enthält Karten unter zwei Lizenzen, die sich nicht kombinieren lassen: CC BY-SA 4.0 und CC BY-NC-SA 4.0. Deshalb kann es nicht per Link geteilt werden.",
+                "hidden": "Dieses Lernset wurde von Moderatoren entfernt und kann nicht geteilt werden.",
+                "generic": "Etwas ist schiefgelaufen. Versuche es erneut."
+            }
         },
         "confirmationCode": {
             "codeResent": "Bestätigungscode erneut gesendet",
@@ -1170,6 +1184,7 @@
         "unpublish": "Veröffentlichung aufheben",
         "success": "In Entdecken veröffentlicht",
         "unpublishSuccess": "Aus Entdecken entfernt",
+        "unpublishSuccessLinkOn": "Aus Entdecken entfernt. Alle mit dem Freigabelink können es weiterhin öffnen.",
         "unpublishedForLicense": "Aus Entdecken entfernt. Dieses Lernset enthält jetzt Karten unter zwei Lizenzen, die sich nicht kombinieren lassen: CC BY-SA 4.0 und CC BY-NC-SA 4.0.",
         "unpublishedOnSave": "Aus Entdecken entfernt. Ein veröffentlichtes Lernset benötigt mindestens {{required}} Karten mit Begriff und Definition. Dieses Lernset hat {{actual}}.",
         "errors": {
