@@ -35,6 +35,10 @@ const mocks = vi.hoisted(() => ({
     previewSource: undefined as unknown,
 }));
 
+vi.mock('state/api/brandingAPI', () => ({
+    useBranding: () => ({ name: null, logo: null }),
+}));
+
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (k: string, o?: Record<string, unknown>) =>

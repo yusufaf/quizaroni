@@ -12,6 +12,7 @@ import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import ProfileDropdown from 'views/Profile/ProfileDropdown';
 import { useTheme } from 'theme/useTheme';
 import LogoMark from 'shared/components/LogoMark/LogoMark';
+import OrgBrand from 'shared/components/OrgBrand/OrgBrand';
 import UserAvatar from 'shared/components/UserAvatar/UserAvatar';
 import { ROUTES } from 'shared/constants';
 import { setReturnState } from 'shared/utilities/setReturnState';
@@ -53,6 +54,11 @@ const NavBar = (props: Props) => {
     // TODO: Verify that a medium breakpoint works to handle mobile cases, can always add more breakpoints
     const isMobile = useMediaQuery(muiTheme.breakpoints.down('md'));
 
+    // Below 1080 the longest labels already fill the bar. Up to 1280 there's
+    // room for the logo, or for a short name if there's none.
+    const showOrg = useMediaQuery(muiTheme.breakpoints.up(1080));
+    const showOrgName = useMediaQuery(muiTheme.breakpoints.up(1280));
+
     const { isAuthenticated: authenticated } = useAuth();
     const classesEnabled = useClassesEnabled();
 
@@ -88,6 +94,7 @@ const NavBar = (props: Props) => {
                         display: 'flex',
                         alignItems: 'center',
                         gap: '12px',
+                        flexShrink: 0,
                     }}
                 >
                     <LogoMark label={t('nav.logoAlt')} size="2.75rem" />
@@ -104,6 +111,20 @@ const NavBar = (props: Props) => {
                         Quizaroni
                     </Typography>
                 </div>
+                {showOrg && (
+                    <OrgBrand
+                        compact
+                        hideName={!showOrgName}
+                        sx={{
+                            ml: 1.5,
+                            pl: 1.5,
+                            borderLeft: 1,
+                            borderColor: 'divider',
+                            // Gives way before the nav does.
+                            flexShrink: 1000,
+                        }}
+                    />
+                )}
                 {isMobile && <NavDrawer />}
                 {!isMobile && (
                     <NavItemsContainer>

@@ -14,6 +14,7 @@ import {
 import { toast } from 'react-toastify';
 import { useSession } from 'shared/auth/session/SessionProvider';
 import { LoadingIndicator } from 'shared/components';
+import OrgBrand from 'shared/components/OrgBrand/OrgBrand';
 import useBrowserTitle from 'shared/hooks/useBrowserTitle';
 import { isHttpStatus } from 'state/api/apiClient';
 import { useAuthProviders } from 'state/api/authProvidersAPI';
@@ -27,7 +28,10 @@ import NotFound from 'views/NotFound/NotFound';
 
 const Page = ({ children }: { children: React.ReactNode }) => (
     <Container maxWidth="sm" sx={{ py: 6 }}>
-        <Stack spacing={2}>{children}</Stack>
+        <Stack spacing={2}>
+            <OrgBrand />
+            {children}
+        </Stack>
     </Container>
 );
 

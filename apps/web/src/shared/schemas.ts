@@ -1269,6 +1269,17 @@ export const AccountDeletionInfoSchema = z.object({
 });
 // #endregion
 
+// #region Instance Branding Schemas
+export const BrandingSchema = z.object({
+    name: z.string().nullable(),
+    // Always a data: URL, never an address to fetch from.
+    logo: z
+        .string()
+        .regex(/^data:image\/(?:png|jpeg|webp);base64,/)
+        .nullable(),
+});
+// #endregion
+
 // #region Self-host Sign-in Schemas
 export const AuthProvidersResponseSchema = z.object({
     providers: z.array(z.string()),

@@ -16,9 +16,11 @@ import {
 } from '@mui/material';
 import { AuthRequestError } from 'shared/auth/session/sessionClient';
 import { useSession } from 'shared/auth/session/SessionProvider';
+import OrgBrand from 'shared/components/OrgBrand/OrgBrand';
 import PasswordField from 'shared/components/PasswordField/PasswordField';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { useAgeCheck } from 'state/api/authProvidersAPI';
+import { useBranding } from 'state/api/brandingAPI';
 import { authErrorMessage } from 'views/Login/authErrorMessage';
 import SignedInRedirect from 'views/Login/SignedInRedirect';
 import SocialSignIn from 'views/Login/SocialSignIn';
@@ -40,6 +42,7 @@ type FieldErrors = Partial<Record<'name' | 'password' | 'confirm', string>>;
 const SignupForm = () => {
     const { t } = useTranslation(['auth', 'common']);
     useBrowserTitle(t('common:pageTitles.signUp'));
+    const branding = useBranding();
     const { isAuthenticated, signUp } = useSession();
     const location = useLocation();
     const [params] = useSearchParams();
@@ -78,6 +81,8 @@ const SignupForm = () => {
         if (confirm !== password) errors.confirm = t('errors.passwordMismatch');
         return errors;
     };
+
+    const hasOrg = branding.name !== null;
 
     const onAnswered = async (passed: boolean) => {
         setError(null);
@@ -130,7 +135,8 @@ const SignupForm = () => {
             {isAuthenticated && <SignedInRedirect />}
             <Paper elevation={6}>
                 <SignupContainer>
-                    <SignupTitle variant="h5" as="h1">
+                    <OrgBrand nameId="signup-org" sx={{ mb: 2 }} />
+                    <SignupTitle variant="h5" as="h1" id="signup-title">
                         {t('signup.title')}
                     </SignupTitle>
                     {error && !refused && (
@@ -161,6 +167,13 @@ const SignupForm = () => {
                             )}
                             <Box
                                 component="form"
+                                // The name field takes focus on load, past
+                                // the title and the organization.
+                                aria-labelledby={
+                                    hasOrg
+                                        ? 'signup-title signup-org'
+                                        : 'signup-title'
+                                }
                                 noValidate
                                 onSubmit={onSubmit}
                                 sx={{

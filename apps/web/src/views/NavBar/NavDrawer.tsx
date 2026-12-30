@@ -37,6 +37,7 @@ import {
     AuthenticationButton,
     LoginButtonsContainer,
 } from './NavStyles';
+import OrgBrand from 'shared/components/OrgBrand/OrgBrand';
 import DarkModeToggleButton from './DarkModeToggleButton';
 import { useGlobalStore } from 'state/stores/global';
 import { useLogout } from 'hooks/useLogout';
@@ -91,6 +92,7 @@ const NavDrawer = () => {
                     'aria-label': t('nav.menu'),
                     sx: {
                         minWidth: '16rem',
+                        maxWidth: 'min(20rem, 85vw)',
                         p: 1,
                         display: 'flex',
                         flexDirection: 'column',
@@ -115,6 +117,7 @@ const NavDrawer = () => {
                         <Close />
                     </IconButton>
                 </Box>
+                <OrgBrand sx={{ px: 1, py: 0.5 }} />
                 <List sx={{ flex: 1 }}>
                     {authenticated && (
                         <ListItem disablePadding>

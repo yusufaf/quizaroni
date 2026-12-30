@@ -19,6 +19,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Admin from './Admin';
 
+// Has its own tests, and needs a data router.
+vi.mock('./BrandingSection', () => ({ default: () => null }));
+
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (k: string, o?: Record<string, unknown>) =>
