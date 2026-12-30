@@ -23,7 +23,7 @@ A single new set opens on its own page. For several, you get a list with a link 
 
 You can go to another page in Quizaroni while the sets are being created and their images and audio added, and a message tells you when they're done. Keep the tab open until then: your browser asks before you close or reload it. If a set couldn't be created, the import page says why, and offers **Try again** when that can help.
 
-On servers with [textbooks](/guide/textbooks/) turned on, the import page also has **Start from a textbook**, which makes sets from the key terms of free OpenStax books.
+On servers with [textbooks](/guide/textbooks/) turned on, the import page also has **Start from a textbook**, which makes sets from free open textbooks.
 
 ### Large decks
 

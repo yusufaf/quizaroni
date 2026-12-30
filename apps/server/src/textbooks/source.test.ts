@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { TextbookSource } from './source';
-import { book, fakeSite, index, summary } from './testing';
+import { book, fakeSite, index, spanish, summary } from './testing';
 
 const HOUR = 60 * 60 * 1000;
 const MINUTE = 60 * 1000;
@@ -82,6 +82,48 @@ describe('reading', () => {
             ['e', 'other'],
         ]);
         expect(warn).toHaveBeenCalledTimes(4);
+    });
+
+    test('reads language courses from their own list', async () => {
+        const course = { ...spanish, chapters: 2 };
+        const { source } = setup({
+            'index.json': {
+                ...index(summary('a'), summary('b', course)),
+                languageBooks: [
+                    summary('spanish', course),
+                    summary('c', { ...course, definitionLanguage: '?' }),
+                    summary('d', { ...course, authors: [] }),
+                ],
+            },
+            'books/spanish.json': book('spanish', {
+                ...spanish,
+                chapters: [
+                    {
+                        number: 1,
+                        label: '01AB',
+                        title: 'Greetings',
+                        skipped: 0,
+                        cards: [{ term: 'Hola', definition: 'Hello' }],
+                    },
+                ],
+            }),
+        });
+        const list = await source.index();
+        // An older app would refuse all of `books` over one course in it.
+        expect(list.books.map(({ slug }) => slug)).toEqual(['a']);
+        expect(list.languageBooks.map(({ slug }) => slug)).toEqual(['spanish']);
+        expect(warn).toHaveBeenCalledTimes(3);
+
+        const found = await source.book('spanish');
+        expect(found?.languages).toEqual({
+            termLanguage: 'es',
+            definitionLanguage: 'en',
+        });
+        expect(found?.credit).toMatchObject({
+            provider: 'uiowa',
+            authors: 'Ada, Ben and Cy',
+        });
+        expect(found?.chapters[0]?.label).toBe('01AB');
     });
 
     test('never asks for a book the index lacks', async () => {

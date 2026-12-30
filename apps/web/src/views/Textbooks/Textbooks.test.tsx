@@ -34,7 +34,7 @@ import { createLightTheme } from 'shared/theme/themes';
 import type { NewStudyset } from 'state/api/studysetsAPI';
 import { useImportSetsStore } from 'state/stores/importSets';
 import Import from 'views/Import/Import';
-import { testBook, testBookList } from '../../testing/textbooks';
+import { testBook, testBookList, testCourse } from '../../testing/textbooks';
 import AddChapters from './AddChapters';
 import Textbooks from './Textbooks';
 
@@ -183,6 +183,37 @@ describe('Textbooks', () => {
         click('Science');
         expect(screen.queryByRole('link', { name: 'Shop Sums' })).toBeNull();
         expect(where()).toBe('/textbooks?subject=science');
+    });
+
+    it('lists language courses, but none it cannot credit', async () => {
+        const course = { ...testCourse, chapters: 2, cards: 3, skipped: 2 };
+        replies['/api/textbooks'] = () =>
+            Response.json({
+                ...testBookList,
+                languageBooks: [
+                    course,
+                    {
+                        ...course,
+                        slug: 'new',
+                        title: 'From a new publisher',
+                        credit: { ...course.credit, provider: 'new' },
+                    },
+                ],
+            });
+        renderAt('/textbooks?subject=languages');
+        await screen.findByRole('link', { name: 'Elementary Spanish I' });
+        expect(screen.getByText('2 lessons · 3 Cards')).toBeTruthy();
+        expect(screen.getByRole('status').textContent).toBe('1 book');
+        click('All');
+        expect(screen.getByRole('status').textContent).toBe('3 books');
+    });
+
+    it('lists the books of a server that has no language courses', async () => {
+        const { languageBooks: _, ...older } = testBookList;
+        replies['/api/textbooks'] = () => Response.json(older);
+        renderAt('/textbooks');
+        await screen.findByRole('link', { name: 'Pond Life 2e' });
+        expect(screen.getByRole('status').textContent).toBe('2 books');
     });
 
     it('searches by words in any order and keeps the search in the URL', async () => {

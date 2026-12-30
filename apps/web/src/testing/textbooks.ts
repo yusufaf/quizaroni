@@ -1,5 +1,5 @@
 import type { Textbook, TextbookList } from '@quizaroni/shared-types';
-import { bookCredit } from './textbookCredits';
+import { bookCredit, SPANISH_CREDIT } from './textbookCredits';
 
 const chapter = (number: number, title: string, skipped = 0) => ({
     number,
@@ -24,6 +24,34 @@ export const testBook: Textbook = {
     ],
 };
 
+/** Two lessons of a language course. */
+export const testCourse: Textbook = {
+    slug: 'elementary-spanish-i',
+    title: 'Elementary Spanish I',
+    subject: 'languages',
+    credit: SPANISH_CREDIT,
+    languages: { termLanguage: 'es', definitionLanguage: 'en' },
+    chapters: [
+        {
+            number: 1,
+            label: '01AB',
+            title: 'Greetings',
+            skipped: 2,
+            cards: [
+                { term: 'Hola', definition: 'Hello' },
+                { term: 'Buenos días', definition: 'Good morning' },
+            ],
+        },
+        {
+            number: 2,
+            label: '01CD',
+            title: 'Studies',
+            skipped: 0,
+            cards: [{ term: 'el libro', definition: 'book' }],
+        },
+    ],
+};
+
 export const testBookList: TextbookList = {
     books: [
         {
@@ -45,5 +73,6 @@ export const testBookList: TextbookList = {
             skipped: 0,
         },
     ],
+    languageBooks: [],
     unavailable: ['Pebble Studies'],
 };

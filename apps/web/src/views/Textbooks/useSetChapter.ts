@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import {
+    chapterName,
     type Textbook,
     type TextbookChapter,
     textbookSlug,
@@ -50,7 +51,7 @@ export const useNextChapter = (
     return next
         ? {
               label: t('textbooks.nextChapter', {
-                  title: `${next.number}. ${next.title}`,
+                  title: chapterName(next),
               }),
               path: `${bookPath(book.slug)}/${next.number}`,
           }

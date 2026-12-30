@@ -29,7 +29,7 @@ import { HttpError } from 'state/api/apiClient';
 import type { NewStudyset } from 'state/api/studysetsAPI';
 import type { StudyStats } from 'state/local/repositories';
 import SignedInRedirect from 'views/Login/SignedInRedirect';
-import { testBook } from '../../testing/textbooks';
+import { testBook, testCourse } from '../../testing/textbooks';
 import ChapterPage from './ChapterPage';
 import TextbookPage from './TextbookPage';
 
@@ -179,7 +179,9 @@ beforeEach(() => {
         vi.fn(async (url: string) =>
             url === `/api/textbooks/${testBook.slug}`
                 ? Response.json(testBook)
-                : new Response('{}', { status: 404 })
+                : url === `/api/textbooks/${testCourse.slug}`
+                  ? Response.json(testCourse)
+                  : new Response('{}', { status: 404 })
         )
     );
     stats = {};
@@ -293,6 +295,79 @@ describe('without an account', () => {
         press('Show all cards');
         expect(screen.getByText('Definition 2b')).toBeTruthy();
         expect(document.activeElement?.textContent).toBe('Try 2 cards');
+    });
+});
+
+describe('a language course', () => {
+    const coursePath = `/textbooks/${testCourse.slug}`;
+
+    it('lists its lessons by their own names', async () => {
+        renderAt(coursePath);
+        await screen.findByRole('link', { name: 'Start: 01AB Greetings' });
+        expect(rows()).toEqual([
+            '01AB Greetings Not started',
+            '01CD Studies Not started',
+        ]);
+        expect(screen.getByText('2 lessons · 3 Cards')).toBeTruthy();
+        expect(
+            screen.getByText("2 entries that don't work as cards are left out.")
+        ).toBeTruthy();
+        expect(screen.getByText(/Rachel Klevar and Giovanni/)).toBeTruthy();
+        expect(
+            screen.getByRole('link', { name: 'Add several lessons' })
+        ).toBeTruthy();
+    });
+
+    it('shows a lesson in both languages, with Listen', async () => {
+        renderAt(`${coursePath}/1`);
+        await screen.findByRole('heading', { name: '01AB Greetings' });
+        expect(screen.getByText('Lesson 1 of 2 · 2 Cards')).toBeTruthy();
+        expect(
+            screen
+                .getAllByRole('columnheader')
+                .map(({ textContent }) => textContent)
+        ).toEqual(['Spanish', 'English']);
+        expect(screen.getByText('Buenos días').lang).toBe('es');
+        expect(screen.getByText('Good morning').lang).toBe('en');
+        expect(
+            screen.getByRole('button', { name: 'Listen: Buenos días' })
+        ).toBeTruthy();
+        expect(
+            screen.getByRole('link', { name: 'Next: 01CD Studies' })
+        ).toBeTruthy();
+    });
+
+    it('makes a set that knows its languages', async () => {
+        renderAt(`${coursePath}/1`);
+        await screen.findByRole('button', { name: 'Study' });
+        await act(async () => {});
+        await pressStudy();
+        expect(mocks.createSet).toHaveBeenCalledWith(
+            expect.objectContaining({
+                title: 'Elementary Spanish I, 01AB: Greetings',
+                credits: [testCourse.credit],
+                metadata: {
+                    termLanguage: 'es',
+                    definitionLanguage: 'en',
+                    textbook: { slug: testCourse.slug, chapter: 1 },
+                },
+            })
+        );
+    });
+
+    it('lets a visitor listen to both sides of a card', async () => {
+        mocks.isAuthenticated = false;
+        renderAt(`${coursePath}/2`);
+        fireEvent.click(
+            await screen.findByRole('button', { name: 'Try 1 card' })
+        );
+        expect(screen.getByText('el libro').lang).toBe('es');
+        fireEvent.click(screen.getByRole('button', { name: 'Show answer' }));
+        for (const name of ['Listen: el libro', 'Listen: book']) {
+            expect(screen.getByRole('button', { name })).toBeTruthy();
+        }
+        fireEvent.click(screen.getByRole('button', { name: 'Next card' }));
+        expect(screen.getByText(/study the whole lesson/)).toBeTruthy();
     });
 });
 

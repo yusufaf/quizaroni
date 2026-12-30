@@ -1,8 +1,11 @@
 import {
+    providerOf,
+    readSetLanguages,
     readTextbookCredit,
     SUBJECT_IDS,
     type Textbook,
     type TextbookList,
+    type TextbookSummary,
 } from '@quizaroni/shared-types';
 import { z } from 'zod';
 import { Cached } from './cached';
@@ -31,6 +34,9 @@ const CACHE = {
 const Count = z.int().nonnegative();
 const Text = z.string().trim().min(1);
 
+// As the credit shows them. British English has no comma before "and".
+const authorList = new Intl.ListFormat('en-GB');
+
 const Header = z
     .object({
         slug: z.string().regex(/^[a-z0-9-]{1,100}$/),
@@ -39,11 +45,15 @@ const Header = z
         subject: z.enum(SUBJECT_IDS).catch('other'),
         license: z.object({ name: z.string(), url: z.string() }),
         url: z.string(),
+        authors: z.array(Text).catch([]),
+        termLanguage: z.unknown().optional(),
+        definitionLanguage: z.unknown().optional(),
     })
-    .transform(({ slug, title, subject, license, url }, ctx) => {
+    .transform(({ slug, title, subject, license, url, ...rest }, ctx) => {
         const credit = readTextbookCredit({
-            provider: 'openstax',
+            provider: providerOf(url),
             title,
+            authors: authorList.format(rest.authors),
             license: license.name,
             licenseUrl: license.url,
             url,
@@ -52,7 +62,17 @@ const Header = z
             ctx.addIssue({ code: 'custom', message: 'Unusable credit' });
             return z.NEVER;
         }
-        return { slug, title, subject, credit };
+        const { termLanguage, definitionLanguage } = readSetLanguages(rest);
+        return {
+            slug,
+            title,
+            subject,
+            credit,
+            ...(termLanguage &&
+                definitionLanguage && {
+                    languages: { termLanguage, definitionLanguage },
+                }),
+        };
     });
 
 const Summary = z
@@ -61,6 +81,7 @@ const Summary = z
 
 const Index = z.object({
     books: z.array(z.unknown()),
+    languageBooks: z.array(z.unknown()).catch([]),
     unavailable: z.array(z.string()).catch([]),
 });
 
@@ -70,6 +91,7 @@ const Book = z
             .array(
                 z.object({
                     number: Count,
+                    label: Text.optional(),
                     title: Text,
                     skipped: Count,
                     cards: z.array(z.object({ term: Text, definition: Text })),
@@ -82,15 +104,32 @@ const Book = z
 function readIndex(value: unknown): TextbookList {
     const index = Index.safeParse(value);
     if (!index.success) throw new TextbookSourceError('unexpected index');
-    const books = index.data.books.flatMap((item, i) => {
-        const book = Summary.safeParse(item);
-        if (book.success) return [book.data];
-        console.warn(`Left out textbook ${i + 1} of the index: unusable entry`);
-        return [];
-    });
+    const read = (
+        items: unknown[],
+        name: string,
+        belongs: (book: TextbookSummary) => boolean
+    ) =>
+        items.flatMap((item, i) => {
+            const book = Summary.safeParse(item);
+            if (book.success && belongs(book.data)) return [book.data];
+            console.warn(
+                `Left out ${name} ${i + 1} of the index: unusable entry`
+            );
+            return [];
+        });
+    const books = read(
+        index.data.books,
+        'textbook',
+        ({ credit }) => credit.provider === 'openstax'
+    );
+    const languageBooks = read(
+        index.data.languageBooks,
+        'language book',
+        ({ languages }) => languages !== undefined
+    );
     // An error, so an older list that has books stays in use.
     if (books.length === 0) throw new TextbookSourceError('no usable books');
-    return { books, unavailable: index.data.unavailable };
+    return { books, languageBooks, unavailable: index.data.unavailable };
 }
 
 function readBook(slug: string, value: unknown): Textbook {
@@ -126,8 +165,8 @@ export class TextbookSource {
     /** Undefined when the index has no such book. */
     async book(slug: string): Promise<Textbook | undefined> {
         // Only a listed slug reaches the URL and the map of cached books.
-        const { books } = await this.index();
-        if (!books.some((book) => book.slug === slug)) return undefined;
+        const { books, languageBooks } = await this.index();
+        if (![...books, ...languageBooks].some((book) => book.slug === slug)) return undefined;
         let cached = this.books.get(slug);
         if (!cached) {
             cached = this.cached(async () =>

@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box, Button, Divider, Paper, Stack, Typography } from '@mui/material';
-import type { TextbookChapter } from '@quizaroni/shared-types';
+import type { Textbook, TextbookChapter } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import AccountLinks from 'shared/components/AccountLinks/AccountLinks';
 import CardText from 'components/CardText/CardText';
+import ListenButton from 'components/CardMedia/ListenButton';
+import { cardTextProps, listenTo } from 'shared/utilities/cardLanguage';
+import { ENGLISH, unitOf } from './textbookSets';
 
 type Props = {
+    book: Textbook;
     cards: TextbookChapter['cards'];
     /** How many cards the whole chapter has. */
     total: number;
@@ -19,12 +23,17 @@ type Props = {
  * stores nothing: progress saved on the device would go to whichever account
  * signs in there next.
  */
-const TryCards = ({ cards, total, from, onClose }: Props) => {
+const TryCards = ({ book, cards, total, from, onClose }: Props) => {
     const { t } = useTranslation();
     const [index, setIndex] = useState(0);
     const [isShown, setIsShown] = useState(false);
     const card = cards[index];
     const isDone = !card;
+    const languages = book.languages ?? ENGLISH;
+    const listen = (side: 'term' | 'definition') => {
+        const reading = card && listenTo(languages, side, card[side]);
+        return reading && <ListenButton {...reading} />;
+    };
     const panelRef = useRef<HTMLDivElement>(null);
     // The buttons here come and go, and focus would go with them.
     useEffect(() => panelRef.current?.focus(), [isDone]);
@@ -56,21 +65,32 @@ const TryCards = ({ cards, total, from, onClose }: Props) => {
                                 total: cards.length,
                             })}
                         </Typography>
-                        <Typography variant="h6" component="p" lang="en">
+                        <Typography
+                            variant="h6"
+                            component="p"
+                            {...cardTextProps(languages, 'term')}
+                        >
                             <CardText text={card.term} />
                         </Typography>
+                        {listen('term')}
                         {isShown && (
                             <>
                                 <Divider sx={{ my: 1.5 }} />
-                                <Typography lang="en">
+                                <Typography
+                                    {...cardTextProps(languages, 'definition')}
+                                >
                                     <CardText text={card.definition} />
                                 </Typography>
+                                {listen('definition')}
                             </>
                         )}
                     </>
                 ) : (
                     <Typography sx={{ mb: 2 }}>
-                        {t('textbooks.tryDone', { count: total })}
+                        {t('textbooks.tryDone', {
+                            ...unitOf(book),
+                            count: total,
+                        })}
                     </Typography>
                 )}
             </Box>

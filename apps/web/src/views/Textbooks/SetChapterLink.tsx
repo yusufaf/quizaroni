@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
 import type { Studyset } from 'shared/types';
 import { bookPath } from './BookPage';
+import { positionIn } from './textbookSets';
 import { useSetChapter } from './useSetChapter';
 
 /** Leads from a chapter's set back to its book. Nothing for any other set. */
@@ -20,7 +21,7 @@ const SetChapterLink = ({ studyset }: { studyset: Studyset }) => {
                 sx={{ '&:focus-visible': { outlineOffset: '-2px' } }}
             >
                 {t('textbooks.chapterIn', {
-                    number: chapter.number,
+                    ...positionIn(book, chapter),
                     title: book.title,
                 })}
             </Link>

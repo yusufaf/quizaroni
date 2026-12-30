@@ -8,25 +8,37 @@ import {
     Paper,
     Typography,
 } from '@mui/material';
-import type { Textbook, TextbookChapter } from '@quizaroni/shared-types';
+import {
+    chapterName,
+    type Textbook,
+    type TextbookChapter,
+} from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import ChapterCards from './ChapterCards';
+import { unitOf } from './textbookSets';
 
 // The bar's height with a wrapped line, and a little space.
 const BAR_SPACE = '7rem';
 
 type RowProps = {
+    book: Textbook;
     chapter: TextbookChapter;
     checked: boolean;
     inLibrary: boolean;
     onToggle: () => void;
 };
 
-const ChapterRow = ({ chapter, checked, inLibrary, onToggle }: RowProps) => {
+const ChapterRow = ({
+    book,
+    chapter,
+    checked,
+    inLibrary,
+    onToggle,
+}: RowProps) => {
     const { t } = useTranslation();
     const previewId = useId();
     const [open, setOpen] = useState(false);
-    const { number, title, cards } = chapter;
+    const { number, label, title, cards } = chapter;
 
     return (
         <Box
@@ -45,7 +57,7 @@ const ChapterRow = ({ chapter, checked, inLibrary, onToggle }: RowProps) => {
                     control={<Checkbox checked={checked} onChange={onToggle} />}
                     label={
                         <>
-                            <span lang="en">{`${number}. ${title}`}</span>{' '}
+                            <span lang="en">{chapterName(chapter)}</span>{' '}
                             <Typography
                                 component="span"
                                 variant="body2"
@@ -69,7 +81,8 @@ const ChapterRow = ({ chapter, checked, inLibrary, onToggle }: RowProps) => {
                 <Button
                     size="small"
                     aria-label={t('textbooks.previewChapter', {
-                        number,
+                        ...unitOf(book),
+                        number: label ?? number,
                         title,
                     })}
                     aria-expanded={open}
@@ -84,6 +97,7 @@ const ChapterRow = ({ chapter, checked, inLibrary, onToggle }: RowProps) => {
                 <ChapterCards
                     id={previewId}
                     cards={cards}
+                    languages={book.languages}
                     sx={{ pl: { xs: 1, sm: 4 }, pb: 1 }}
                 />
             )}
@@ -159,12 +173,13 @@ const ChapterPicker = ({
                             }
                         />
                     }
-                    label={t('textbooks.selectAll')}
+                    label={t('textbooks.selectAll', unitOf(book))}
                 />
                 <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0 }}>
                     {chapters.map((chapter) => (
                         <ChapterRow
                             key={chapter.number}
+                            book={book}
                             chapter={chapter}
                             checked={selected.has(chapter.number)}
                             inLibrary={owned.has(chapter.number)}
@@ -190,8 +205,9 @@ const ChapterPicker = ({
             >
                 <Typography role="status">
                     {ticked.length === 0
-                        ? t('textbooks.noneSelected')
+                        ? t('textbooks.noneSelected', unitOf(book))
                         : `${t('textbooks.selectedCount', {
+                              ...unitOf(book),
                               count: ticked.length,
                           })} · ${t('create.cardCount', { count: cardTotal })}`}
                 </Typography>

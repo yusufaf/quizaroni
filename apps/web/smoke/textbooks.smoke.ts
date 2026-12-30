@@ -90,6 +90,23 @@ test('starts a chapter from its page and shows the progress', async ({
     await expect(page).toHaveURL(/\/textbooks\/pond-life-2e$/);
 });
 
+test('makes a set with two languages from a lesson', async ({ page }) => {
+    await page.goto('/textbooks?subject=languages');
+    await page.getByRole('link', { name: 'Pond Spanish' }).click();
+    await page.getByRole('link', { name: /^Start: 01AB By the pond/ }).click();
+    await expect(
+        page.getByRole('button', { name: 'Listen: el pato' })
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Study', exact: true }).click();
+    await expect(page).toHaveURL(/\/study\/[0-9a-f-]+\/review$/);
+
+    // Only a set that knows both its languages asks for one of them.
+    await page.goto(page.url().replace(/review$/, 'type-write'));
+    await expect(
+        page.getByRole('button', { name: /Switch to answering in Spanish/ })
+    ).toBeVisible();
+});
+
 test('lets a visitor read a chapter, and brings them back to study it', async ({
     page,
 }) => {
