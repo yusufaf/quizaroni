@@ -143,7 +143,7 @@ describe.each(['list', 'grid', 'flashcard'] as const)(
         it('lists many at the end', async () => {
             const pages = pagesOf(await print(layout, cards, bookCredits(5)));
             for (const lines of pages) {
-                expect(lines.at(-1)!.text).toContain('5 OpenStax books');
+                expect(lines.at(-1)!.text).toContain('5 books');
             }
             const last = pages.at(-1)!.map(({ text }) => text);
             expect(last[0]).toBe('Sources');

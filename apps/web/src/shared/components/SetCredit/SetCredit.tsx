@@ -1,10 +1,13 @@
 import { useId, useState } from 'react';
 import { Box, Button, Link, Typography } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material/styles';
-import type { TextbookCredit } from '@quizaroni/shared-types';
+import { publisherOf, type TextbookCredit } from '@quizaroni/shared-types';
 import { NewTabHint } from 'components/DocsLink/DocsLink';
 import { useTranslation } from 'react-i18next';
-import { FREE_ACCESS_WORDING } from 'shared/utilities/textbookSources';
+import {
+    creditedTo,
+    FREE_ACCESS_WORDING,
+} from 'shared/utilities/textbookSources';
 
 const CreditLink = ({ href, children }: { href: string; children: string }) => (
     <Link
@@ -28,14 +31,26 @@ const Credit = ({
 }) => {
     const { t } = useTranslation();
     const { title, license, licenseUrl, url } = credit;
+    const isOpenStax = credit.provider === 'openstax';
+    const from = () =>
+        isOpenStax
+            ? t('setCredit.from', { title })
+            : t('setCredit.fromWords', { title, author: creditedTo(credit) });
     return (
         <>
             {compact
-                ? t('setCredit.short', { title })
-                : t('setCredit.from', { title })}{' '}
+                ? t('setCredit.short', {
+                      title,
+                      publisher: publisherOf(credit),
+                  })
+                : from()}{' '}
             <CreditLink href={licenseUrl}>{license}</CreditLink>
             {'. '}
-            <span lang="en">{FREE_ACCESS_WORDING}</span>{' '}
+            {isOpenStax ? (
+                <span lang="en">{FREE_ACCESS_WORDING}</span>
+            ) : (
+                t('setCredit.source')
+            )}{' '}
             <CreditLink href={url}>{url.replace('https://', '')}</CreditLink>
         </>
     );

@@ -1,3 +1,4 @@
+import { allowsAI } from '@quizaroni/shared-types';
 import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
@@ -214,7 +215,7 @@ export function aiRoutes(
             }
             const set = ownedRow(deps.db, c.get('userId'), studysetUUID);
             if (!set) return c.json({ message: 'Study set not found' }, 404);
-            if (set.credits?.length) {
+            if (!allowsAI(set.credits)) {
                 return c.json(
                     {
                         message:

@@ -762,7 +762,13 @@ export const useUpdateStudyset = ({
                               required: gate.required,
                               actual: gate.actual,
                           })
-                        : t('publish.unpublishSuccess'),
+                        : t(
+                              data.unpublished.errors.some(
+                                  (error) => error.code === 'licenseConflict'
+                              )
+                                  ? 'publish.unpublishedForLicense'
+                                  : 'publish.unpublishSuccess'
+                          ),
                     { position: toast.POSITION.BOTTOM_LEFT, autoClose: 10000 }
                 );
             }

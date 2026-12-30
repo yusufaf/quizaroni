@@ -68,6 +68,8 @@ To share the link, select **Share** on the set, then **Copy link** next to **Pub
 
 If you save the set with fewer than 4 cards that have both a term and a definition, it comes off **Explore** and you'll see a message that starts **Removed from Explore**. Add cards and publish it again.
 
+A set can't be on **Explore** if it has cards under both CC BY-SA 4.0 and CC BY-NC-SA 4.0, because the two licenses can't be combined. Quizaroni won't publish it, and takes it off **Explore** if you add such cards later. Credits can't be removed, so keep cards under these two licenses in separate sets.
+
 To change the subject or take the set off **Explore**, select **Control Menu**, then **Manage publishing**. Choose a new **Subject** and select **Save subject**, or select **Unpublish**.
 
 There's a limit to how many sets you can have on **Explore** at once, set by the server's admin, and you can publish at most 20 sets an hour. If you reach either limit, the set stays private and a message tells you what to do. Editing a published set or changing its **Subject** doesn't count toward either limit. A set that came off **Explore** for any reason counts as new when you publish it again.

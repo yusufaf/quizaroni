@@ -1,7 +1,9 @@
 import {
+    hasLicenseConflict,
     isSubjectId,
     type PublishError,
     type SubjectId,
+    type TextbookCredit,
 } from '@quizaroni/shared-types';
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 import { studyset } from '../db/schema';
@@ -52,7 +54,11 @@ export const LISTED = and(
 // A hidden set is refused on that ground alone.
 export function validatePublish(
     subject: unknown,
-    row: { cards: readonly unknown[]; hiddenAt: Date | null }
+    row: {
+        cards: readonly unknown[];
+        hiddenAt: Date | null;
+        credits: TextbookCredit[] | null;
+    }
 ): { ok: true; subject: SubjectId } | { ok: false; errors: PublishError[] } {
     if (row.hiddenAt !== null) {
         return { ok: false, errors: [{ code: 'hidden' }] };
@@ -61,6 +67,9 @@ export function validatePublish(
     if (!isSubjectId(subject)) errors.push({ code: 'invalidSubject' });
     const cardsError = cardsGateError(row.cards);
     if (cardsError) errors.push(cardsError);
+    if (hasLicenseConflict(row.credits)) {
+        errors.push({ code: 'licenseConflict' });
+    }
     return errors.length === 0
         ? { ok: true, subject: subject as SubjectId }
         : { ok: false, errors };

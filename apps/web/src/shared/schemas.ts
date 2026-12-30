@@ -398,6 +398,7 @@ const PublishErrorSchema = z.discriminatedUnion('code', [
         actual: z.number(),
     }),
     z.object({ code: z.literal('hidden') }),
+    z.object({ code: z.literal('licenseConflict') }),
     z.object({ code: z.literal('tooManyPublished'), max: z.number() }),
     z.object({ code: z.literal('publishRateLimited') }),
 ]) satisfies z.ZodType<PublishError>;

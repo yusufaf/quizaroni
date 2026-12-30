@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { bookCredit, PHRASEBOOK_CREDIT } from '../testing/studysets';
 import {
     cardsGateError,
     countCompleteCards,
@@ -34,25 +35,38 @@ test('cardsGateError', () => {
 describe('validatePublish', () => {
     test('a hidden set is refused for that alone', () => {
         expect(
-            validatePublish('astrology', { cards: [], hiddenAt: new Date() })
+            validatePublish('astrology', {
+                cards: [],
+                hiddenAt: new Date(),
+                credits: null,
+            })
         ).toEqual({ ok: false, errors: [{ code: 'hidden' }] });
     });
 
     test('reports every other problem in order', () => {
         expect(
-            validatePublish('astrology', { cards: cards(2), hiddenAt: null })
+            validatePublish('astrology', {
+                cards: cards(2),
+                hiddenAt: null,
+                credits: [bookCredit('a'), PHRASEBOOK_CREDIT],
+            })
         ).toEqual({
             ok: false,
             errors: [
                 { code: 'invalidSubject' },
                 { code: 'notEnoughCards', required: 4, actual: 2 },
+                { code: 'licenseConflict' },
             ],
         });
     });
 
     test('accepts a known subject with enough cards', () => {
         expect(
-            validatePublish('science', { cards: cards(4), hiddenAt: null })
+            validatePublish('science', {
+                cards: cards(4),
+                hiddenAt: null,
+                credits: [PHRASEBOOK_CREDIT],
+            })
         ).toEqual({ ok: true, subject: 'science' });
     });
 });

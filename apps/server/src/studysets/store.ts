@@ -1,8 +1,10 @@
 import {
     isSubjectId,
     MAX_STUDYSET_BYTES,
+    hasLicenseConflict,
     mergeTextbookCredits,
     type SubjectId,
+    type PublishError,
     type TextbookCredit,
     type UnpublishedOnSave,
 } from '@quizaroni/shared-types';
@@ -327,13 +329,18 @@ export function writeOwned(
     if (resolved.status === 'forbidden') return { status: 'forbidden' };
     quota?.assertCopies(tx, row.ownerId, resolved.copies);
     const next = applyWrite(row, withCards(write, resolved), now);
-    // A card save that leaves a published set below the gate takes it off
-    // the public index; the owner can publish again once it passes.
-    const gateError =
-        row.isPublic && write.fields.cards !== undefined
-            ? cardsGateError(next.cards)
-            : undefined;
-    if (gateError) {
+    // A save that leaves a published set's cards or licenses below the gate
+    // takes it off the public index; the owner can publish again once it passes.
+    const gateErrors: PublishError[] = [];
+    if (row.isPublic) {
+        const cardsError =
+            write.fields.cards !== undefined && cardsGateError(next.cards);
+        if (cardsError) gateErrors.push(cardsError);
+        if (write.fields.credits?.length && hasLicenseConflict(next.credits)) {
+            gateErrors.push({ code: 'licenseConflict' });
+        }
+    }
+    if (gateErrors.length > 0) {
         next.isPublic = false;
         next.featuredAt = null;
     }
@@ -369,7 +376,7 @@ export function writeOwned(
         studyset: toView(next),
         fileCopies: resolved.copies,
         ...(droppedFiles.length > 0 && { droppedFiles }),
-        ...(gateError && { unpublished: { errors: [gateError] } }),
+        ...(gateErrors.length > 0 && { unpublished: { errors: gateErrors } }),
     };
 }
 

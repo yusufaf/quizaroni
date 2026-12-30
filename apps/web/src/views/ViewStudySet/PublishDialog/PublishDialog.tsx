@@ -11,7 +11,11 @@ import {
 } from '@mui/material/';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import { SUBJECT_IDS } from '@quizaroni/shared-types';
+import {
+    hasLicenseConflict,
+    setLicense,
+    SUBJECT_IDS,
+} from '@quizaroni/shared-types';
 import type { PublishError, SubjectId } from '@quizaroni/shared-types';
 import StandardDialogTitle from 'components/StandardDialogTitle/StandardDialogTitle';
 import { Studyset } from 'shared/types';
@@ -110,11 +114,8 @@ const PublishDialog = ({ open, onClose, studyset }: Props) => {
         );
     };
 
-    // ShareAlike covers the whole set, so it wins over a plain CC BY credit.
-    const licenses = studyset.credits?.map(({ license }) => license) ?? [];
-    const setLicense =
-        licenses.find((license) => license === 'CC BY-NC-SA 4.0') ??
-        licenses[0];
+    const license = setLicense(studyset.credits);
+    const licenseConflict = hasLicenseConflict(studyset.credits);
 
     return (
         <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
@@ -147,10 +148,16 @@ const PublishDialog = ({ open, onClose, studyset }: Props) => {
                     <Typography variant="body2">
                         {t('publish.disclosure')}
                     </Typography>
-                    {setLicense && (
-                        <Typography variant="body2">
-                            {t('publish.licenseNote', { license: setLicense })}
-                        </Typography>
+                    {licenseConflict ? (
+                        <Alert severity="warning">
+                            {t('publish.errors.licenseConflict')}
+                        </Alert>
+                    ) : (
+                        license && (
+                            <Typography variant="body2">
+                                {t('publish.licenseNote', { license })}
+                            </Typography>
+                        )
                     )}
                     {(errors.length > 0 || genericError) && (
                         <Alert severity="error">
@@ -183,7 +190,7 @@ const PublishDialog = ({ open, onClose, studyset }: Props) => {
                 <Button
                     variant="contained"
                     onClick={handlePublish}
-                    disabled={!subject || isPending}
+                    disabled={!subject || isPending || licenseConflict}
                 >
                     {t(isPublished ? 'publish.update' : 'publish.publish')}
                 </Button>

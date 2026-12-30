@@ -2,6 +2,7 @@ export type PublishError =
     | { code: 'invalidSubject' }
     | { code: 'notEnoughCards'; required: number; actual: number }
     | { code: 'hidden' }
+    | { code: 'licenseConflict' }
     | { code: 'tooManyPublished'; max: number }
     | { code: 'publishRateLimited' };
 

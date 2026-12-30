@@ -123,9 +123,9 @@ describe('ViewStudySetCard explain button', () => {
         ).toBeTruthy();
     });
 
-    it('is hidden on a set with textbook credits', () => {
+    it('is hidden on a set with OpenStax credits', () => {
         ai.enabled.mockReturnValue(true);
-        renderCard(0, { ...studyset, credits: [{}] } as Studyset);
+        renderCard(0, { ...studyset, credits: [{ provider: 'openstax' }] } as Studyset);
         expect(
             screen.queryByRole('button', { name: 'aiChat.actions.explainCard' })
         ).toBeNull();

@@ -172,4 +172,19 @@ describe('PublishDialog', () => {
         expect(note([by])).toContain('"CC BY 4.0"');
         expect(note([by, shareAlike])).toContain('"CC BY-NC-SA 4.0"');
     });
+
+    it("can't publish under two licenses that can't be combined", () => {
+        renderDialog(
+            makeStudyset({
+                subject: 'languages',
+                credits: [
+                    { license: 'CC BY-SA 4.0' },
+                    { license: 'CC BY-NC-SA 4.0' },
+                ],
+            } as Partial<Studyset>)
+        );
+        expect(screen.getByText('publish.errors.licenseConflict')).toBeTruthy();
+        const button = screen.getByRole('button', { name: 'publish.publish' });
+        expect((button as HTMLButtonElement).disabled).toBe(true);
+    });
 });

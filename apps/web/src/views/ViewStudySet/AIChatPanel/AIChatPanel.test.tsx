@@ -33,7 +33,7 @@ describe('AIChatPanel', () => {
 
     it('renders nothing for a set with textbook credits', () => {
         ai.enabled.mockReturnValue(true);
-        renderPanel({ credits: [{}] } as Studyset);
+        renderPanel({ credits: [{ provider: 'openstax' }] } as Studyset);
         expect(
             screen.queryByRole('button', { name: 'aiChat.openPanel' })
         ).toBeNull();

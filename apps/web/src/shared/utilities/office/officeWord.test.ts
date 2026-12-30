@@ -125,7 +125,7 @@ describe('textbook credits in Word', () => {
         expect(few.lines(few.xml)).not.toContain('Sources');
 
         const many = await build(setOf(cards, { credits: bookCredits(5) }));
-        expect(footers(many.files)).toContain('5 OpenStax books');
+        expect(footers(many.files)).toContain('5 books');
         const lines = many.lines(many.xml);
         expect(lines).toContain('Sources');
         expect(lines.at(-1)).toContain('/books/b5/');

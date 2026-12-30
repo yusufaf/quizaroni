@@ -409,6 +409,14 @@ describe('useUpdateStudyset', () => {
         });
     });
 
+    it('says when licenses took the set off Explore', async () => {
+        await save({ unpublished: { errors: [{ code: 'licenseConflict' }] } });
+        expect(toastMock.warning).toHaveBeenCalledWith(
+            'publish.unpublishedForLicense',
+            expect.anything()
+        );
+    });
+
     it('stays quiet on an ordinary save', async () => {
         const { invalidate } = await save({});
 

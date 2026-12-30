@@ -1,5 +1,5 @@
 import { Avatar } from '@mui/material';
-import type { ExploreSetSummary } from '@quizaroni/shared-types';
+import { publisherOf, type ExploreSetSummary } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import ReportSetButton from 'shared/components/ReportSetButton/ReportSetButton';
 import SavePublicSetButton from 'shared/components/SavePublicSetButton/SavePublicSetButton';
@@ -67,6 +67,7 @@ const ExploreSetCard = ({ item }: Props) => {
                     {credits.length === 1
                         ? t('common:setCredit.short', {
                               title: credits[0].title,
+                              publisher: publisherOf(credits[0]),
                           })
                         : t('common:setCredit.books', {
                               number: credits.length,

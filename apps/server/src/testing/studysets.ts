@@ -18,6 +18,24 @@ export const T2 = new Date('2026-11-03T10:00:00.000Z');
 export const SET_ID = '0b9f4c1e-8f3a-4d2b-9c7e-1a2b3c4d5e6f';
 export const OTHER_ID = '7d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6';
 
+export const SPANISH_CREDIT: TextbookCredit = {
+    provider: 'uiowa',
+    title: 'Semillas: Elementary Spanish I',
+    authors:
+        'Gabriela Olivares, eden jones, Rachel Klevar and Giovanni Zimotti',
+    license: 'CC BY 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    url: 'https://pressbooks.uiowa.edu/elementary-spanish-i/',
+};
+
+export const PHRASEBOOK_CREDIT: TextbookCredit = {
+    provider: 'wikivoyage',
+    title: 'French phrasebook',
+    license: 'CC BY-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    url: 'https://en.wikivoyage.org/wiki/French_phrasebook',
+};
+
 export const bookCredit = (slug: string): TextbookCredit => ({
     provider: 'openstax',
     title: `Book ${slug}`,

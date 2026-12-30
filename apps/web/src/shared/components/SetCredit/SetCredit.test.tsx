@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { TextbookCredit } from '@quizaroni/shared-types';
+import { SPANISH_CREDIT } from '../../../testing/textbookCredits';
 import SetCredit from './SetCredit';
 
 vi.mock('react-i18next', () => ({
@@ -33,6 +34,22 @@ describe('SetCredit', () => {
         expect(screen.getByText(/setCredit.from .*Book b0/)).toBeTruthy();
         expect(screen.getByText('Access for free at')).toBeTruthy();
         expect(links()).toEqual([credit('b0').licenseUrl, credit('b0').url]);
+    });
+
+    it('names the authors of a book that has them, but briefly while studying', () => {
+        const { rerender } = render(<SetCredit credits={[SPANISH_CREDIT]} />);
+        expect(
+            screen.getByText(
+                /setCredit.fromWords .*Zimotti, University of Iowa/
+            )
+        ).toBeTruthy();
+        expect(screen.queryByText('Access for free at')).toBeNull();
+        rerender(<SetCredit compact credits={[SPANISH_CREDIT]} />);
+        expect(screen.queryByText(/Zimotti/)).toBeNull();
+        expect(links()).toEqual([
+            SPANISH_CREDIT.licenseUrl,
+            SPANISH_CREDIT.url,
+        ]);
     });
 
     it.each([

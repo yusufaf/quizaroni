@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import {
+    allowsAI,
+    hasLicenseConflict,
     MAX_TEXTBOOK_CREDITS,
     mergeTextbookCredits,
     readTextbookCredit,
     readTextbookCredits,
+    setLicense,
+    textbookSlug,
 } from '@quizaroni/shared-types';
 import { eq } from 'drizzle-orm';
 import { studyset } from '../db/schema';
@@ -22,8 +26,10 @@ import {
     listSets,
     okJson,
     OTHER_ID,
+    PHRASEBOOK_CREDIT,
     rowOf,
     SET_ID,
+    SPANISH_CREDIT,
     type StudysetJson,
     studysetPost as post,
 } from '../testing/studysets';
@@ -88,6 +94,65 @@ describe('readTextbookCredit', () => {
         ['a trailing newline', { url: `${BIOLOGY.url}\n` }],
     ])('refuses %s', (_, change) => {
         expect(readTextbookCredit({ ...BIOLOGY, ...change })).toBeUndefined();
+    });
+});
+
+describe('sources', () => {
+    test.each([
+        ['uiowa', SPANISH_CREDIT, 'elementary-spanish-i'],
+        ['wikivoyage', PHRASEBOOK_CREDIT, 'french-phrasebook'],
+    ])('reads a credit from %s', (_, credit, slug) => {
+        expect(readTextbookCredit({ ...credit, extra: 1 })).toEqual(credit);
+        expect(textbookSlug(credit)).toBe(slug);
+    });
+
+    test.each([
+        ['authors missing', { ...SPANISH_CREDIT, authors: ' ' }],
+        [
+            "another source's provider",
+            { ...SPANISH_CREDIT, provider: 'openstax' },
+        ],
+        ["another source's address", { ...SPANISH_CREDIT, url: BIOLOGY.url }],
+        [
+            'a license the source never uses',
+            {
+                ...PHRASEBOOK_CREDIT,
+                license: SPANISH_CREDIT.license,
+                licenseUrl: SPANISH_CREDIT.licenseUrl,
+            },
+        ],
+        [
+            'any other page of the wiki',
+            {
+                ...PHRASEBOOK_CREDIT,
+                url: 'https://en.wikivoyage.org/wiki/User:Me/x_phrasebook',
+            },
+        ],
+        ['an inherited key', { ...SPANISH_CREDIT, provider: 'constructor' }],
+    ])('refuses %s', (_, credit) => {
+        expect(readTextbookCredit(credit)).toBeUndefined();
+    });
+
+    test('leaves out authors where the source names none', () => {
+        expect(readTextbookCredit({ ...BIOLOGY, authors: 'Me' })).toEqual(
+            BIOLOGY
+        );
+    });
+
+    test('only OpenStax keeps its books out of AI tools', () => {
+        expect(allowsAI(null)).toBe(true);
+        expect(allowsAI([SPANISH_CREDIT, PHRASEBOOK_CREDIT])).toBe(true);
+        expect(allowsAI([SPANISH_CREDIT, BIOLOGY])).toBe(false);
+    });
+
+    test('a ShareAlike license covers the set, unless there are two', () => {
+        expect(setLicense(undefined)).toBeUndefined();
+        expect(setLicense([SPANISH_CREDIT])).toBe('CC BY 4.0');
+        const spanish = [SPANISH_CREDIT, PHRASEBOOK_CREDIT];
+        expect(setLicense(spanish)).toBe('CC BY-SA 4.0');
+        expect(hasLicenseConflict(spanish)).toBe(false);
+        expect(setLicense([SPANISH_CREDIT, BIOLOGY])).toBe('CC BY-NC-SA 4.0');
+        expect(hasLicenseConflict([PHRASEBOOK_CREDIT, BIOLOGY])).toBe(true);
     });
 });
 

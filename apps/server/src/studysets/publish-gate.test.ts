@@ -4,7 +4,9 @@ import type { Db } from '../db';
 import { studyset } from '../db/schema';
 import {
     addUser,
+    bookCredit,
     openTestDb,
+    PHRASEBOOK_CREDIT,
     rowOf,
     SET_ID,
     T0,
@@ -80,6 +82,21 @@ describe('the publish gate on save', () => {
         const result = updateStudyset(db, a, SET_ID, write({ cards: cards(4) }));
         expect(result).not.toHaveProperty('unpublished');
         expect(rowOf(db, SET_ID)?.isPublic).toBe(true);
+    });
+
+    test('a save that adds a license that conflicts unpublishes', () => {
+        const { db, a } = published();
+        const save = (credit: typeof PHRASEBOOK_CREDIT) =>
+            updateStudyset(db, a, SET_ID, write({ credits: [credit] }), T2);
+        expect(save(PHRASEBOOK_CREDIT)).not.toHaveProperty('unpublished');
+        expect(save(bookCredit('a'))).toMatchObject({
+            unpublished: { errors: [{ code: 'licenseConflict' }] },
+        });
+        expect(rowOf(db, SET_ID)?.isPublic).toBe(false);
+        expect(publishStudyset(db, a, SET_ID, 'science', T2)).toEqual({
+            status: 'refused',
+            errors: [{ code: 'licenseConflict' }],
+        });
     });
 
     test('only card saves are gated', () => {

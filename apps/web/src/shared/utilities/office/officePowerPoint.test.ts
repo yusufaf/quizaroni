@@ -147,7 +147,7 @@ describe('textbook credits in PowerPoint', () => {
             credits: bookCredits(5),
         });
         for (const slide of slides) {
-            expect(textOf(slide)).toContain('5 OpenStax books');
+            expect(textOf(slide)).toContain('5 books');
         }
         const list = slides.slice(3).map(textOf).join('\n');
         for (const { url } of bookCredits(5)) expect(list).toContain(url);

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { bookCredit, bookCredits } from '../../testing/textbookCredits';
+import {
+    bookCredit,
+    bookCredits,
+    PHRASEBOOK_CREDIT,
+    SPANISH_CREDIT,
+} from '../../testing/textbookCredits';
 import {
     MAX_PAGE_SOURCES,
     pageSources,
@@ -12,6 +17,8 @@ describe('source lines', () => {
         const credits = [
             bookCredit('a', 'Test by OpenStax, adapted (2nd ed.)'),
             bookCredit('b', '生物学'),
+            SPANISH_CREDIT,
+            { ...PHRASEBOOK_CREDIT, title: 'Phrases by us, and more' },
         ];
         const text = `# Notes\r\n${sourceLines(credits).join('\r\n')}\nother`;
         expect(readSourceLines(text)).toEqual(credits);
@@ -31,6 +38,16 @@ describe('source lines', () => {
 });
 
 describe('pageSources', () => {
+    it("names a book's authors, and uses OpenStax's wording only for OpenStax", () => {
+        const [text] = pageSources([SPANISH_CREDIT]).page.map((l) => l.text);
+        expect(text).toBe(
+            'From Semillas: Elementary Spanish I, Gabriela Olivares, eden jones, Rachel Klevar and Giovanni Zimotti, University of Iowa. CC BY 4.0. Source: https://pressbooks.uiowa.edu/elementary-spanish-i/'
+        );
+        expect(sourceLines([PHRASEBOOK_CREDIT])[0]).toContain(
+            'from French phrasebook by Wikivoyage, adapted'
+        );
+    });
+
     it('puts a few books on each page, and more in a list at the end', () => {
         const few = pageSources(bookCredits(MAX_PAGE_SOURCES));
         expect(few.page).toHaveLength(MAX_PAGE_SOURCES);
