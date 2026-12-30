@@ -36,6 +36,7 @@ import {
     robotsTxt,
     SITEMAP_MAX_URLS,
     sitemapXml,
+    stripIdentityTags,
 } from './seo/pages';
 import {
     renderTextbookShell,
@@ -403,11 +404,18 @@ export function createApp({
         const origin = auth().publicUrl;
         const html = rebrandShell(shell, origin);
         const data = textbooks.enabled ? await soon(load()) : undefined;
-        if (data === 'late') return sendShell(c, html);
+        // Its canonical would call this page a copy of the home page.
+        if (data === 'late') return sendShell(c, stripIdentityTags(html));
         return data === undefined
             ? sendShell(c, hiddenShell(html), { 'X-Robots-Tag': 'noindex' })
             : sendShell(c, render(html, data as T, origin));
     };
+    for (const path of ['/textbooks/', '/textbooks/:slug/']) {
+        app.get(path, (c) => {
+            const url = new URL(c.req.url);
+            return c.redirect(url.pathname.slice(0, -1) + url.search, 301);
+        });
+    }
     app.get('/textbooks', (c) =>
         serveTextbookPage(c, () => textbookSource.index(), renderTextbooksShell)
     );

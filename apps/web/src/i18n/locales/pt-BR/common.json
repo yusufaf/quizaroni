@@ -1019,6 +1019,7 @@
         "notStarted": "Não iniciado",
         "allStudied": "Você estudou todos os cartões. Próxima revisão: {{when}}.",
         "progressFailed": "Não foi possível carregar seu progresso.",
+        "bookTabTitle": "Cartões de {{title}}",
         "tryCards_one": "Experimentar {{count}} cartão",
         "tryCards_other": "Experimentar {{count}} cartões",
         "tryPosition": "Cartão {{number}} de {{total}}",

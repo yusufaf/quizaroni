@@ -32,7 +32,7 @@ const addNoindex = (html: string): string =>
     html.replace('</head>', () => '<meta name="robots" content="noindex" />\n</head>');
 
 // Drops the shell's canonical/OG/Twitter tags, which all name the home page.
-const stripIdentityTags = (html: string): string =>
+export const stripIdentityTags = (html: string): string =>
     html
         .replace(/\s*<link\s+rel="canonical"[^>]*>/g, '')
         .replace(/\s*<meta\s+(?:property="og:|name="twitter:)[^>]*>/g, '');

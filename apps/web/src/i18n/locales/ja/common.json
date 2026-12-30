@@ -970,6 +970,7 @@
         "notStarted": "未学習",
         "allStudied": "すべてのカードを学習しました。次の復習: {{when}}。",
         "progressFailed": "学習の進み具合を読み込めませんでした。",
+        "bookTabTitle": "{{title}}の暗記カード",
         "tryCards_other": "カードを{{count}}枚試す",
         "tryPosition": "カード {{number}} / {{total}}",
         "showAnswer": "答えを表示",

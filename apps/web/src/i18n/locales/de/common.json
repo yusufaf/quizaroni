@@ -1018,6 +1018,7 @@
         "notStarted": "Nicht begonnen",
         "allStudied": "Du hast alle Karten gelernt. Nächste Wiederholung: {{when}}.",
         "progressFailed": "Dein Fortschritt konnte nicht geladen werden.",
+        "bookTabTitle": "Karteikarten zu {{title}}",
         "tryCards_one": "{{count}} Karte ausprobieren",
         "tryCards_other": "{{count}} Karten ausprobieren",
         "tryPosition": "Karte {{number}} von {{total}}",

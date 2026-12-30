@@ -1078,6 +1078,7 @@
         "notStarted": "Not started",
         "allStudied": "You've studied every card. Next review: {{when}}.",
         "progressFailed": "Couldn't load your progress.",
+        "bookTabTitle": "{{title}} flashcards",
         "tryCards_one": "Try {{count}} card",
         "tryCards_other": "Try {{count}} cards",
         "tryPosition": "Card {{number}} of {{total}}",

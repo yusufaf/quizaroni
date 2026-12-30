@@ -72,6 +72,16 @@ test.each(['/textbooks/a/1', '/textbooks/nope'])(
     }
 );
 
+test.each([
+    ['/textbooks/', '/textbooks'],
+    ['/textbooks/a/?x=1', '/textbooks/a?x=1'],
+])('%s leads to %s', async (from, to) => {
+    await setup();
+    const res = await apiGet(h!, from);
+    expect(res.status).toBe(301);
+    expect(res.headers.get('Location')).toBe(to);
+});
+
 test('with textbooks off, nothing is fetched or listed', async () => {
     const { calls } = await setup({ enabled: false });
     for (const path of ['/textbooks', '/textbooks/a']) {
@@ -105,6 +115,7 @@ test.each([
         const { html, robots } = await open('/textbooks/a');
         // Not hidden: the book may well exist.
         expect(robots).toBeNull();
+        expect(canonical(html)).toBeUndefined();
         expect(html).toContain('<div id="root"></div>');
         expect((await open('/sitemap.xml')).html).not.toContain('/textbooks');
     } finally {
