@@ -30,11 +30,14 @@ describe('useCanonical', () => {
         expect(canonical()).toBe(`${ORIGIN}/explore`);
     });
 
-    it.each(['/', '/explore', '/view/abc'])('points %s at itself', (path) => {
-        renderHook(() => useCanonical(path));
+    it.each(['/', '/explore', '/view/abc', '/textbooks', '/textbooks/algae'])(
+        'points %s at itself',
+        (path) => {
+            renderHook(() => useCanonical(path));
 
-        expect(canonical()).toBe(`${ORIGIN}${path}`);
-    });
+            expect(canonical()).toBe(`${ORIGIN}${path}`);
+        }
+    );
 
     it.each([
         ['/explore/', '/explore'],
@@ -45,14 +48,18 @@ describe('useCanonical', () => {
         expect(canonical()).toBe(`${ORIGIN}${expected}`);
     });
 
-    it.each(['/profile', '/login', '/create/abc', '/view/abc/extra', '/nope'])(
-        'drops the tag on %s',
-        (path) => {
-            renderHook(() => useCanonical(path));
+    it.each([
+        '/profile',
+        '/login',
+        '/create/abc',
+        '/view/abc/extra',
+        '/textbooks/algae/4',
+        '/nope',
+    ])('drops the tag on %s', (path) => {
+        renderHook(() => useCanonical(path));
 
-            expect(canonical()).toBeNull();
-        }
-    );
+        expect(canonical()).toBeNull();
+    });
 
     it('recreates the tag when navigating back to a public route', () => {
         navigate('/profile', '/explore');

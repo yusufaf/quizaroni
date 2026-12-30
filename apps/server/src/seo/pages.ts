@@ -6,9 +6,9 @@ import type { PublicStudyset } from '../public/views';
 // canonical and OG tags; a self-host instance names itself instead.
 export const HOSTED_ORIGIN = 'https://quizaroni.com';
 
-export const SITEMAP_MAX_SETS = 49_999;
+export const SITEMAP_MAX_URLS = 50_000;
 
-const escapeHtml = (value: string): string =>
+export const escapeHtml = (value: string): string =>
     value
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -37,29 +37,29 @@ const stripIdentityTags = (html: string): string =>
         .replace(/\s*<link\s+rel="canonical"[^>]*>/g, '')
         .replace(/\s*<meta\s+(?:property="og:|name="twitter:)[^>]*>/g, '');
 
-// Per-set title, description, canonical and OG/Twitter tags for /view/:id.
-// A set that isn't listed gets the shell, marked noindex and stripped of its
-// identity tags, so a private or hidden set says nothing about itself.
-export function renderSetShell(
-    html: string,
-    set: PublicStudyset | null,
-    o: { origin: string; studysetUUID: string }
-): { html: string; indexable: boolean } {
-    if (!set) {
-        return { html: addNoindex(stripIdentityTags(html)), indexable: false };
-    }
-    if (!set.title) return { html, indexable: true };
+/** A page that says nothing about itself and stays out of search results. */
+export const hiddenShell = (html: string): string =>
+    addNoindex(stripIdentityTags(html));
 
-    const origin = escapeHtml(o.origin);
-    const title = escapeHtml(set.title);
-    const cardCount = set.cards.length;
-    const author = set.username ? ` by ${set.username}` : '';
-    const description = escapeHtml(
-        set.description.trim() ||
-            `${cardCount} flashcard${cardCount === 1 ? '' : 's'}${author} — study free on Quizaroni.`
-    );
-    const pageTitle = `${title} · Quizaroni`;
-    const canonical = `${origin}/view/${o.studysetUUID}`;
+type PageTags = {
+    title: string;
+    description: string;
+    /** Under the page's origin, starting with a slash. */
+    path: string;
+    type: 'article' | 'website';
+    imageAlt: string;
+};
+
+/** The shell with this page's own title, description, canonical and OG/Twitter tags. */
+export function withPageTags(
+    html: string,
+    pageOrigin: string,
+    page: PageTags
+): string {
+    const origin = escapeHtml(pageOrigin);
+    const pageTitle = `${escapeHtml(page.title)} · Quizaroni`;
+    const description = escapeHtml(page.description);
+    const canonical = `${origin}${escapeHtml(page.path)}`;
     const image = `${origin}/app-icon-512.png`;
 
     const tags: [RegExp, string][] = [
@@ -74,7 +74,7 @@ export function renderSetShell(
         ],
         [
             /<meta\s+property="og:type"[^>]*>/,
-            `<meta property="og:type" content="article" />`,
+            `<meta property="og:type" content="${page.type}" />`,
         ],
         [
             /<meta\s+property="og:url"[^>]*>/,
@@ -96,8 +96,8 @@ export function renderSetShell(
             /<meta\s+name="twitter:description"[^>]*>/,
             `<meta name="twitter:description" content="${description}" />`,
         ],
-        // The shell's large image is a landing-page capture; set pages get
-        // the square app icon and a small summary card instead.
+        // The shell's large image is a landing-page capture; these pages
+        // get the square app icon and a small summary card instead.
         [
             /<meta\s+property="og:image"[^>]*>/,
             `<meta property="og:image" content="${image}" />`,
@@ -112,7 +112,7 @@ export function renderSetShell(
         ],
         [
             /<meta\s+property="og:image:alt"[^>]*>/,
-            `<meta property="og:image:alt" content="Quizaroni flashcard set: ${title}" />`,
+            `<meta property="og:image:alt" content="${escapeHtml(page.imageAlt)}" />`,
         ],
         [
             /<meta\s+name="twitter:card"[^>]*>/,
@@ -127,14 +127,47 @@ export function renderSetShell(
     for (const [regex, replacement] of tags) {
         out = replaceTag(out, regex, replacement);
     }
-    return { html: out, indexable: true };
+    return out;
+}
+
+// Per-set title, description, canonical and OG/Twitter tags for /view/:id.
+// A set that isn't listed gets the shell, marked noindex and stripped of its
+// identity tags, so a private or hidden set says nothing about itself.
+export function renderSetShell(
+    html: string,
+    set: PublicStudyset | null,
+    o: { origin: string; studysetUUID: string }
+): { html: string; indexable: boolean } {
+    if (!set) {
+        return { html: hiddenShell(html), indexable: false };
+    }
+    if (!set.title) return { html, indexable: true };
+
+    const cardCount = set.cards.length;
+    const author = set.username ? ` by ${set.username}` : '';
+    return {
+        html: withPageTags(html, o.origin, {
+            title: set.title,
+            description:
+                set.description.trim() ||
+                `${cardCount} flashcard${cardCount === 1 ? '' : 's'}${author} — study free on Quizaroni.`,
+            path: `/view/${o.studysetUUID}`,
+            type: 'article',
+            imageAlt: `Quizaroni flashcard set: ${set.title}`,
+        }),
+        indexable: true,
+    };
 }
 
 export function sitemapXml(
     origin: string,
-    sets: { studysetUUID: string; updatedAt: Date }[]
+    sets: { studysetUUID: string; updatedAt: Date }[],
+    paths: string[] = []
 ): string {
-    const urls = [`  <url>\n    <loc>${escapeXml(origin)}/</loc>\n  </url>`];
+    const urls = ['/', ...paths].map(
+        (path) =>
+            `  <url>\n    <loc>${escapeXml(origin + path)}</loc>\n  </url>`
+    );
     for (const set of sets) {
         const loc = `${origin}/view/${encodeURIComponent(set.studysetUUID)}`;
         urls.push(

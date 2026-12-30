@@ -4,9 +4,10 @@ import { ipRateKey, pickClientIp, socketIp } from '../auth/client-ip';
 import { requireFeature } from '../http/feature-gate';
 import { FixedWindowLimiter } from '../http/rate-limit';
 import { noStore, type SessionEnv, sessionUnlessRead } from '../http/session';
+import { TIMED_OUT, within } from '../http/within';
 import {
     type TextbookFetch,
-    TextbookSource,
+    type TextbookSource,
     TextbookSourceError,
 } from './source';
 
@@ -29,28 +30,20 @@ export type TextbookDeps = {
     deadlineMs?: number;
 };
 
-const TIMED_OUT = Symbol('timed out');
-
-async function within<T>(
-    promise: Promise<T>,
-    ms: number
-): Promise<T | typeof TIMED_OUT> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const deadline = new Promise<typeof TIMED_OUT>((resolve) => {
-        timer = setTimeout(() => resolve(TIMED_OUT), ms);
-    });
-    try {
-        return await Promise.race([promise, deadline]);
-    } finally {
-        clearTimeout(timer);
-    }
-}
-
 export function textbookRoutes(
-    deps: { auth: AuthHandle; trustProxy: boolean } & TextbookDeps
+    deps: {
+        auth: AuthHandle;
+        trustProxy: boolean;
+        source: TextbookSource;
+    } & TextbookDeps
 ): Hono<SessionEnv> {
-    const { enabled, auth, trustProxy, deadlineMs = DEADLINE_MS } = deps;
-    const source = deps.source ?? new TextbookSource({ fetch: deps.fetch });
+    const {
+        enabled,
+        auth,
+        trustProxy,
+        source,
+        deadlineMs = DEADLINE_MS,
+    } = deps;
     const limiter = deps.limiter ?? new FixedWindowLimiter(RATE_LIMIT);
     const guestLimiter =
         deps.guestLimiter ?? new FixedWindowLimiter(GUEST_RATE_LIMIT);

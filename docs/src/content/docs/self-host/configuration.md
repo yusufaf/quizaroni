@@ -68,7 +68,7 @@ Searches go through this server, so Wikimedia sees the server's address and the 
 
 Flag: `--textbooks <bool>`. Default `false`. Let users make study sets from the key terms of free [OpenStax](https://openstax.org/) textbooks. See [Sets from textbooks](/guide/textbooks/).
 
-Anyone who can reach your server can open the textbook pages, without an account. Search engines are asked not to list them. Making and studying sets needs an account.
+Anyone who can reach your server can open the textbook pages, without an account. Search engines can list the list of books and each book's page, but are asked not to list chapters. Making and studying sets needs an account.
 
 The server gets the books' key terms from `textbooks.quizaroni.com` and keeps a copy in memory. It sends nothing about your users there.
 

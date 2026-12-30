@@ -20,7 +20,9 @@ import { FileStore } from './files/store';
 import { UploadRegistry } from './files/uploads';
 import { apiRequestGuard } from './http/api-guard';
 import { type ImageDeps, imageRoutes } from './images/routes';
+import { TIMED_OUT, within } from './http/within';
 import { type TextbookDeps, textbookRoutes } from './textbooks/routes';
+import { TextbookSource } from './textbooks/source';
 import type { Mailer } from './mail/mailer';
 import { progressRoutes } from './progress/routes';
 import { sitemapSets } from './public/explore';
@@ -28,12 +30,17 @@ import { publicRoutes } from './public/routes';
 import { toPublicStudyset } from './public/views';
 import { type ReportDeps, reportRoutes } from './reports/routes';
 import {
+    hiddenShell,
     rebrandShell,
     renderSetShell,
     robotsTxt,
-    SITEMAP_MAX_SETS,
+    SITEMAP_MAX_URLS,
     sitemapXml,
 } from './seo/pages';
+import {
+    renderTextbookShell,
+    renderTextbooksShell,
+} from './seo/textbook-pages';
 import { setupRoutes } from './setup/routes';
 import type { SetupGate } from './setup/setup';
 import { LISTED } from './studysets/gate';
@@ -97,6 +104,9 @@ export type AppDeps = {
     /** Tests only: the hourly limit on new publishes. */
     publishLimit?: { windowMs: number; max: number };
 };
+
+// Search engines give up on slow pages.
+const PAGE_DEADLINE_MS = 1_000;
 
 const REVALIDATE = 'public, max-age=0, must-revalidate';
 const IMMUTABLE = 'public, max-age=31536000, immutable';
@@ -270,9 +280,16 @@ export function createApp({
         imageRoutes({ db, auth, files, quota, version, ...images })
     );
 
+    const textbookSource =
+        textbooks.source ?? new TextbookSource({ fetch: textbooks.fetch });
     app.route(
         '/api/textbooks',
-        textbookRoutes({ auth, trustProxy, ...textbooks })
+        textbookRoutes({
+            auth,
+            trustProxy,
+            ...textbooks,
+            source: textbookSource,
+        })
     );
 
     app.route(
@@ -317,9 +334,29 @@ export function createApp({
         })
     );
 
-    app.get('/sitemap.xml', (c) => {
-        const sets = publish ? sitemapSets(db, SITEMAP_MAX_SETS) : [];
-        return c.body(sitemapXml(auth().publicUrl, sets), 200, {
+    // A crawler gets a page without the books rather than a slow one or an
+    // error; the load goes on for the next request.
+    const soon = <T>(load: Promise<T>): Promise<T | 'late'> =>
+        within(load, PAGE_DEADLINE_MS).then(
+            (result) => (result === TIMED_OUT ? 'late' : result),
+            () => 'late'
+        );
+
+    app.get('/sitemap.xml', async (c) => {
+        const list = textbooks.enabled
+            ? await soon(textbookSource.index())
+            : 'late';
+        const paths =
+            list === 'late'
+                ? []
+                : [
+                      '/textbooks',
+                      ...list.books.map(({ slug }) => `/textbooks/${slug}`),
+                  ];
+        // The home page takes one.
+        const max = SITEMAP_MAX_URLS - 1 - paths.length;
+        const sets = publish ? sitemapSets(db, max) : [];
+        return c.body(sitemapXml(auth().publicUrl, sets, paths), 200, {
             'Content-Type': 'application/xml; charset=utf-8',
             'Cache-Control': REVALIDATE,
         });
@@ -355,10 +392,37 @@ export function createApp({
         );
     });
 
+    // The book list and each book's page can be found by search engines.
+    const serveTextbookPage = async <T>(
+        c: Context,
+        load: () => Promise<T | undefined>,
+        render: (html: string, data: T, origin: string) => string
+    ) => {
+        const shell = await readShell();
+        if (shell === null) return c.text('Web app not built', 503);
+        const origin = auth().publicUrl;
+        const html = rebrandShell(shell, origin);
+        const data = textbooks.enabled ? await soon(load()) : undefined;
+        if (data === 'late') return sendShell(c, html);
+        return data === undefined
+            ? sendShell(c, hiddenShell(html), { 'X-Robots-Tag': 'noindex' })
+            : sendShell(c, render(html, data as T, origin));
+    };
+    app.get('/textbooks', (c) =>
+        serveTextbookPage(c, () => textbookSource.index(), renderTextbooksShell)
+    );
+    app.get('/textbooks/:slug', (c) =>
+        serveTextbookPage(
+            c,
+            () => textbookSource.book(c.req.param('slug')),
+            renderTextbookShell
+        )
+    );
+
     // Join links carry a class code, and a public set's study pages only
-    // repeat its own page: keep both out of search results. Textbook pages
-    // repeat the books' own glossaries.
-    for (const path of ['/join/*', '/study/*', '/textbooks/*']) {
+    // repeat its own page: keep both out of search results. A textbook's
+    // chapters repeat its own glossary.
+    for (const path of ['/join/*', '/study/*', '/textbooks/:slug/*']) {
         app.get(path, async (c) => {
             const html = await readShell();
             if (html === null) return c.text('Web app not built', 503);
