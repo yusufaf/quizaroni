@@ -1,3 +1,4 @@
+import type { TextbookStatus } from '@quizaroni/shared-types';
 import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import type { AuthHandle } from '../auth/auth';
 import { ipRateKey, pickClientIp, socketIp } from '../auth/client-ip';
@@ -20,6 +21,8 @@ const UNKNOWN_IP = 'unknown';
 // Covers the index and a book together: Bun closes a request that has been
 // idle for 10 seconds. A slower load goes on without the caller.
 const DEADLINE_MS = 8_000;
+// Pages wait for the status, so it goes without the courses if they're late.
+const STATUS_DEADLINE_MS = 1_000;
 
 export type TextbookDeps = {
     enabled: boolean;
@@ -90,7 +93,21 @@ export function textbookRoutes(
 
     routes.use('*', noStore());
 
-    routes.get('/status', (c) => c.json({ enabled }));
+    const courses = async (): Promise<TextbookStatus['courses']> => {
+        const list = await within(
+            source.index(),
+            Math.min(deadlineMs, STATUS_DEADLINE_MS)
+        ).catch((): typeof TIMED_OUT => TIMED_OUT);
+        return list === TIMED_OUT
+            ? []
+            : list.languageBooks.map(({ slug, title }) => ({ slug, title }));
+    };
+    routes.get('/status', async (c) =>
+        c.json({
+            enabled,
+            courses: enabled ? await courses() : [],
+        } satisfies TextbookStatus)
+    );
 
     routes.use('*', requireFeature(enabled), sessionUnlessRead(auth), limited);
 

@@ -116,6 +116,24 @@ afterEach(() => {
 });
 
 describe('Explore, logged out', () => {
+    it('links the language courses, except while searching', async () => {
+        const course = { slug: 'spanish-i', title: 'Spanish I' };
+        vi.stubGlobal('fetch', async (url: string) =>
+            url.endsWith('/textbooks/status')
+                ? Response.json({ enabled: true, courses: [course] })
+                : reply({ items: [], nextCursor: null })
+        );
+        const { unmount } = renderExplore('/explore');
+        const link = await screen.findByRole('link', { name: 'Spanish I' });
+        expect(link.getAttribute('href')).toBe('/textbooks/spanish-i');
+        expect(heading('textbooks.learnLanguage')).toBeTruthy();
+        unmount();
+
+        renderExplore('/explore?q=bio');
+        await screen.findByRole('searchbox');
+        expect(heading('textbooks.learnLanguage')).toBeNull();
+    });
+
     it('hides Featured while searching but keeps the banner and Community (#137)', async () => {
         renderExplore('/explore?q=bio');
 

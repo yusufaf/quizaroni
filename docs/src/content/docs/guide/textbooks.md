@@ -55,6 +55,7 @@ The chapter says **Already in your sets**, even if you've renamed its set. If yo
 
 Some books are language courses. Their chapters are lessons, and each lesson is a list of words with their translations.
 
+- On **Explore**, **Learn a language** has a button for each course.
 - The lesson's page shows both languages side by side. Select the speaker button next to a word to hear it. It uses your device's voices, so you may need to [add one](/guide/add-a-voice/).
 - The set you make already has its **Term language** and **Definition language**, so [Type & Write](/guide/study-modes/#sets-in-two-languages) checks your answers by language.
 - Everything else works as it does for chapters. The buttons say lesson instead, such as **Add several lessons**.

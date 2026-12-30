@@ -61,6 +61,18 @@ describe('useCanonical', () => {
         expect(canonical()).toBeNull();
     });
 
+    it('keeps the tag of a lesson the server lets search engines list', () => {
+        const path = '/textbooks/spanish/1';
+        document.head.innerHTML = `<link rel="canonical" href="${SHELL_ORIGIN}${path}" />`;
+        const { rerender } = renderHook((props) => useCanonical(props.path), {
+            initialProps: { path },
+        });
+        expect(canonical()).toBe(`${ORIGIN}${path}`);
+
+        rerender({ path: '/textbooks/algae/4' });
+        expect(canonical()).toBeNull();
+    });
+
     it('recreates the tag when navigating back to a public route', () => {
         navigate('/profile', '/explore');
 

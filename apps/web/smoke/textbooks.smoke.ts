@@ -91,7 +91,7 @@ test('starts a chapter from its page and shows the progress', async ({
 });
 
 test('makes a set with two languages from a lesson', async ({ page }) => {
-    await page.goto('/textbooks?subject=languages');
+    await page.goto('/explore');
     await page.getByRole('link', { name: 'Pond Spanish' }).click();
     await page.getByRole('link', { name: /^Start: 01AB By the pond/ }).click();
     await expect(

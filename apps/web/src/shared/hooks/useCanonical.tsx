@@ -7,7 +7,7 @@ const isIndexable = (path: string) =>
     path === '/' ||
     path === '/explore' ||
     /^\/view\/[^/]+$/.test(path) ||
-    // Not a book's chapters, which repeat its own glossary.
+    // Not a book's chapters: most only repeat its own glossary.
     /^\/textbooks(?:\/[^/]+)?$/.test(path);
 
 // React Router serves /explore/ and /explore alike; name one of them.
@@ -32,7 +32,15 @@ export default function useCanonical(pathname: string) {
                 'meta[name="robots"][content*="noindex"]'
             );
 
-        if (!isIndexable(path) || noindexSet) {
+        // Only the server knows whether a book's chapter is a language lesson,
+        // which it lets search engines list by naming the page itself.
+        const isServedLesson =
+            pathname === servedPath.current &&
+            /^\/textbooks\/[^/]+\/[^/]+$/.test(path) &&
+            !!link &&
+            new URL(link.href).pathname === path;
+
+        if (!(isIndexable(path) || isServedLesson) || noindexSet) {
             link?.remove();
             return;
         }

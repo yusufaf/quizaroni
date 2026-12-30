@@ -69,6 +69,46 @@ test('a language course is listed with its lessons and authors', async () => {
     expect(html).toContain('by Ada, Ben and Cy, University of Iowa, adapted');
 });
 
+test("a course's lessons can be found, with their words", async () => {
+    const site = await setup();
+    site.bodies['index.json'] = {
+        ...index(summary('a')),
+        languageBooks: [summary('spanish', spanish)],
+    };
+    site.bodies['books/spanish.json'] = book('spanish', {
+        ...spanish,
+        chapters: ['Greetings', 'Studies'].map((title, i) => ({
+            number: i + 1,
+            label: `0${i + 1}`,
+            title,
+            skipped: 0,
+            cards: [{ term: '¿Qué <tal>?', definition: 'How are you?' }],
+        })),
+    });
+    const { html, robots } = await open('/textbooks/spanish/1');
+    expect(robots).toBeNull();
+    expect(canonical(html)).toBe(`${PUBLIC_URL}/textbooks/spanish/1`);
+    expect(html).toContain('<h1>Greetings: Spanish flashcards</h1>');
+    expect(html).toContain(
+        '<span lang="es">¿Qué &lt;tal&gt;?</span>: <span lang="en">How are you?</span>'
+    );
+    expect(html).toContain('<a href="/textbooks/spanish/2">02 Studies</a>');
+    expect(html).toContain('by Ada, Ben and Cy, University of Iowa, adapted');
+
+    const sitemap = (await open('/sitemap.xml')).html;
+    expect(sitemap).toContain('/textbooks/spanish/2</loc>');
+    expect(sitemap).not.toContain('/textbooks/a/1');
+    for (const path of ['/textbooks/spanish/3', '/textbooks/spanish/01']) {
+        expect((await open(path)).robots).toBe('noindex');
+    }
+
+    // It can't be told from a chapter that has to stay hidden.
+    h?.close();
+    const late = await setup();
+    late.bodies['index.json'] = () => new Promise<Response>(() => {});
+    expect((await open('/textbooks/spanish/1')).robots).toBe('noindex');
+});
+
 test('the list links every book', async () => {
     await setup();
     const { html, robots } = await open('/textbooks');

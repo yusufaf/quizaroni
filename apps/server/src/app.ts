@@ -40,6 +40,7 @@ import {
 } from './seo/pages';
 import {
     allBooks,
+    renderLessonShell,
     renderTextbookShell,
     renderTextbooksShell,
 } from './seo/textbook-pages';
@@ -349,12 +350,33 @@ export function createApp({
         const list = textbooks.enabled
             ? await soon(textbookSource.index())
             : 'late';
+        const courses =
+            list === 'late'
+                ? 'late'
+                : await soon(
+                      Promise.all(
+                          list.languageBooks.map(({ slug }) =>
+                              textbookSource.book(slug)
+                          )
+                      )
+                  );
+        const lessons =
+            courses === 'late'
+                ? []
+                : courses.flatMap(
+                      (book) =>
+                          book?.chapters.map(
+                              ({ number }) =>
+                                  `/textbooks/${book.slug}/${number}`
+                          ) ?? []
+                  );
         const paths =
             list === 'late'
                 ? []
                 : [
                       '/textbooks',
                       ...allBooks(list).map(({ slug }) => `/textbooks/${slug}`),
+                      ...lessons,
                   ];
         // The home page takes one.
         const max = SITEMAP_MAX_URLS - 1 - paths.length;
@@ -373,6 +395,7 @@ export function createApp({
     for (const path of [
         '/textbooks/',
         '/textbooks/:slug/',
+        '/textbooks/:slug/:chapter/',
         '/view/:studysetUUID/',
     ]) {
         app.get(path, (c) => {
@@ -429,6 +452,24 @@ export function createApp({
             renderTextbookShell
         )
     );
+
+    // Only a language course's lessons. When the book is late there's no telling
+    // which kind it is, so the page stays hidden until the next visit.
+    app.get('/textbooks/:slug/:chapter', async (c, next) => {
+        const book = textbooks.enabled
+            ? await soon(textbookSource.book(c.req.param('slug')))
+            : undefined;
+        const shell = await readShell();
+        if (!book || book === 'late' || shell === null) return next();
+        const origin = auth().publicUrl;
+        const page = renderLessonShell(
+            rebrandShell(shell, origin),
+            book,
+            c.req.param('chapter'),
+            origin
+        );
+        return page ? sendShell(c, page) : next();
+    });
 
     // Join links carry a class code, and a public set's study pages only
     // repeat its own page: keep both out of search results. A textbook's

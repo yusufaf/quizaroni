@@ -1083,7 +1083,13 @@ export const DriveConnectResponseSchema = z.object({
 
 export const ImageStatusResponseSchema = z.object({ enabled: z.boolean() });
 
-export const TextbookStatusResponseSchema = z.object({ enabled: z.boolean() });
+export const TextbookStatusResponseSchema = z.object({
+    enabled: z.boolean(),
+    // Missing from an older server's answer.
+    courses: z
+        .array(z.object({ slug: z.string(), title: z.string() }))
+        .catch([]),
+});
 
 const TextbookCreditSchema = z.unknown().transform((value, ctx) => {
     const credit = readTextbookCredit(value);
