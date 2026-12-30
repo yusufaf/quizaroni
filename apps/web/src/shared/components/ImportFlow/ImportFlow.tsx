@@ -33,7 +33,7 @@ import {
     useState,
 } from 'react';
 import type { SetLanguages, TextbookCredit } from '@quizaroni/shared-types';
-import { Card } from 'shared/types';
+import type { Card, CardProgress } from 'shared/types';
 import {
     processImport,
     CSV_FIELD_SEPARATOR,
@@ -87,6 +87,8 @@ export type ImportPreview = {
     languages?: SetLanguages;
     // Images and audio to add to the cards once their sets exist.
     media?: ImportMedia;
+    // The review schedule of the cards that had one in Anki, by cardUUID.
+    progress?: ReadonlyMap<string, CardProgress>;
     format: ImportFormat;
     suggestedTitle: string | null;
     onBack: () => void;
@@ -306,6 +308,7 @@ const ImportFlow = (props: Props) => {
         emptySets: number;
         credits?: TextbookCredit[];
         languages?: SetLanguages;
+        progress?: ReadonlyMap<string, CardProgress>;
     } | null>(null);
     const [selectedRows, setSelectedRows] = useState<boolean[]>([]);
     // Cards in a JSON file that had images or audio.
@@ -627,12 +630,14 @@ const ImportFlow = (props: Props) => {
                     credits,
                     languages,
                     media = NO_MEDIA,
+                    progress,
                 }: {
                     decks?: SourceDeck[];
                     download?: AccountDownload;
                     credits?: TextbookCredit[];
                     languages?: SetLanguages;
                     media?: ImportMedia;
+                    progress?: ReadonlyMap<string, CardProgress>;
                 } = {}
             ) => {
                 const kept = keptDeckStateRef.current;
@@ -710,6 +715,7 @@ const ImportFlow = (props: Props) => {
                     emptySets: download?.emptySets ?? 0,
                     credits,
                     languages,
+                    progress,
                 });
                 setDuplicateMatches(matches);
                 setSelectedRows(matches.map((match) => !match?.autoDeselect));
@@ -771,6 +777,7 @@ const ImportFlow = (props: Props) => {
                 showPreview(result.cards, {
                     decks: result.decks,
                     media: result.media,
+                    progress: result.progress,
                 });
                 return;
             }

@@ -3,7 +3,12 @@ import i18n from 'i18next';
 import { toast } from 'react-toastify';
 import { trackEvent } from '../../analytics/events';
 import { LOADING_ACTIONS } from 'shared/constants';
-import type { Card, CreateStudysetResponse, UUID } from 'shared/types';
+import type {
+    Card,
+    CardProgress,
+    CreateStudysetResponse,
+    UUID,
+} from 'shared/types';
 import { accountLimitMessage } from 'shared/utilities/accountLimit';
 import { guardUnload } from 'shared/utilities/guardUnload';
 import type { SkippedMedia } from 'shared/utilities/ankiMedia';
@@ -16,6 +21,7 @@ import type { ImportFormat } from 'shared/utilities/importUtils';
 import { randomUUID } from 'shared/utilities/uuid';
 import { isHttpStatus } from 'state/api/apiClient';
 import type { NewStudyset } from 'state/api/studysetsAPI';
+import { cardProgressRepository } from 'state/local/repositories';
 import { useGlobalStore } from './global';
 import { uploadMedia, type UploadRun } from './uploadMedia';
 
@@ -37,6 +43,8 @@ export type ImportItem = {
     media: MediaJob[];
     /** Files left out before the run. */
     skippedMedia: SkippedMedia[];
+    /** The cards' review schedule, until it's saved. */
+    progress?: CardProgress[];
 };
 
 /** A set that's too large stays too large; anything else may work later. */
@@ -60,6 +68,16 @@ export const hasMediaLeft = (item: ImportItem) =>
 const failureOf = (error: unknown): ImportItem['failure'] => {
     if (accountLimitMessage(error) === 'errors.tooManySets') return 'setLimit';
     return isHttpStatus(error, 413) ? 'tooLarge' : 'other';
+};
+
+/** The set exists by now, so a schedule that can't be saved doesn't fail it. */
+const saveProgress = async ({ studysetUUID, progress = [] }: ImportItem) => {
+    try {
+        await cardProgressRepository.bulkUpsert(progress, studysetUUID);
+    } catch (error) {
+        console.error('Could not save an imported review schedule', error);
+        toast.error(i18n.t('import.scheduleFailed'));
+    }
 };
 
 // useCreateStudyset's mutateAsync, handed in because a store can't call hooks.
@@ -103,6 +121,15 @@ export const useImportSetsStore = create<ImportSetsState>((set, get) => {
             ),
         }));
 
+    const finishCreated = async (item: ImportItem) => {
+        await saveProgress(item);
+        update(item.studysetUUID, {
+            status: 'created',
+            cards: [],
+            progress: undefined,
+        });
+    };
+
     const createOne = async (item: ImportItem, createSet: CreateSet) => {
         const { studysetUUID, title, cards, categories, details } = item;
         try {
@@ -117,13 +144,13 @@ export const useImportSetsStore = create<ImportSetsState>((set, get) => {
             if (response.studyset?.studysetUUID !== studysetUUID) {
                 throw new Error('The server created a different set');
             }
-            update(studysetUUID, { status: 'created', cards: [] });
+            await finishCreated(item);
             return true;
         } catch (error) {
             // An earlier try landed and the set was edited since: the items
             // never change between tries.
             if (isHttpStatus(error, 409)) {
-                update(studysetUUID, { status: 'created', cards: [] });
+                await finishCreated(item);
                 return true;
             }
             console.error('Could not create an imported set', error);

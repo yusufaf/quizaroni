@@ -34,6 +34,17 @@ The number of new cards per session is 20. Change it with **New cards per sessio
 
 Sets shared with you in a class aren't counted there. Open the class set to see its due cards.
 
+## Bring your schedule from Anki
+
+If you've been reviewing cards in Anki, you can carry on where you left off instead of starting every card as new.
+
+1. In Anki, tick **Include scheduling information** when you export an **Anki Deck Package**. An **Anki Collection Package** always includes it.
+2. Drop the file on Quizaroni's import page.
+3. Tick **Keep my Anki review schedule**. Quizaroni says how many cards will be due today.
+4. Create the set.
+
+Each card keeps its next review date. Cards you never studied in Anki stay new. The [import guide](/guide/import-and-export/#your-review-schedule-from-anki) has the details.
+
 ## Card mastery
 
 Under the study modes, **Card mastery** shows how many of the set's cards are new, learning and mastered. A card counts as mastered once Quizaroni expects you to remember it for three weeks or more.

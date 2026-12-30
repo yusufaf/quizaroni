@@ -25,6 +25,9 @@ vi.mock('i18next', () => ({
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('react-toastify', () => ({ toast: toastMock }));
 vi.mock('../../analytics/events', () => ({ trackEvent: vi.fn() }));
+vi.mock('state/local/repositories', () => ({
+    cardProgressRepository: { bulkUpsert: vi.fn() },
+}));
 
 type Upload = (
     file: File,

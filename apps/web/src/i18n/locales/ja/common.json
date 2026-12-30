@@ -866,6 +866,9 @@
         "newSets": "新しいセット",
         "decksHeading": "デッキ",
         "mergeDecks": "1つのセットにまとめる",
+        "keepSchedule": "Ankiの復習スケジュールを引き継ぐ",
+        "dueToday_other": "今日が復習日のカードは{{count}}枚です。",
+        "scheduleFailed": "セットは作成されましたが、Ankiの復習スケジュールを保存できませんでした。カードは新規として始まります。",
         "deckToPreview": "プレビューするデッキ",
         "setsHeading": "学習セット",
         "selectAllSets": "すべてのセットを選択",
@@ -914,8 +917,8 @@
             },
             "anki": {
                 "title": "Anki",
-                "steps": "Ankiで「ファイル」>「書き出す」を選び、形式に「Anki デッキパッケージ」（すべてを書き出す場合は「Anki コレクションパッケージ」）を選んで書き出します。ファイルをここにドロップします。",
-                "missing": "復習スケジュール、Image Occlusionのノート。"
+                "steps": "Ankiで「ファイル」>「書き出す」を選び、形式に「Anki デッキパッケージ」（すべてを書き出す場合は「Anki コレクションパッケージ」）を選んで書き出します。デッキパッケージで復習スケジュールを引き継ぐには、「学習スケジュール (履歴・予定) の情報を含める」にチェックを入れます。ファイルをここにドロップします。",
+                "missing": "Image Occlusionのノート。"
             },
             "obsidian": {
                 "title": "Obsidian",

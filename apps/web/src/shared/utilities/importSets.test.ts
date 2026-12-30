@@ -11,7 +11,9 @@ import {
     setCategories,
     splitCards,
     withMedia,
+    withProgress,
 } from './importSets';
+import { newProgress } from './srs';
 
 const card = (term: string, rest: Partial<Card> = {}): Card => ({
     term,
@@ -33,6 +35,18 @@ const sized = (bytes: number, categories: string[] = []): Card => {
 const bytesOf = (cards: Card[]) =>
     cards.reduce((sum, c) => sum + jsonBytes(c) + 1, 0);
 const partTitle = (part: number, total: number) => `T (${part} of ${total})`;
+
+describe('withProgress', () => {
+    it('takes only the schedules of its own cards', () => {
+        const progress = new Map(['a', 'c'].map((id) => [id, newProgress(id)]));
+        const cards = ['a', 'b'].map((id) => card(id, { cardUUID: id }));
+        const set = { title: 'T', cards, categories: [] };
+        expect(withProgress(set, progress)).toEqual({
+            ...set,
+            progress: [progress.get('a')],
+        });
+    });
+});
 
 describe('splitCards', () => {
     it('keeps every card once and in order, each part within the budget', () => {

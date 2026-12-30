@@ -894,6 +894,10 @@
         "newSets": "Novos conjuntos",
         "decksHeading": "Baralhos",
         "mergeDecks": "Juntar em um só conjunto",
+        "keepSchedule": "Manter minha agenda de revisões do Anki",
+        "dueToday_one": "{{count}} cartão estará pendente hoje.",
+        "dueToday_other": "{{count}} cartões estarão pendentes hoje.",
+        "scheduleFailed": "Seu conjunto foi criado, mas não foi possível salvar a agenda de revisões do Anki. Os cartões começam como novos.",
         "deckToPreview": "Baralho exibido",
         "setsHeading": "Conjuntos de estudo",
         "selectAllSets": "Selecionar todos os conjuntos",
@@ -952,8 +956,8 @@
             },
             "anki": {
                 "title": "Anki",
-                "steps": "No Anki, escolha Arquivo > Exportar, selecione Pacote de Baralho do Anki, ou Pacote de Coleção do Anki para exportar tudo, e exporte. Solte o arquivo aqui.",
-                "missing": "Sua agenda de revisões e notas de Image Occlusion."
+                "steps": "No Anki, escolha Arquivo > Exportar, selecione Pacote de Baralho do Anki, ou Pacote de Coleção do Anki para exportar tudo, e exporte. Para manter sua agenda de revisões em um pacote de baralho, marque Incluir informações de agendamento. Solte o arquivo aqui.",
+                "missing": "Notas de Image Occlusion."
             },
             "obsidian": {
                 "title": "Obsidian",

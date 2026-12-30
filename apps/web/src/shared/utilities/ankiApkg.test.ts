@@ -1174,6 +1174,105 @@ describe('parseApkg note types', () => {
         }
     );
 
+    // Creation date plus 200 days, at Anki's 4:00 rollover.
+    const DUE = new Date(2026, 0, 201, 4).toISOString();
+    /** Gives the card at `nid` and `ord` a review schedule. */
+    const reviewed = (nid: number, ord: number, ivl: number) =>
+        `UPDATE cards SET type = 2, queue = 2, due = 200, ivl = ${ivl}, factor = 2500, reps = 3, lapses = 1, odue = 0, data = '' WHERE nid = ${nid} AND ord = ${ord};`;
+    const withSchedule = (...updates: string[]) => ({
+        extraSql: `ALTER TABLE col ADD COLUMN crt INTEGER; UPDATE col SET crt = ${
+            new Date(2026, 0, 1, 12).getTime() / 1000
+        }; UPDATE cards SET type = 0, queue = 0, due = 1, ivl = 0; ${updates.join(' ')}`,
+    });
+    const schedules = (result: Awaited<ReturnType<typeof parseApkg>>) =>
+        result.cards.map((card) => [
+            card.definition,
+            result.progress.get(card.cardUUID)?.scheduledDays,
+        ]);
+
+    it.each([11, 18] as const)(
+        'matches a schedule to its card and leaves new cards out (schema %i)',
+        async (schema) => {
+            const result = await parseApkg(
+                await withNotetypes(
+                    schema,
+                    [
+                        { id: 1, mid: BASIC.id, flds: 'a\x1fold' },
+                        { id: 2, mid: BASIC.id, flds: 'b\x1fnew' },
+                    ],
+                    [
+                        { nid: 1, did: 1 },
+                        { nid: 2, did: 1 },
+                    ],
+                    withSchedule(reviewed(1, 0, 30))
+                )
+            );
+            const cardUUID = result.cards[0]!.cardUUID;
+            expect([...result.progress]).toEqual([
+                [
+                    cardUUID,
+                    expect.objectContaining({
+                        cardUUID,
+                        nextReview: DUE,
+                        state: 'Review',
+                        stability: 30,
+                        lapses: 1,
+                    }),
+                ],
+            ]);
+        }
+    );
+
+    it('gives each card of a reversed note its own schedule', async () => {
+        const bytes = await withNotetypes(
+            11,
+            [{ id: 1, mid: BASIC_REVERSED.id, flds: 'front\x1fback' }],
+            [
+                { nid: 1, did: 1, ord: 0 },
+                { nid: 1, did: 1, ord: 1 },
+            ],
+            withSchedule(reviewed(1, 0, 30), reviewed(1, 1, 7))
+        );
+        expect(schedules(await parseApkg(bytes))).toEqual([['back', 30]]);
+        expect(
+            schedules(await parseApkg(bytes, { reversedCards: true }))
+        ).toEqual([
+            ['back', 30],
+            ['front', 7],
+        ]);
+    });
+
+    it('gives each cloze card its own schedule', async () => {
+        const result = await parseApkg(
+            await withNotetypes(
+                11,
+                [{ id: 1, mid: CLOZE.id, flds: '{{c1::a}} {{c2::b}}\x1f' }],
+                [
+                    { nid: 1, did: 1, ord: 0 },
+                    { nid: 1, did: 1, ord: 1 },
+                ],
+                withSchedule(reviewed(1, 1, 7))
+            )
+        );
+        expect(schedules(result)).toEqual([
+            ['a', undefined],
+            ['b', 7],
+        ]);
+    });
+
+    it('has no schedules for a package exported without them', async () => {
+        const result = await parseApkg(
+            await withNotetypes(
+                11,
+                [{ id: 1, mid: BASIC.id, flds: 'a\x1fb' }],
+                [{ nid: 1, did: 1 }],
+                withSchedule()
+            )
+        );
+        expect(result.cards).toHaveLength(1);
+        expect(result.progress.size).toBe(0);
+    });
+
     it('keeps the Add Reverse flag out of the notes', async () => {
         const result = await parseApkg(
             await withNotetypes(

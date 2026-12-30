@@ -954,6 +954,10 @@
         "newSets": "Sets nuevos",
         "decksHeading": "Mazos",
         "mergeDecks": "Combinar en un solo set",
+        "keepSchedule": "Conservar mi calendario de repasos de Anki",
+        "dueToday_one": "{{count}} tarjeta estará pendiente hoy.",
+        "dueToday_other": "{{count}} tarjetas estarán pendientes hoy.",
+        "scheduleFailed": "Tu set se creó, pero no se pudo guardar su calendario de repasos de Anki. Sus tarjetas empiezan como nuevas.",
         "deckToPreview": "Mazo que se muestra",
         "setsHeading": "Sets de estudio",
         "selectAllSets": "Seleccionar todos los sets",
@@ -1012,8 +1016,8 @@
             },
             "anki": {
                 "title": "Anki",
-                "steps": "En Anki, elige Archivo > Exportar, selecciona Paquete de mazos Anki, o Paquete de colección Anki para exportarlo todo, y exporta. Suelta aquí el archivo.",
-                "missing": "Tu calendario de repasos y las notas de Image Occlusion."
+                "steps": "En Anki, elige Archivo > Exportar, selecciona Paquete de mazos Anki, o Paquete de colección Anki para exportarlo todo, y exporta. Para conservar tu calendario de repasos en un paquete de mazos, marca Incluir información de programación. Suelta aquí el archivo.",
+                "missing": "Las notas de Image Occlusion."
             },
             "obsidian": {
                 "title": "Obsidian",

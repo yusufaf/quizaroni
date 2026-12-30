@@ -953,6 +953,10 @@
         "newSets": "New sets",
         "decksHeading": "Decks",
         "mergeDecks": "Merge into one set",
+        "keepSchedule": "Keep my Anki review schedule",
+        "dueToday_one": "{{count}} card will be due today.",
+        "dueToday_other": "{{count}} cards will be due today.",
+        "scheduleFailed": "Your set was created, but its Anki review schedule couldn't be saved. Its cards start as new.",
         "deckToPreview": "Deck to preview",
         "setsHeading": "Study sets",
         "selectAllSets": "Select all sets",
@@ -1011,8 +1015,8 @@
             },
             "anki": {
                 "title": "Anki",
-                "steps": "In Anki, choose File > Export, pick Anki Deck Package, or Anki Collection Package for everything, and export. Drop the file here.",
-                "missing": "Your review schedule and Image Occlusion notes."
+                "steps": "In Anki, choose File > Export, pick Anki Deck Package, or Anki Collection Package for everything, and export. To keep your review schedule in a deck package, tick Include scheduling information. Drop the file here.",
+                "missing": "Image Occlusion notes."
             },
             "obsidian": {
                 "title": "Obsidian",

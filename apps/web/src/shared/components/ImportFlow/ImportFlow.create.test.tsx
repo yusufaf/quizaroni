@@ -21,6 +21,7 @@ import { bookCredits } from '../../../testing/textbookCredits';
 import ImportFlow, { type ImportPreview } from './ImportFlow';
 import type { Card } from 'shared/types';
 import { createLightTheme } from 'shared/theme/themes';
+import { newProgress } from 'shared/utilities/srs';
 
 const theme = createLightTheme();
 
@@ -706,6 +707,7 @@ describe('ImportFlow create mode Anki options', () => {
         errorKey: null,
         media: noMedia(),
         cardRefs: new Map(),
+        progress: new Map(),
         reverseCardCount: 0,
         imageOcclusionSkipped: 0,
         ...extra,
@@ -730,6 +732,21 @@ describe('ImportFlow create mode Anki options', () => {
         screen
             .getAllByRole('checkbox', { name: 'create.previewSelectCard' })
             .map((box) => box.closest('tr')!.textContent);
+
+    it('hands on the review schedule of a package, but not to the next file', async () => {
+        const progress = new Map([['Hund', newProgress('Hund')]]);
+        parseApkgMock.mockResolvedValue({
+            ...result([['German', [anki('Hund')]]], {}),
+            progress,
+        });
+        await open();
+        expect(preview!.progress).toBe(progress);
+        goBack();
+
+        drop(file('words.txt', 'mitosis\tcell division\n'));
+        await screen.findByRole('table');
+        expect(preview!.progress).toBeUndefined();
+    });
 
     it('offers reversed cards only when the package has them', async () => {
         parseApkgMock.mockResolvedValue(

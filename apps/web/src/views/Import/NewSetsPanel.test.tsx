@@ -15,6 +15,7 @@ import type { ImportPreview } from 'components/ImportFlow/ImportFlow';
 import en from 'i18n/locales/en/common.json';
 import type { Card } from 'shared/types';
 import type { PlannedSet } from 'shared/utilities/importSets';
+import { newProgress } from 'shared/utilities/srs';
 import { cardMedia } from '../../testing/ankiPackage';
 import { bookCredits } from '../../testing/textbookCredits';
 import NewSetsPanel from './NewSetsPanel';
@@ -96,6 +97,124 @@ beforeEach(() => setLibrary([]));
 afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+});
+
+describe('NewSetsPanel review schedule', () => {
+    const today = new Date();
+    const at = (days: number, hours: number) =>
+        new Date(
+            today.getFullYear(),
+            today.getMonth(),
+            today.getDate() + days,
+            hours,
+            59
+        ).toISOString();
+    const DUE = { overdue: at(-9, 4), today: at(0, 23), tomorrow: at(1, 0) };
+    const schedule = (due: Record<string, string>) =>
+        new Map(
+            Object.entries(due).map(([cardUUID, nextReview]) => [
+                cardUUID,
+                { ...newProgress(cardUUID), nextReview },
+            ])
+        );
+    const cards = (...ids: string[]) =>
+        ids.map((id) => card(id, { cardUUID: id }));
+    const box = () =>
+        screen.queryByRole<HTMLInputElement>('checkbox', {
+            name: 'Keep my Anki review schedule',
+        });
+    const progressIds = (onCreate: ReturnType<typeof setup>['onCreate']) =>
+        onCreate.mock.calls[0]?.[0].map((set) =>
+            set.progress?.map(({ cardUUID }) => cardUUID)
+        );
+
+    it.each([
+        ['no schedules', undefined],
+        ['an empty map', new Map()],
+    ])('is not offered with %s', (_name, progress) => {
+        setup({ progress });
+        expect(box()).toBeNull();
+    });
+
+    it('is off until chosen, then says how many cards are due today', () => {
+        const { onCreate } = setup({
+            cards: cards('overdue', 'today', 'tomorrow', 'new'),
+            progress: schedule(DUE),
+        });
+        expect(box()?.checked).toBe(false);
+        expect(screen.queryByText(/due today/)).toBeNull();
+        fireEvent.click(box()!);
+        expect(screen.getByText('2 cards will be due today.')).toBeTruthy();
+        click('Create set');
+        expect(progressIds(onCreate)).toEqual([
+            ['overdue', 'today', 'tomorrow'],
+        ]);
+    });
+
+    it('creates sets without schedules when left unticked', () => {
+        const { onCreate } = setup({
+            cards: cards('today'),
+            progress: schedule(DUE),
+        });
+        click('Create set');
+        expect(progressIds(onCreate)).toEqual([undefined]);
+    });
+
+    it("leaves a skipped set's cards out of the count", () => {
+        setLibrary(['Taken']);
+        const { onCreate } = setup({
+            decks: [
+                { title: 'Taken', cards: cards('overdue') },
+                { title: 'Free', cards: cards('today') },
+            ],
+            progress: schedule(DUE),
+        });
+        fireEvent.click(box()!);
+        expect(screen.getByText('2 cards will be due today.')).toBeTruthy();
+        click('Skip');
+        expect(screen.getByText('1 card will be due today.')).toBeTruthy();
+        click('Create set');
+        expect(progressIds(onCreate)).toEqual([['today']]);
+    });
+
+    it('gives each part of a split set its own schedules', () => {
+        const deck = bigDeck().map((c, i) => ({ ...c, cardUUID: `c${i}` }));
+        const { onCreate } = setup({
+            cards: deck,
+            progress: schedule({ c0: DUE.today, c599: DUE.today }),
+        });
+        fireEvent.click(box()!);
+        click('Create 2 sets');
+        expect(progressIds(onCreate)).toEqual([['c0'], ['c599']]);
+    });
+
+    it('stays ticked when the package is read again', () => {
+        const { onCreate, update } = setup({
+            cards: cards('today'),
+            progress: schedule(DUE),
+        });
+        fireEvent.click(box()!);
+        update({
+            cards: cards('x', 'y'),
+            progress: schedule({ x: DUE.today, y: DUE.overdue }),
+        });
+        expect(box()?.checked).toBe(true);
+        expect(screen.getByText('2 cards will be due today.')).toBeTruthy();
+        click('Create set');
+        expect(progressIds(onCreate)).toEqual([['x', 'y']]);
+    });
+
+    it('creates sets once ticked even if the schedules are gone', () => {
+        const { onCreate, update } = setup({
+            cards: cards('today'),
+            progress: schedule(DUE),
+        });
+        fireEvent.click(box()!);
+        update({ progress: undefined });
+        expect(box()).toBeNull();
+        click('Create set');
+        expect(progressIds(onCreate)).toEqual([undefined]);
+    });
 });
 
 describe('NewSetsPanel', () => {
