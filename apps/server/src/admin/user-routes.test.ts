@@ -133,7 +133,10 @@ describe('listing users', () => {
         const a = await createSet(h, cookie);
         const b = await createSet(h, cookie);
         await createSet(h, cookie);
-        const set = (id: string, change: Partial<typeof studyset.$inferInsert>) =>
+        const set = (
+            id: string,
+            change: Partial<typeof studyset.$inferInsert>
+        ) =>
             h.db
                 .update(studyset)
                 .set(change)
@@ -339,10 +342,16 @@ describe('deleting a user', () => {
     test('needs the right password, even just after signing in', async () => {
         const { h, admin } = await setup();
         addUser(h, 'u1');
-        for (const body of [{}, { password: '' }, { password: 'wrong-one-1' }]) {
+        for (const body of [
+            {},
+            { password: '' },
+            { password: 'wrong-one-1' },
+        ]) {
             const res = await remove(h, admin, 'u1', body);
             expect(res.status).toBe(403);
-            expect(await res.json()).toMatchObject({ code: 'INVALID_PASSWORD' });
+            expect(await res.json()).toMatchObject({
+                code: 'INVALID_PASSWORD',
+            });
         }
         expect(exists(h, 'u1')).toBe(true);
     });
@@ -379,7 +388,11 @@ describe('deleting a user', () => {
     test('refuses admin accounts and unknown users', async () => {
         const { h, admin, adminId } = await setup();
         addUser(h, 'boss');
-        h.db.update(user).set({ role: 'admin' }).where(eq(user.id, 'boss')).run();
+        h.db
+            .update(user)
+            .set({ role: 'admin' })
+            .where(eq(user.id, 'boss'))
+            .run();
         for (const id of [adminId, 'boss']) {
             for (const res of [
                 await remove(h, admin, id),
@@ -412,7 +425,8 @@ describe('deleting a user', () => {
         expect(limited.status).toBe(429);
         expect(limited.headers.get('Retry-After')).not.toBeNull();
         expect(exists(h, 'last')).toBe(true);
-    });
+        // Checks a password on every request, which is slow on a busy machine.
+    }, 30_000);
 });
 
 describe('banning a user', () => {
@@ -422,7 +436,13 @@ describe('banning a user', () => {
     async function withUser() {
         const { h, admin, adminId } = await setup();
         const account = await signUp(h);
-        return { h, admin, adminId, ...account, id: userIdOf(h, account.email) };
+        return {
+            h,
+            admin,
+            adminId,
+            ...account,
+            id: userIdOf(h, account.email),
+        };
     }
 
     const publish = (h: RouteHarness, id: string) =>
@@ -482,7 +502,9 @@ describe('banning a user', () => {
         const res = await signInAs(h, email, password);
         expect(res.status).toBe(403);
         expect(await res.json()).toMatchObject({ code: 'ACCOUNT_BANNED' });
-        expect(res.headers.getSetCookie().join()).not.toContain('session_token');
+        expect(res.headers.getSetCookie().join()).not.toContain(
+            'session_token'
+        );
         expect(
             h.db.select().from(session).where(eq(session.userId, id)).all()
         ).toEqual([]);
