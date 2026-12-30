@@ -352,24 +352,19 @@ export function createApp({
             : 'late';
         const courses =
             list === 'late'
-                ? 'late'
-                : await soon(
-                      Promise.all(
-                          list.languageBooks.map(({ slug }) =>
-                              textbookSource.book(slug)
-                          )
+                ? []
+                : await Promise.all(
+                      list.languageBooks.map(({ slug }) =>
+                          soon(textbookSource.book(slug))
                       )
                   );
-        const lessons =
-            courses === 'late'
-                ? []
-                : courses.flatMap(
-                      (book) =>
-                          book?.chapters.map(
-                              ({ number }) =>
-                                  `/textbooks/${book.slug}/${number}`
-                          ) ?? []
-                  );
+        const lessons = courses.flatMap((book) =>
+            book && book !== 'late'
+                ? book.chapters.map(
+                      ({ number }) => `/textbooks/${book.slug}/${number}`
+                  )
+                : []
+        );
         const paths =
             list === 'late'
                 ? []
@@ -453,21 +448,28 @@ export function createApp({
         )
     );
 
-    // Only a language course's lessons. When the book is late there's no telling
-    // which kind it is, so the page stays hidden until the next visit.
+    // Only a language course's lessons.
     app.get('/textbooks/:slug/:chapter', async (c, next) => {
+        const { slug, chapter } = c.req.param();
         const book = textbooks.enabled
-            ? await soon(textbookSource.book(c.req.param('slug')))
+            ? await soon(textbookSource.book(slug))
             : undefined;
         const shell = await readShell();
-        if (!book || book === 'late' || shell === null) return next();
+        if (!book || shell === null) return next();
         const origin = auth().publicUrl;
-        const page = renderLessonShell(
-            rebrandShell(shell, origin),
-            book,
-            c.req.param('chapter'),
-            origin
-        );
+        const html = rebrandShell(shell, origin);
+        if (book === 'late') {
+            // Hiding a lesson could drop it from search results. If the list is
+            // late too, this may be another book's chapter, which must stay
+            // hidden.
+            const list = await soon(textbookSource.index());
+            const isLesson =
+                list !== 'late' &&
+                list.languageBooks.some((course) => course.slug === slug) &&
+                /^\d+$/.test(chapter);
+            return isLesson ? sendShell(c, stripIdentityTags(html)) : next();
+        }
+        const page = renderLessonShell(html, book, chapter, origin);
         return page ? sendShell(c, page) : next();
     });
 

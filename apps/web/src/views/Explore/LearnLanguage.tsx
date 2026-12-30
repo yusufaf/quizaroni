@@ -1,29 +1,38 @@
+import { useId } from 'react';
 import { Box, Button, Typography } from '@mui/material';
+import { styled } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
 import { useLanguageCourses } from 'state/api/textbooksAPI';
+
+const CourseList = styled('ul')(({ theme }) => ({
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: theme.spacing(1),
+    listStyle: 'none',
+    padding: 0,
+    margin: 0,
+}));
 
 /** Leads to the language courses, on servers that have them. */
 const LearnLanguage = () => {
     const { t } = useTranslation();
     const courses = useLanguageCourses();
+    const headingId = useId();
     if (courses.length === 0) return null;
     return (
-        <Box component="section" sx={{ mt: 3 }}>
-            <Typography component="h2" variant="h6" sx={{ mb: 1 }}>
+        <Box component="section" aria-labelledby={headingId} sx={{ mt: 3 }}>
+            <Typography
+                id={headingId}
+                component="h2"
+                variant="h6"
+                sx={{ mb: 1 }}
+            >
                 {t('textbooks.learnLanguage')}
             </Typography>
-            <Box
-                component="ul"
-                sx={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: 1,
-                    listStyle: 'none',
-                    p: 0,
-                    m: 0,
-                }}
-            >
+            {/* role="list": WebKit drops the list semantics with
+                list-style: none. */}
+            <CourseList role="list" aria-labelledby={headingId}>
                 {courses.map(({ slug, title }) => (
                     <li key={slug}>
                         <Button
@@ -36,7 +45,7 @@ const LearnLanguage = () => {
                         </Button>
                     </li>
                 ))}
-            </Box>
+            </CourseList>
         </Box>
     );
 };

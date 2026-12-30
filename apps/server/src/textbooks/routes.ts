@@ -23,6 +23,9 @@ const UNKNOWN_IP = 'unknown';
 const DEADLINE_MS = 8_000;
 // Pages wait for the status, so it goes without the courses if they're late.
 const STATUS_DEADLINE_MS = 1_000;
+// The status isn't rate limited, so a source that's down is left alone for a
+// while instead of being asked, and waited for, on every page load.
+const STATUS_RETRY_MS = 30_000;
 
 export type TextbookDeps = {
     enabled: boolean;
@@ -93,14 +96,18 @@ export function textbookRoutes(
 
     routes.use('*', noStore());
 
+    let coursesRetryAt = 0;
     const courses = async (): Promise<TextbookStatus['courses']> => {
+        if (Date.now() < coursesRetryAt) return [];
         const list = await within(
             source.index(),
             Math.min(deadlineMs, STATUS_DEADLINE_MS)
         ).catch((): typeof TIMED_OUT => TIMED_OUT);
-        return list === TIMED_OUT
-            ? []
-            : list.languageBooks.map(({ slug, title }) => ({ slug, title }));
+        if (list === TIMED_OUT) {
+            coursesRetryAt = Date.now() + STATUS_RETRY_MS;
+            return [];
+        }
+        return list.languageBooks.map(({ slug, title }) => ({ slug, title }));
     };
     routes.get('/status', async (c) =>
         c.json({

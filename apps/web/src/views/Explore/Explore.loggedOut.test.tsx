@@ -7,7 +7,7 @@ import {
     it,
     vi,
 } from 'vite-plus/test';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -116,23 +116,30 @@ afterEach(() => {
 });
 
 describe('Explore, logged out', () => {
-    it('links the language courses, except while searching', async () => {
-        const course = { slug: 'spanish-i', title: 'Spanish I' };
-        vi.stubGlobal('fetch', async (url: string) =>
-            url.endsWith('/textbooks/status')
-                ? Response.json({ enabled: true, courses: [course] })
-                : reply({ items: [], nextCursor: null })
-        );
-        const { unmount } = renderExplore('/explore');
-        const link = await screen.findByRole('link', { name: 'Spanish I' });
-        expect(link.getAttribute('href')).toBe('/textbooks/spanish-i');
-        expect(heading('textbooks.learnLanguage')).toBeTruthy();
-        unmount();
+    it.each([false, true])(
+        'links the language courses (signed in: %s)',
+        async (signedIn) => {
+            auth.isAuthenticated = signedIn;
+            const course = { slug: 'spanish-i', title: 'Spanish I' };
+            vi.stubGlobal('fetch', async (url: string) =>
+                url.endsWith('/textbooks/status')
+                    ? Response.json({ enabled: true, courses: [course] })
+                    : reply({ items: [], nextCursor: null })
+            );
+            renderExplore('/explore');
+            const link = await screen.findByRole('link', { name: 'Spanish I' });
+            expect(link.getAttribute('href')).toBe('/textbooks/spanish-i');
+            expect(heading('textbooks.learnLanguage')).toBeTruthy();
 
-        renderExplore('/explore?q=bio');
-        await screen.findByRole('searchbox');
-        expect(heading('textbooks.learnLanguage')).toBeNull();
-    });
+            // The courses are known by now, so only the search can hide them.
+            fireEvent.change(screen.getByRole('searchbox'), {
+                target: { value: 'bio' },
+            });
+            await waitFor(() =>
+                expect(heading('textbooks.learnLanguage')).toBeNull()
+            );
+        }
+    );
 
     it('hides Featured while searching but keeps the banner and Community (#137)', async () => {
         renderExplore('/explore?q=bio');

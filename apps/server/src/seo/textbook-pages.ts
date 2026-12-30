@@ -101,6 +101,14 @@ export function renderTextbookShell(
 }
 
 const languageNames = new Intl.DisplayNames(['en'], { type: 'language' });
+const languageName = (tag: string): string => {
+    try {
+        return languageNames.of(tag) ?? tag;
+    } catch {
+        // It refuses some tags that are only shaped like one.
+        return tag;
+    }
+};
 const SAMPLE_WORDS = 4;
 
 /**
@@ -117,7 +125,7 @@ export function renderLessonShell(
     const lesson = chapters.find((c) => String(c.number) === number);
     if (!languages || !lesson) return undefined;
     const { termLanguage, definitionLanguage } = languages;
-    const language = languageNames.of(termLanguage) ?? termLanguage;
+    const language = languageName(termLanguage);
     const heading = `${lesson.title}: ${language} flashcards`;
     const sample = lesson.cards
         .slice(0, SAMPLE_WORDS)

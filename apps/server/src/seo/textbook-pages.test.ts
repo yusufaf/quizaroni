@@ -101,12 +101,44 @@ test("a course's lessons can be found, with their words", async () => {
     for (const path of ['/textbooks/spanish/3', '/textbooks/spanish/01']) {
         expect((await open(path)).robots).toBe('noindex');
     }
+});
 
-    // It can't be told from a chapter that has to stay hidden.
+test('a course that fails takes only its own lessons along', async () => {
+    const warn = spyOn(console, 'warn').mockImplementation(() => {});
+    const partly = await setup();
+    const ok = summary('spanish', spanish);
+    const down = summary('down', { ...spanish, termLanguage: 'es-ab-cd' });
+    partly.bodies['index.json'] = {
+        ...index(summary('a')),
+        languageBooks: [down, ok],
+    };
+    partly.bodies['books/spanish.json'] = book('spanish', spanish);
+    partly.bodies['books/down.json'] = () => new Response('', { status: 500 });
+    const partial = (await open('/sitemap.xml')).html;
+    expect(partial).toContain('/textbooks/spanish/1</loc>');
+    expect(partial).not.toContain('/textbooks/down/1');
+    const waiting = await open('/textbooks/down/1');
+    expect(waiting.robots).toBeNull();
+    expect(canonical(waiting.html)).toBeUndefined();
+    expect((await open('/textbooks/down/add')).robots).toBe('noindex');
+
+    // Without the list, it could be a chapter that has to stay hidden.
     h?.close();
     const late = await setup();
-    late.bodies['index.json'] = () => new Promise<Response>(() => {});
+    late.bodies['index.json'] = () => new Response('', { status: 500 });
     expect((await open('/textbooks/spanish/1')).robots).toBe('noindex');
+    warn.mockRestore();
+});
+
+test("a lesson opens when its language isn't a real one", async () => {
+    const site = await setup();
+    const odd = { ...spanish, termLanguage: 'es-ab-cd' };
+    site.bodies['index.json'] = {
+        ...index(summary('a')),
+        languageBooks: [summary('odd', odd)],
+    };
+    site.bodies['books/odd.json'] = book('odd', odd);
+    expect((await open('/textbooks/odd/1')).html).toContain('One: es-ab-cd');
 });
 
 test('the list links every book', async () => {

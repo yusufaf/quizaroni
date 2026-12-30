@@ -41,19 +41,30 @@ test('lists the books and serves one', async () => {
     expect((await get('/nope')).status).toBe(404);
 });
 
-test('names the language courses with the status, if they are there', async () => {
-    const { get, bodies } = await setup();
-    bodies['index.json'] = () => new Response('', { status: 500 });
+test.each([
+    ['fails', () => new Response('', { status: 500 })],
+    ['never answers', () => new Promise<Response>(() => {})],
+])('the status comes without courses when the source %s', async (_, reply) => {
+    const { get, bodies, calls } = await setup({ deadlineMs: 20 });
+    bodies['index.json'] = reply;
     const warn = spyOn(console, 'warn').mockImplementation(() => {});
-    const status = async () => (await get('/status')).json();
-    expect(await status()).toEqual({ enabled: true, courses: [] });
+    for (let i = 0; i < 3; i++) {
+        expect(await (await get('/status')).json()).toEqual({
+            enabled: true,
+            courses: [],
+        });
+    }
+    expect(calls).toEqual(['index.json']);
     warn.mockRestore();
+});
 
+test('names the language courses with the status', async () => {
+    const { get, bodies } = await setup();
     bodies['index.json'] = {
         ...index(summary('a')),
         languageBooks: [summary('spanish', spanish)],
     };
-    expect(await status()).toEqual({
+    expect(await (await get('/status')).json()).toEqual({
         enabled: true,
         courses: [{ slug: 'spanish', title: 'Book spanish' }],
     });
