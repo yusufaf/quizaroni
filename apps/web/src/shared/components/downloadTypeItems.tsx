@@ -7,9 +7,15 @@ import {
 } from 'shared/constants';
 import type { DownloadSetFormat } from 'shared/types';
 
+const labelOf = (value: DownloadSetFormat): string => {
+    if (isOfficeFileType(value)) return OFFICE_FILE_LABELS[value];
+    // The TXT format saves a .txt file too.
+    return value === DOWNLOAD_FILE_TYPES.ANKI ? 'Anki (.txt)' : value;
+};
+
 const toMenuItem = (value: DownloadSetFormat) => (
     <MenuItem key={value} value={value} title={DOWNLOAD_FILE_TITLES[value]}>
-        {isOfficeFileType(value) ? OFFICE_FILE_LABELS[value] : value}
+        {labelOf(value)}
     </MenuItem>
 );
 

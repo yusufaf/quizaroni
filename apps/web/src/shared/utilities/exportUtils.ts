@@ -99,3 +99,64 @@ export const buildStudysetCSV = (
     );
     return [headers, ...rows].join('\n');
 };
+
+/**
+ * Prepares text for one column of the Anki file. Anki reads tabs, quotes and
+ * line breaks as part of the file's layout unless the field is quoted, and
+ * skips a row that starts with an unquoted `#`.
+ */
+const ankiField = (text: string): string => {
+    const field = text.replace(/\r\n?/g, '\n');
+    return /^#|[\t"\n]/.test(field)
+        ? `"${field.replaceAll('"', '""')}"`
+        : field;
+};
+
+/**
+ * Builds the text file for Anki's File > Import. There is no `#columns` line:
+ * Anki would match its names to the note type's fields, which are translated.
+ * Without one it goes by position.
+ */
+export const buildStudysetAnki = (
+    cards: Card[],
+    options: ExportOptions
+): string => {
+    const { includeNotes, metadata, credits } = options;
+    // Anki reads "# Deck: x" as a setting, so each line starts with a label
+    // that isn't one of its own.
+    const comments = [
+        ...(metadata
+            ? [
+                  `Title: ${metadata.title}`,
+                  `Description: ${metadata.description}`,
+                  `Label: ${metadata.label}`,
+                  `Downloaded on: ${metadata.downloadedOn}`,
+              ]
+            : []),
+        ...sourceLines(credits),
+    ].map((line) => `# ${line.replace(/[\r\n]+/g, ' ')}`);
+
+    const rows = cards.map(({ term, definition, notes, categories }) => {
+        const noteTexts = includeNotes
+            ? notes.map((note) => note.text.trim()).filter(Boolean)
+            : [];
+        // Anki's Basic note type has no field for notes.
+        const back = [definition, noteTexts.join('\n')]
+            .filter(Boolean)
+            .join('\n\n');
+        // Anki separates tags with spaces.
+        const tags = (categories ?? [])
+            .map((category) => category.trim().replace(/\s+/g, '_'))
+            .filter(Boolean)
+            .join(' ');
+        return [term, back, tags].map(ankiField).join('\t');
+    });
+
+    return [
+        '#separator:tab',
+        '#html:false',
+        '#tags column:3',
+        ...comments,
+        ...rows,
+    ].join('\n');
+};

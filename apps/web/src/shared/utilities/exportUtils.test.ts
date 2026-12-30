@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { Card } from 'shared/types';
 import { bookCredits } from '../../testing/textbookCredits';
-import { buildStudysetCSV, buildStudysetJSON } from './exportUtils';
-import { parseCsvCards, processImportedCards } from './importUtils';
+import {
+    buildStudysetAnki,
+    buildStudysetCSV,
+    buildStudysetJSON,
+} from './exportUtils';
+import {
+    parseAnkiExport,
+    parseCsvCards,
+    processImportedCards,
+} from './importUtils';
 
 const cards: Card[] = [
     {
@@ -138,6 +146,93 @@ describe('buildStudysetCSV', () => {
         expect(buildStudysetCSV(cards, { includeNotes: false })).toBe(
             'Term, Definition\nbonjour,hello\nmerci,thank you'
         );
+    });
+});
+
+describe('buildStudysetAnki', () => {
+    const HEADERS = '#separator:tab\n#html:false\n#tags column:3\n';
+    const cardWith = (fields: Partial<Card>): Card => ({
+        ...(cards[1] as Card),
+        ...fields,
+    });
+    const rowsOf = (fields: Partial<Card>, includeNotes = false) => {
+        const file = buildStudysetAnki([cardWith(fields)], { includeNotes });
+        expect(file.startsWith(HEADERS)).toBe(true);
+        return file.slice(HEADERS.length);
+    };
+
+    it('starts with the headers and has a row for each card only', () => {
+        expect(buildStudysetAnki(cards, { includeNotes: false })).toBe(
+            `${HEADERS}bonjour\thello\tgreetings french\nmerci\tthank you\t`
+        );
+    });
+
+    it.each([
+        ['a tab', 'a\tb', '"a\tb"'],
+        ['a quote', '12" ruler', '"12"" ruler"'],
+        ['a line break', 'a\nb', '"a\nb"'],
+        ['a Windows line break', 'a\r\nb', '"a\nb"'],
+        ['an old Mac line break', 'a\rb', '"a\nb"'],
+        ['a # at the start', '#include', '"#include"'],
+        ['a # further in', 'C#', 'C#'],
+        ['a comma', 'a, b', 'a, b'],
+        ['nothing', '', ''],
+    ])('writes a term with %s', (_, term, expected) => {
+        expect(rowsOf({ term })).toBe(`${expected}\tthank you\t`);
+    });
+
+    it('makes one tag of each category', () => {
+        expect(rowsOf({ categories: [' cell  biology ', '  ', 'exam'] })).toBe(
+            'merci\tthank you\tcell_biology exam'
+        );
+        expect(rowsOf({ categories: ['5" disk'] })).toBe(
+            'merci\tthank you\t"5""_disk"'
+        );
+    });
+
+    it('puts notes under the definition when asked, without empty ones', () => {
+        const note = (text: string) => ({ text, noteUUID: 'note' }) as const;
+        const notes = [note('one'), note(' '), note('two')] as Card['notes'];
+        expect(rowsOf({ notes }, true)).toBe(
+            'merci\t"thank you\n\none\ntwo"\t'
+        );
+        expect(rowsOf({ notes })).toBe('merci\tthank you\t');
+        expect(rowsOf({ notes: [note(' ')] as Card['notes'] }, true)).toBe(
+            'merci\tthank you\t'
+        );
+    });
+
+    it('keeps the set’s details in comments Anki has no setting for', () => {
+        const file = buildStudysetAnki([cards[1] as Card], {
+            includeNotes: false,
+            metadata: {
+                ...metadata,
+                title: 'Deck: X',
+                description: 'one\r\nTags: two',
+            },
+        });
+        expect(file.slice(HEADERS.length).split('\n')).toEqual([
+            '# Title: Deck: X',
+            '# Description: one Tags: two',
+            '# Label: language',
+            '# Downloaded on: 12/18/2026 10:00:00 AM',
+            'merci\tthank you\t',
+        ]);
+    });
+
+    it('comes back through the importer without the tags', () => {
+        const { cards: imported, rowErrors } = parseAnkiExport(
+            buildStudysetAnki(cards, {
+                includeNotes: false,
+                metadata,
+                credits: bookCredits(2),
+            })
+        );
+        expect(rowErrors).toEqual([]);
+        expect(imported.map((card) => [card.term, card.definition])).toEqual([
+            ['bonjour', 'hello'],
+            ['merci', 'thank you'],
+        ]);
     });
 });
 

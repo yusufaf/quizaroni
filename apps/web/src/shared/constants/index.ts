@@ -103,7 +103,7 @@ export const DOWNLOAD_FILE_TITLES = {
     [DOWNLOAD_FILE_TYPES.JSON]: 'JavaScript Object Notation',
     [DOWNLOAD_FILE_TYPES.CSV]: 'Comma Separated Values',
     [DOWNLOAD_FILE_TYPES.MD]: 'Markdown File',
-    [DOWNLOAD_FILE_TYPES.ANKI]: 'Anki Flashcard Format (CSV)',
+    [DOWNLOAD_FILE_TYPES.ANKI]: 'Text file for Anki',
     [DOWNLOAD_FILE_TYPES.XLSX]: 'Excel Workbook',
     [DOWNLOAD_FILE_TYPES.DOCX]: 'Word Document',
     [DOWNLOAD_FILE_TYPES.PPTX]: 'PowerPoint Presentation',
@@ -114,7 +114,7 @@ export const MIME_TYPES: { [key: string]: string } = {
     [DOWNLOAD_FILE_TYPES.JSON]: 'application/json',
     [DOWNLOAD_FILE_TYPES.CSV]: 'text/csv',
     [DOWNLOAD_FILE_TYPES.MD]: 'text/markdown',
-    [DOWNLOAD_FILE_TYPES.ANKI]: 'text/csv',
+    [DOWNLOAD_FILE_TYPES.ANKI]: 'text/plain',
     [DOWNLOAD_FILE_TYPES.XLSX]:
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     [DOWNLOAD_FILE_TYPES.DOCX]:

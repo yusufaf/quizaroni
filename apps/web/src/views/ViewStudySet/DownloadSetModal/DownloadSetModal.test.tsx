@@ -277,9 +277,21 @@ describe('textbook credits', () => {
     };
 
     describe.each([false, true])('with metadata %s', (withMetadata) => {
-        it.each(['JSON', 'CSV', 'MD', 'TXT', 'ANKI'])('are in %s', (format) => {
-            const text = download(format, withMetadata);
-            for (const { url } of credits) expect(text).toContain(url);
+        it.each(['JSON', 'CSV', 'MD', 'TXT', 'Anki (.txt)'])(
+            'are in %s',
+            (format) => {
+                const text = download(format, withMetadata);
+                for (const { url } of credits) expect(text).toContain(url);
+            }
+        );
+
+        it('are in a file that Anki accepts', () => {
+            download('Anki (.txt)', withMetadata);
+            expect(downloadFile).toHaveBeenCalledWith(
+                expect.stringMatching(/^#separator:tab\n/),
+                'French_Studyset.txt',
+                'text/plain'
+            );
         });
 
         it('come back from Markdown, with the last card unchanged', () => {

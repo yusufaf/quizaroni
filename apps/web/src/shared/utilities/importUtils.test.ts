@@ -177,6 +177,17 @@ describe('parseAnkiExport', () => {
         expect(cards[0]).toMatchObject({ term: 'Front1', definition: 'Back1' });
     });
 
+    it('leaves out the tags column', () => {
+        const { cards, rowErrors } = parseAnkiExport(
+            '#separator:tab\n#html:false\n#tags column:3\nQ\tA\tone two\nR\tB\t'
+        );
+        expect(rowErrors).toEqual([]);
+        expect(cards.map((c) => [c.term, c.definition])).toEqual([
+            ['Q', 'A'],
+            ['R', 'B'],
+        ]);
+    });
+
     it('defaults to tab separator when no directive is present', () => {
         const text = '#html:true\nQ\tA';
         const { cards } = parseAnkiExport(text);

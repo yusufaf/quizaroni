@@ -341,13 +341,15 @@ export const parseCsvCards = (text: string): ImportResult => {
 /**
  * Parses an Anki "Notes in Plain Text" (.txt) export. Strips the leading
  * `#`-prefixed header lines, honoring a `#separator:` directive if present
- * (defaults to tab). The first field is the term, the second the definition.
+ * (defaults to tab). The first field is the term, the second the definition,
+ * and the `#tags column:` is left out.
  */
 export const parseAnkiExport = (text: string): ImportResult => {
     const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
     const lines = normalized.split('\n');
 
     let fieldSeparator = 'tab';
+    let tagsColumn = 0;
     const contentLines: string[] = [];
 
     lines.forEach((line) => {
@@ -356,6 +358,8 @@ export const parseAnkiExport = (text: string): ImportResult => {
             if (match && match[1]) {
                 fieldSeparator = match[1].trim();
             }
+            const tags = line.match(/^#tags column:\s*(\d+)/i);
+            if (tags) tagsColumn = Number(tags[1]);
             // Keep a blank in its place so row errors match source lines.
             contentLines.push('');
             return;
@@ -363,8 +367,18 @@ export const parseAnkiExport = (text: string): ImportResult => {
         contentLines.push(line);
     });
 
+    const separator = resolveSeparator(fieldSeparator);
+    const withoutTags = (line: string): string => {
+        // Quoted fields aren't parsed (#622), so columns can't be counted.
+        if (!tagsColumn || line.includes('"')) return line;
+        return line
+            .split(separator)
+            .filter((_, index) => index !== tagsColumn - 1)
+            .join(separator);
+    };
+
     return parseDelimitedCards(
-        contentLines.join('\n'),
+        contentLines.map(withoutTags).join('\n'),
         fieldSeparator,
         'newline'
     );

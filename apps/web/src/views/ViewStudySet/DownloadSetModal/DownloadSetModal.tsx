@@ -31,6 +31,7 @@ import { useTranslation } from 'react-i18next';
 import { downloadTypeItems } from 'shared/components/downloadTypeItems';
 import { downloadFile } from 'shared/utilities/general';
 import {
+    buildStudysetAnki,
     buildStudysetCSV,
     buildStudysetJSON,
 } from 'shared/utilities/exportUtils';
@@ -137,7 +138,10 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
         if (isBlocked) return;
         const { description, labels, title, cards, credits } = studyset;
         const label = labels?.join(', ') ?? '';
-        const fileExtension = downloadFileType.toLowerCase();
+        const fileExtension =
+            downloadFileType === DOWNLOAD_FILE_TYPES.ANKI
+                ? 'txt'
+                : downloadFileType.toLowerCase();
         const fileName = `${customFileName || title + '_Studyset'}.${fileExtension}`;
         const downloadTimestamp = new Date().toLocaleString().replace(',', '');
 
@@ -243,32 +247,11 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                 break;
             }
             case DOWNLOAD_FILE_TYPES.ANKI: {
-                // Anki CSV format: Front (Term), Back (Definition), Tags (Categories)
-                const ankiHeaders = 'Front,Back,Tags';
-
-                const ankiCards: string[] = cards.map((card: Card) => {
-                    const { term, definition, categories } = card;
-                    // Escape quotes and handle multiline for CSV compatibility
-                    const front = term.replace(/"/g, '""').replace(/\n/g, ' ');
-                    const back = definition
-                        .replace(/"/g, '""')
-                        .replace(/\n/g, ' ');
-                    const tags = categories?.join(' ') || '';
-                    return `"${front}","${back}","${tags}"`;
+                blobData = buildStudysetAnki(cards, {
+                    includeNotes,
+                    metadata: includeMetadata ? metadata : undefined,
+                    credits,
                 });
-
-                let ankiData = [
-                    ...sources.map((line) => `# ${line}`),
-                    ankiHeaders,
-                    ...ankiCards,
-                ].join('\n');
-
-                if (includeMetadata) {
-                    const metadataComment = `# Anki Deck: ${title}\n# Description: ${description.replace(/\n/g, ' ')}\n# Created from Quizaroni on ${downloadTimestamp}\n`;
-                    ankiData = `${metadataComment}${ankiData}`;
-                }
-
-                blobData = ankiData;
                 break;
             }
             default:
