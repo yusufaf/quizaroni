@@ -110,11 +110,26 @@ describe('PUT /api/admin/branding', () => {
         expect(await read()).toEqual({ name: NAME, logo: null });
     });
 
-    test.each(['X'.repeat(61), 'A\nB', 'A\u202eB', 'A\u2066B', '\u200b'])(
-        'refuses the name %j',
+    test.each([
+        'X'.repeat(61),
+        'A\nB',
+        'A\u202eB',
+        'A\u2066B',
+        '\u200b',
+        '\u200d',
+        'A\u200c',
+    ])('refuses the name %j', async (name) => {
+        const admin = await setup();
+        expect((await put({ name }, admin)).status).toBe(400);
+    });
+
+    // Persian and Hindi spellings, and a joined emoji.
+    test.each(['مدرسه\u200cها', 'क्\u200dष', '👩\u200d🏫 School'])(
+        'keeps the joiners in the name %j',
         async (name) => {
             const admin = await setup();
-            expect((await put({ name }, admin)).status).toBe(400);
+            expect((await put({ name }, admin)).status).toBe(200);
+            expect(await read()).toEqual({ name, logo: null });
         }
     );
 

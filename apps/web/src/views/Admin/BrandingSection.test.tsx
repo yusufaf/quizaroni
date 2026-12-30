@@ -20,7 +20,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('state/api/brandingAPI', async () => {
     const { useMutation } = await import('@tanstack/react-query');
     return {
-        useBrandingQuery: () => mocks.query,
+        useBrandingToEdit: () => mocks.query,
         useUpdateBranding: () => useMutation({ mutationFn: mocks.save }),
     };
 });
@@ -38,7 +38,11 @@ const setup = async (branding: {
     name: string | null;
     logo: string | null;
 }) => {
-    mocks.query = { data: branding, dataUpdatedAt: 1, isError: false };
+    mocks.query = {
+        data: branding,
+        isFetchedAfterMount: true,
+        isError: false,
+    };
     const { QueryClient, QueryClientProvider } =
         await import('@tanstack/react-query');
     render(
@@ -69,13 +73,17 @@ describe('BrandingSection', () => {
     it('waits for the server instead of editing the cached copy', async () => {
         mocks.query = {
             data: { name: 'Old', logo: null },
-            dataUpdatedAt: 0,
+            isFetchedAfterMount: false,
             isError: false,
         };
         const { rerender } = render(<BrandingSection />);
         expect(screen.queryByRole('textbox')).toBeNull();
         expect(screen.getByText('loading')).toBeTruthy();
-        mocks.query = { ...mocks.query, isError: true };
+        mocks.query = {
+            ...mocks.query,
+            isFetchedAfterMount: true,
+            isError: true,
+        };
         rerender(<BrandingSection />);
         expect(screen.getByText('loadFailed')).toBeTruthy();
     });
@@ -136,8 +144,8 @@ describe('BrandingSection', () => {
     it('asks for a name when there is a logo', async () => {
         await setup({ name: NAME, logo: LOGO });
         type(' ');
-        save();
         expect(screen.getByText('branding.nameMissing')).toBeTruthy();
+        save();
         expect(document.activeElement).toBe(nameField());
         expect(mocks.save).not.toHaveBeenCalled();
     });

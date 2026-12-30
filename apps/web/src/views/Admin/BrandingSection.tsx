@@ -17,7 +17,7 @@ import { dark, light } from 'shared/theme/themes';
 import { prepareImageForUpload } from 'utilities/avatarUtils';
 import {
     type Branding,
-    useBrandingQuery,
+    useBrandingToEdit,
     useUpdateBranding,
 } from 'state/api/brandingAPI';
 
@@ -74,7 +74,6 @@ const BrandingForm = ({ initial }: { initial: Branding }) => {
     const [saved, setSaved] = useState(initial);
     const [name, setName] = useState(initial.name ?? '');
     const [logo, setLogo] = useState(initial.logo);
-    const [nameMissing, setNameMissing] = useState(false);
     const [logoError, setLogoError] = useState<LogoError | null>(null);
     const [preparing, setPreparing] = useState(false);
     const nameRef = useRef<HTMLInputElement>(null);
@@ -83,22 +82,18 @@ const BrandingForm = ({ initial }: { initial: Branding }) => {
     const update = useUpdateBranding();
 
     const trimmed = name.trim();
+    const nameMissing = trimmed === '' && logo !== null;
     const logoChanged = logo !== saved.logo;
     const dirty = trimmed !== (saved.name ?? '') || logoChanged;
     const busy = preparing || update.isPending;
     const { blocker } = useUnsavedChangesGuard(dirty);
-
-    const onChange = () => {
-        setNameMissing(false);
-        update.reset();
-    };
 
     const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         // Or choosing the same file again wouldn't count as a change.
         event.target.value = '';
         if (!file) return;
-        onChange();
+        update.reset();
         setLogoError(null);
         if (!LOGO_TYPES.includes(file.type)) {
             setLogoError('logoType');
@@ -124,7 +119,7 @@ const BrandingForm = ({ initial }: { initial: Branding }) => {
     };
 
     const onRemove = () => {
-        onChange();
+        update.reset();
         setLogoError(null);
         setLogo(null);
         // The button that had focus is gone.
@@ -134,8 +129,7 @@ const BrandingForm = ({ initial }: { initial: Branding }) => {
     const onSubmit = async (event: FormEvent) => {
         event.preventDefault();
         if (busy || !dirty) return;
-        if (trimmed === '' && logo) {
-            setNameMissing(true);
+        if (nameMissing) {
             nameRef.current?.focus();
             return;
         }
@@ -170,7 +164,7 @@ const BrandingForm = ({ initial }: { initial: Branding }) => {
                 // Typing during a save would be overwritten by its answer.
                 InputProps={{ readOnly: update.isPending }}
                 onChange={(e) => {
-                    onChange();
+                    update.reset();
                     setName(e.target.value);
                 }}
                 error={nameMissing}
@@ -263,18 +257,19 @@ const BrandingForm = ({ initial }: { initial: Branding }) => {
 
 const BrandingSection = () => {
     const { t } = useTranslation('admin');
-    const { data, dataUpdatedAt, isError } = useBrandingQuery();
-    // 0 until the server has answered: the copy kept in this browser may be
-    // old, and saving it back would undo someone's change.
-    const fresh = dataUpdatedAt > 0 ? data : undefined;
+    const { data, isError, isFetchedAfterMount } = useBrandingToEdit();
+    // Once open the form stays: a later refetch that fails must not take the
+    // draft with it.
+    const opened = useRef(false);
+    if (isFetchedAfterMount && !isError) opened.current = true;
     return (
         <Stack spacing={2} component="section" aria-labelledby="admin-branding">
             <Typography variant="h5" component="h2" id="admin-branding">
                 {t('branding.title')}
             </Typography>
             <Typography variant="body2">{t('branding.intro')}</Typography>
-            {fresh ? (
-                <BrandingForm initial={fresh} />
+            {opened.current && data ? (
+                <BrandingForm initial={data} />
             ) : isError ? (
                 <Alert severity="error">{t('loadFailed')}</Alert>
             ) : (

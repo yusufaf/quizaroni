@@ -49,7 +49,7 @@ const parseBranding = (data: unknown): Branding =>
         reThrow: true,
     });
 
-export const useBrandingQuery = () =>
+const useBrandingQuery = (refetchOnMount: true | 'always' = true) =>
     useQuery({
         queryKey: BRANDING_KEY,
         queryFn: async () => {
@@ -66,11 +66,18 @@ export const useBrandingQuery = () =>
         // 0, or React Query would count it as fresh and not ask the server.
         initialData: readCached,
         initialDataUpdatedAt: 0,
+        refetchOnMount,
     });
 
 /** Empty while unknown, and on servers that have none. */
 export const useBranding = (): Branding =>
     useBrandingQuery().data ?? NO_BRANDING;
+
+/**
+ * For editing: always asks the server first. The header's copy may be old, and
+ * saving it back would undo someone's change.
+ */
+export const useBrandingToEdit = () => useBrandingQuery('always');
 
 export const useUpdateBranding = () => {
     const queryClient = useQueryClient();

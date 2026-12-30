@@ -43,6 +43,10 @@ const SaveSchema = z.strictObject({
 // Control and format characters: line breaks, zero-width characters and the
 // ones that reorder text around them.
 const HIDDEN_CHARACTERS = /[\p{Cc}\p{Cf}]/u;
+// Except the two joiners inside a word, which Persian and Indic spellings and
+// some emoji need.
+const INNER_JOINERS =
+    /(?<=[\p{L}\p{M}\p{S}])[\u200c\u200d](?=[\p{L}\p{M}\p{S}])/gu;
 
 export function getBranding(db: Pick<Db, 'select'>): Branding {
     const raw = getSetting(db, SETTING.branding);
@@ -83,7 +87,7 @@ export function saveBranding(db: Db, body: unknown, now: Date): SaveResult {
     if (!parsed.success) return { ok: false, message: 'Invalid branding' };
 
     const name = parsed.data.name.trim().replace(/ +/g, ' ');
-    if (HIDDEN_CHARACTERS.test(name)) {
+    if (HIDDEN_CHARACTERS.test(name.replace(INNER_JOINERS, ''))) {
         return { ok: false, message: 'The name has unsupported characters' };
     }
     if (name.length > MAX_NAME_LENGTH) {

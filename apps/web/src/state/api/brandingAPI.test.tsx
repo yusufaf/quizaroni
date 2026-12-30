@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
 import {
     BRANDING_STORAGE_KEY,
     useBranding,
+    useBrandingToEdit,
     useUpdateBranding,
 } from './brandingAPI';
 
@@ -53,6 +54,28 @@ beforeEach(() => {
 afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+});
+
+describe('useBrandingToEdit', () => {
+    it('asks again even when the header has a recent answer', async () => {
+        const client = new QueryClient({
+            defaultOptions: { queries: { staleTime: 300_000 } },
+        });
+        client.setQueryData(['instance', 'branding'], OLD);
+        fetchMock.mockResolvedValue(respond(NEW));
+        const { result } = renderHook(() => useBrandingToEdit(), {
+            wrapper: ({ children }: { children: ReactNode }) => (
+                <QueryClientProvider client={client}>
+                    {children}
+                </QueryClientProvider>
+            ),
+        });
+        expect(result.current.isFetchedAfterMount).toBe(false);
+        await waitFor(() =>
+            expect(result.current.isFetchedAfterMount).toBe(true)
+        );
+        expect(result.current.data).toEqual(NEW);
+    });
 });
 
 describe('useBranding', () => {
