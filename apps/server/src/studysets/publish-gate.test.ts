@@ -15,6 +15,7 @@ import {
     write,
 } from '../testing/studysets';
 import { publishStudyset } from './publishing';
+import { shareStudyset } from './share-link';
 import { createStudyset, updateStudyset } from './store';
 
 let current: ReturnType<typeof openTestDb> | undefined;
@@ -117,4 +118,41 @@ describe('the publish gate on save', () => {
         const result = updateStudyset(db, a, SET_ID, write({ cards: cards(1) }));
         expect(result).not.toHaveProperty('unpublished');
     });
+});
+
+describe('a share link on save', () => {
+    const token = (db: Db) => rowOf(db, SET_ID)?.shareToken;
+
+    test('too few cards take the set off Explore but leave its link on', () => {
+        const { db, a } = published();
+        shareStudyset(db, a, SET_ID);
+        const before = token(db);
+        const result = updateStudyset(db, a, SET_ID, write({ cards: cards(1) }));
+        expect(result).toHaveProperty('unpublished');
+        expect(result).not.toHaveProperty('linkTurnedOff');
+        expect(rowOf(db, SET_ID)?.isPublic).toBe(false);
+        expect(before).toBeString();
+        expect(token(db)).toBe(before!);
+    });
+
+    test.each([true, false])(
+        'licenses that conflict turn it off (on Explore: %p)',
+        (listed) => {
+            const { db, a } = published();
+            db.update(studyset).set({ isPublic: listed }).run();
+            shareStudyset(db, a, SET_ID);
+            const save = (credit: typeof PHRASEBOOK_CREDIT) =>
+                updateStudyset(db, a, SET_ID, write({ credits: [credit] }), T2);
+
+            expect(save(PHRASEBOOK_CREDIT)).not.toHaveProperty('linkTurnedOff');
+            expect(token(db)).toBeString();
+
+            const result = save(bookCredit('a'));
+            expect(result).toMatchObject({ linkTurnedOff: true });
+            expect('unpublished' in result).toBe(listed);
+            expect(token(db)).toBeNull();
+            // Only the save that did it says so.
+            expect(save(bookCredit('a'))).not.toHaveProperty('linkTurnedOff');
+        }
+    );
 });

@@ -211,10 +211,12 @@ export function studysetRoutes(deps: {
         return c.json({
             message: 'Successfully updated study set',
             studyset: present(result.studyset),
-            // While publishing is off the set wasn't on Explore, so there's
-            // nothing to tell the owner; the row still drops isPublic.
+            // While publishing is off the set wasn't on Explore or open by
+            // link, so there's nothing to tell the owner; the row still changes.
             ...(deps.publish &&
                 result.unpublished && { unpublished: result.unpublished }),
+            ...(deps.publish &&
+                result.linkTurnedOff && { linkTurnedOff: true }),
         });
     });
 

@@ -2,7 +2,7 @@ import { and, count, eq, isNotNull } from 'drizzle-orm';
 import type { Db } from '../db';
 import { studyset } from '../db/schema';
 import { deleteReports } from '../reports/reports';
-import { isListed, LISTED } from '../studysets/gate';
+import { isListed, LISTED, OPEN_TO_ANYONE } from '../studysets/gate';
 import type { Row } from '../studysets/store';
 
 // Instance-level moderation for the CLI and the admin page: not scoped to an
@@ -14,7 +14,10 @@ export type ModerationResult =
     | { status: 'changed' | 'unchanged'; row: Row };
 
 type Changes = Partial<
-    Pick<Row, 'featuredAt' | 'hiddenAt' | 'isPublic' | 'updatedAt'>
+    Pick<
+        Row,
+        'featuredAt' | 'hiddenAt' | 'isPublic' | 'shareToken' | 'updatedAt'
+    >
 >;
 
 function moderate(
@@ -58,8 +61,8 @@ export function unfeatureSet(db: Db, id: string): ModerationResult {
     );
 }
 
-// A takedown: off Explore and its public link, and validatePublish refuses the
-// owner while hiddenAt is set.
+// A takedown: off Explore, its share link turned off, and the owner can neither
+// publish it nor make a new link while hiddenAt is set.
 export function hideSet(
     db: Db,
     id: string,
@@ -69,22 +72,27 @@ export function hideSet(
         db,
         id,
         (row) =>
-            row.hiddenAt !== null && !row.isPublic && row.featuredAt === null
+            row.hiddenAt !== null &&
+            !row.isPublic &&
+            row.featuredAt === null &&
+            row.shareToken === null
                 ? 'unchanged'
                 : {
                       hiddenAt: row.hiddenAt ?? now,
                       isPublic: false,
                       featuredAt: null,
+                      shareToken: null,
                       updatedAt: now,
                   },
         { closesReports: true }
     );
 }
 
-// hideSet for every set the owner has listed now. Their other sets, and the
+// hideSet for every set of the owner's that anyone can open now, on Explore or
+// by its share link. Their other sets, and the
 // reports on those, stay as they are. Returns the ids: nothing else tells
 // these sets apart from ones hidden earlier. Call it inside a transaction.
-export function hideListedSets(
+export function hidePublicSets(
     tx: Pick<Db, 'update' | 'delete'>,
     ownerId: string,
     now: Date
@@ -95,9 +103,10 @@ export function hideListedSets(
             hiddenAt: now,
             isPublic: false,
             featuredAt: null,
+            shareToken: null,
             updatedAt: now,
         })
-        .where(and(eq(studyset.ownerId, ownerId), LISTED))
+        .where(and(eq(studyset.ownerId, ownerId), OPEN_TO_ANYONE))
         .returning({ id: studyset.studysetUUID })
         .all();
     for (const { id } of hidden) deleteReports(tx, id);
@@ -109,7 +118,7 @@ export function hideOwnerSets(
     ownerId: string,
     now = new Date()
 ): string[] {
-    return db.transaction((tx) => hideListedSets(tx, ownerId, now), {
+    return db.transaction((tx) => hidePublicSets(tx, ownerId, now), {
         behavior: 'immediate',
     });
 }
@@ -118,11 +127,11 @@ export function hideOwnerSets(
 export function logHiddenSets(ids: string[]): void {
     if (ids.length === 0) return;
     console.log(
-        `Hid ${ids.length} listed set(s) by one owner from the admin page. Undo each with quizaroni hide --clear <id>: ${ids.join(', ')}`
+        `Hid ${ids.length} public set(s) by one owner from the admin page. Undo each with quizaroni hide --clear <id>: ${ids.join(', ')}`
     );
 }
 
-// Leaves the set private; its owner decides whether to publish it again.
+// Leaves the set private; its owner decides whether to publish or share it again.
 export function unhideSet(
     db: Db,
     id: string,
@@ -135,8 +144,8 @@ export function unhideSet(
     );
 }
 
-// Same effect as the owner unpublishing it, except that it closes the set's
-// reports: an owner can't clear those by unpublishing.
+// Makes the set private: off Explore, and its share link turned off. An owner's
+// unpublish keeps the link, and can't close the set's reports as this does.
 export function unpublishSet(
     db: Db,
     id: string,
@@ -146,9 +155,16 @@ export function unpublishSet(
         db,
         id,
         (row) =>
-            !row.isPublic && row.featuredAt === null
+            !row.isPublic &&
+            row.featuredAt === null &&
+            row.shareToken === null
                 ? 'unchanged'
-                : { isPublic: false, featuredAt: null, updatedAt: now },
+                : {
+                      isPublic: false,
+                      featuredAt: null,
+                      shareToken: null,
+                      updatedAt: now,
+                  },
         { closesReports: true }
     );
 }

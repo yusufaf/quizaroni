@@ -62,8 +62,8 @@ export const USAGE = `Usage: quizaroni-server [command] [options]
 Commands:
   healthcheck          Exit 0 if the server on --host/--port (QZ_HOST/QZ_PORT) reports healthy, else 1
   feature <set>        Feature a public set on Explore (--clear to unfeature)
-  hide <set>           Take a set down: off Explore and its link, and its owner can't republish it (--clear to undo, --owner for all of its owner's listed sets)
-  unpublish <set>      Take a set off Explore; its owner can publish it again
+  hide <set>           Take a set down: off Explore, its share link turned off, and its owner can't publish or share it again (--clear to undo, --owner for all of its owner's public sets)
+  unpublish <set>      Make a set private: off Explore, and its share link turned off; its owner can publish or share it again
                        <set> is a study set id or its /view/ link
   import ...           Move the hosted Quizaroni into an empty data directory (server stopped)
   clean-photos         Remove location and other hidden data from images stored before version 0.13.0 (server stopped)

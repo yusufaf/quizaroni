@@ -7,9 +7,11 @@ import {
     signUp,
 } from '../testing/route-harness';
 import {
+    bookCredit,
     createSet,
     getSet,
     okJson,
+    PHRASEBOOK_CREDIT,
     studysetPost as post,
 } from '../testing/studysets';
 
@@ -246,6 +248,34 @@ describe('publish limits', () => {
         const other = await signUp(h);
         const theirs = await setWithCards(h, other.cookie, 4);
         await okJson(publish(h, other.cookie, theirs));
+    });
+});
+
+test('update-studyset reports a share link the save turned off', async () => {
+    const h = await harness();
+    const { cookie } = await signUp(h);
+    const id = await setWithCards(h, cookie, 0);
+    await okJson(
+        post(h, '/share-studyset', { cookie, body: { studysetUUID: id } })
+    );
+    const save = (credits: unknown[]) =>
+        okJson<{ linkTurnedOff?: boolean; studyset: object }>(
+            post(h, '/update-studyset', {
+                cookie,
+                body: { studysetUUID: id, updates: { credits } },
+            })
+        );
+    expect(await save([PHRASEBOOK_CREDIT])).not.toHaveProperty('linkTurnedOff');
+    const res = await save([bookCredit('biology-2e')]);
+    expect(res.linkTurnedOff).toBe(true);
+    expect(res.studyset).not.toHaveProperty('shareToken');
+    const again = await post(h, '/share-studyset', {
+        cookie,
+        body: { studysetUUID: id },
+    });
+    expect(again.status).toBe(400);
+    expect(await again.json()).toMatchObject({
+        errors: [{ code: 'licenseConflict' }],
     });
 });
 

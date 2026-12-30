@@ -1,5 +1,9 @@
 import { parseArgs } from 'node:util';
-import { normalizeText, truncateText } from '@quizaroni/shared-types';
+import {
+    isShareToken,
+    normalizeText,
+    truncateText,
+} from '@quizaroni/shared-types';
 import { eq } from 'drizzle-orm';
 import { type ConfigDefaults, ConfigError, resolveDataDir } from '../config';
 import {
@@ -37,11 +41,11 @@ export function isModerationCommand(
 
 export const MODERATION_USAGE = `Usage:
   quizaroni feature <set> [--clear] [--data-dir <path>]   Feature a listed set at the front of Explore's Featured row; --clear unfeatures it
-  quizaroni hide <set> [--clear] [--data-dir <path>]      Take a set down: off Explore and its public link, and its owner can't publish it again; --clear lifts that
-  quizaroni hide <set> --owner [--data-dir <path>]        Take down every listed set of that set's owner; undo each with hide --clear
-  quizaroni unpublish <set> [--data-dir <path>]           Take a set off Explore; its owner can publish it again
+  quizaroni hide <set> [--clear] [--data-dir <path>]      Take a set down: off Explore, its share link turned off, and its owner can't publish or share it again; --clear lifts that
+  quizaroni hide <set> --owner [--data-dir <path>]        Take down every set of that set's owner that is on Explore or shared by link; undo each with hide --clear
+  quizaroni unpublish <set> [--data-dir <path>]           Make a set private: off Explore, and its share link turned off; its owner can publish or share it again
 
-  <set>                 A study set id, or its public link (https://<host>/view/<id>)
+  <set>                 A study set id, or its public or share link (https://<host>/view/...)
   --data-dir <path>     The server's data directory (QZ_DATA_DIR, same default as the server)
 
 Runs safely while the server is running.`;
@@ -53,17 +57,30 @@ const CONSOLE: Output = {
     error: (line) => console.error(line),
 };
 
+const isSetRef = (value: string) => isStudysetUUID(value) || isShareToken(value);
+
+/** A set's id or its share link's token, given as it is or in a /view/ link. */
 export function parseSetRef(value: string): string | undefined {
     const v = value.trim();
-    if (isStudysetUUID(v)) return v;
+    if (isSetRef(v)) return v;
     try {
         const m = new URL(v).pathname.match(/^\/view\/([^/]+)\/?$/);
         if (!m?.[1]) return undefined;
-        const id = decodeURIComponent(m[1]);
-        return isStudysetUUID(id) ? id : undefined;
+        const ref = decodeURIComponent(m[1]);
+        return isSetRef(ref) ? ref : undefined;
     } catch {
         return undefined;
     }
+}
+
+// Hidden or not: an operator can act on any set whose link they have.
+function setIdOf(db: Db, ref: string): string | undefined {
+    if (!isShareToken(ref)) return ref;
+    return db
+        .select({ id: studyset.studysetUUID })
+        .from(studyset)
+        .where(eq(studyset.shareToken, ref))
+        .get()?.id;
 }
 
 // Set titles are user content; escape sequences in them must not reach the
@@ -103,17 +120,17 @@ function messages(
     if (command === 'hide') {
         return clear
             ? {
-                  changed: `Unhid ${set}; its owner can publish it again. Copies made while it was hidden stay hidden.`,
+                  changed: `Unhid ${set}; its owner can publish or share it again. Copies made while it was hidden stay hidden.`,
                   unchanged: `${set} is not hidden; nothing changed.`,
               }
             : {
-                  changed: `Hid ${set}: it is off Explore and its public link, and its owner can't publish it again. Undo with: quizaroni hide --clear ${id}`,
+                  changed: `Hid ${set}: it is off Explore, its share link is off, and its owner can't publish or share it again. Undo with: quizaroni hide --clear ${id}`,
                   unchanged: `${set} is already hidden; nothing changed.`,
               };
     }
     return {
-        changed: `Unpublished ${set}; its owner can publish it again (use hide to stop that).`,
-        unchanged: `${set} is not published. Any open reports on it were cleared.`,
+        changed: `Unpublished ${set}: it is off Explore and its share link is off. Its owner can publish or share it again (use hide to stop that).`,
+        unchanged: `${set} is not published or shared by link. Any open reports on it were cleared.`,
     };
 }
 
@@ -195,10 +212,12 @@ export function runModeration(
     if (positionals.length !== 1) {
         return usageError(`${command} takes exactly one study set id or link`);
     }
-    const ref = positionals[0] ?? '';
-    const id = parseSetRef(ref);
-    if (id === undefined) {
-        return usageError(`Not a study set id or /view/ link: "${printable(ref)}"`);
+    const given = positionals[0] ?? '';
+    const ref = parseSetRef(given);
+    if (ref === undefined) {
+        return usageError(
+            `Not a study set id or /view/ link: "${printable(given)}"`
+        );
     }
 
     const flag = values['data-dir'];
@@ -224,6 +243,11 @@ export function runModeration(
 
     try {
         const now = o.now ?? new Date();
+        const id = setIdOf(opened.db, ref);
+        if (id === undefined) {
+            out.error(`No study set with the share link ${ref} in ${dataDir}.`);
+            return 1;
+        }
         if (byOwner) {
             const result = hideByOwner(opened.db, id, now);
             if (!result) {
@@ -234,13 +258,13 @@ export function runModeration(
             const set = `${id} "${printable(result.title)}"`;
             if (hidden.length === 0) {
                 out.log(
-                    `The owner of ${set} has no listed sets; nothing changed.`
+                    `The owner of ${set} has no public sets; nothing changed.`
                 );
                 return 0;
             }
             const sets = hidden.length === 1 ? 'set' : 'sets';
             out.log(
-                `Hid ${hidden.length} listed ${sets} by the owner of ${set}. Undo each with: quizaroni hide --clear <id>`
+                `Hid ${hidden.length} public ${sets} by the owner of ${set}. Undo each with: quizaroni hide --clear <id>`
             );
             for (const hiddenId of hidden) out.log(hiddenId);
             return 0;
@@ -269,7 +293,7 @@ export function runModeration(
         }
         return 0;
     } catch (err) {
-        out.error(`Could not ${command} ${id}: ${describeDbError(err)}`);
+        out.error(`Could not ${command} ${ref}: ${describeDbError(err)}`);
         return 1;
     } finally {
         closeDatabase(opened.sqlite);

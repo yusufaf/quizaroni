@@ -203,6 +203,8 @@ export type WriteResult =
           /** This set's own files that no card has any more. */
           droppedFiles?: string[];
           unpublished?: UnpublishedOnSave;
+          /** The save added licenses that conflict, so the share link is off. */
+          linkTurnedOff?: true;
       }
     | { status: 'forbidden' };
 
@@ -335,23 +337,27 @@ export function writeOwned(
     const next = applyWrite(row, withCards(write, resolved), now);
     // A save that leaves a published set's cards or licenses below the gate
     // takes it off the public index; the owner can publish again once it passes.
+    // A share link has no minimum number of cards, so only licenses turn it off.
+    const licenseConflict =
+        !!write.fields.credits?.length && hasLicenseConflict(next.credits);
     const gateErrors: PublishError[] = [];
     if (row.isPublic) {
         const cardsError =
             write.fields.cards !== undefined && cardsGateError(next.cards);
         if (cardsError) gateErrors.push(cardsError);
-        if (write.fields.credits?.length && hasLicenseConflict(next.credits)) {
-            gateErrors.push({ code: 'licenseConflict' });
-        }
+        if (licenseConflict) gateErrors.push({ code: 'licenseConflict' });
     }
     if (gateErrors.length > 0) {
         next.isPublic = false;
         next.featuredAt = null;
     }
+    const linkTurnedOff = licenseConflict && row.shareToken !== null;
+    if (linkTurnedOff) next.shareToken = null;
     tx.update(studyset)
         .set({
             isPublic: next.isPublic,
             featuredAt: next.featuredAt,
+            shareToken: next.shareToken,
             title: next.title,
             description: next.description,
             favorited: next.favorited,
@@ -381,6 +387,7 @@ export function writeOwned(
         fileCopies: resolved.copies,
         ...(droppedFiles.length > 0 && { droppedFiles }),
         ...(gateErrors.length > 0 && { unpublished: { errors: gateErrors } }),
+        ...(linkTurnedOff && { linkTurnedOff }),
     };
 }
 

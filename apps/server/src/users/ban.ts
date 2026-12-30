@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import type { Db } from '../db';
 import { session, user } from '../db/schema';
-import { hideListedSets } from '../moderation/moderation';
+import { hidePublicSets } from '../moderation/moderation';
 
 type Reader = Pick<Db, 'select'>;
 
@@ -39,7 +39,7 @@ export function banUser(
             tx.delete(session).where(eq(session.userId, userId)).run();
             return {
                 status: 'banned',
-                hiddenSets: o.hideSets ? hideListedSets(tx, userId, now) : [],
+                hiddenSets: o.hideSets ? hidePublicSets(tx, userId, now) : [],
             };
         },
         { behavior: 'immediate' }

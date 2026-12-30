@@ -131,12 +131,17 @@ describe('listing users', () => {
         const { cookie, email } = await signUp(h);
         const id = userIdOf(h, email);
         const a = await createSet(h, cookie);
+        const b = await createSet(h, cookie);
         await createSet(h, cookie);
-        h.db
-            .update(studyset)
-            .set({ isPublic: true, publishedAt: new Date() })
-            .where(eq(studyset.studysetUUID, a.studysetUUID))
-            .run();
+        const set = (id: string, change: Partial<typeof studyset.$inferInsert>) =>
+            h.db
+                .update(studyset)
+                .set(change)
+                .where(eq(studyset.studysetUUID, id))
+                .run();
+        set(a.studysetUUID, { isPublic: true, publishedAt: new Date() });
+        // Shared by link: anyone can open it, so it counts too.
+        set(b.studysetUUID, { shareToken: 'ab'.repeat(16) });
         h.db
             .insert(account)
             .values({
@@ -159,8 +164,8 @@ describe('listing users', () => {
             role: 'user',
             joinedAt: expect.any(String),
             methods: ['password', 'github'],
-            studysets: 2,
-            listedSets: 1,
+            studysets: 3,
+            listedSets: 2,
             bannedAt: null,
         });
         expect(page.users.find((u) => u.id === adminId)).toMatchObject({

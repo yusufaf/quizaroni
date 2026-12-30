@@ -18,6 +18,7 @@ import {
 } from './moderation';
 
 const T3 = new Date('2026-11-04T10:00:00.000Z');
+const TOKEN = '0123456789abcdef0123456789abcdef';
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 const CARDS = Array.from({ length: 4 }, (_, i) => ({
     cardUUID: `c${i}`,
@@ -103,11 +104,12 @@ test.each([
 });
 
 describe('hideOwnerSets', () => {
-    test("hides that owner's listed sets and nothing else", () => {
+    test("hides that owner's public sets and nothing else", () => {
         const d = db();
         const [a, b] = [addUser(d, 'a'), addUser(d, 'b')];
         const first = listed(d, a, { featuredAt: T1 });
-        const second = listed(d, a);
+        // Shared by link only.
+        const second = listed(d, a, { isPublic: false, shareToken: TOKEN });
         const others = [
             listed(d, a, { isPublic: false }),
             listed(d, a, { isPublic: false, hiddenAt: T1 }),
@@ -121,6 +123,7 @@ describe('hideOwnerSets', () => {
                 hiddenAt: T2,
                 isPublic: false,
                 featuredAt: null,
+                shareToken: null,
                 updatedAt: T2,
                 publishedAt: T1,
             });
@@ -187,6 +190,20 @@ describe('hideSet', () => {
         expect(hideSet(d, id, T3).status).toBe('unchanged');
         expect(rowOf(d, id)?.hiddenAt).toEqual(T2);
     });
+});
+
+test.each([
+    ['hideSet', hideSet],
+    ['unpublishSet', unpublishSet],
+])('%s turns off the share link of a set that is not on Explore', (_name, op) => {
+    const d = db();
+    const id = listed(d, addUser(d, 'a'), {
+        isPublic: false,
+        shareToken: TOKEN,
+    });
+    expect(op(d, id, T2).status).toBe('changed');
+    expect(rowOf(d, id)?.shareToken).toBeNull();
+    expect(op(d, id, T3).status).toBe('unchanged');
 });
 
 test('unhideSet lets the owner publish again', () => {

@@ -144,6 +144,7 @@ describe('listReportedSets', () => {
                 studysetUUID: id,
                 title: 'Bones of the hand',
                 listed: true,
+                shareToken: null,
                 owner: {
                     id: 'owner',
                     name: 'owner',
@@ -216,6 +217,28 @@ describe('listReportedSets', () => {
         unpublishStudyset(d, owner, id);
         expect(listReportedSets(d)).toMatchObject([
             { studysetUUID: id, listed: false, reportCount: 1 },
+        ]);
+    });
+
+    test('names the link of a set shared by link, until it is hidden', () => {
+        const d = db();
+        const shareToken = 'ab'.repeat(16);
+        const id = addListedSet(d, addUser(d, 'owner'), {
+            isPublic: false,
+            shareToken,
+        });
+        report(d, shareToken, addUser(d, 'r1'));
+        expect(listReportedSets(d)).toMatchObject([
+            {
+                studysetUUID: id,
+                listed: false,
+                shareToken,
+                owner: { listedSets: 1 },
+            },
+        ]);
+        d.update(studyset).set({ hiddenAt: T1 }).run();
+        expect(listReportedSets(d)).toMatchObject([
+            { shareToken: null, owner: { listedSets: 0 } },
         ]);
     });
 

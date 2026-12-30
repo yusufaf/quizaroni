@@ -6,7 +6,7 @@ import {
 import { and, asc, count, desc, eq, inArray, min } from 'drizzle-orm';
 import type { Db } from '../db';
 import { studyset, studysetReport, user, userProfile } from '../db/schema';
-import { isListed, LISTED } from '../studysets/gate';
+import { isLinkShared, isListed, OPEN_TO_ANYONE } from '../studysets/gate';
 import { openedBy } from '../studysets/share-link';
 import { isPlaceholderEmail } from '../users/placeholder-email';
 
@@ -22,12 +22,14 @@ export type ReportedSetView = {
     title: string;
     /** The stored rule; QZ_PUBLISH being off isn't counted. */
     listed: boolean;
+    /** Its share link's token, while the link works; the set may be listed too. */
+    shareToken: string | null;
     owner: {
         id: string;
         name: string;
         username: string | null;
         email: string | null;
-        /** How many sets they have listed now, by the same rule as `listed`. */
+        /** How many of their sets anyone can open now, listed or by a share link. */
         listedSets: number;
     };
     reportCount: number;
@@ -111,6 +113,7 @@ export function listReportedSets(db: Db): ReportedSetView[] {
                     isPublic: studyset.isPublic,
                     publishedAt: studyset.publishedAt,
                     hiddenAt: studyset.hiddenAt,
+                    shareToken: studyset.shareToken,
                     ownerId: studyset.ownerId,
                     name: user.name,
                     email: user.email,
@@ -128,7 +131,12 @@ export function listReportedSets(db: Db): ReportedSetView[] {
             tx
                 .select({ ownerId: studyset.ownerId, sets: count() })
                 .from(studyset)
-                .where(and(inArray(studyset.ownerId, [...ownerIds]), LISTED))
+                .where(
+                    and(
+                        inArray(studyset.ownerId, [...ownerIds]),
+                        OPEN_TO_ANYONE
+                    )
+                )
                 .groupBy(studyset.ownerId)
                 .all()
                 .map((o) => [o.ownerId, o.sets])
@@ -164,6 +172,7 @@ export function listReportedSets(db: Db): ReportedSetView[] {
                         TITLE_MAX_CHARS
                     ),
                     listed: isListed(set),
+                    shareToken: isLinkShared(set) ? set.shareToken : null,
                     owner: {
                         id: set.ownerId,
                         name: set.name,
