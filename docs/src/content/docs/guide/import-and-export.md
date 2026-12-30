@@ -80,6 +80,7 @@ Before you create the set, Quizaroni says how many of its cards will be due toda
 
 - Each card keeps its next review date, how well you know it and how often you forgot it. The log of every past review stays in Anki.
 - Cards you never studied stay new.
+- A schedule belongs to one Anki card. If you import a **Basic (and reversed card)** note as one card, it takes the front-to-back card's schedule. If you leave out one of two identical cards, the one you keep has only its own schedule.
 - Suspended and buried cards are scheduled like any other, because Quizaroni can't suspend cards.
 - **Import Cards** in the [set editor](#add-cards-to-a-set-you-already-have) doesn't keep a schedule, and neither does a plain text export.
 

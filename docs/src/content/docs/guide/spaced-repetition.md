@@ -39,9 +39,9 @@ Sets shared with you in a class aren't counted there. Open the class set to see 
 If you've been reviewing cards in Anki, you can carry on where you left off instead of starting every card as new.
 
 1. In Anki, tick **Include scheduling information** when you export an **Anki Deck Package**. An **Anki Collection Package** always includes it.
-2. Drop the file on Quizaroni's import page.
+2. In Quizaroni, select **Import** and drop the file there.
 3. Tick **Keep my Anki review schedule**. Quizaroni says how many cards will be due today.
-4. Create the set.
+4. Select **Create set**, or **Create 2 sets** (the number matches your file).
 
 Each card keeps its next review date. Cards you never studied in Anki stay new. The [import guide](/guide/import-and-export/#your-review-schedule-from-anki) has the details.
 
