@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Box, Button, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import CardText from 'components/CardText/CardText';
 import type { cardTextProps } from 'shared/utilities/cardLanguage';
-import { cardTextSx } from 'styles/cardText';
+import AnswerText from './AnswerText';
 
 type Props = {
     answer: string;
@@ -53,22 +52,11 @@ const SelfMark = ({
                 aria-label={t('typeWriteStudy.correctAnswer')}
                 sx={{ mb: '1.5rem', '&:focus': { outline: 'none' } }}
             >
-                <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    textAlign="center"
-                    aria-hidden
-                >
-                    {t('typeWriteStudy.correctAnswer')}
-                </Typography>
-                <Typography
-                    variant="h6"
-                    component="p"
-                    {...textProps}
-                    sx={{ textAlign: 'center', ...cardTextSx }}
-                >
-                    <CardText text={answer} />
-                </Typography>
+                <AnswerText
+                    answer={answer}
+                    textProps={textProps}
+                    isLabelHidden
+                />
             </Box>
             <Stack
                 direction="row"

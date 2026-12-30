@@ -344,7 +344,8 @@ describe('StudyMode remembered settings (#425)', () => {
         expect(
             screen.getByText('typeWriteStudy.feedbackIncorrect')
         ).toBeTruthy();
-        expect(active()?.answers).toHaveLength(1);
+        // Still open: the student can say they were right.
+        expect(active()?.answers).toHaveLength(0);
         // The closing dialog still hides the page from role queries.
         expect(screen.getByDisplayValue('nothing like it')).toBeTruthy();
     });
@@ -499,7 +500,10 @@ describe('StudyMode Answer with (#426)', () => {
             expect(played).toEqual(['/api/files/term']);
             fireEvent.click(screen.getByText('Alpha one'));
             await act(async () => {});
-            expect(played).toEqual(['/api/files/term', '/api/files/definition']);
+            expect(played).toEqual([
+                '/api/files/term',
+                '/api/files/definition',
+            ]);
             expect(spoken).toEqual([]);
 
             // Auto-advance moves on from a timer; the next card's front
@@ -936,7 +940,12 @@ describe('StudyMode retry missed cards (#427)', () => {
             fireEvent.click(
                 screen.getByRole('button', { name: 'actions.submitAnswer' })
             );
-            advance(2500);
+            // A wrong answer waits for the student.
+            const next = screen.getByRole('button', {
+                name: /^actions\.(nextCard|finish)$/,
+            });
+            if (value === 'wrong') fireEvent.click(next);
+            else advance(2500);
         }
 
         fireEvent.click(retryButton()!);

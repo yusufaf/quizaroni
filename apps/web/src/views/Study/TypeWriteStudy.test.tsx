@@ -9,6 +9,7 @@ import {
     vi,
 } from 'vite-plus/test';
 import {
+    act,
     cleanup,
     fireEvent,
     render,
@@ -22,6 +23,9 @@ import { ShortcutProvider } from 'shared/keyboard/ShortcutRegistry';
 import { useStudySessionStore } from 'state/stores/studySession';
 import { useStudySettingsStore } from 'state/stores/studySettings';
 import TypeWriteStudy from './TypeWriteStudy';
+
+// jsdom has no scrollIntoView.
+Element.prototype.scrollIntoView = vi.fn();
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k }),
@@ -91,7 +95,24 @@ const show = (definitions: string[], assignmentId?: string) => {
 const session = () => useStudySessionStore.getState().activeSession;
 const button = (name: string) =>
     screen.findByRole('button', { name: `typeWriteStudy.${name}` });
-const field = () => screen.getByLabelText('typeWriteStudy.answerLabel');
+const field = () =>
+    screen.getByLabelText<HTMLTextAreaElement>('typeWriteStudy.answerLabel');
+const press = (key: string, init = {}) =>
+    fireEvent.keyDown(field(), { key, ...init });
+const answerNow = (value: string) => {
+    fireEvent.change(field(), { target: { value } });
+    press('Enter');
+};
+const answer = async (value: string) => {
+    await screen.findByRole('button', { name: 'actions.submitAnswer' });
+    answerNow(value);
+};
+const click = (name: string) =>
+    fireEvent.click(screen.getByRole('button', { name }));
+const grades = () =>
+    (addPendingGrade.mock.calls as unknown as [{ grade: string }][]).map(
+        ([{ grade }]) => grade
+    );
 
 // The first load is slow, and shouldn't count against a test's time limit.
 beforeAll(() => import('components/CardText/renderMath'), 30_000);
@@ -162,15 +183,14 @@ describe('marking an answer with math yourself', () => {
         show(['\\(x^2\\)', '\\(x^3\\)']);
         await button('showAnswer');
         fireEvent.change(field(), { target: { value: 'x squared' } });
-        fireEvent.keyPress(field(), {
+        fireEvent.keyDown(field(), {
             key: 'Enter',
-            charCode: 13,
             shiftKey: true,
         });
         expect(
             screen.queryByRole('button', { name: 'typeWriteStudy.wasRight' })
         ).toBeNull();
-        fireEvent.keyPress(field(), { key: 'Enter', charCode: 13 });
+        fireEvent.keyDown(field(), { key: 'Enter' });
         fireEvent.click(await button('wasRight'));
         expect(session()?.answers[0]).toMatchObject({ answer: 'x squared' });
     });
@@ -192,4 +212,120 @@ describe('marking an answer with math yourself', () => {
             expect(session()?.answers[0]).toMatchObject({ correct: true });
         }
     );
+});
+
+describe('the result of a typed answer', () => {
+    it('saves a wrong answer once, on the way to the next card', async () => {
+        show(['alpha', 'alpha', 'alpha']);
+        await answer('nothing like it');
+        expect(
+            screen.getByText('typeWriteStudy.feedbackIncorrect')
+        ).toBeTruthy();
+        expect(screen.getByText('alpha')).toBeTruthy();
+        expect(session()?.answers).toEqual([]);
+
+        // It keeps what was typed, and holding Enter doesn't skip the result.
+        fireEvent.change(field(), { target: { value: 'something else' } });
+        expect(field().value).toBe('nothing like it');
+        press('Enter', { repeat: true });
+        expect(session()?.currentCardIndex).toBe(0);
+
+        press('Enter');
+        expect(session()).toMatchObject({
+            currentCardIndex: 1,
+            answers: [{ correct: false, answer: 'nothing like it' }],
+        });
+        expect(grades()).toEqual(['again']);
+        expect(field().value).toBe('');
+    });
+
+    it('counts a wrong answer as right when the student says so', async () => {
+        show(['alpha', 'alpha', 'alpha']);
+        await answer('nothing like it');
+        click('typeWriteStudy.wasRight');
+        expect(session()).toMatchObject({
+            currentCardIndex: 1,
+            answers: [{ correct: true }],
+            streak: 1,
+        });
+        expect(session()?.score).toBeGreaterThan(0);
+        expect(document.activeElement).toBe(field());
+
+        await answer('alpha');
+        expect(grades()).toEqual(['good', 'easy']);
+    });
+
+    it('takes "I don\'t know" as wrong, with nothing to dispute', async () => {
+        show(['alpha', 'alpha']);
+        await screen.findByRole('button', { name: 'actions.submitAnswer' });
+        click('typeWriteStudy.dontKnow');
+        expect(screen.getByText('alpha')).toBeTruthy();
+        expect(session()?.answers).toMatchObject([{ correct: false }]);
+        expect(
+            screen.queryByRole('button', { name: 'typeWriteStudy.wasRight' })
+        ).toBeNull();
+        click('actions.nextCard');
+        expect(session()?.answers).toHaveLength(1);
+        expect(session()?.currentCardIndex).toBe(1);
+        expect(
+            screen.getByRole('button', { name: 'actions.submitAnswer' })
+        ).toBeTruthy();
+    });
+
+    it("saves an assignment's mark at once and never lets it change", async () => {
+        show(['alpha', 'alpha'], 'assignment-1');
+        await answer('nothing like it');
+        expect(session()?.answers).toMatchObject([{ correct: false }]);
+        expect(
+            screen.queryByRole('button', { name: 'typeWriteStudy.wasRight' })
+        ).toBeNull();
+        press('Enter');
+        expect(session()?.answers).toHaveLength(1);
+        expect(session()?.currentCardIndex).toBe(1);
+    });
+
+    it.each([
+        [true, 'alpha', 1],
+        [false, 'alpha', 0],
+        [true, 'nothing like it', 0],
+    ])(
+        'with Auto-Advance %s, typing "%s" ends on card %i',
+        async (autoAdvance, typed, index) => {
+            useStudySettingsStore.setState({
+                byMode: { 'type-write': { autoAdvance } },
+            } as never);
+            show(['alpha', 'alpha', 'alpha']);
+            await screen.findByRole('button', { name: 'actions.submitAnswer' });
+            vi.useFakeTimers();
+            answerNow(typed);
+            act(() => {
+                vi.advanceTimersByTime(10_000);
+            });
+            vi.useRealTimers();
+            expect(session()?.currentCardIndex).toBe(index);
+        }
+    );
+
+    it('leaves Enter to the keyboard while it is composing', async () => {
+        show(['alpha', 'alpha']);
+        await screen.findByRole('button', { name: 'actions.submitAnswer' });
+        fireEvent.change(field(), { target: { value: 'alpha' } });
+        press('Enter', { isComposing: true });
+        expect(session()?.answers).toEqual([]);
+        press('Enter');
+        expect(session()?.answers).toHaveLength(1);
+    });
+
+    it('counts an accepted answer in the results of the last card', async () => {
+        show(['alpha']);
+        await answer('nothing like it');
+        expect(
+            screen.getByRole('button', { name: 'actions.finish' })
+        ).toBeTruthy();
+        click('typeWriteStudy.wasRight');
+        expect(await screen.findByText('100%')).toBeTruthy();
+        expect(
+            screen.queryByRole('button', { name: /studyMissed/ })
+        ).toBeNull();
+    });
 });

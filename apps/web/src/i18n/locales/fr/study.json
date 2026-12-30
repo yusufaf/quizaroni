@@ -102,6 +102,11 @@
     "addCardsToUnlock": "Ajoutez des cartes pour débloquer ce mode",
     "loading": "Chargement...",
     "typeWriteStudy": {
+        "showAnswer": "Afficher la réponse",
+        "selfMarkHint": "Cette réponse contient des formules : c'est donc vous qui la corrigez. Tapez-la ou cherchez-la sur papier.",
+        "correctAnswer": "La réponse",
+        "wasRight": "J'avais raison",
+        "wasWrong": "J'avais tort",
         "typeDefinitionBelow": "Tapez la définition ci-dessous :",
         "typeTermBelow": "Tapez le terme ci-dessous :",
         "answerPlaceholder": "Saisissez votre réponse...",
@@ -116,7 +121,8 @@
         "difficultyMedium": "moyenne",
         "difficultyHard": "difficile",
         "feedbackCorrect": "✓ Correct !",
-        "feedbackIncorrect": "✗ Incorrect. La bonne réponse est : « {{answer}} »"
+        "feedbackIncorrect": "✗ Incorrect",
+        "dontKnow": "Je ne sais pas"
     },
     "results": {
         "guestNotSaved": "Cette session n'a pas été enregistrée.",

@@ -148,7 +148,8 @@
         "difficultyMedium": "media",
         "difficultyHard": "difícil",
         "feedbackCorrect": "✓ ¡Correcto!",
-        "feedbackIncorrect": "✗ Incorrecto. La respuesta correcta es: \"{{answer}}\""
+        "feedbackIncorrect": "✗ Incorrecto",
+        "dontKnow": "No lo sé"
     },
     "results": {
         "guestNotSaved": "Esta sesión no se guardó.",

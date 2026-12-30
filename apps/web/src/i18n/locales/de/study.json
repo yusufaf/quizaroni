@@ -102,6 +102,11 @@
     "addCardsToUnlock": "Füge Karten hinzu, um diesen Modus freizuschalten",
     "loading": "Wird geladen...",
     "typeWriteStudy": {
+        "showAnswer": "Antwort anzeigen",
+        "selfMarkHint": "Diese Antwort enthält Formeln, deshalb bewertest du sie selbst. Tippe sie ein oder löse sie auf Papier.",
+        "correctAnswer": "Die Antwort",
+        "wasRight": "Ich lag richtig",
+        "wasWrong": "Ich lag falsch",
         "typeDefinitionBelow": "Tippe unten die Definition ein:",
         "typeTermBelow": "Tippe unten den Begriff ein:",
         "answerPlaceholder": "Deine Antwort eingeben...",
@@ -116,7 +121,8 @@
         "difficultyMedium": "mittel",
         "difficultyHard": "schwer",
         "feedbackCorrect": "✓ Richtig!",
-        "feedbackIncorrect": "✗ Falsch. Die richtige Antwort lautet: \"{{answer}}\""
+        "feedbackIncorrect": "✗ Falsch",
+        "dontKnow": "Weiß ich nicht"
     },
     "results": {
         "guestNotSaved": "Diese Sitzung wurde nicht gespeichert.",

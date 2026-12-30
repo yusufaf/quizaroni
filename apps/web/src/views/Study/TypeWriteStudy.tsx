@@ -3,7 +3,9 @@ import {
     useEffect,
     useCallback,
     useMemo,
+    useRef,
     KeyboardEvent,
+    MouseEvent,
 } from 'react';
 import {
     Box,
@@ -14,8 +16,7 @@ import {
     Typography,
     Collapse,
     Chip,
-    Snackbar,
-    Alert,
+    Stack,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { Lightbulb } from '@mui/icons-material';
@@ -54,6 +55,7 @@ import useTimeout from 'shared/hooks/useTimeout';
 import { StudyLoading } from './shared/StudyLoadState';
 import CardText from 'components/CardText/CardText';
 import { useShowsMath } from 'components/CardText/useShowsMath';
+import AnswerText from './shared/AnswerText';
 import SelfMark from './shared/SelfMark';
 
 type Props = {
@@ -64,6 +66,21 @@ type Props = {
     cardFilter: string;
     assignmentId?: string;
 };
+
+type Result = {
+    // The card it belongs to, so the next one never shows it for a moment.
+    cardKey: string;
+    correct: boolean;
+    seconds: number;
+    /** False while the student can still say they were right. */
+    isSaved: boolean;
+};
+
+// The best an answer can earn when the student marked it right: Good.
+const SELF_MARKED_QUALITY = 4;
+
+// Leaves focus in the answer field, so a phone's keyboard stays open.
+const keepFocus = (e: MouseEvent) => e.preventDefault();
 
 const TypeWriteStudy = ({
     studysetId,
@@ -120,9 +137,7 @@ const TypeWriteStudy = ({
     const [userAnswer, setUserAnswer] = useState('');
     const [hintsUsed, setHintsUsed] = useState(0);
     const [showHints, setShowHints] = useState(false);
-    const [showFeedback, setShowFeedback] = useState(false);
-    const [feedbackMessage, setFeedbackMessage] = useState('');
-    const [isCorrect, setIsCorrect] = useState(false);
+    const [storedResult, setStoredResult] = useState<Result>();
     const [showResults, setShowResults] = useState(false);
     const [showSettings, setShowSettings] = useState(false);
     const [sessionResult, setSessionResult] =
@@ -175,12 +190,20 @@ const TypeWriteStudy = ({
     const revealedAfter =
         revealed?.cardKey === cardKey ? revealed?.seconds : undefined;
     const isSelfMarked = answerHasMath || revealedAfter !== undefined;
+    const result = storedResult?.cardKey === cardKey ? storedResult : undefined;
+
+    const fieldRef = useRef<HTMLTextAreaElement>(null);
+    // The result can open below the screen on a small one.
+    const resultRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (result) resultRef.current?.scrollIntoView({ block: 'nearest' });
+    }, [result]);
 
     const resetAnswerState = () => {
         setUserAnswer('');
         setHintsUsed(0);
         setShowHints(false);
-        setShowFeedback(false);
+        setStoredResult(undefined);
         setRevealed(undefined);
         setAnswerStartTime(Date.now());
     };
@@ -240,34 +263,59 @@ const TypeWriteStudy = ({
         const difficulty = activeSession.settings.difficulty || 'medium';
         const { answer } = sidesFor(currentCard, side);
         const correct = checkAnswer(userAnswer, answer, difficulty);
+        const seconds = secondsTaken();
+        // An assignment needs a mark nobody can change.
+        const isSaved = correct || !!assignmentId;
+        if (isSaved) saveAnswer(currentCard, correct, seconds);
+        setStoredResult({ cardKey, correct, seconds, isSaved });
 
-        setIsCorrect(correct);
-        setShowFeedback(true);
+        if (correct && activeSession.settings.autoAdvance) {
+            scheduleAdvance(handleNext, 2500);
+        }
+    };
 
-        setFeedbackMessage(
-            correct
-                ? t('typeWriteStudy.feedbackCorrect')
-                : t('typeWriteStudy.feedbackIncorrect', { answer })
-        );
-        saveAnswer(currentCard, correct, secondsTaken());
+    const handleGiveUp = () => {
+        if (!currentCard) return;
+        hapticLight();
+        const seconds = secondsTaken();
+        saveAnswer(currentCard, false, seconds);
+        setStoredResult({ cardKey, correct: false, seconds, isSaved: true });
+    };
 
-        // Auto-advance after delay
-        scheduleAdvance(() => {
-            handleNext();
-        }, 2500);
+    /** Saves an answer that was still open, then shows the next card. */
+    const handleContinue = (wasRight = false) => {
+        if (currentCard && result && !result.isSaved) {
+            saveAnswer(
+                currentCard,
+                wasRight,
+                result.seconds,
+                SELF_MARKED_QUALITY
+            );
+        }
+        handleNext();
+    };
+
+    const pressButton = (action: () => void) => (e: MouseEvent) => {
+        // Pressed with a key, so the button has focus and is about to go.
+        if (e.detail === 0) fieldRef.current?.focus();
+        action();
     };
 
     const saveAnswer = (
         card: CardType,
         correct: boolean,
-        timeSpent: number
+        timeSpent: number,
+        maxQuality = 5
     ) => {
         let scoreToAdd = 0;
         let quality = 1;
 
         if (correct) {
             scoreToAdd = SCORING.CORRECT_ANSWER;
-            quality = hintsUsed === 0 ? 5 : hintsUsed === 1 ? 4 : 3;
+            quality = Math.min(
+                maxQuality,
+                hintsUsed === 0 ? 5 : hintsUsed === 1 ? 4 : 3
+            );
 
             // Deduct hint penalties
             scoreToAdd += hintsUsed * SCORING.HINT_PENALTY;
@@ -308,14 +356,19 @@ const TypeWriteStudy = ({
         }
     };
 
-    const handleKeyPress = (e: KeyboardEvent<HTMLDivElement>) => {
-        if (e.key !== 'Enter') return;
+    const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+        // In Japanese, for one, Enter also picks the word being typed.
+        if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+        // Working something out can take several lines.
+        if (isSelfMarked && e.shiftKey) return;
+        e.preventDefault();
+        // Holding Enter to submit would skip the result.
+        if (e.repeat) return;
         if (isSelfMarked) {
-            // Working something out can take several lines.
-            if (e.shiftKey) return;
-            e.preventDefault();
             if (revealedAfter === undefined) handleReveal();
-        } else if (userAnswer.trim() && !showFeedback) {
+        } else if (result) {
+            handleContinue();
+        } else if (userAnswer.trim()) {
             handleSubmit();
         }
     };
@@ -326,10 +379,14 @@ const TypeWriteStudy = ({
             keys: ['Enter'],
             scope: 'study:typewrite',
             descriptionKey: 'shortcuts.actions.confirm',
-            handler: () => handleNext(),
-            // Only after feedback is shown. While typing, focus is in the input
-            // so the global listener ignores Enter and handleKeyPress submits.
-            when: () => showFeedback,
+            handler: (e) => {
+                if (!e.repeat) handleContinue();
+            },
+            // The answer field handles its own Enter, and on "I was right" it
+            // must press the button.
+            when: () =>
+                !!result &&
+                !resultRef.current?.contains(document.activeElement),
         },
     ]);
 
@@ -392,6 +449,8 @@ const TypeWriteStudy = ({
 
     const sides = sidesFor(currentCard, side);
     const correctAnswer = sides.answer;
+    const isLastCard =
+        activeSession.currentCardIndex === activeSession.cards.length - 1;
 
     return (
         <BasePage
@@ -497,19 +556,23 @@ const TypeWriteStudy = ({
                             {/* Answer Input */}
                             <TextField
                                 fullWidth
+                                inputRef={fieldRef}
                                 inputProps={{
                                     'aria-label': t(
                                         'typeWriteStudy.answerLabel'
                                     ),
+                                    'aria-readonly': !!result,
                                 }}
                                 multiline
                                 rows={4}
                                 value={userAnswer}
-                                onChange={(e) => setUserAnswer(e.target.value)}
-                                onKeyPress={handleKeyPress}
-                                disabled={
-                                    showFeedback || revealedAfter !== undefined
-                                }
+                                // Disabling it, or making it read-only, would
+                                // close a phone's keyboard between cards.
+                                onChange={(e) => {
+                                    if (!result) setUserAnswer(e.target.value);
+                                }}
+                                onKeyDown={handleKeyDown}
+                                disabled={revealedAfter !== undefined}
                                 placeholder={t(
                                     'typeWriteStudy.answerPlaceholder'
                                 )}
@@ -538,9 +601,7 @@ const TypeWriteStudy = ({
                                     <Button
                                         startIcon={<Lightbulb />}
                                         onClick={handleUseHint}
-                                        disabled={
-                                            showFeedback || hintsUsed >= 3
-                                        }
+                                        disabled={!!result || hintsUsed >= 3}
                                         size="small"
                                         sx={{ mb: '1rem' }}
                                     >
@@ -621,27 +682,126 @@ const TypeWriteStudy = ({
                             )}
 
                             {/* Submit Button */}
-                            {!showFeedback && !isSelfMarked && (
-                                <Box
-                                    sx={{
-                                        display: 'flex',
-                                        justifyContent: 'center',
-                                    }}
+                            {!result && !isSelfMarked && (
+                                <Stack
+                                    direction="row"
+                                    justifyContent="center"
+                                    flexWrap="wrap"
+                                    useFlexGap
+                                    gap="1rem"
                                 >
                                     <Button
                                         variant="contained"
                                         size="large"
-                                        onClick={handleSubmit}
+                                        onMouseDown={keepFocus}
+                                        onClick={pressButton(handleSubmit)}
                                         disabled={!userAnswer.trim()}
                                         sx={{ minWidth: '10rem' }}
                                     >
                                         {t('actions.submitAnswer')}
                                     </Button>
-                                </Box>
+                                    <Button
+                                        variant="outlined"
+                                        size="large"
+                                        onMouseDown={keepFocus}
+                                        onClick={pressButton(handleGiveUp)}
+                                    >
+                                        {t('typeWriteStudy.dontKnow')}
+                                    </Button>
+                                </Stack>
                             )}
 
+                            <Box ref={resultRef}>
+                                {/* Always here: screen readers only announce
+                                    changes to a status they already know. */}
+                                <Box role="status">
+                                    {result && (
+                                        <>
+                                            <Typography
+                                                variant="h6"
+                                                component="p"
+                                                textAlign="center"
+                                                color={
+                                                    result.correct
+                                                        ? 'success.main'
+                                                        : 'error.main'
+                                                }
+                                            >
+                                                {result.correct
+                                                    ? t(
+                                                          'typeWriteStudy.feedbackCorrect'
+                                                      )
+                                                    : t(
+                                                          'typeWriteStudy.feedbackIncorrect'
+                                                      )}
+                                            </Typography>
+                                            {!result.correct && (
+                                                <AnswerText
+                                                    answer={correctAnswer}
+                                                    textProps={cardTextProps(
+                                                        studyset.metadata,
+                                                        sides.answerSide
+                                                    )}
+                                                />
+                                            )}
+                                        </>
+                                    )}
+                                </Box>
+                                {result && (
+                                    <>
+                                        <ClipButtons
+                                            centered
+                                            clips={clipsOn(
+                                                currentCard.files,
+                                                sides.answerSide
+                                            )}
+                                            listen={listenTo(
+                                                studyset.metadata,
+                                                sides.answerSide,
+                                                correctAnswer
+                                            )}
+                                        />
+                                        <Stack
+                                            direction="row"
+                                            justifyContent="center"
+                                            flexWrap="wrap"
+                                            useFlexGap
+                                            gap="1rem"
+                                            mt="1rem"
+                                        >
+                                            {!result.isSaved && (
+                                                <Button
+                                                    variant="outlined"
+                                                    size="large"
+                                                    onMouseDown={keepFocus}
+                                                    onClick={pressButton(() =>
+                                                        handleContinue(true)
+                                                    )}
+                                                >
+                                                    {t(
+                                                        'typeWriteStudy.wasRight'
+                                                    )}
+                                                </Button>
+                                            )}
+                                            <Button
+                                                variant="contained"
+                                                size="large"
+                                                onMouseDown={keepFocus}
+                                                onClick={pressButton(() =>
+                                                    handleContinue()
+                                                )}
+                                            >
+                                                {isLastCard
+                                                    ? t('actions.finish')
+                                                    : t('actions.nextCard')}
+                                            </Button>
+                                        </Stack>
+                                    </>
+                                )}
+                            </Box>
+
                             {/* Difficulty Info */}
-                            {!isSelfMarked && (
+                            {!isSelfMarked && !result && (
                                 <Typography
                                     variant="caption"
                                     color="text.secondary"
@@ -674,26 +834,6 @@ const TypeWriteStudy = ({
                     </Box>
                 </Card>
             </Box>
-
-            {/* Feedback Snackbar */}
-            <Snackbar
-                open={showFeedback}
-                autoHideDuration={2500}
-                onClose={() => setShowFeedback(false)}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-            >
-                <Alert
-                    severity={isCorrect ? 'success' : 'error'}
-                    sx={{
-                        width: '100%',
-                        maxHeight: 'calc(100vh - 3rem)',
-                        fontSize: '1rem',
-                        ...cardTextSx,
-                    }}
-                >
-                    <CardText text={feedbackMessage} />
-                </Alert>
-            </Snackbar>
 
             {/* Dialogs */}
             <StudyResults

@@ -97,6 +97,11 @@
     "addCardsToUnlock": "カードを追加してこのモードを解放しましょう",
     "loading": "読み込み中...",
     "typeWriteStudy": {
+        "showAnswer": "答えを表示",
+        "selfMarkHint": "この答えには数式が含まれるため、自分で採点します。入力するか、紙に書いて解いてください。",
+        "correctAnswer": "答え",
+        "wasRight": "合っていた",
+        "wasWrong": "間違っていた",
         "typeDefinitionBelow": "下に定義を入力してください:",
         "typeTermBelow": "下に用語を入力してください:",
         "answerPlaceholder": "答えを入力...",
@@ -111,7 +116,8 @@
         "difficultyMedium": "普通",
         "difficultyHard": "難しい",
         "feedbackCorrect": "✓ 正解！",
-        "feedbackIncorrect": "✗ 不正解。正解は「{{answer}}」です"
+        "feedbackIncorrect": "✗ 不正解",
+        "dontKnow": "わからない"
     },
     "results": {
         "guestNotSaved": "このセッションは保存されていません。",

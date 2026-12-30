@@ -208,7 +208,7 @@ test('type and write', async ({ page }) => {
     await expectThreeLines(page, 1);
 });
 
-test('type and write: tall text leaves Submit and the feedback reachable', async ({
+test('type and write: tall text leaves Submit and the result reachable', async ({
     page,
 }) => {
     await page.setViewportSize({ width: 1280, height: 480 });
@@ -218,9 +218,33 @@ test('type and write: tall text leaves Submit and the feedback reachable', async
     await expectReachable(page, submit);
     await page.getByRole('textbox').fill('wrong');
     await submit.click();
-    // It grows in from a smaller size, which would fit either way.
-    await page.waitForTimeout(500);
-    await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('✗ Incorrect')).toBeInViewport({ ratio: 1 });
+    await expectReachable(
+        page,
+        page.getByRole('button', { name: 'I was right' })
+    );
+});
+
+test('type and write: a whole session without leaving the answer field', async ({
+    page,
+}) => {
+    await page.goto(`/study/${shortId}/type-write`);
+    const field = page.getByRole('textbox', { name: 'Your answer' });
+    await field.click();
+    await page.keyboard.type('wrong');
+    // The buttons go once pressed, and a phone's keyboard closes with focus.
+    await page.getByRole('button', { name: 'Submit Answer' }).click();
+    await expect(field).toBeFocused();
+    await page.keyboard.type('ignored');
+    await expect(field).toHaveValue('wrong');
+
+    // Enter presses the button, and isn't the page's own Enter for Next Card.
+    const right = page.getByRole('button', { name: 'I was right' });
+    await right.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('1 Streak')).toBeVisible();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('');
 });
 
 for (const [mode, count] of [

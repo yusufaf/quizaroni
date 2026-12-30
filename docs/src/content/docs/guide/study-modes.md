@@ -17,7 +17,7 @@ Without an account, you can use every mode except Review Due on [public sets](/g
 
 ## Listen to a word
 
-If a set names [two different languages](/guide/create-a-set/#set-the-languages), a speaker button (**Listen**) appears under the card's text in Flashcards and Review Due, and under the question in Multiple Choice and Type & Write. It reads the text in its own language. Select it again to stop.
+If a set names [two different languages](/guide/create-a-set/#set-the-languages), a speaker button (**Listen**) appears under the card's text in Flashcards and Review Due, and under the question in Multiple Choice and Type & Write. Type & Write also has one under the answer, once you've submitted yours. It reads the text in its own language. Select it again to stop.
 
 Text in parentheses isn't read. A side with its own [audio](/guide/create-a-set/#add-audio) has a play button instead.
 
@@ -55,7 +55,9 @@ The game deals up to eight pairs at a time. A bigger set is played in rounds: cl
 
 Type the answer and press Enter. Capital letters don't matter, and small typos are forgiven. How many depends on the difficulty in the settings: **Easy** forgives the most, **Hard** the fewest. Accents count as part of the spelling.
 
-Stuck? Select **Use Hint** for up to three hints: the first letter, then the first three letters, then the length. Each hint lowers your score for that card.
+Stuck? Select **Use Hint** for up to three hints: the first letter, then the first three letters, then the length. Each hint lowers your score for that card. If you'd rather see the answer, select **I don't know**. That counts as a wrong answer.
+
+After a wrong answer, the right one stays on screen until you press Enter or select **Next Card**. If yours meant the same thing, select **I was right**. It then counts as a right answer in your score, your accuracy and your review schedule. In a class assignment you can't change the mark.
 
 ### Answers with math
 
@@ -71,7 +73,7 @@ Select **Settings** (the gear) while studying. Quizaroni remembers your settings
 
 - **Answer with**: answer with the **Definition**, the **Term**, or **Mixed**.
 - **Shuffle Cards**.
-- **Auto-Advance to Next Card**: on by default.
+- **Auto-Advance to Next Card**: on by default. In Type & Write, only a right answer moves on by itself.
 - **Hide Card Images**: audio still plays.
 - **New cards per session**: Review Due only. 20 by default.
 - **Enable Text-to-Speech (TTS)**: reads cards aloud. A side with its own audio plays that instead. If the set names its [languages](/guide/create-a-set/#set-the-languages), each side is read with a voice for its language.

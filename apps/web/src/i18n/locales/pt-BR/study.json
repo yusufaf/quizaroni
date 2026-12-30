@@ -102,6 +102,11 @@
     "addCardsToUnlock": "Adicione cartões para desbloquear este modo",
     "loading": "Carregando...",
     "typeWriteStudy": {
+        "showAnswer": "Mostrar resposta",
+        "selfMarkHint": "Esta resposta tem fórmulas, então você mesmo a corrige. Digite-a ou resolva no papel.",
+        "correctAnswer": "A resposta",
+        "wasRight": "Acertei",
+        "wasWrong": "Errei",
         "typeDefinitionBelow": "Digite a definição abaixo:",
         "typeTermBelow": "Digite o termo abaixo:",
         "answerPlaceholder": "Digite sua resposta...",
@@ -116,7 +121,8 @@
         "difficultyMedium": "média",
         "difficultyHard": "difícil",
         "feedbackCorrect": "✓ Correto!",
-        "feedbackIncorrect": "✗ Incorreto. A resposta correta é: \"{{answer}}\""
+        "feedbackIncorrect": "✗ Incorreto",
+        "dontKnow": "Não sei"
     },
     "results": {
         "guestNotSaved": "Esta sessão não foi salva.",
