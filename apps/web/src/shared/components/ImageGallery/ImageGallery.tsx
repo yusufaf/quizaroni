@@ -113,7 +113,9 @@ const CaptionBar = styled('div')({
     maxWidth: '100%',
     display: 'flex',
     alignItems: 'center',
-    gap: '1.5rem',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: '0.5rem 1.5rem',
 });
 
 const CaptionMetadata = styled('div')({

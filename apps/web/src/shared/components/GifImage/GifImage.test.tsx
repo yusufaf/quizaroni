@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+} from '@testing-library/react';
 import ImageGallery from 'components/ImageGallery/ImageGallery';
 import type { CardFileMetadata } from 'shared/types';
 import ImagePreview from 'views/Create/NewCardInput/ImagePreview';
@@ -12,8 +18,8 @@ vi.mock('react-i18next', () => ({
         i18n: { resolvedLanguage: 'en' },
     }),
 }));
-const motion = vi.hoisted(() => ({ reduced: false }));
-vi.mock('framer-motion', () => ({ useReducedMotion: () => motion.reduced }));
+
+const motion = { reduced: false, listeners: new Set<() => void>() };
 
 const gif: CardFileMetadata = {
     association: 'term',
@@ -33,14 +39,26 @@ const stills = () =>
 
 beforeEach(() => {
     motion.reduced = false;
+    motion.listeners.clear();
+    vi.stubGlobal('matchMedia', () => ({
+        matches: motion.reduced,
+        addEventListener: (_: string, l: () => void) => motion.listeners.add(l),
+        removeEventListener: (_: string, l: () => void) =>
+            motion.listeners.delete(l),
+    }));
     resetGifPlayback();
     drawImage.mockClear();
     vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(
         true
     );
     vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(
-        40
+        3200
     );
+    vi.spyOn(
+        HTMLImageElement.prototype,
+        'naturalHeight',
+        'get'
+    ).mockReturnValue(1000);
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
         drawImage,
     } as unknown as null);
@@ -48,6 +66,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
 });
 
 it('pauses and plays every GIF from one button', () => {
@@ -83,14 +102,24 @@ it('starts paused with reduced motion, and can still play', () => {
     expect(stills()).toEqual([false]);
 });
 
-it('draws once a slow image has loaded', () => {
+it('stays hidden while a slow GIF loads, then shows a scaled still', () => {
     motion.reduced = true;
     vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(
         false
     );
     render(<ImageGallery files={[gif]} />);
+    expect(stills()).toEqual([true]);
+    expect(drawImage).not.toHaveBeenCalled();
+    const image = screen.getByAltText('Pendulum');
+    fireEvent.load(image);
+    expect(drawImage).toHaveBeenCalledWith(image, 0, 0, 1600, 500);
+});
+
+it('follows a change of the reduced motion setting', () => {
+    render(<ImageGallery files={[gif]} />);
     expect(stills()).toEqual([false]);
-    fireEvent.load(screen.getByAltText('Pendulum'));
+    motion.reduced = true;
+    act(() => motion.listeners.forEach((listener) => listener()));
     expect(stills()).toEqual([true]);
 });
 
