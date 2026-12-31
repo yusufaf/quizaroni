@@ -26,16 +26,30 @@ export const HARMLESS: WordList = {
         'ejaculation anatomy',
         'corpse flower*',
         'corpse plant*',
-        'topless bus*',
-        'topless tour bus*',
-        'topless tower*',
+        'bottomless pit*',
+        'bottomless lake*',
+        'bottomless well*',
+        'bottomless brunch*',
+        'currency pegging',
+        'rate pegging',
+        'price pegging',
+        'tent pegging',
+        'topless bus',
+        'topless buses',
+        'topless tour bus',
+        'topless tour buses',
+        'topless tower',
+        'topless towers',
     ],
     // Compounds that hold a listed word by accident: 女性交流 is an exchange
     // between women, 入口交差点 a crossing.
     parts: [
         'ヌードル',
         '異性交際',
+        '異性交遊',
+        '異性交友',
         '同性交際',
+        '同性交友',
         '性交流',
         '性交代',
         '性交換',
@@ -46,7 +60,9 @@ export const HARMLESS: WordList = {
         '口交代',
         '口交換',
         '色情報',
-        '生殖器官',
+        '植物の生殖器官',
+        '植物生殖器官',
+        '花の生殖器官',
     ],
 };
 
@@ -221,6 +237,8 @@ export const SEXUAL: WordList = {
         'doggy style',
         'missionary position*',
         'woman on top position*',
+        'woman on top sex*',
+        'pegging',
         'penile vaginal',
         'penile anal',
         'penile oral',
@@ -300,9 +318,7 @@ export const NUDE: WordList = {
         'naturism*',
         'naturist*',
         'topless*',
-        'bottomless women',
-        'bottomless men',
-        'bottomlessness',
+        'bottomless*',
         'female breasts',
         'human breasts',
         'breasts of women',
@@ -435,6 +451,9 @@ export const ARTWORK: WordList = {
         'statuette*',
         'figurine*',
         'bas relief*',
+        'high relief*',
+        'marble relief*',
+        'stone relief*',
         'reliefs',
         'drawing',
         'drawings',
@@ -469,7 +488,7 @@ export const ARTWORK: WordList = {
  * PNG or SVG, and photos JPEG, so these only count for the first two.
  */
 export const ANATOMY: WordList = {
-    words: ['reproductive system*', 'anatomy of the human'],
+    words: ['reproductive system*', 'animal anatomy', 'insect anatomy'],
 };
 
 /** Wins over ARTWORK and ANATOMY: a photo of a person, whatever else it is filed under. */
@@ -496,7 +515,7 @@ export const PHOTO_OF_PERSON: WordList = {
 
 /** Categories about the file, not about what it shows. */
 export const HOUSEKEEPING =
-    /^(cc\b|pd\b|gfdl|self$|self-published|license|flickr|taken\b|files\b|images from|items with|artworks (with|without|digital)|media\b|all media|upload|template|pages with|information field|author\b|photographs taken|creative commons)/;
+    /^(cc\b|pd\b|gfdl|self$|self-(published|made|taken|created)\b|license|flickr|taken\b|files\b|images from|items with|artworks (with|without|digital)|media\b|all media|upload|template|pages with|information field|author\b|photographs taken|creative commons)/;
 
 /**
  * Searches that are never sent. Only what nobody studies: words such as "sex",
