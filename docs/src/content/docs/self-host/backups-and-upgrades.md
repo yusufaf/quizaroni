@@ -31,6 +31,10 @@ docker compose start quizaroni
 
 Compose names the volume `<project>_quizaroni-data`; the project is `quizaroni` in the example files. `docker volume ls` shows the exact name.
 
+### Hosting providers
+
+The [Fly.io guide](/deploy/fly-io/) has its own backup steps. On a [Linux server](/deploy/linux-server/), use the Docker Compose steps above.
+
 ## Restoring a backup
 
 Restoring replaces everything on the server with what's in the backup: accounts, sets and files added since then are gone. Use the version that made the backup, or a newer one.
