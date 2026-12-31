@@ -301,6 +301,7 @@
         "someHidden": "Se ocultaron algunas imágenes porque podrían no ser adecuadas para todos.",
         "reportTitle": "¿Denunciar {{title}}?",
         "reportBody": "La imagen se ocultará en la búsqueda de imágenes para todos en este servidor hasta que un administrador la revise.",
+        "reportReviewed": "Un administrador ya revisó esta imagen y decidió mostrarla.",
         "busy": "Wikimedia Commons está ocupado. Inténtalo de nuevo en un momento.",
         "offline": "No tienes conexión. Conéctate a internet e inténtalo de nuevo.",
         "searchFailed": "La búsqueda no funcionó. Inténtalo de nuevo.",

@@ -301,6 +301,7 @@
         "someHidden": "Some images were hidden because they may not suit everyone.",
         "reportTitle": "Report {{title}}?",
         "reportBody": "The image will be hidden from image search for everyone on this server until an admin has looked at it.",
+        "reportReviewed": "An admin has already checked this image and decided to show it.",
         "busy": "Wikimedia Commons is busy. Try again in a moment.",
         "offline": "You're offline. Connect to the internet and try again.",
         "searchFailed": "The search didn't work. Try again.",

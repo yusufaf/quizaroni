@@ -222,7 +222,9 @@ describe('admin decisions', () => {
         expect(await res.json()).toEqual({ status: 'allowed' });
         expect((await s.search()).images).toHaveLength(2);
 
-        expect((await s.report(PAGE_ID)).status).toBe(200);
+        expect(await (await s.report(PAGE_ID)).json()).toEqual({
+            status: 'allowed',
+        });
         expect((await s.search()).images).toHaveLength(2);
         expect(await s.list()).toMatchObject([
             { pageId: PAGE_ID, state: 'allowed' },
@@ -259,6 +261,21 @@ describe('admin decisions', () => {
             'reportedAt',
             'state',
         ]);
+    });
+
+    test('the oldest waiting image is first', async () => {
+        const s = await setup();
+        const at = (n: number) => new Date(1_800_000_000_000 + n);
+        s.h.db
+            .insert(reportedImage)
+            .values([
+                { pageId: 1, state: 'reported', createdAt: at(2) },
+                { pageId: 2, state: 'hidden', createdAt: at(1) },
+                { pageId: 3, state: 'reported', createdAt: at(1) },
+                { pageId: 4, state: 'allowed', createdAt: at(3) },
+            ])
+            .run();
+        expect((await s.list()).map((i) => i.pageId)).toEqual([3, 1, 4, 2]);
     });
 
     test('need an admin and a reported image', async () => {

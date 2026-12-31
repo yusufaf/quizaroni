@@ -323,10 +323,16 @@ export function imageRoutes(
                 );
             }
             const { pageId } = parsed.data;
-            const { created } = reportImage(db, { pageId, reporterId: userId });
+            const { created, state } = reportImage(db, {
+                pageId,
+                reporterId: userId,
+            });
             if (created) notifyReport?.({ pageId });
             else reportLimiter.release(userId);
-            return c.json({ status: 'reported' });
+            // An admin has already looked at it and decided to show it.
+            return c.json({
+                status: state === 'allowed' ? 'allowed' : 'reported',
+            });
         }
     );
 

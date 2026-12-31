@@ -90,7 +90,12 @@ export const useReportImage = () => {
         // Fail when offline, so the dialog can say so, instead of waiting.
         networkMode: 'always',
         // Searches never refetch, so take it out of the ones already done.
-        onSuccess: (_, pageId) => {
+        onSuccess: async ({ status }, pageId) => {
+            if (status === 'allowed') return;
+            // A page still loading would put back the ones it started from.
+            await queryClient.cancelQueries({
+                queryKey: ['images', 'search'],
+            });
             queryClient.setQueriesData<SearchData>(
                 { queryKey: ['images', 'search'] },
                 (data) =>

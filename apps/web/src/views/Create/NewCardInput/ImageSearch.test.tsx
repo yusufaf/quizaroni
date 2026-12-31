@@ -613,6 +613,43 @@ it('moves focus to the status after the last image, which stays gone', async () 
     expect(searchCalls).toHaveLength(1);
 });
 
+it('keeps a reported image out while more results are loading', async () => {
+    await openDialog();
+    let finish!: (response: Response) => void;
+    searches = [
+        page([1, 2], '40'),
+        () => new Promise<Response>((resolve) => (finish = resolve)),
+        page([3]),
+    ];
+    reports = [reported];
+    submit();
+    await result(2);
+    loadMore();
+    await waitFor(() => expect(searchCalls).toHaveLength(2));
+    confirmReport(await askToReport(0));
+    await reportClosed();
+    await act(async () => finish(page([3])()));
+    expect(screen.queryByRole('button', { name: /Leaf 1 ?CC/ })).toBeNull();
+
+    loadMore();
+    await result(3);
+    expect(await result(2)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Leaf 1 ?CC/ })).toBeNull();
+});
+
+it('keeps an image that an admin has already decided to show', async () => {
+    await openDialog();
+    searches = [page([1])];
+    reports = [() => Response.json({ status: 'allowed' })];
+    submit();
+    await result(1);
+    confirmReport(await askToReport(0));
+    await reportClosed();
+    expect(toast.info).toHaveBeenCalledWith('imageSearch.reportReviewed');
+    expect(await result(1)).toBeTruthy();
+    expect(status()).toBe('imageSearch.resultCount:1');
+});
+
 it('keeps the image when a report is cancelled or fails', async () => {
     await openDialog();
     searches = [page([1, 2])];

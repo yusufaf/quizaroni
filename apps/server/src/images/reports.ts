@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { reportedImage } from '../db/schema';
 
@@ -20,14 +20,20 @@ export function reportImage(
     db: Db,
     o: { pageId: number; reporterId: string },
     now = new Date()
-): { created: boolean } {
+): { created: boolean; state: ImageReportState } {
     const row = db
         .insert(reportedImage)
         .values({ ...o, state: 'reported', createdAt: now })
         .onConflictDoNothing()
         .returning({ pageId: reportedImage.pageId })
         .get();
-    return { created: row !== undefined };
+    if (row) return { created: true, state: 'reported' };
+    const existing = db
+        .select({ state: reportedImage.state })
+        .from(reportedImage)
+        .where(eq(reportedImage.pageId, o.pageId))
+        .get();
+    return { created: false, state: existing?.state ?? 'reported' };
 }
 
 /** Which of these images a report or an admin has hidden. */
@@ -46,13 +52,19 @@ export function hiddenByReport(db: Db, pageIds: number[]): Set<number> {
     return new Set(rows.map((row) => row.pageId));
 }
 
-/** Images waiting for a decision come first, then the newest. */
+/**
+ * Images waiting for a decision come first, oldest first, so a flood of new
+ * reports can't push them off the list. Then the decided ones, newest first.
+ */
 export function listReportedImages(db: Db): ReportedImageView[] {
     return db
         .select()
         .from(reportedImage)
         .orderBy(
             desc(sql`${reportedImage.state} = 'reported'`),
+            asc(
+                sql`case when ${reportedImage.state} = 'reported' then ${reportedImage.createdAt} end`
+            ),
             desc(reportedImage.createdAt),
             desc(reportedImage.pageId)
         )

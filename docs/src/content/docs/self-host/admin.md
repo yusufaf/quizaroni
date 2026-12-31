@@ -52,12 +52,12 @@ To get an email when a set is reported, set [`QZ_REPORT_NOTIFY_EMAIL`](/self-hos
 
 ## Reported images
 
-When [image search](/self-host/configuration/#qz_image_search) is on, signed-in users can [report an image](/guide/create-a-set/#search-free-images) it finds. A report hides the image from image search on your server at once, and nobody can add it to a card. Images waiting for a decision come first under **Reported images**. The page shows no preview and doesn't say who reported an image. The link opens the image's page on Wikimedia Commons, which can be explicit.
+When [image search](/self-host/configuration/#qz_image_search) is on, signed-in users can [report an image](/guide/create-a-set/#search-free-images) it finds. A report hides the image from image search on your server at once, and nobody can add it to a card. Images waiting for a decision come first under **Reported images**, oldest first. The page shows no preview and doesn't say who reported an image. The link opens the image's page on Wikimedia Commons, which can be explicit.
 
 For each image, select one of these:
 
 - **Keep hidden** confirms the report.
-- **Show again** brings the image back, unless the [image filter](/guide/create-a-set/#search-free-images) hides it anyway. New reports on it change nothing.
+- **Show again** brings the image back, unless the [image filter](/guide/create-a-set/#search-free-images) hides it anyway. New reports on it change nothing: people are told an admin has already checked it.
 
 Images you've decided on stay in the list, so you can change your mind with **Show again** or **Hide**. The list shows up to 200 images. Cards that already use a reported image keep it.
 

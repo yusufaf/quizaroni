@@ -1165,7 +1165,8 @@ export const ImageSearchPageSchema = z.object({
 });
 
 export const ReportImageResponseSchema = z.object({
-    status: z.literal('reported'),
+    // allowed: an admin has already looked at it and decided to show it.
+    status: z.enum(['reported', 'allowed']),
 });
 
 export const SendFeedbackResponseSchema = z.object({ ok: z.literal(true) });

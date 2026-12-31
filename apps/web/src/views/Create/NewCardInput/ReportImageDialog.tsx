@@ -36,9 +36,13 @@ const ReportImageDialog = ({ image, onReported, onExited }: Props) => {
     const send = () => {
         if (report.isPending) return;
         report.mutate(image.pageId, {
-            onSuccess: () => {
-                toast.success(t('report.success'));
-                onReported();
+            onSuccess: ({ status }) => {
+                if (status === 'allowed') {
+                    toast.info(t('imageSearch.reportReviewed'));
+                } else {
+                    toast.success(t('report.success'));
+                    onReported();
+                }
                 setOpen(false);
             },
         });

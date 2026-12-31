@@ -291,6 +291,7 @@
         "someHidden": "Algumas imagens foram ocultadas porque podem não ser adequadas para todos.",
         "reportTitle": "Denunciar {{title}}?",
         "reportBody": "A imagem ficará oculta na busca de imagens para todos neste servidor até que um administrador a analise.",
+        "reportReviewed": "Um administrador já analisou esta imagem e decidiu mostrá-la.",
         "busy": "O Wikimedia Commons está ocupado. Tente novamente em instantes.",
         "offline": "Você está offline. Conecte-se à internet e tente novamente.",
         "searchFailed": "A busca não funcionou. Tente novamente.",
