@@ -675,6 +675,7 @@ export function createAuth(cfg: AuthConfig) {
                         return {
                             data: {
                                 ...u,
+                                email: email ?? u.email,
                                 name: social
                                     ? displayName(u.name, u.email)
                                     : u.name.trim(),

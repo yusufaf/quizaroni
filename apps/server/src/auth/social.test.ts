@@ -1727,6 +1727,17 @@ describe('Microsoft', () => {
         expect(rowCount(h, user)).toBe(1);
     });
 
+    test('spaces around an address do not make it a different one', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        const taken = await signUpWith(h, { email: ` ${ADMIN_EMAIL}` });
+        expect(errorOf(taken)).toBe('unable_to_create_user');
+        expect(sessionCookie(taken)).toBeUndefined();
+        expect(rowCount(h, user)).toBe(1);
+
+        expect(errorOf(await signUpWith(h, { email: `${EMAIL}\t` }))).toBeNull();
+        expect(byEmail(h, EMAIL)).toBeDefined();
+    });
+
     test('an invite-only server and the age check still apply', async () => {
         const closed = await harness({ social: MICROSOFT });
         expect(errorOf(await signUpWith(closed, { email: EMAIL }))).toBe(
@@ -1837,6 +1848,32 @@ describe('Microsoft', () => {
         expect(accountsOf(h, id).map((a) => a.providerId)).toEqual([
             'microsoft',
         ]);
+    });
+
+    test('a session that starts just before the link is removed ends too', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        await signUpWith(h, { email: EMAIL });
+        h.db.run(
+            sql`CREATE TRIGGER late_session AFTER DELETE ON account BEGIN INSERT INTO session (id, token, user_id, expires_at, created_at, updated_at) VALUES ('late', 'late', OLD.user_id, 4102444800, 0, 0); END`
+        );
+        expect(await resetPassword(h, EMAIL)).toBe(200);
+        expect(rowCount(h, session)).toBe(0);
+    });
+
+    test('a password reset keeps the Microsoft link of a verified account', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        await signUpWith(h, { email: EMAIL });
+        const id = byEmail(h, EMAIL)!.id;
+        h.db.update(user)
+            .set({ emailVerified: true })
+            .where(eq(user.id, id))
+            .run();
+        expect(await resetPassword(h, EMAIL)).toBe(200);
+        expect(
+            accountsOf(h, id)
+                .map((a) => a.providerId)
+                .sort()
+        ).toEqual(['credential', 'microsoft']);
     });
 
     test('a sign-in under way during the reset gets no session', async () => {
