@@ -38,7 +38,14 @@ export function renderTextbooksShell(
     origin: string
 ): string {
     const books = allBooks(bookList);
-    const description = `Free flashcards from ${count(books.length, 'open textbook')}, chapter by chapter.`;
+    const phrasebooks = books.filter(({ credit }) => isPhrasebook(credit));
+    const sources = [
+        count(books.length - phrasebooks.length, 'open textbook'),
+        ...(phrasebooks.length > 0
+            ? [count(phrasebooks.length, 'phrasebook')]
+            : []),
+    ].join(' and ');
+    const description = `Free flashcards from ${sources}, chapter by chapter.`;
     return withText(
         withPageTags(html, origin, {
             title: 'Textbook flashcards',
@@ -96,9 +103,7 @@ export function renderTextbookShell(
             `<p>${summary}.</p>`,
             creditLine(book),
             list(
-                chapters.map((c) =>
-                    link(`${path}/${c.number}`, chapterName(c))
-                )
+                chapters.map((c) => link(`${path}/${c.number}`, chapterName(c)))
             ),
         ]
     );

@@ -125,6 +125,9 @@ test('a phrasebook says who wrote it', async () => {
     for (const path of ['/textbooks/french', '/textbooks/french/1']) {
         expect((await open(path)).html).toContain(note);
     }
+    expect((await open('/textbooks')).html).toContain(
+        'from 2 open textbooks and 1 phrasebook, chapter by chapter'
+    );
     expect((await open('/textbooks/french')).html).toContain(
         'adapted from the Wikivoyage phrasebook.'
     );

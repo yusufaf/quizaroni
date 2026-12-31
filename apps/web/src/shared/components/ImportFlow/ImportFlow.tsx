@@ -1167,12 +1167,13 @@ const ImportFlow = (props: Props) => {
     const hintId = useId();
     const liveErrorId = useId();
 
-    // Not for a set that already had both licenses: it's too late there.
-    const addsLicenseConflict =
+    // Even if the set already has both licenses, since that may not be saved
+    // yet. Cards without a credit have no part in it.
+    const hasConflict =
         !isCreate &&
-        !hasLicenseConflict(existingCredits) &&
+        previewSource?.credits !== undefined &&
         hasLicenseConflict(
-            mergeTextbookCredits(existingCredits, previewSource?.credits)
+            mergeTextbookCredits(existingCredits, previewSource.credits)
         );
 
     let statusText = '';
@@ -1202,7 +1203,7 @@ const ImportFlow = (props: Props) => {
             filesLeftOut > 0 &&
                 t('import.filesLeftOut', { count: filesLeftOut }),
             emptySets > 0 && t('import.emptySetsLeftOut', { count: emptySets }),
-            addsLicenseConflict && t('create.importLicenseConflict'),
+            hasConflict && t('create.importLicenseConflict'),
         ]
             .filter(Boolean)
             .join('. ');
@@ -1297,7 +1298,7 @@ const ImportFlow = (props: Props) => {
                                     </>
                                 )}
                             </Typography>
-                            {addsLicenseConflict && (
+                            {hasConflict && (
                                 <Alert severity="warning" role="none">
                                     {t('create.importLicenseConflict')}
                                 </Alert>

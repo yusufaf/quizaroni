@@ -436,10 +436,25 @@ describe('ImportCardsModal preview step', () => {
     const BIOLOGY = bookCredit('biology-2e');
     it.each([
         ['warns when', [BIOLOGY], [PHRASEBOOK_CREDIT], true],
-        ['warns when the file alone has both:', undefined, [BIOLOGY, PHRASEBOOK_CREDIT], true],
+        [
+            'warns when the file alone has both:',
+            undefined,
+            [BIOLOGY, PHRASEBOOK_CREDIT],
+            true,
+        ],
         ['has no warning when', [SPANISH_CREDIT], [PHRASEBOOK_CREDIT], false],
-        ['has no warning when the set has both:', [BIOLOGY, PHRASEBOOK_CREDIT], [BIOLOGY], false],
-        ['has no warning without credits:', [BIOLOGY], undefined, false],
+        [
+            'warns when the set has both:',
+            [BIOLOGY, PHRASEBOOK_CREDIT],
+            [BIOLOGY],
+            true,
+        ],
+        [
+            'has no warning for plain cards:',
+            [BIOLOGY, PHRASEBOOK_CREDIT],
+            undefined,
+            false,
+        ],
     ])(
         '%s licenses would conflict',
         async (_name, existingCredits, credits, warns) => {
@@ -461,7 +476,9 @@ describe('ImportCardsModal preview step', () => {
             expect(
                 screen.queryAllByText(/create\.importLicenseConflict/)
             ).toHaveLength(warns ? 2 : 0);
-            expect(status?.includes('create.importLicenseConflict')).toBe(warns);
+            expect(status?.includes('create.importLicenseConflict')).toBe(
+                warns
+            );
             fireEvent.click(
                 screen.getByRole('button', {
                     name: /create\.previewImportCount/,

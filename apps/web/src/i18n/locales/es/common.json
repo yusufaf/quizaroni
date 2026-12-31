@@ -805,7 +805,7 @@
         "hideButtons": "Ocultar Botones",
         "expandButtons": "Expandir Botones",
         "importCards": "Importar Tarjetas",
-        "importLicenseConflict": "Con estas tarjetas, el set tendría dos licencias que no se pueden combinar, CC BY-SA 4.0 y CC BY-NC-SA 4.0. Cuando lo guardes, no podrás publicarlo ni compartirlo por enlace, y sus créditos no se pueden quitar. Para evitarlo, importa las tarjetas en un set aparte.",
+        "importLicenseConflict": "Con estas tarjetas, el set tendría dos licencias que no se pueden combinar, CC BY-SA 4.0 y CC BY-NC-SA 4.0. Cuando lo guardes, no podrá estar en Explorar ni compartirse por enlace, y sus créditos no se pueden quitar. Para evitarlo, importa las tarjetas en un set aparte.",
         "swapAll": "Intercambiar Todo",
         "reverseCards": "Invertir Tarjetas",
         "saveFailed": "No se pudieron guardar los cambios. Deja esta página abierta, revisa tu conexión e inténtalo de nuevo.",

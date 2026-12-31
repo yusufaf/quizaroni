@@ -737,7 +737,7 @@
         "hideButtons": "Ocultar Botões",
         "expandButtons": "Expandir Botões",
         "importCards": "Importar Cartões",
-        "importLicenseConflict": "Com estes cartões, o conjunto teria duas licenças que não podem ser combinadas, CC BY-SA 4.0 e CC BY-NC-SA 4.0. Depois de salvar, você não poderá publicá-lo nem compartilhá-lo por link, e os créditos não poderão ser removidos. Para evitar isso, importe os cartões para um conjunto separado.",
+        "importLicenseConflict": "Com estes cartões, o conjunto teria duas licenças que não podem ser combinadas, CC BY-SA 4.0 e CC BY-NC-SA 4.0. Depois de salvo, ele não poderá estar no Explorar nem ser compartilhado por link, e os créditos não poderão ser removidos. Para evitar isso, importe os cartões para um conjunto separado.",
         "swapAll": "Inverter Tudo",
         "reverseCards": "Inverter Cartões",
         "saveFailed": "Não foi possível salvar suas alterações. Mantenha esta página aberta, verifique sua conexão e tente novamente.",

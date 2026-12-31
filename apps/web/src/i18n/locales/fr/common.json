@@ -737,7 +737,7 @@
         "hideButtons": "Masquer les boutons",
         "expandButtons": "Afficher les boutons",
         "importCards": "Importer des cartes",
-        "importLicenseConflict": "Avec ces cartes, la liste aurait deux licences qui ne peuvent pas être combinées, CC BY-SA 4.0 et CC BY-NC-SA 4.0. Une fois enregistrée, vous ne pourrez ni la publier ni la partager par lien, et ses crédits ne pourront pas être retirés. Pour l'éviter, importez ces cartes dans une liste séparée.",
+        "importLicenseConflict": "Avec ces cartes, la liste aurait deux licences qui ne peuvent pas être combinées, CC BY-SA 4.0 et CC BY-NC-SA 4.0. Une fois enregistrée, elle ne pourra ni figurer dans Explorer ni être partagée par lien, et ses crédits ne pourront pas être retirés. Pour l'éviter, importez ces cartes dans une liste séparée.",
         "swapAll": "Tout permuter",
         "reverseCards": "Inverser les cartes",
         "saveFailed": "Impossible d'enregistrer vos modifications. Gardez cette page ouverte, vérifiez votre connexion et réessayez.",

@@ -804,7 +804,7 @@
         "hideButtons": "Hide Buttons",
         "expandButtons": "Expand Buttons",
         "importCards": "Import Cards",
-        "importLicenseConflict": "With these cards, the set would have two licenses that can't be combined, CC BY-SA 4.0 and CC BY-NC-SA 4.0. Once you save it, you can't publish it or share it by link, and its credits can't be removed. To avoid this, import the cards into a separate set.",
+        "importLicenseConflict": "With these cards, the set would have two licenses that can't be combined, CC BY-SA 4.0 and CC BY-NC-SA 4.0. Once you save it, it can't be on Explore or shared by link, and its credits can't be removed. To avoid this, import the cards into a separate set.",
         "swapAll": "Swap All",
         "reverseCards": "Reverse Cards",
         "saveFailed": "Couldn't save your changes. Keep this page open, check your connection and try again.",
