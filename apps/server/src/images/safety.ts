@@ -5,6 +5,7 @@ import {
     GORE,
     HARMLESS,
     HOUSEKEEPING,
+    IN_ART,
     MINORS,
     NUDE,
     PHOTO_OF_PERSON,
@@ -53,8 +54,12 @@ const nude = matcher(NUDE);
 const gore = matcher(GORE);
 const artwork = matcher(ARTWORK);
 const anatomy = matcher(ANATOMY);
+const inArt = matcher(IN_ART);
 const photoOfPerson = matcher(PHOTO_OF_PERSON);
 const refused = matcher(REFUSED);
+
+// Commons adds this to any file with an artwork template, photos included.
+const NOT_ART = /^artworks without/;
 
 const clean = (text: string) => fold(text).replace(harmless, ' ');
 
@@ -77,11 +82,19 @@ export function hiddenReason(
     if (isSexual) return 'sexual';
 
     // Only categories can vouch for an image: anyone can title a photo "art".
+    const names = categories.split('|').map((name) => name.trim());
+    const some = (test: (name: string) => boolean) => names.some(test);
+    const isPhoto = photoOfPerson.test(label);
     const isDrawn =
-        (artwork.test(categories) ||
-            (/\.(png|svg)$/i.test(fileTitle) && anatomy.test(categories))) &&
-        !photoOfPerson.test(label);
-    if (isNude && !isDrawn) return 'nude';
+        !isPhoto &&
+        (some((name) => artwork.test(name) && !NOT_ART.test(name)) ||
+            (some((name) => inArt.test(name)) &&
+                !some((name) => nude.test(name) && !inArt.test(name))) ||
+            (/\.(png|svg)$/i.test(fileTitle) && anatomy.test(categories)));
+    // The license of a copy of an old artwork. Old photos of the dead have it
+    // too, so it says nothing about those.
+    const isOldArt = !isPhoto && some((name) => name.startsWith('pd-art'));
+    if (isNude && !isDrawn && !isOldArt) return 'nude';
     // Descriptions of history photos mention the dead without showing them.
     if (gore.test(label) && !isDrawn) return 'gore';
 
