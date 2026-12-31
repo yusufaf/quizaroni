@@ -13,6 +13,7 @@ import { setIdleTimeout } from '../http/idle-timeout';
 import { INVALID_JSON, readJsonBody } from '../http/json-body';
 import { FixedWindowLimiter } from '../http/rate-limit';
 import { noStore, requireSession, type SessionEnv } from '../http/session';
+import type { Mailer } from '../mail/mailer';
 import type { AccountQuota } from '../studysets/quota';
 import { ownedRow, type Row, toView } from '../studysets/store';
 import { isStudysetUUID } from '../studysets/updates';
@@ -25,10 +26,13 @@ import {
     type SearchPage,
     searchWords,
 } from './commons';
+import { createImageReportNotifier } from './report-notice';
+import { hiddenByReport, reportImage } from './reports';
 import { isRefusedSearch } from './safety';
 
 export const SEARCH_RATE_LIMIT = { windowMs: 60_000, max: 30 } as const;
 export const IMPORT_RATE_LIMIT = { windowMs: 60_000, max: 20 } as const;
+export const REPORT_RATE_LIMIT = { windowMs: 60 * 60_000, max: 10 } as const;
 
 export type ImageDeps = {
     enabled: boolean;
@@ -36,6 +40,9 @@ export type ImageDeps = {
     commons?: Commons;
     searchLimiter?: FixedWindowLimiter;
     importLimiter?: FixedWindowLimiter;
+    reportLimiter?: FixedWindowLimiter;
+    /** The operator's address (QZ_REPORT_NOTIFY_EMAIL); omitted means no emails. */
+    notifyTo?: string;
 };
 
 // Under the 10 idle seconds after which Bun closes a request.
@@ -59,6 +66,8 @@ const ImportBody = z.strictObject({
     cardUUID: z.string().min(1).max(100),
     association: z.enum(['term', 'definition']),
 });
+
+const ReportBody = z.strictObject({ pageId: z.int().positive() });
 
 // The same import gets the same file id, so a retry finds what the first try
 // stored. The page is part of it: a stored file never gets other bytes.
@@ -105,6 +114,7 @@ export function imageRoutes(
         files: FileStore;
         quota: AccountQuota;
         version: string;
+        mailer: Mailer;
     } & ImageDeps
 ): Hono<SessionEnv> {
     const { db, files, quota } = deps;
@@ -115,6 +125,16 @@ export function imageRoutes(
         deps.searchLimiter ?? new FixedWindowLimiter(SEARCH_RATE_LIMIT);
     const importLimiter =
         deps.importLimiter ?? new FixedWindowLimiter(IMPORT_RATE_LIMIT);
+    const reportLimiter =
+        deps.reportLimiter ?? new FixedWindowLimiter(REPORT_RATE_LIMIT);
+    const notifyReport =
+        deps.notifyTo === undefined
+            ? undefined
+            : createImageReportNotifier({
+                  mailer: deps.mailer,
+                  to: deps.notifyTo,
+                  publicUrl: () => deps.auth().publicUrl,
+              });
     const importing = new Map<string, Promise<unknown>>();
     const routes = new Hono<SessionEnv>();
 
@@ -151,14 +171,25 @@ export function imageRoutes(
                 return c.json<SearchPage>({ images: [], hidden: true });
             }
             try {
-                return c.json(
-                    await commons.search(
-                        words,
-                        parsed.data.cursor,
-                        SEARCH_TIMEOUT_MS,
-                        parsed.data.animated === '1'
-                    )
+                const page = await commons.search(
+                    words,
+                    parsed.data.cursor,
+                    SEARCH_TIMEOUT_MS,
+                    parsed.data.animated === '1'
                 );
+                // Not part of the cached page: a report counts at once.
+                const reported = hiddenByReport(
+                    db,
+                    page.images.map((image) => image.pageId)
+                );
+                if (reported.size === 0) return c.json(page);
+                return c.json<SearchPage>({
+                    ...page,
+                    images: page.images.filter(
+                        (image) => !reported.has(image.pageId)
+                    ),
+                    hidden: true,
+                });
             } catch (err) {
                 return failure(c, err);
             }
@@ -172,6 +203,7 @@ export function imageRoutes(
     ): Promise<Response> {
         const userId = c.get('userId');
         const { studysetUUID, cardUUID, association, importId } = body;
+        const isReported = () => hiddenByReport(db, [body.pageId]).size > 0;
         const row = ownedRow(db, userId, studysetUUID);
         if (!row) return c.json({ message: 'Study set not found' }, 404);
         const key = `${studysetUUID}/${fileIdOf(importId, body.pageId)}`;
@@ -180,13 +212,16 @@ export function imageRoutes(
         // A file already there is this import's own first try.
         if (files.fileBytes(key) === 0) quota.assertStorage(db, userId, 1);
 
-        const image = await commons.lookup(body.pageId, signal);
+        const image = isReported()
+            ? undefined
+            : await commons.lookup(body.pageId, signal);
         if (!image) {
             return c.json({ message: 'This image is not available' }, 404);
         }
         const bytes = await commons.download(image, signal);
         const type = sniffContentType(bytes.subarray(0, SNIFF_BYTES));
-        if (!type?.startsWith('image/')) {
+        // The download can take long enough for someone to report the image.
+        if (!type?.startsWith('image/') || isReported()) {
             return c.json({ message: 'This image is not available' }, 404);
         }
 
@@ -260,6 +295,38 @@ export function imageRoutes(
             } finally {
                 if (importing.get(id) === current) importing.delete(id);
             }
+        }
+    );
+
+    routes.post(
+        '/report',
+        requireFeature(deps.enabled),
+        requireSession(deps.auth),
+        bodyLimit({
+            maxSize: 1024,
+            onError: (c) => c.json({ message: 'Payload too large' }, 413),
+        }),
+        async (c) => {
+            const raw = await readJsonBody(c);
+            const parsed =
+                raw === INVALID_JSON ? undefined : ReportBody.safeParse(raw);
+            if (!parsed?.success) {
+                return c.json({ message: 'Invalid request' }, 400);
+            }
+            const userId = c.get('userId');
+            const slot = reportLimiter.take(userId);
+            if (!slot.ok) {
+                c.header('Retry-After', String(slot.retryAfterSeconds));
+                return c.json(
+                    { message: 'Too many reports. Try again later.' },
+                    429
+                );
+            }
+            const { pageId } = parsed.data;
+            const { created } = reportImage(db, { pageId, reporterId: userId });
+            if (created) notifyReport?.({ pageId });
+            else reportLimiter.release(userId);
+            return c.json({ status: 'reported' });
         }
     );
 

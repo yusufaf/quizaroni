@@ -243,9 +243,7 @@ export const resetEmailLog = sqliteTable(
         recipient: text('recipient').notNull(),
         createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     },
-    (t) => [
-        index('reset_email_log_recipient_idx').on(t.recipient, t.createdAt),
-    ]
+    (t) => [index('reset_email_log_recipient_idx').on(t.recipient, t.createdAt)]
 );
 
 // The instance-level teacher capability, kept apart from user.role so an admin
@@ -607,6 +605,26 @@ export const studysetReport = sqliteTable(
         primaryKey({ columns: [t.studysetUUID, t.reporterId] }),
         index('studyset_report_reporter_idx').on(t.reporterId),
     ]
+);
+
+// An image from image search that someone reported (#900). It stays out of
+// search until an admin allows it, and the row stays after the decision, so a
+// new report can't undo it. The reporter is kept to trace abuse, not shown.
+export const reportedImage = sqliteTable(
+    'reported_image',
+    {
+        /** The file's page id on Wikimedia Commons. */
+        pageId: integer('page_id').primaryKey(),
+        reporterId: text('reporter_id').references(() => user.id, {
+            onDelete: 'set null',
+        }),
+        state: text('state')
+            .$type<'reported' | 'hidden' | 'allowed'>()
+            .notNull(),
+        createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+        decidedAt: integer('decided_at', { mode: 'timestamp_ms' }),
+    },
+    (t) => [index('reported_image_reporter_idx').on(t.reporterId)]
 );
 
 // A user's weekly backup to their own Google Drive (#677). The token is

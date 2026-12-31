@@ -200,7 +200,10 @@ export function createApp({
         apiRequestGuard(() => auth().publicUrl)
     );
 
-    app.route(AUTH_BASE_PATH, authRoutes({ db, auth, trustProxy, social, oidc }));
+    app.route(
+        AUTH_BASE_PATH,
+        authRoutes({ db, auth, trustProxy, social, oidc })
+    );
 
     app.route('/api/users', userRoutes({ db, auth, files }));
 
@@ -284,7 +287,16 @@ export function createApp({
 
     app.route(
         '/api/images',
-        imageRoutes({ db, auth, files, quota, version, ...images })
+        imageRoutes({
+            db,
+            auth,
+            files,
+            quota,
+            version,
+            mailer,
+            notifyTo: reports.notifyTo,
+            ...images,
+        })
     );
 
     const textbookSource =
