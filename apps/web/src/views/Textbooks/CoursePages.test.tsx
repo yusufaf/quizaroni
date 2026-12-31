@@ -29,7 +29,11 @@ import { HttpError } from 'state/api/apiClient';
 import type { NewStudyset } from 'state/api/studysetsAPI';
 import type { StudyStats } from 'state/local/repositories';
 import SignedInRedirect from 'views/Login/SignedInRedirect';
-import { testBook, testCourse } from '../../testing/textbooks';
+import {
+    testBook,
+    testCourse,
+    testPhrasebook,
+} from '../../testing/textbooks';
 import ChapterPage from './ChapterPage';
 import TextbookPage from './TextbookPage';
 
@@ -176,13 +180,14 @@ beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.stubGlobal(
         'fetch',
-        vi.fn(async (url: string) =>
-            url === `/api/textbooks/${testBook.slug}`
-                ? Response.json(testBook)
-                : url === `/api/textbooks/${testCourse.slug}`
-                  ? Response.json(testCourse)
-                  : new Response('{}', { status: 404 })
-        )
+        vi.fn(async (url: string) => {
+            const book = [testBook, testCourse, testPhrasebook].find(
+                ({ slug }) => url === `/api/textbooks/${slug}`
+            );
+            return book
+                ? Response.json(book)
+                : new Response('{}', { status: 404 });
+        })
     );
     stats = {};
     setLibrary();
@@ -295,6 +300,30 @@ describe('without an account', () => {
         press('Show all cards');
         expect(screen.getByText('Definition 2b')).toBeTruthy();
         expect(document.activeElement?.textContent).toBe('Try 2 cards');
+    });
+});
+
+describe('a phrasebook', () => {
+    const note = 'Written by Wikivoyage volunteers. Not checked by a teacher.';
+    const ownWords = /The lesson names are ours/;
+
+    it.each([
+        ['', 'French phrasebook'],
+        ['/1', 'Basics'],
+    ])('says who wrote it at "%s"', async (page, name) => {
+        renderAt(`/textbooks/${testPhrasebook.slug}${page}`);
+        await screen.findByRole('heading', { name });
+        expect(screen.getByText(note)).toBeTruthy();
+        expect(screen.queryByText(ownWords)).toBeNull();
+        await act(async () => {});
+    });
+
+    it.each(['', '/1'])('leaves a course as it was at "%s"', async (page) => {
+        renderAt(`/textbooks/${testCourse.slug}${page}`);
+        await screen.findByRole('heading', { level: 1, name: /Spanish|01AB/ });
+        expect(screen.queryByText(note)).toBeNull();
+        expect(screen.queryAllByText(ownWords)).toHaveLength(page ? 0 : 1);
+        await act(async () => {});
     });
 });
 

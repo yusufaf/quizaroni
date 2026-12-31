@@ -1,11 +1,11 @@
-import { betterAuth } from 'better-auth';
+import { BASE_ERROR_CODES, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import {
     APIError,
     createAuthMiddleware,
     getSessionFromCtx,
 } from 'better-auth/api';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, type SQL, sql } from 'drizzle-orm';
 import { normalizeEmail, PASSWORD_MAX, PASSWORD_MIN } from '../config';
 import type { Db } from '../db';
 import { sanitizeLogArg } from '../db/errors';
@@ -27,6 +27,12 @@ import { accountRemover, hasPassword } from '../users/delete-account';
 import { isPlaceholderEmail } from '../users/placeholder-email';
 import type { AgeCheck } from './age-check';
 import { displayName, NAME_MAX } from './display-name';
+import { oidcPlugin } from './oidc';
+import {
+    MICROSOFT_PROVIDER_ID,
+    OIDC_PROVIDER_ID,
+    SOCIAL_PROVIDER_IDS,
+} from './provider-ids';
 import type { SocialConfig } from './social-config';
 
 export const AUTH_BASE_PATH = '/api/auth';
@@ -122,7 +128,7 @@ function signUpMethod(
     }
     if (ctx?.path === SOCIAL_CALLBACK_PATH) {
         const id = ctx.params?.id;
-        if (id === 'google' || id === 'github') return id;
+        return SOCIAL_PROVIDER_IDS.find((known) => known === id) ?? 'other';
     }
     return 'other';
 }
@@ -258,6 +264,163 @@ function passwordChanged(cfg: AuthConfig, userId: string): void {
     }
 }
 
+function microsoftLinkOf(userId: string) {
+    return and(
+        eq(account.providerId, MICROSOFT_PROVIDER_ID),
+        eq(account.userId, userId)
+    );
+}
+
+/**
+ * Someone may have signed up through Microsoft with an address that isn't
+ * theirs. A password reset hands the account to whoever reads that mailbox, so
+ * the Microsoft sign-in and its sessions have to go. Called before the first
+ * password is stored, so if this fails the reset does too.
+ */
+function dropMicrosoftLink(db: Db, userId: string): void {
+    db.transaction((tx) => {
+        const owner = tx
+            .select({ emailVerified: user.emailVerified })
+            .from(user)
+            .where(eq(user.id, userId))
+            .get();
+        if (!owner || owner.emailVerified) return;
+        const dropped = tx
+            .delete(account)
+            .where(microsoftLinkOf(userId))
+            .returning({ id: account.id })
+            .all();
+        if (dropped.length === 0) return;
+        tx.delete(session).where(eq(session.userId, userId)).run();
+    });
+}
+
+function noLinkedAccount() {
+    return APIError.from('FORBIDDEN', {
+        code: 'signup_disabled',
+        message: 'No account is linked to that sign-in.',
+    });
+}
+
+function socialEmailInvalid() {
+    return APIError.from('FORBIDDEN', {
+        code: 'SOCIAL_EMAIL_INVALID',
+        message: 'The email on that account cannot be used here.',
+    });
+}
+
+/**
+ * Runs before Better Auth looks the email up. Anyone can put any address in a
+ * Microsoft token, so the answer must not tell an outsider which emails have
+ * accounts on an invite-only server, or which usernames exist on any server.
+ */
+function gateMicrosoftNewcomer(db: Db, idToken: string): void {
+    // Better Auth has already read this token and found its `oid`.
+    const { oid, email } = JSON.parse(
+        Buffer.from(idToken.split('.')[1] ?? '', 'base64url').toString()
+    ) as { oid: string; email?: unknown };
+    const known = db
+        .select({ id: account.id })
+        .from(account)
+        .where(
+            and(
+                eq(account.providerId, MICROSOFT_PROVIDER_ID),
+                eq(account.accountId, oid)
+            )
+        )
+        .get();
+    if (known) return;
+    if (!registrationOpen(db)) throw noLinkedAccount();
+    if (
+        typeof email === 'string' &&
+        email.trim().toLowerCase().endsWith('.invalid')
+    ) {
+        throw socialEmailInvalid();
+    }
+}
+
+function storedHash(db: Db, owner: SQL): string | null | undefined {
+    return db
+        .select({ hash: account.password })
+        .from(account)
+        .innerJoin(user, eq(user.id, account.userId))
+        .where(
+            and(
+                eq(account.providerId, 'credential'),
+                eq(account.accountId, account.userId),
+                owner
+            )
+        )
+        .get()?.hash;
+}
+
+// The hash each request goes by: the one in place when a password sign-in
+// began, or the one a password change stored. A second verification is needed
+// only when the stored hash is no longer that one.
+const hashOfRequest = new WeakMap<Request, string>();
+
+async function passwordStillCurrent(
+    db: Db,
+    userId: string,
+    request: Request | undefined,
+    password: unknown
+): Promise<boolean> {
+    const hash = storedHash(db, eq(user.id, userId));
+    if (!hash) return false;
+    if (request && hashOfRequest.get(request) === hash) return true;
+    return (
+        typeof password === 'string' &&
+        (await verifyPassword({ hash, password }))
+    );
+}
+
+/**
+ * Better Auth ends the sessions, then stores the new password whatever happened
+ * since it checked the current one. This stores it only over the hash it was
+ * checked against, so a reset that finished meanwhile stands, and a refused
+ * change ends no sessions.
+ */
+async function storeChangedPassword(
+    db: Db,
+    userId: string,
+    request: Request | undefined,
+    body: { currentPassword?: unknown; revokeOtherSessions?: unknown },
+    next: string
+): Promise<void> {
+    const { currentPassword: password, revokeOtherSessions } = body;
+    const hash = storedHash(db, eq(user.id, userId));
+    if (
+        !hash ||
+        typeof password !== 'string' ||
+        !(await verifyPassword({ hash, password }))
+    ) {
+        throw wrongCurrentPassword();
+    }
+    db.transaction((tx) => {
+        const stored = tx
+            .update(account)
+            .set({ password: next, updatedAt: new Date() })
+            .where(
+                and(
+                    eq(account.providerId, 'credential'),
+                    eq(account.userId, userId),
+                    eq(account.password, hash)
+                )
+            )
+            .returning({ id: account.id })
+            .all();
+        if (stored.length === 0) throw wrongCurrentPassword();
+        if (revokeOtherSessions === true) {
+            tx.delete(session).where(eq(session.userId, userId)).run();
+        }
+    });
+    if (request) hashOfRequest.set(request, next);
+}
+
+function wrongCurrentPassword() {
+    return APIError.from('BAD_REQUEST', BASE_ERROR_CODES.INVALID_PASSWORD);
+}
+
 function rejectUnchangedPassword(body: unknown): void {
     const { currentPassword, newPassword } = (body ?? {}) as {
         currentPassword?: unknown;
@@ -283,17 +446,12 @@ function authGate(db: Db, ageCheck: AgeCheck) {
         }
         if (ctx.path === SIGN_IN_PATH) {
             const identifier: unknown = ctx.body?.email;
-            if (typeof identifier === 'string' && !identifier.includes('@')) {
-                return {
-                    context: {
-                        body: {
-                            ...ctx.body,
-                            email: resolveSignInEmail(db, identifier),
-                        },
-                    },
-                };
-            }
-            return;
+            if (typeof identifier !== 'string') return;
+            const email = resolveSignInEmail(db, identifier);
+            const hash = storedHash(db, eq(user.email, email.toLowerCase()));
+            if (ctx.request && hash) hashOfRequest.set(ctx.request, hash);
+            if (email === identifier) return;
+            return { context: { body: { ...ctx.body, email } } };
         }
         if (ctx.path === CHANGE_PASSWORD_PATH) {
             rejectUnchangedPassword(ctx.body);
@@ -393,7 +551,7 @@ const authLogger = {
     },
 };
 
-function socialProviders(social: SocialConfig) {
+function socialProviders(db: Db, social: SocialConfig) {
     // Sign-up must be asked for (requestSignUp), and the ID-token sign-in
     // shortcut stays off so every sign-in runs the redirect flow.
     const shared = { disableImplicitSignUp: true, disableIdTokenSignIn: true };
@@ -406,6 +564,25 @@ function socialProviders(social: SocialConfig) {
             },
         }),
         ...(social.github && { github: { ...social.github, ...shared } }),
+        ...(social.microsoft && {
+            microsoft: {
+                ...social.microsoft,
+                ...shared,
+                prompt: 'select_account' as const,
+                // Only what the ID token needs: no Graph or offline access.
+                disableDefaultScope: true,
+                scope: ['openid', 'profile', 'email'],
+                disableProfilePhoto: true,
+                // Any tenant can put any address in its tokens, so an email
+                // from Microsoft must never reach an existing account.
+                mapProfileToUser: () => ({ emailVerified: false }),
+                // Stores nothing: it's the one hook before the email lookup.
+                getAccountFields: ({ idToken }: { idToken?: string }) => {
+                    gateMicrosoftNewcomer(db, idToken ?? '');
+                    return null;
+                },
+            },
+        }),
     };
 }
 
@@ -430,7 +607,8 @@ export function createAuth(cfg: AuthConfig) {
         // errorURL sends OAuth state errors to the login page, not to
         // Better Auth's /error page, which the server doesn't serve.
         onAPIError: { throw: true, errorURL: `${cfg.publicUrl}/login` },
-        socialProviders: socialProviders(cfg.social),
+        socialProviders: socialProviders(cfg.db, cfg.social),
+        plugins: cfg.social.oidc ? [oidcPlugin(cfg.social.oidc)] : [],
         account: {
             // Tokens are never stored or used, so a sign-in has nothing to refresh.
             updateAccountOnSignIn: false,
@@ -471,8 +649,12 @@ export function createAuth(cfg: AuthConfig) {
                 );
             },
             onPasswordReset: async ({ user: u }) => {
-                cfg.mailer.clearOutbox('password_reset', u.email);
+                // Better Auth ends the sessions before it stores the password,
+                // so a sign-in with the old one can land in between. First, so
+                // nothing below can prevent it.
+                cfg.db.delete(session).where(eq(session.userId, u.id)).run();
                 passwordChanged(cfg, u.id);
+                cfg.mailer.clearOutbox('password_reset', u.email);
             },
         },
         verification: { storeIdentifier: 'hashed' },
@@ -521,14 +703,30 @@ export function createAuth(cfg: AuthConfig) {
                     // the profile work.
                     before: async (u, ctx) => {
                         const social = ctx?.path === SOCIAL_CALLBACK_PATH;
-                        if (social && !u.emailVerified) {
+                        // Addresses under .invalid are this server's own:
+                        // placeholder accounts and unknown usernames.
+                        const email = normalizeEmail(u.email);
+                        if (social && (!email || email.endsWith('.invalid'))) {
+                            throw socialEmailInvalid();
+                        }
+                        // A Microsoft email is never verified; such an account
+                        // is no more trusted than an email sign-up.
+                        if (
+                            social &&
+                            !u.emailVerified &&
+                            ctx.params?.id !== MICROSOFT_PROVIDER_ID
+                        ) {
                             throw APIError.from('FORBIDDEN', {
                                 code: 'SOCIAL_EMAIL_UNVERIFIED',
                                 message:
                                     'The email on that account is not verified.',
                             });
                         }
-                        const open = registrationOpen(cfg.db);
+                        const open =
+                            registrationOpen(cfg.db) ||
+                            (social &&
+                                ctx.params?.id === OIDC_PROVIDER_ID &&
+                                cfg.social.oidc?.allowSignUp === true);
                         if (!open && social) {
                             throw APIError.from('FORBIDDEN', {
                                 code: 'REGISTRATION_CLOSED',
@@ -536,7 +734,7 @@ export function createAuth(cfg: AuthConfig) {
                                     'Registration on this server is invite-only.',
                             });
                         }
-                        // Covers the Google and GitHub callbacks, which
+                        // Covers the sign-in provider callbacks, which
                         // authGate can't: only here is it known that they
                         // create an account. Before the invite is claimed, so
                         // a refusal doesn't use it up.
@@ -558,6 +756,7 @@ export function createAuth(cfg: AuthConfig) {
                         return {
                             data: {
                                 ...u,
+                                email: email ?? u.email,
                                 name: social
                                     ? displayName(u.name, u.email)
                                     : u.name.trim(),
@@ -603,29 +802,92 @@ export function createAuth(cfg: AuthConfig) {
                     },
                     // A ban that landed between that check and the insert
                     // had no session to delete yet.
-                    after: async (s) => {
-                        if (!isBanned(cfg.db, s.userId)) return;
-                        cfg.db
-                            .delete(session)
-                            .where(eq(session.userId, s.userId))
-                            .run();
-                        throw accountBanned();
+                    after: async (s, ctx) => {
+                        if (isBanned(cfg.db, s.userId)) {
+                            cfg.db
+                                .delete(session)
+                                .where(eq(session.userId, s.userId))
+                                .run();
+                            throw accountBanned();
+                        }
+                        // Likewise a password reset that removed the Microsoft
+                        // link while this sign-in was under way.
+                        if (
+                            ctx?.path === SOCIAL_CALLBACK_PATH &&
+                            ctx.params?.id === MICROSOFT_PROVIDER_ID &&
+                            !cfg.db
+                                .select({ id: account.id })
+                                .from(account)
+                                .where(microsoftLinkOf(s.userId))
+                                .get()
+                        ) {
+                            cfg.db
+                                .delete(session)
+                                .where(eq(session.id, s.id))
+                                .run();
+                            throw noLinkedAccount();
+                        }
+                        // Or a password that changed after it was checked.
+                        const signingIn = ctx?.path === SIGN_IN_PATH;
+                        const changing = ctx?.path === CHANGE_PASSWORD_PATH;
+                        if (!signingIn && !changing) return;
+                        const password: unknown = signingIn
+                            ? ctx.body?.password
+                            : ctx.body?.newPassword;
+                        if (
+                            !(await passwordStillCurrent(
+                                cfg.db,
+                                s.userId,
+                                ctx.request,
+                                password
+                            ))
+                        ) {
+                            cfg.db
+                                .delete(session)
+                                .where(eq(session.id, s.id))
+                                .run();
+                            throw signingIn
+                                ? APIError.from(
+                                      'UNAUTHORIZED',
+                                      BASE_ERROR_CODES.INVALID_EMAIL_OR_PASSWORD
+                                  )
+                                : wrongCurrentPassword();
+                        }
                     },
+                },
+                // storeChangedPassword ends them, once the change is certain.
+                delete: {
+                    before: async (_s, ctx) =>
+                        ctx?.path === CHANGE_PASSWORD_PATH ? false : undefined,
                 },
             },
             account: {
                 create: {
-                    before: async (a) =>
-                        a.providerId === 'credential'
-                            ? undefined
-                            : { data: { ...a, ...OAUTH_TOKEN_FIELDS } },
-                },
-                // /change-password stores the new hash through updateAccount.
-                update: {
-                    after: async (a) => {
-                        if (a?.providerId === 'credential') {
-                            passwordChanged(cfg, a.userId);
+                    before: async (a) => {
+                        if (a.providerId === 'credential') {
+                            dropMicrosoftLink(cfg.db, a.userId);
+                            return;
                         }
+                        return { data: { ...a, ...OAUTH_TOKEN_FIELDS } };
+                    },
+                },
+                update: {
+                    // Returning false skips Better Auth's own update.
+                    before: async (a, ctx) => {
+                        if (ctx?.path !== CHANGE_PASSWORD_PATH) return;
+                        const userId = ctx.context.session?.user.id;
+                        if (!userId || !a.password) {
+                            throw wrongCurrentPassword();
+                        }
+                        await storeChangedPassword(
+                            cfg.db,
+                            userId,
+                            ctx.request,
+                            ctx.body ?? {},
+                            a.password
+                        );
+                        passwordChanged(cfg, userId);
+                        return false;
                     },
                 },
             },

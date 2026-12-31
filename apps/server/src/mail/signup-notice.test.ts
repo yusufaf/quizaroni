@@ -58,6 +58,8 @@ describe('signupNoticeMessage', () => {
             /Signed up with: (.*)/.exec(messageFor(method).text)?.[1];
         expect(label('google')).toBe('Google');
         expect(label('github')).toBe('GitHub');
+        expect(label('microsoft')).toBe('Microsoft');
+        expect(label('oidc')).toBe('single sign-on');
         expect(label('email')).toBe('email and password');
         expect(label('invite')).toBe('email and password (invite link)');
         expect(label('other')).toBe('another method');

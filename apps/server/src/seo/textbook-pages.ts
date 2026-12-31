@@ -3,6 +3,7 @@ import {
     type TextbookList,
     type TextbookSummary,
     chapterName,
+    isPhrasebook,
     publisherOf,
 } from '@quizaroni/shared-types';
 import { escapeHtml, withPageTags } from './pages';
@@ -37,7 +38,14 @@ export function renderTextbooksShell(
     origin: string
 ): string {
     const books = allBooks(bookList);
-    const description = `Free flashcards from ${count(books.length, 'open textbook')}, chapter by chapter.`;
+    const phrasebooks = books.filter(({ credit }) => isPhrasebook(credit));
+    const sources = [
+        count(books.length - phrasebooks.length, 'open textbook'),
+        ...(phrasebooks.length > 0
+            ? [count(phrasebooks.length, 'phrasebook')]
+            : []),
+    ].join(' and ');
+    const description = `Free flashcards from ${sources}, chapter by chapter.`;
     return withText(
         withPageTags(html, origin, {
             title: 'Textbook flashcards',
@@ -63,7 +71,10 @@ const creditLine = ({ credit, languages }: Textbook): string => {
     const author = [credit.authors, publisherOf(credit)]
         .filter(Boolean)
         .join(', ');
-    return `<p>Includes ${languages ? 'words' : 'key terms'} from ${link(credit.url, credit.title)} by ${escapeHtml(author)}, adapted into flashcards. ${link(credit.licenseUrl, credit.license)}.</p>`;
+    const note = isPhrasebook(credit)
+        ? '<p>Written by Wikivoyage volunteers. Not checked by a teacher.</p>'
+        : '';
+    return `<p>Includes ${languages ? 'words' : 'key terms'} from ${link(credit.url, credit.title)} by ${escapeHtml(author)}, adapted into flashcards. ${link(credit.licenseUrl, credit.license)}.</p>${note}`;
 };
 
 /** A book's page, with its chapters and credit. */
@@ -82,7 +93,7 @@ export function renderTextbookShell(
     return withText(
         withPageTags(html, origin, {
             title: heading,
-            description: `Learn the ${content} of ${title}: ${summary}, adapted from the ${publisher} textbook.`,
+            description: `Learn the ${content} of ${title}: ${summary}, adapted from the ${publisher} ${isPhrasebook(credit) ? 'phrasebook' : 'textbook'}.`,
             path,
             type: 'website',
             imageAlt: `Quizaroni flashcards: ${title}`,
@@ -92,9 +103,7 @@ export function renderTextbookShell(
             `<p>${summary}.</p>`,
             creditLine(book),
             list(
-                chapters.map((c) =>
-                    link(`${path}/${c.number}`, chapterName(c))
-                )
+                chapters.map((c) => link(`${path}/${c.number}`, chapterName(c)))
             ),
         ]
     );

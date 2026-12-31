@@ -10,6 +10,8 @@ describe('oauthErrorMessage', () => {
         ['account_not_linked', 'errors.accountNotLinked'],
         ['signup_disabled', 'errors.noLinkedAccount'],
         ['SOCIAL_EMAIL_UNVERIFIED', 'errors.socialEmailUnverified'],
+        ['SOCIAL_EMAIL_INVALID', 'errors.socialNoEmail'],
+        ['email_not_found', 'errors.socialNoEmail'],
         ['access_denied', 'errors.socialCancelled'],
         ['REGISTRATION_CLOSED', 'errors.registrationClosed'],
         ['INVITE_INVALID', 'errors.inviteInvalid'],
@@ -34,6 +36,11 @@ describe('oauthErrorMessage', () => {
 });
 
 describe('authErrorMessage', () => {
+    it('blames the provider, not the connection, when the provider is down', () => {
+        const err = new AuthRequestError(404, 'x', 'PROVIDER_NOT_FOUND');
+        expect(authErrorMessage(err, t)).toBe('errors.socialFailed');
+    });
+
     it('does not read inherited keys as error codes', () => {
         for (const code of ['constructor', '__proto__', 'toString']) {
             const err = new AuthRequestError(403, 'x', code);

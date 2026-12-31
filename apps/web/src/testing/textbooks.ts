@@ -1,5 +1,5 @@
 import type { Textbook, TextbookList } from '@quizaroni/shared-types';
-import { bookCredit, SPANISH_CREDIT } from './textbookCredits';
+import { bookCredit, PHRASEBOOK_CREDIT, SPANISH_CREDIT } from './textbookCredits';
 
 const chapter = (number: number, title: string, skipped = 0) => ({
     number,
@@ -50,6 +50,16 @@ export const testCourse: Textbook = {
             cards: [{ term: 'el libro', definition: 'book' }],
         },
     ],
+};
+
+/** Two sections of a phrasebook, which have no labels. */
+export const testPhrasebook: Textbook = {
+    slug: 'french-phrasebook',
+    title: 'French phrasebook',
+    subject: 'languages',
+    credit: PHRASEBOOK_CREDIT,
+    languages: { termLanguage: 'fr', definitionLanguage: 'en' },
+    chapters: [chapter(1, 'Basics'), chapter(2, 'Problems')],
 };
 
 export const testBookList: TextbookList = {

@@ -46,6 +46,19 @@ describe('useAuthProviders', () => {
         expect(fetch.mock.calls[0]![0]).toBe('/api/auth/providers');
     });
 
+    it('passes on the OIDC name and sign-up rule', async () => {
+        const answer = {
+            providers: ['oidc'],
+            registrationOpen: false,
+            ageCheck: 'off',
+            oidcName: 'School login',
+            oidcSignUp: true,
+        };
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(200, answer)));
+        const { result } = render();
+        await waitFor(() => expect(result.current).toEqual(answer));
+    });
+
     it('drops providers this version does not know', async () => {
         vi.stubGlobal(
             'fetch',

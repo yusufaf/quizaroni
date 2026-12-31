@@ -108,7 +108,9 @@
         "methods": {
             "password": "Mot de passe",
             "google": "Google",
-            "github": "GitHub"
+            "github": "GitHub",
+            "microsoft": "Microsoft",
+            "oidc": "Authentification unique"
         },
         "sets_one": "{{count}} liste",
         "sets_other": "{{count}} listes",

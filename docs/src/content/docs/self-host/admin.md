@@ -74,11 +74,11 @@ Student accounts that a teacher created have no email of their own, so none is s
 2. **Also hide their public sets** is ticked. These are the sets on **Explore** and the ones shared by link. Clear it to leave them as they are.
 3. Select **Ban**.
 
-They're signed out everywhere at once and can't sign in, with a password or with Google or GitHub. After entering the right password, they see a message that the account is banned and to contact you. Their account, study sets and classes are kept, and their Google Drive backups pause.
+They're signed out everywhere at once and can't sign in, with a password or with a [sign-in provider](/self-host/sign-in-providers/). After entering the right password, they see a message that the account is banned and to contact you. Their account, study sets and classes are kept, and their Google Drive backups pause.
 
 To let them back in, select **Unban**. Sets you hid stay hidden: bring each one back with `quizaroni hide --clear`, using the ids in the server log.
 
-A ban applies to the account, not the person. If registration is open or they have an invite, they can sign up with another email address.
+A ban applies to the account, not the person. If registration is open or they have an invite, they can sign up with another email address. The same goes for another account at a [single sign-on](/self-host/sign-in-providers/#who-gets-an-account) provider that's allowed to create accounts.
 
 ### Delete an account
 

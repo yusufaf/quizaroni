@@ -13,6 +13,7 @@ export const CreateTabLayout = ({
     submitLabel = 'Create',
     previewComponent,
     additionalContent,
+    autoFocus = true,
 }: CreateTabLayoutProps) => {
     const handleKeyPress = (e: React.KeyboardEvent) => {
         if (e.key === 'Enter' && !errorInfo && value.trim()) {
@@ -30,7 +31,7 @@ export const CreateTabLayout = ({
                 onChange={(e) => onChange(e.target.value)}
                 error={Boolean(errorInfo)}
                 helperText={errorInfo?.helperText}
-                autoFocus
+                autoFocus={autoFocus}
                 onKeyDown={handleKeyPress}
             />
 

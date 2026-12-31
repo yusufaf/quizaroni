@@ -88,7 +88,7 @@ When `false`, **Publish to Explore** is gone, sets already published drop out of
 
 Flag: `--min-age <number>`. Default `0` (off). A whole number up to 99. **Create an account** first asks for birth month and year, and refuses anyone younger than this. That browser can't try again for a day.
 
-It covers sign-up by email, by invite link, and with Google or GitHub. It doesn't ask the first admin, imported accounts, accounts a teacher creates for students, or anyone who already has an account.
+It covers sign-up by email, by invite link, and with a [sign-in provider](/self-host/sign-in-providers/). It can't be used with `QZ_OIDC_ALLOW_SIGNUP`. It doesn't ask the first admin, imported accounts, accounts a teacher creates for students, or anyone who already has an account.
 
 The birth month and year aren't stored or logged; the account keeps only the time the check passed. Because the day isn't asked, someone counts as old enough from the month after their birthday month. People give their own answer, and nothing verifies it.
 
@@ -194,7 +194,7 @@ An address that gets the feedback users send from the app's **Submit Feedback** 
 
 An address to email when someone reports a public set. Needs SMTP. Off when unset: reports then show up only on the [admin page](/self-host/admin/#reports). See [Email](/self-host/email/#report-notices).
 
-## Sign in with Google or GitHub
+## Sign in with Google, GitHub or Microsoft
 
 Environment only, and optional. Each provider needs both its id and its secret. See [Sign-in providers](/self-host/sign-in-providers/).
 
@@ -213,3 +213,39 @@ The client id of a GitHub OAuth App.
 ### `QZ_GITHUB_CLIENT_SECRET`
 
 Its client secret. Set the app's callback URL to `<public URL>/api/auth/callback/github`.
+
+### `QZ_MICROSOFT_CLIENT_ID`
+
+The application (client) ID of a Microsoft Entra app registration.
+
+### `QZ_MICROSOFT_CLIENT_SECRET`
+
+Its client secret. Register `<public URL>/api/auth/callback/microsoft` as a redirect URI.
+
+## Single sign-on
+
+Environment only, and optional. Needs the issuer, the id and the secret together. See [Single sign-on](/self-host/sign-in-providers/#single-sign-on-openid-connect).
+
+### `QZ_OIDC_ISSUER`
+
+The issuer URL of your OpenID Connect provider, such as `https://id.example.org/realms/quiz`. It must be HTTPS, except on `localhost`.
+
+### `QZ_OIDC_CLIENT_ID`
+
+The client id Quizaroni has at the provider.
+
+### `QZ_OIDC_CLIENT_SECRET`
+
+Its client secret. Register `<public URL>/api/auth/callback/oidc` as a redirect URI.
+
+### `QZ_OIDC_NAME`
+
+Default `SSO`. The name on the button: `School login` gives **Continue with School login**. Up to 40 characters.
+
+### `QZ_OIDC_TRUST_EMAIL`
+
+Default `false`. When `true`, an email counts as verified if the provider doesn't say whether it is. If the provider says it isn't, that stands. Turn this on only if people can't choose their own email address at the provider, when registering or later: see [Verified emails](/self-host/sign-in-providers/#verified-emails).
+
+### `QZ_OIDC_ALLOW_SIGNUP`
+
+Default `false`. When `true`, anyone the provider lets in gets an account, even on an invite-only server. Can't be used with [`QZ_MIN_AGE`](#qz_min_age), because those accounts are created without asking for a birth date.

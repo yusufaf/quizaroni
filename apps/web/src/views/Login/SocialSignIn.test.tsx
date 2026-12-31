@@ -7,7 +7,7 @@ import {
     it,
     vi,
 } from 'vite-plus/test';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('react-i18next', () => ({
@@ -20,7 +20,12 @@ vi.mock('react-i18next', () => ({
 
 const providers = vi.hoisted(() => ({
     value: undefined as
-        | { providers: string[]; registrationOpen: boolean }
+        | {
+              providers: string[];
+              registrationOpen: boolean;
+              oidcName?: string;
+              oidcSignUp?: boolean;
+          }
         | undefined,
 }));
 vi.mock('state/api/authProvidersAPI', () => ({
@@ -102,6 +107,55 @@ describe('SocialSignIn', () => {
             })
         ).toBeTruthy();
         expect(screen.getByText('social.or')).toBeTruthy();
+    });
+
+    it('offers Microsoft', () => {
+        providers.value = { providers: ['microsoft'], registrationOpen: true };
+        renderSocial('signup');
+        expect(
+            screen.getByRole('button', {
+                name: 'social.continueWith:{"provider":"Microsoft"}',
+            })
+        ).toBeTruthy();
+    });
+
+    it('names the OIDC button as the server says, or SSO', () => {
+        providers.value = {
+            providers: ['oidc'],
+            registrationOpen: false,
+            oidcName: 'School login',
+        };
+        renderSocial();
+        const button = screen.getByRole('button', {
+            name: 'social.continueWith:{"provider":"School login"}',
+        });
+        expect(
+            button.querySelector('svg')?.getAttribute('aria-hidden')
+        ).toBe('true');
+        cleanup();
+        providers.value = { providers: ['oidc'], registrationOpen: false };
+        renderSocial();
+        expect(
+            screen.getByRole('button', {
+                name: 'social.continueWith:{"provider":"SSO"}',
+            })
+        ).toBeTruthy();
+    });
+
+    it('offers only OIDC sign-up while registration is closed, and only when the server allows it', () => {
+        const closed = {
+            providers: ['google', 'oidc'],
+            registrationOpen: false,
+        };
+        providers.value = { ...closed, oidcSignUp: true };
+        renderSocial('signup');
+        expect(
+            screen.getAllByRole('button').map((b) => b.textContent)
+        ).toEqual(['social.continueWith:{"provider":"SSO"}']);
+        cleanup();
+        providers.value = { ...closed, oidcSignUp: false };
+        renderSocial('signup');
+        expect(screen.queryByRole('button')).toBeNull();
     });
 
     it('shows only the configured providers', () => {

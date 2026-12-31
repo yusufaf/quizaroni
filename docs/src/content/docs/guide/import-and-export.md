@@ -155,6 +155,8 @@ If the import page says the download doesn't include study sets, download it aga
 6. Select **Import 3 cards** (the number matches what you ticked).
 7. Select **Save Changes**. Imported cards are added to the editor, and aren't saved until you do.
 
+The preview warns you if the cards would give the set two licenses that can't be combined, CC BY-SA 4.0 and CC BY-NC-SA 4.0. Such a set can't be [on Explore](/guide/explore/#publish-a-set) or shared by link, and its credits can't be removed. If it's already on **Explore** or has a share link, saving takes it off and turns the link off. Import the cards into a separate set instead.
+
 ![The Import Cards dialog showing the "Preview your cards" step and "Found 3 cards", with a Term and Definition column, every row ticked, and the Import 3 cards button.](../../../assets/guide/import.png)
 
 ## Download a set

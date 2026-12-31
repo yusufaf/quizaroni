@@ -1,4 +1,4 @@
-import type { SocialProvider } from 'shared/auth/session/sessionClient';
+import type { SocialProvider } from 'shared/auth/session/providers';
 import type { StudyMode } from 'shared/types';
 import type { ImportFormat } from 'shared/utilities/importUtils';
 import { UMAMI_BEFORE_SEND } from './redact';
