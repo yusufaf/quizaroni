@@ -30,11 +30,14 @@ const HelpTooltip = ({ label, text }: Props) => {
             event.stopPropagation();
             setOpen(false);
         };
-        document.addEventListener('keydown', onKeyDown, { capture: true });
-        return () =>
-            document.removeEventListener('keydown', onKeyDown, {
-                capture: true,
-            });
+        // The icon may scroll out of view and leave its text behind.
+        const onScroll = () => setOpen(false);
+        document.addEventListener('keydown', onKeyDown, true);
+        document.addEventListener('scroll', onScroll, true);
+        return () => {
+            document.removeEventListener('keydown', onKeyDown, true);
+            document.removeEventListener('scroll', onScroll, true);
+        };
     }, [open]);
 
     return (
@@ -47,16 +50,6 @@ const HelpTooltip = ({ label, text }: Props) => {
                     onClose={close}
                     disableTouchListener
                     placement="top"
-                    slotProps={{
-                        popper: {
-                            sx: {
-                                // Its icon has scrolled out of view.
-                                '&[data-popper-reference-hidden]': {
-                                    visibility: 'hidden',
-                                },
-                            },
-                        },
-                    }}
                 >
                     <IconButton
                         size="small"

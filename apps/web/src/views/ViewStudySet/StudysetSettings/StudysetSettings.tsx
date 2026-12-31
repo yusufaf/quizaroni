@@ -111,7 +111,9 @@ const StudysetSettings = ({ open, onClose, studyset }: Props) => {
                     <FlexColumn style={{ gap: '1rem', marginTop: '0.5rem' }}>
                         <SettingsToggle
                             label={t('studysetSettings.notesDrawerAlignment')}
-                            help={t('studysetSettings.help.notesDrawerAlignment')}
+                            help={t(
+                                'studysetSettings.help.notesDrawerAlignment'
+                            )}
                             options={NOTES_DRAWER_POSITIONS_OPTIONS}
                             selectedValue={
                                 studyset?.metadata?.notesDrawerPosition

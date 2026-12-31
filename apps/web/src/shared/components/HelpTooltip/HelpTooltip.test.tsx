@@ -23,9 +23,8 @@ const renderInDialog = () => {
     return screen.getByRole('button', { name: 'About Card Count' });
 };
 
-// `hidden`: jsdom has no layout, so the icon counts as scrolled out of view.
 const waitUntilClosed = () =>
-    vi.waitFor(() => expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull());
+    vi.waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
 
 const pressEscape = () =>
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
@@ -39,7 +38,7 @@ describe('HelpTooltip', () => {
         expect(document.getElementById(id)!.textContent).toBe(
             'How many cards.'
         );
-        expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();
+        expect(screen.queryByRole('tooltip')).toBeNull();
     });
 
     it('opens on click, stays open on another, and closes on one outside', async () => {
@@ -47,10 +46,18 @@ describe('HelpTooltip', () => {
         // ClickAwayListener ignores clicks until the task after it mounts.
         await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
         fireEvent.click(button);
-        expect(screen.getByRole('tooltip', { hidden: true }).textContent).toBe('How many cards.');
+        expect(screen.getByRole('tooltip').textContent).toBe('How many cards.');
         fireEvent.click(button);
-        expect(screen.getByRole('tooltip', { hidden: true })).toBeTruthy();
+        expect(screen.getByRole('tooltip')).toBeTruthy();
         fireEvent.click(screen.getByText('Other'));
+        await waitUntilClosed();
+    });
+
+    it('closes when the dialog scrolls', async () => {
+        const button = renderInDialog();
+        fireEvent.click(button);
+        expect(screen.getByRole('tooltip')).toBeTruthy();
+        fireEvent.scroll(screen.getByRole('dialog'));
         await waitUntilClosed();
     });
 
@@ -58,7 +65,7 @@ describe('HelpTooltip', () => {
         const button = renderInDialog();
         fireEvent.keyDown(document.body, { key: 'Tab' });
         act(() => button.focus());
-        await screen.findByRole('tooltip', { hidden: true });
+        await screen.findByRole('tooltip');
 
         pressEscape();
         await waitUntilClosed();
@@ -71,7 +78,7 @@ describe('HelpTooltip', () => {
     it('opens on hover, and Escape leaves the dialog open with the focus elsewhere', async () => {
         const button = renderInDialog();
         fireEvent.mouseOver(button);
-        await screen.findByRole('tooltip', { hidden: true });
+        await screen.findByRole('tooltip');
         expect(document.activeElement).not.toBe(button);
 
         pressEscape();
