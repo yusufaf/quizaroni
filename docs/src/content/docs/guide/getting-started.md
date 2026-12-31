@@ -16,7 +16,9 @@ Quizaroni runs in your browser. Use the public instance at [quizaroni.com](https
 
 If the server shows **This server is invite-only. Ask an admin for an invite.**, you need an invite link from the server's admin. Opening it shows **You've been invited to this server. Create your account below.**
 
-If the server offers them, you can also select **Continue with Google** or **Continue with GitHub** instead of filling in the form. The birth date question, if there is one, still comes first.
+If the server offers them, you can also select **Continue with Google**, **Continue with GitHub** or **Continue with Microsoft** instead of filling in the form. The birth date question, if there is one, still comes first.
+
+Your school or organization may have its own sign-in, with its own name on the button, such as **Continue with SSO**. If **Create an account** doesn't offer it, use it on the **Log in** page.
 
 ## Sign in
 

@@ -52,6 +52,22 @@ describe('startSocialSignIn', () => {
         });
     });
 
+    it.each([
+        'https://id.example.org/authorize?state=abc',
+        'http://localhost:8080/authorize?state=abc',
+        'http://127.0.0.1:8080/authorize?state=abc',
+        'http://[::1]:8080/authorize?state=abc',
+    ])('takes the OIDC provider to %s', async (url) => {
+        fetchMock.mockResolvedValue(respond({ url }));
+        expect(
+            await startSocialSignIn({
+                provider: 'oidc',
+                callbackURL: '/',
+                errorCallbackURL: '/login',
+            })
+        ).toBe(url);
+    });
+
     it('sends requestSignUp only when asked', async () => {
         fetchMock.mockResolvedValue(respond({ url: GITHUB_URL }));
         await startSocialSignIn({
@@ -79,6 +95,13 @@ describe('startSocialSignIn', () => {
         ['google', 'not a url'],
         ['google', 42],
         ['google', undefined],
+        ['microsoft', GOOGLE_URL],
+        ['microsoft', 'https://login.microsoftonline.com.evil.example/a'],
+        ['oidc', 'javascript:alert(1)'],
+        ['oidc', 'data:text/html,x'],
+        ['oidc', 'http://id.example.org/auth'],
+        ['oidc', 'http://localhost.example.org/auth'],
+        ['oidc', '/relative'],
     ] as const)(
         'refuses an unexpected URL for %s: %j',
         async (provider, url) => {

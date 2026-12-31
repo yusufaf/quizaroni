@@ -32,7 +32,12 @@ import {
     useRef,
     useState,
 } from 'react';
-import type { SetLanguages, TextbookCredit } from '@quizaroni/shared-types';
+import {
+    hasLicenseConflict,
+    mergeTextbookCredits,
+    type SetLanguages,
+    type TextbookCredit,
+} from '@quizaroni/shared-types';
 import type { Card, CardProgress } from 'shared/types';
 import {
     processImport,
@@ -106,6 +111,7 @@ type Props =
               languages?: SetLanguages
           ) => void;
           existingCards?: Card[];
+          existingCredits?: TextbookCredit[];
       }
     // Makes new sets. Renders plain page sections, works out the format of a
     // file by itself, and leaves the last step to the parent.
@@ -257,6 +263,8 @@ const ImportFlow = (props: Props) => {
     const onImport = props.mode === 'append' ? props.onImport : undefined;
     const existingCards =
         (props.mode === 'append' && props.existingCards) || NO_CARDS;
+    const existingCredits =
+        props.mode === 'append' ? props.existingCredits : undefined;
     const { t } = useTranslation();
     const [jsonInputText, setJsonInputText] = useState<string>('');
     const [selectedFileName, setSelectedFileName] = useState<string | null>(
@@ -1159,6 +1167,15 @@ const ImportFlow = (props: Props) => {
     const hintId = useId();
     const liveErrorId = useId();
 
+    // Even if the set already has both licenses, since that may not be saved
+    // yet. Cards without a credit have no part in it.
+    const hasConflict =
+        !isCreate &&
+        previewSource?.credits !== undefined &&
+        hasLicenseConflict(
+            mergeTextbookCredits(existingCredits, previewSource.credits)
+        );
+
     let statusText = '';
     if (isPreviewStep) {
         statusText = [
@@ -1186,6 +1203,7 @@ const ImportFlow = (props: Props) => {
             filesLeftOut > 0 &&
                 t('import.filesLeftOut', { count: filesLeftOut }),
             emptySets > 0 && t('import.emptySetsLeftOut', { count: emptySets }),
+            hasConflict && t('create.importLicenseConflict'),
         ]
             .filter(Boolean)
             .join('. ');
@@ -1280,6 +1298,11 @@ const ImportFlow = (props: Props) => {
                                     </>
                                 )}
                             </Typography>
+                            {hasConflict && (
+                                <Alert severity="warning" role="none">
+                                    {t('create.importLicenseConflict')}
+                                </Alert>
+                            )}
                             {rowErrors.length > 0 && (
                                 <ImportRowErrorList errors={rowErrors} />
                             )}

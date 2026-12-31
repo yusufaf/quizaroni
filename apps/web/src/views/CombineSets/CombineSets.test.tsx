@@ -5,6 +5,11 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import type { TextbookCredit } from '@quizaroni/shared-types';
 import { Studyset } from 'shared/types';
 import { HttpError } from 'state/api/apiClient';
+import {
+    bookCredit,
+    PHRASEBOOK_CREDIT,
+    SPANISH_CREDIT,
+} from '../../testing/textbookCredits';
 import CombineSets from './CombineSets';
 
 const theme = createTheme();
@@ -148,6 +153,50 @@ describe('CombineSets', () => {
             credit('biology-2e'),
             credit('chemistry-2e'),
         ]);
+        delete SET_A.credits;
+        delete SET_B.credits;
+    });
+
+    it('warns while the chosen sets have licenses that conflict', async () => {
+        SET_A.credits = [PHRASEBOOK_CREDIT];
+        SET_B.credits = [bookCredit('biology-2e')];
+        createMock.mockImplementation(async (s: { studysetUUID: string }) => ({
+            studyset: { studysetUUID: s.studysetUUID },
+        }));
+        render(
+            <ThemeProvider theme={theme}>
+                <CombineSets />
+            </ThemeProvider>
+        );
+        const press = (name: string, index = 0) =>
+            fireEvent.click(screen.getAllByRole('button', { name })[index]!);
+        const warning = () => screen.queryByText('combineSets.licenseConflict');
+        expect(warning()).toBeNull();
+        press('combineSets.addSet');
+        expect(warning()?.closest('[role="alert"]')).toBeTruthy();
+        press('combineSets.removeSet', 1);
+        expect(warning()).toBeNull();
+
+        press('combineSets.addSet');
+        fireEvent.click(combineButton());
+        await waitFor(() => expect(navigateSpy).toHaveBeenCalled());
+        delete SET_A.credits;
+        delete SET_B.credits;
+    });
+
+    it('has no warning for licenses that go together', () => {
+        SET_A.credits = [PHRASEBOOK_CREDIT];
+        SET_B.credits = [SPANISH_CREDIT];
+        render(
+            <ThemeProvider theme={theme}>
+                <CombineSets />
+            </ThemeProvider>
+        );
+        fireEvent.click(
+            screen.getByRole('button', { name: 'combineSets.addSet' })
+        );
+        expect(combineButton().disabled).toBe(false);
+        expect(screen.queryByText('combineSets.licenseConflict')).toBeNull();
         delete SET_A.credits;
         delete SET_B.credits;
     });

@@ -103,6 +103,37 @@ test("a course's lessons can be found, with their words", async () => {
     }
 });
 
+test('a phrasebook says who wrote it', async () => {
+    const site = await setup();
+    const french = {
+        ...spanish,
+        authors: [],
+        license: {
+            name: 'CC BY-SA 4.0',
+            url: 'https://creativecommons.org/licenses/by-sa/4.0/',
+        },
+        url: 'https://en.wikivoyage.org/wiki/French_phrasebook',
+        termLanguage: 'fr',
+    };
+    site.bodies['index.json'] = {
+        ...index(summary('a')),
+        languageBooks: [summary('french', french), summary('spanish', spanish)],
+    };
+    site.bodies['books/french.json'] = book('french', french);
+    site.bodies['books/spanish.json'] = book('spanish', spanish);
+    const note = 'Written by Wikivoyage volunteers. Not checked by a teacher.';
+    for (const path of ['/textbooks/french', '/textbooks/french/1']) {
+        expect((await open(path)).html).toContain(note);
+    }
+    expect((await open('/textbooks')).html).toContain(
+        'from 2 open textbooks and 1 phrasebook, chapter by chapter'
+    );
+    expect((await open('/textbooks/french')).html).toContain(
+        'adapted from the Wikivoyage phrasebook.'
+    );
+    expect((await open('/textbooks/spanish')).html).not.toContain(note);
+});
+
 test('a course that fails takes only its own lessons along', async () => {
     const warn = spyOn(console, 'warn').mockImplementation(() => {});
     const partly = await setup();

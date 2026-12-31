@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { ConfigError, USAGE } from '../config';
 import {
     describeSocial,
+    OIDC_NAME_MAX,
     parseSocialConfig,
     SOCIAL_ENV_VARS,
     socialProviderIds,
@@ -15,9 +16,17 @@ const SECRET = ['s3cret', 'VALUE', 'xyz'].join('-');
 const google = { QZ_GOOGLE_CLIENT_ID: ID, QZ_GOOGLE_CLIENT_SECRET: SECRET };
 const github = { QZ_GITHUB_CLIENT_ID: ID, QZ_GITHUB_CLIENT_SECRET: SECRET };
 
-function configError(env: Record<string, string | undefined>): ConfigError {
+const microsoft = {
+    QZ_MICROSOFT_CLIENT_ID: ID,
+    QZ_MICROSOFT_CLIENT_SECRET: SECRET,
+};
+
+function configError(
+    env: Record<string, string | undefined>,
+    minAge?: number
+): ConfigError {
     try {
-        parseSocialConfig(env);
+        parseSocialConfig(env, minAge);
     } catch (err) {
         if (err instanceof ConfigError) return err;
         throw err;
@@ -44,9 +53,14 @@ describe('parseSocialConfig', () => {
         expect(parseSocialConfig(github)).toEqual({
             github: { clientId: ID, clientSecret: SECRET },
         });
+        expect(parseSocialConfig(microsoft)).toEqual({
+            microsoft: { clientId: ID, clientSecret: SECRET },
+        });
         expect(
-            socialProviderIds(parseSocialConfig({ ...google, ...github }))
-        ).toEqual(['google', 'github']);
+            socialProviderIds(
+                parseSocialConfig({ ...microsoft, ...google, ...github })
+            )
+        ).toEqual(['google', 'github', 'microsoft']);
     });
 
     test('trims values', () => {
@@ -79,12 +93,116 @@ describe('parseSocialConfig', () => {
             { QZ_GOOGLE_CLIENT_SECRET: SECRET },
             { QZ_GITHUB_CLIENT_ID: ID },
             { QZ_GITHUB_CLIENT_SECRET: SECRET },
+            { QZ_MICROSOFT_CLIENT_ID: ID },
+            { QZ_MICROSOFT_CLIENT_SECRET: SECRET },
         ];
         for (const env of cases) {
             const { message } = configError(env);
             expect(message).not.toContain(ID);
             expect(message).not.toContain(SECRET);
         }
+    });
+});
+
+describe('parseSocialConfig: OIDC', () => {
+    const oidc = {
+        QZ_OIDC_ISSUER: 'https://id.example.org/realms/quiz',
+        QZ_OIDC_CLIENT_ID: ID,
+        QZ_OIDC_CLIENT_SECRET: SECRET,
+    };
+
+    test('is off by default in every way that widens access', () => {
+        expect(parseSocialConfig(oidc)).toEqual({
+            oidc: {
+                issuer: 'https://id.example.org/realms/quiz',
+                clientId: ID,
+                clientSecret: SECRET,
+                name: 'SSO',
+                trustEmail: false,
+                allowSignUp: false,
+            },
+        });
+    });
+
+    test('reads the name and flags; a blank name keeps the default', () => {
+        const parsed = parseSocialConfig({
+            ...oidc,
+            QZ_OIDC_NAME: '  School login ',
+            QZ_OIDC_TRUST_EMAIL: 'true',
+            QZ_OIDC_ALLOW_SIGNUP: 'yes',
+        }).oidc;
+        expect(parsed).toMatchObject({
+            name: 'School login',
+            trustEmail: true,
+            allowSignUp: true,
+        });
+        expect(
+            parseSocialConfig({ ...oidc, QZ_OIDC_NAME: '   ' }).oidc?.name
+        ).toBe('SSO');
+    });
+
+    test('the issuer, id and secret go together', () => {
+        for (const missing of Object.keys(oidc)) {
+            const { message } = configError({ ...oidc, [missing]: '' });
+            expect(message).toContain('must be set together');
+            expect(message).not.toContain(ID);
+            expect(message).not.toContain(SECRET);
+        }
+    });
+
+    test.each([
+        ['https://id.example.org', 'https://id.example.org'],
+        ['https://ID.example.org/a/', 'https://id.example.org/a'],
+        ['http://localhost:8080/realms/q', 'http://localhost:8080/realms/q'],
+        ['http://127.0.0.1:8080', 'http://127.0.0.1:8080'],
+        ['http://[::1]:8080', 'http://[::1]:8080'],
+    ])('accepts the issuer %s', (value, issuer) => {
+        expect(
+            parseSocialConfig({ ...oidc, QZ_OIDC_ISSUER: value }).oidc?.issuer
+        ).toBe(issuer);
+    });
+
+    test.each([
+        'id.example.org',
+        'http://id.example.org',
+        'http://localhost.example.org',
+        'ftp://localhost',
+        'https://id.example.org/?a=b',
+        'https://id.example.org/#a',
+        'https://user:pw@id.example.org',
+    ])('refuses the issuer %s', (value) => {
+        expect(configError({ ...oidc, QZ_OIDC_ISSUER: value }).message).toContain(
+            'QZ_OIDC_ISSUER must be'
+        );
+    });
+
+    test('refuses a long or multi-line name and a flag that is not one', () => {
+        for (const QZ_OIDC_NAME of ['x'.repeat(OIDC_NAME_MAX + 1), 'a\nb']) {
+            expect(configError({ ...oidc, QZ_OIDC_NAME }).message).toContain(
+                'QZ_OIDC_NAME'
+            );
+        }
+        expect(
+            configError({ ...oidc, QZ_OIDC_TRUST_EMAIL: 'maybe' }).message
+        ).toContain('QZ_OIDC_TRUST_EMAIL');
+    });
+
+    test('allowing sign-up needs the age check off', () => {
+        const env = { ...oidc, QZ_OIDC_ALLOW_SIGNUP: 'true' };
+        expect(configError(env, 13).message).toContain('QZ_MIN_AGE');
+        expect(parseSocialConfig(env, 0).oidc?.allowSignUp).toBe(true);
+        expect(parseSocialConfig(oidc, 13).oidc?.allowSignUp).toBe(false);
+    });
+
+    test('its redirect URI is in the startup line', () => {
+        const text = describeSocial(
+            parseSocialConfig(oidc),
+            'https://quiz.example.org'
+        );
+        expect(text).toContain(
+            'https://quiz.example.org/api/auth/callback/oidc'
+        );
+        expect(text).not.toContain(SECRET);
     });
 });
 

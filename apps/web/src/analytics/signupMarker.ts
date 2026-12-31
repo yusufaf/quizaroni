@@ -1,7 +1,7 @@
 import {
     SOCIAL_PROVIDERS,
     type SocialProvider,
-} from 'shared/auth/session/sessionClient';
+} from 'shared/auth/session/providers';
 import { trackEvent, type SignupSource } from './events';
 
 export const SIGNUP_PARAM = 'signup';

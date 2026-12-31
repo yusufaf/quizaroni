@@ -182,7 +182,11 @@ describe('user list', () => {
             users: () =>
                 json({
                     users: [
-                        { ...BEA, methods: ['google'], listedSets: 1 },
+                        {
+                            ...BEA,
+                            methods: ['google', 'oidc', 'from-the-future'],
+                            listedSets: 1,
+                        },
                         person('boss', { role: 'admin' }),
                         person('pupil', { email: null }),
                     ],
@@ -193,6 +197,8 @@ describe('user list', () => {
         expect(await screen.findByText('Bea (@bea)')).toBeTruthy();
         const details = screen.getByText(/bea@example\.com/).textContent;
         expect(details).toContain('users.methods.google');
+        expect(details).toContain('users.methods.oidc');
+        expect(details).not.toContain('future');
         expect(details).toContain('users.sets:{"count":2}');
         expect(details).toContain('users.publicSets:{"total":1}');
         expect(screen.getByText('users.admin')).toBeTruthy();
@@ -458,7 +464,7 @@ describe('deleting a user', () => {
                 json({
                     ...INFO,
                     reauth: 'recent-sign-in',
-                    providers: ['google'],
+                    providers: ['google', 'from-the-future'],
                 }),
         });
         renderSection();

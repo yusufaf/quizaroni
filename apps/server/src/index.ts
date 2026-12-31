@@ -172,7 +172,7 @@ let reportNotifyTo: string | undefined;
 try {
     config = loadConfig(argv, process.env, process.cwd(), defaults);
     smtp = parseSmtpConfig(process.env);
-    social = parseSocialConfig(process.env);
+    social = parseSocialConfig(process.env, config.minAge);
     driveClient = driveBackupClient(config.driveBackup, social);
     signupNotifyTo = parseSignupNotifyEmail(process.env, smtp);
     feedbackTo = parseFeedbackEmail(process.env, smtp);
@@ -351,6 +351,7 @@ const app = createApp({
     trustProxy: config.trustProxy,
     mailer,
     social: socialProviderIds(social),
+    oidc: social.oidc,
     ai: { enabled: config.aiChat },
     images: { enabled: config.imageSearch },
     textbooks: { enabled: config.textbooks },

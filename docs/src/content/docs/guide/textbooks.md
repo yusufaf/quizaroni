@@ -62,6 +62,12 @@ Some books are language courses. Their chapters are lessons, and each lesson is 
 
 The words and translations are the book's own. Entries that don't work as cards, such as unfinished sentences, are left out, and the course's page says how many. The [AI assistant](/guide/ai-assistant/) works with these sets.
 
+### Phrasebooks
+
+A travel phrasebook from [Wikivoyage](https://en.wikivoyage.org/wiki/Phrasebooks) is a language course too, with a lesson for each of its sections. Its pages say **Written by Wikivoyage volunteers. Not checked by a teacher.** Check a phrase somewhere else before you rely on it.
+
+Phrasebooks are licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), which can't be combined with the license of most OpenStax books. Keep their cards in separate sets: a set with both [can't be published or shared by link](/guide/explore/#publish-a-set).
+
 ## What's missing
 
 - **Some books.** A few OpenStax books have no glossary Quizaroni can use. When you search for one, the page says so. You can still [import](/guide/import-and-export/) or [create](/guide/create-a-set/) your own cards for it.

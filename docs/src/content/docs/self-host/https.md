@@ -17,7 +17,7 @@ You need:
 
 Set both of these on the Quizaroni server:
 
-- **`QZ_PUBLIC_URL`**: the address people open, such as `https://quiz.example.org`. Quizaroni uses it for links in emails and for Google and GitHub sign-in redirects.
+- **`QZ_PUBLIC_URL`**: the address people open, such as `https://quiz.example.org`. Quizaroni uses it for links in emails and to bring people back from a [sign-in provider](/self-host/sign-in-providers/).
 - **`QZ_TRUST_PROXY=true`**: Quizaroni then reads each visitor's address from the proxy's `X-Forwarded-For` header. Sign-in and class-join rate limits are per address, so without it everyone behind the proxy shares one limit. Turn it on only when a proxy sits in front, or visitors could fake their address.
 
 ## Docker Compose with Caddy

@@ -8,6 +8,7 @@ type Props = {
     onSubmit: () => void;
     isLoading: boolean;
     color: string;
+    autoFocus: boolean;
 };
 
 export const NamedColorsCreateTab = ({
@@ -17,6 +18,7 @@ export const NamedColorsCreateTab = ({
     onSubmit,
     isLoading,
     color,
+    autoFocus,
 }: Props) => {
     const previewComponent = (
         <Stack
@@ -49,6 +51,7 @@ export const NamedColorsCreateTab = ({
             isLoading={isLoading}
             submitLabel="Create Named Color"
             previewComponent={previewComponent}
+            autoFocus={autoFocus}
         />
     );
 };

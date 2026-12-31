@@ -106,7 +106,9 @@
         "methods": {
             "password": "パスワード",
             "google": "Google",
-            "github": "GitHub"
+            "github": "GitHub",
+            "microsoft": "Microsoft",
+            "oidc": "シングルサインオン"
         },
         "sets_other": "学習セット{{count}}件",
         "publicSets": "公開中{{total}}件",

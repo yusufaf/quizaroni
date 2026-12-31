@@ -180,6 +180,10 @@ const CreateSet = (props: Props) => {
                 .map(({ credits }) => credits)
         );
     }, [creditedImports, createdSetCards]);
+    const shownCredits = mergeTextbookCredits(
+        selectedStudyset.credits,
+        importedCredits
+    );
     const [actionsStack, setActionsStack] = useState<any[]>([]);
 
     const mainButtonDisabled = useMemo(() => !title, [title]);
@@ -672,12 +676,7 @@ const CreateSet = (props: Props) => {
                     </Alert>
                 )}
                 <CreateSetHeader {...headerProps} />
-                <SetCredit
-                    credits={mergeTextbookCredits(
-                        selectedStudyset.credits,
-                        importedCredits
-                    )}
-                />
+                <SetCredit credits={shownCredits} />
                 <SpacedFlexContainer>
                     <SimpleFlexContainer style={{ gap: '0.5rem' }}>
                         <Typography variant="h6" component="h2">
@@ -735,6 +734,7 @@ const CreateSet = (props: Props) => {
                     setShowImportModal={setShowImportModal}
                     onImportCards={handleImportCards}
                     existingCards={createdSetCards}
+                    existingCredits={shownCredits}
                 />
             )}
             {saveConflict && (

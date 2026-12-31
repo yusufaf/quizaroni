@@ -9,6 +9,7 @@ import {
 } from '@mui/material';
 import {
     chapterName,
+    isPhrasebook,
     type Textbook,
     type TextbookChapter,
 } from '@quizaroni/shared-types';
@@ -77,6 +78,11 @@ const ChapterBody = ({
                 ].join(' · ')}
             </Typography>
             <SetCredit credits={[book.credit]} />
+            {isPhrasebook(book.credit) && (
+                <Typography variant="body2" color="text.secondary">
+                    {t('textbooks.byVolunteers')}
+                </Typography>
+            )}
             <Stack
                 direction="row"
                 useFlexGap

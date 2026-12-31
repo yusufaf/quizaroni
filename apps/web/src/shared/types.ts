@@ -7,6 +7,7 @@ import type {
     UnpublishedOnSave,
     UUID,
 } from '@quizaroni/shared-types';
+import type { SocialProvider } from 'shared/auth/session/providers';
 import type {
     DarkThemeId,
     LightThemeId,
@@ -401,7 +402,7 @@ export type AccountDeletionInfo = {
     email: string;
     reauth: 'password' | 'recent-sign-in';
     recentSignInSecondsLeft: number;
-    providers: ('google' | 'github')[];
+    providers: SocialProvider[];
     lastAdmin: boolean;
     studysets: number;
     publishedStudysets: number;
