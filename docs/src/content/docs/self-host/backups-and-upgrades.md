@@ -45,21 +45,32 @@ Restoring replaces everything on the server with what's in the backup: accounts,
 ### Docker Compose
 
 :::caution
-The second command deletes the server's current data. If you might want it back, make a backup of it under another file name first.
+Step 4 deletes the server's current data. If you might want it back, make a backup of it under another file name first.
 :::
 
-Put `quizaroni-backup.tar.gz` in the folder with `compose.yaml`, then run these from there. On a new server, start Quizaroni once first, so that Compose creates the volume.
+1. Put `quizaroni-backup.tar.gz` in the folder with `compose.yaml`. On a new server, run `docker compose up -d quizaroni` once, so that Compose creates the volume.
+2. If you're going back to an older version, set its tag in `compose.yaml` now. Otherwise the newer version upgrades the restored data again.
+3. Run `docker volume ls` and check that the volume is called `quizaroni_quizaroni-data`. If it isn't, use its name in the next step, or the backup goes into a new, unused volume.
+4. From the folder with `compose.yaml`, run:
 
-```sh
-docker compose stop quizaroni
-docker run --rm -v quizaroni_quizaroni-data:/data -v "$PWD":/backup:ro busybox sh -c '
-  tar tzf /backup/quizaroni-backup.tar.gz > /dev/null &&
-  find /data -mindepth 1 -delete &&
-  tar xzf /backup/quizaroni-backup.tar.gz -C /data'
-docker compose start quizaroni
-```
+   ```sh
+   docker compose stop quizaroni
+   docker run --rm -v quizaroni_quizaroni-data:/data -v "$PWD":/backup:ro busybox sh -c '
+     tar tzf /backup/quizaroni-backup.tar.gz > /tmp/list &&
+     grep -x ./quizaroni.db /tmp/list &&
+     find /data -mindepth 1 -delete &&
+     tar xzf /backup/quizaroni-backup.tar.gz -C /data'
+   ```
 
-The second command reads the whole backup before it deletes anything, so a damaged file leaves your data as it was. It also keeps the files' owner, which the server needs to be able to write to them.
+   It prints `./quizaroni.db` once it has found the database in the backup. If it doesn't, the backup is damaged or has no database at its top level, and your current data is still there.
+
+5. Start the server:
+
+   ```sh
+   docker compose up -d
+   ```
+
+The files keep their owner, which the server needs to be able to write to them.
 
 ## Upgrading
 
