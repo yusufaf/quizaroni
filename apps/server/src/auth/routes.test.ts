@@ -1260,17 +1260,28 @@ describe('a sign-in that overlaps a password change', () => {
         expect(await getSession(h, admin)).not.toBeNull();
     });
 
-    test.each([true, false])(
-        'a password change cannot replace a reset that finished first (ending other sessions: %p)',
-        async (revokeOtherSessions) => {
+    // The first check is Better Auth's, the second is the one before storing.
+    test.each([
+        [1, true],
+        [1, false],
+        [2, true],
+        [2, false],
+    ])(
+        'a password change cannot replace a reset that finished during check %p (ending other sessions: %p)',
+        async (check, revokeOtherSessions) => {
             const h = await harness();
             await seedRiver(h);
             const cookie = cookieFrom(await signInRiver(h, 'river_song'));
             const { verify } = Bun.password;
             const spy = spyOn(Bun.password, 'verify');
-            spy.mockImplementationOnce(async (...args) => {
+            let owner = '';
+            spy.mockImplementation(async (...args) => {
                 const ok = await verify(...args);
+                if (spy.mock.calls.length !== check) return ok;
                 expect((await resetRiver(h)).status).toBe(200);
+                owner = cookieFrom(
+                    await signInRiver(h, 'river_song', NEW_PASSWORD)
+                );
                 return ok;
             });
             try {
@@ -1287,7 +1298,8 @@ describe('a sign-in that overlaps a password change', () => {
             } finally {
                 spy.mockRestore();
             }
-            expect(sessionCount(h)).toBe(0);
+            expect(sessionCount(h)).toBe(1);
+            expect(await getSession(h, owner)).not.toBeNull();
             expect(
                 (await signInRiver(h, 'river_song', 'river-pass-8')).status
             ).toBe(401);
@@ -1296,6 +1308,21 @@ describe('a sign-in that overlaps a password change', () => {
             ).toBe(200);
         }
     );
+
+    test('a reset ends the sessions even if its outbox link cannot be cleared', async () => {
+        const h = await harness();
+        await seedRiver(h, true);
+        const cookie = cookieFrom(await signInRiver(h, 'river_song'));
+        signInJustBefore(h);
+        h.sqlite.run(
+            "CREATE TRIGGER keep_outbox BEFORE DELETE ON mail_outbox BEGIN SELECT RAISE(ABORT, 'busy'); END"
+        );
+        await resetRiver(h);
+        expect(sessionCount(h)).toBe(0);
+        expect(await getSession(h, cookie)).toBeNull();
+        const res = await signInRiver(h, 'river_song', NEW_PASSWORD);
+        expect(await mustChange(h, cookieFrom(res))).toBe(false);
+    });
 
     test('a password change gets no session when a reset lands before it ends', async () => {
         const h = await harness();

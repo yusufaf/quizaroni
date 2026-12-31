@@ -5,7 +5,7 @@ import {
     createAuthMiddleware,
     getSessionFromCtx,
 } from 'better-auth/api';
-import { and, eq, ne, type SQL, sql } from 'drizzle-orm';
+import { and, eq, type SQL, sql } from 'drizzle-orm';
 import { normalizeEmail, PASSWORD_MAX, PASSWORD_MIN } from '../config';
 import type { Db } from '../db';
 import { sanitizeLogArg } from '../db/errors';
@@ -375,23 +375,29 @@ async function passwordStillCurrent(
 }
 
 /**
- * Better Auth checks the current password, then stores the new one whatever
- * happened in between. This stores it only over the hash it was checked
- * against, so a reset that finished meanwhile stands.
+ * Better Auth ends the sessions, then stores the new password whatever happened
+ * since it checked the current one. This stores it only over the hash it was
+ * checked against, so a reset that finished meanwhile stands, and a refused
+ * change ends no sessions.
  */
 async function storeChangedPassword(
     db: Db,
     userId: string,
     request: Request | undefined,
-    currentPassword: unknown,
+    body: { currentPassword?: unknown; revokeOtherSessions?: unknown },
     next: string
 ): Promise<void> {
+    const { currentPassword: password, revokeOtherSessions } = body;
     const hash = storedHash(db, eq(user.id, userId));
-    const stored =
-        hash &&
-        typeof currentPassword === 'string' &&
-        (await verifyPassword({ hash, password: currentPassword })) &&
-        db
+    if (
+        !hash ||
+        typeof password !== 'string' ||
+        !(await verifyPassword({ hash, password }))
+    ) {
+        throw wrongCurrentPassword();
+    }
+    db.transaction((tx) => {
+        const stored = tx
             .update(account)
             .set({ password: next, updatedAt: new Date() })
             .where(
@@ -402,8 +408,12 @@ async function storeChangedPassword(
                 )
             )
             .returning({ id: account.id })
-            .all().length > 0;
-    if (!stored) throw wrongCurrentPassword();
+            .all();
+        if (stored.length === 0) throw wrongCurrentPassword();
+        if (revokeOtherSessions === true) {
+            tx.delete(session).where(eq(session.userId, userId)).run();
+        }
+    });
     if (request) hashOfRequest.set(request, next);
 }
 
@@ -643,8 +653,8 @@ export function createAuth(cfg: AuthConfig) {
                 // so a sign-in with the old one can land in between. First, so
                 // nothing below can prevent it.
                 cfg.db.delete(session).where(eq(session.userId, u.id)).run();
-                cfg.mailer.clearOutbox('password_reset', u.email);
                 passwordChanged(cfg, u.id);
+                cfg.mailer.clearOutbox('password_reset', u.email);
             },
         },
         verification: { storeIdentifier: 'hashed' },
@@ -843,21 +853,12 @@ export function createAuth(cfg: AuthConfig) {
                                   )
                                 : wrongCurrentPassword();
                         }
-                        // A password change that ends the other sessions does
-                        // so before storing the password, like a reset. This
-                        // session comes after, so any other is an old one.
-                        if (changing) {
-                            cfg.db
-                                .delete(session)
-                                .where(
-                                    and(
-                                        eq(session.userId, s.userId),
-                                        ne(session.id, s.id)
-                                    )
-                                )
-                                .run();
-                        }
                     },
+                },
+                // storeChangedPassword ends them, once the change is certain.
+                delete: {
+                    before: async (_s, ctx) =>
+                        ctx?.path === CHANGE_PASSWORD_PATH ? false : undefined,
                 },
             },
             account: {
@@ -882,7 +883,7 @@ export function createAuth(cfg: AuthConfig) {
                             cfg.db,
                             userId,
                             ctx.request,
-                            ctx.body?.currentPassword,
+                            ctx.body ?? {},
                             a.password
                         );
                         passwordChanged(cfg, userId);
