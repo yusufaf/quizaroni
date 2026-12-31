@@ -18,6 +18,8 @@ import {
 import { useUpdateStudyset } from 'state/api/studysetsAPI';
 import { Check } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
+import HelpTooltip from 'components/HelpTooltip/HelpTooltip';
+import { SettingLabelRow } from 'components/SettingsToggle/SettingsToggle';
 
 type Props = {
     studyset: Studyset | undefined;
@@ -140,12 +142,18 @@ const FormatTerminologies = ({ studyset }: Props) => {
     return (
         <div>
             <FormControl>
-                <FormLabel
-                    id="terminology-radio-group-label"
-                    sx={{ fontWeight: 'bold', fontSize: '1.125rem' }}
-                >
-                    {t('studysetSettings.terminology')}
-                </FormLabel>
+                <SettingLabelRow>
+                    <FormLabel
+                        id="terminology-radio-group-label"
+                        sx={{ fontWeight: 'bold', fontSize: '1.125rem' }}
+                    >
+                        {t('studysetSettings.terminology')}
+                    </FormLabel>
+                    <HelpTooltip
+                        label={t('studysetSettings.terminology')}
+                        text={t('studysetSettings.help.terminology')}
+                    />
+                </SettingLabelRow>
                 <RadioGroup
                     aria-labelledby="terminology-radio-group-label"
                     name="terminology-radio-group"

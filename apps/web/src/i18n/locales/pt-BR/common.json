@@ -527,6 +527,9 @@
         "notSet": "Não definido",
         "hint": "Usado para a pronúncia e para corrigir respostas digitadas."
     },
+    "helpTooltip": {
+        "about": "Sobre {{setting}}"
+    },
     "studysetSettings": {
         "title": "Configurações do Conjunto",
         "terminology": "Terminologia",
@@ -542,7 +545,15 @@
         "showCardIndex": "Mostrar Índice do Cartão",
         "notes": "Notas",
         "notesDrawerAlignment": "Alinhamento do Painel de Notas",
-        "notesDrawerInitialAppearance": "Aparência Inicial do Painel de Notas"
+        "notesDrawerInitialAppearance": "Aparência Inicial do Painel de Notas",
+        "help": {
+            "terminology": "Como se chamam os dois lados de cada cartão nesta página, na impressão e nos downloads do Word.",
+            "labelTerminology": "A palavra antes do número de cada cartão na Visualização em Lista.",
+            "showCardCount": "Mostra quantos cartões o conjunto tem, acima dos cartões.",
+            "showCardIndex": "Mostra o número de cada cartão na Visualização em Lista.",
+            "notesDrawerAlignment": "De que lado da página suas notas se abrem.",
+            "notesDrawerInitialAppearance": "Se suas notas já aparecem abertas quando você abre este conjunto. Em telas menores, elas sempre começam fechadas."
+        }
     },
     "notesDrawer": {
         "title": "Notas",

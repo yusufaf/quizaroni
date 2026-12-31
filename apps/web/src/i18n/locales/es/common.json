@@ -544,6 +544,9 @@
         "notSet": "Sin definir",
         "hint": "Se usa para la pronunciación y para corregir las respuestas escritas."
     },
+    "helpTooltip": {
+        "about": "Acerca de {{setting}}"
+    },
     "studysetSettings": {
         "title": "Configuración del Set",
         "terminology": "Terminología",
@@ -559,7 +562,15 @@
         "showCardIndex": "Mostrar Índice de Tarjeta",
         "notes": "Notas",
         "notesDrawerAlignment": "Alineación del Panel de Notas",
-        "notesDrawerInitialAppearance": "Apariencia Inicial del Panel de Notas"
+        "notesDrawerInitialAppearance": "Apariencia Inicial del Panel de Notas",
+        "help": {
+            "terminology": "Cómo se llaman los dos lados de cada tarjeta en esta página, al imprimir y en las descargas de Word.",
+            "labelTerminology": "La palabra que va antes del número de cada tarjeta en la Vista de Lista.",
+            "showCardCount": "Muestra cuántas tarjetas tiene el set, encima de las tarjetas.",
+            "showCardIndex": "Muestra el número de cada tarjeta en la Vista de Lista.",
+            "notesDrawerAlignment": "En qué lado de la página se abren tus notas.",
+            "notesDrawerInitialAppearance": "Si tus notas ya están abiertas al abrir este set. En pantallas más pequeñas siempre empiezan cerradas."
+        }
     },
     "notesDrawer": {
         "title": "Notas",

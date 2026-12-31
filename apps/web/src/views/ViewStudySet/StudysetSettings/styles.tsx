@@ -20,6 +20,9 @@ export const StyledDialogContent = styled(DialogContent)(({ theme }) => ({
     display: 'grid',
     gridTemplateColumns: '1fr 1fr',
     gap: '2rem',
+    [theme.breakpoints.down('sm')]: {
+        gridTemplateColumns: 'minmax(0, 1fr)',
+    },
     '&::-webkit-scrollbar': {
         width: '0.5rem',
     },
