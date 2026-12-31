@@ -3,6 +3,7 @@ import {
     useMutation,
     useQueryClient,
     UseQueryOptions,
+    type NetworkMode,
 } from '@tanstack/react-query';
 import {
     BASE_API_URL,
@@ -92,9 +93,20 @@ export const useAccountDeletionInfo = (enabled: boolean) =>
 
 export const USER_METADATA_SAVE_KEY = ['user', 'metadata'];
 
-export const useUpdateUserMetadata = () => {
+type UseUpdateUserMetadataOptions = {
+    /**
+     * By default an offline save waits for the connection. 'always' makes it
+     * fail at once, so the caller can say it isn't saved.
+     */
+    networkMode?: NetworkMode;
+};
+
+export const useUpdateUserMetadata = ({
+    networkMode,
+}: UseUpdateUserMetadataOptions = {}) => {
     const queryClient = useQueryClient();
     return useMutation({
+        networkMode,
         mutationKey: USER_METADATA_SAVE_KEY,
         mutationFn: async ({ updates }: UpdateUserMetadataRequest) => {
             const data = await fetchJson(

@@ -53,6 +53,7 @@ import { useGlobalStore } from 'state/stores/global';
 import NotificationsDialog from 'views/ViewStudySet/NotificationsDialog/NotificationsDialog';
 import { defaultDownloadTypeItems } from 'shared/components/downloadTypeItems';
 import AppearanceSection from './Appearance/AppearanceSection';
+import ResetCustomizationSection from './ResetCustomizationSection';
 
 const LOADING_IDS = {
     DATE_FORMAT: 'preferredDateFormat',
@@ -477,6 +478,7 @@ const CustomizationTab = ({ userData }: Props) => {
                     {hapticsLoading && <CircularProgress size={24} />}
                 </SimpleFlexContainer>
             </ActionColumn>
+            <ResetCustomizationSection />
         </AccountViewContainer>
     );
 };

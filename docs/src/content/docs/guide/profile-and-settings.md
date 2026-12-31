@@ -29,6 +29,15 @@ The **Customization** tab also has date and time formats, **Confirm Destructive 
 
 With **Confirm Destructive Actions** on, Quizaroni asks before you delete a note, clear a saved AI chat, or remove a saved API key. With it off, those actions run immediately. Quizaroni reports whether deleting a saved API key succeeded.
 
+### Reset your customization
+
+To put the settings on this tab back to their defaults:
+
+1. At the bottom of the tab, under **Reset Customization**, select **Reset to Defaults**.
+2. Read what will change and select **Reset**.
+
+This resets your theme mode, themes, accent colors, date and time formats and the settings under [Other settings](#other-settings). It can't be undone, so it always asks first, even with **Confirm Destructive Actions** off. Your labels, named colors, notifications and interface language stay as they are.
+
 ## Accessibility
 
 Change **Font Size** to make text bigger or smaller everywhere in the app.

@@ -216,6 +216,15 @@
         "requestSent": "Solicitud enviada a los administradores",
         "requestFailed": "No se pudo enviar tu solicitud. Inténtalo de nuevo."
     },
+    "resetCustomization": {
+        "title": "Restablecer Personalización",
+        "description": "Devuelve los ajustes de esta pestaña a sus valores predeterminados. Tus etiquetas, colores nombrados, notificaciones e idioma de interfaz no cambiarán.",
+        "button": "Restablecer Ajustes",
+        "dialogTitle": "¿Restablecer la personalización?",
+        "dialogMessage": "El modo del tema, los temas, los colores de acento, los formatos de fecha y hora y los demás ajustes de esta pestaña volverán a sus valores predeterminados en tu cuenta. No podrás deshacerlo. Tus etiquetas, colores nombrados, notificaciones e idioma de interfaz no cambiarán.",
+        "confirm": "Restablecer",
+        "success": "Personalización restablecida"
+    },
     "driveBackup": {
         "title": "Copia de seguridad en Google Drive",
         "intro": "Guarda una copia de tus sets de estudio en tu propio Google Drive cada semana, siempre que algo haya cambiado. Quizaroni solo puede acceder a los archivos que guardó allí.",

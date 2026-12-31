@@ -137,6 +137,12 @@ describe('GlobalConfirmDialog reset study progress (#430)', () => {
     it("shows the set's title and resets its progress on confirm", async () => {
         renderDialog();
         expect(screen.getByText('Reset study progress for "Biology"?')).toBeTruthy();
+        const describedBy = screen
+            .getByRole('dialog')
+            .getAttribute('aria-describedby');
+        expect(document.getElementById(describedBy!)?.textContent).toBe(
+            'viewStudySet.resetProgress.message'
+        );
 
         confirm();
 

@@ -54,6 +54,18 @@ export const DEFAULT_THEME_PREFS: ThemePrefs = {
     themeAccents: {},
 };
 
+// Accents only ever merge, here and on the server, so going back to the
+// defaults means naming each theme's default accent.
+export const RESET_THEME_PREFS: ThemePrefs = {
+    ...DEFAULT_THEME_PREFS,
+    themeAccents: Object.fromEntries(
+        Object.values(THEMES).map(({ id, defaultAccent }) => [
+            id,
+            defaultAccent,
+        ])
+    ),
+};
+
 const ACCENT_PREFIX = 'themeAccents.';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

@@ -169,14 +169,19 @@ const ConfirmDialog = (props: Props) => {
     };
 
     return (
-        <Dialog open={dialogProps?.open} onClose={onClose} fullWidth>
+        <Dialog
+            open={dialogProps?.open}
+            onClose={onClose}
+            fullWidth
+            aria-describedby="confirm-dialog-message"
+        >
             <StandardDialogTitle title={dialogProps?.title} onClose={onClose} />
             <DialogContent
                 sx={{
                     paddingBottom: 0,
                 }}
             >
-                <DialogContentText>
+                <DialogContentText id="confirm-dialog-message">
                     {dialogProps?.dialogMessage}
                 </DialogContentText>
                 {isTableMultiAction && (

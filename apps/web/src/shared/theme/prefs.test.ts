@@ -11,6 +11,7 @@ import {
     markSentSynced,
     mergeServerPrefs,
     readStoredTheme,
+    RESET_THEME_PREFS,
     resetSyncState,
     resolveAccent,
     resolveMode,
@@ -24,6 +25,8 @@ import {
     type StoredTheme,
     type ThemePrefs,
 } from './prefs';
+import { THEMES } from './registry';
+import { DARK_THEME_IDS, LIGHT_THEME_IDS } from './themeIds';
 
 const ACCENT_KEY = 'themeAccents.quizaroni-dark' as const;
 
@@ -193,6 +196,34 @@ describe('applyPrefsPatch', () => {
         });
         expect(pendingChanged).toBe(true);
         expect(next.sync.pending).toEqual({ themeMode: 'dark' });
+    });
+});
+
+describe('RESET_THEME_PREFS', () => {
+    it('names the default accent of every theme', () => {
+        expect(RESET_THEME_PREFS).toMatchObject({
+            themeMode: 'system',
+            lightTheme: 'quizaroni-light',
+            darkTheme: 'quizaroni-dark',
+        });
+        for (const id of [...LIGHT_THEME_IDS, ...DARK_THEME_IDS]) {
+            expect(RESET_THEME_PREFS.themeAccents[id]).toBe(
+                THEMES[id].defaultAccent
+            );
+        }
+    });
+
+    it('replaces accents on unselected themes and clears the override', () => {
+        const s = signedIn('A', {
+            prefs: {
+                ...DEFAULT_THEME_PREFS,
+                themeAccents: { 'catppuccin-latte': 'red' },
+            },
+            modeOverride: 'dark',
+        });
+        const { next } = applyPrefsPatch(s, RESET_THEME_PREFS);
+        expect(resolveAccent(next.prefs, 'catppuccin-latte')).toBe('mauve');
+        expect(next.modeOverride).toBeNull();
     });
 });
 

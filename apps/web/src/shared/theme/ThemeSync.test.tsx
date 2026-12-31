@@ -12,7 +12,12 @@ import { HttpError } from 'state/api/apiClient';
 import { CustomThemeProvider } from './ThemeProvider';
 import type { ThemeContextType } from './ThemeContext';
 import { THEME_SYNC_DEBOUNCE_MS, ThemeSync } from './ThemeSync';
-import { readStoredTheme, THEME_STORAGE_KEY } from './prefs';
+import {
+    readStoredTheme,
+    RESET_THEME_PREFS,
+    resolveAccent,
+    THEME_STORAGE_KEY,
+} from './prefs';
 import { stubMatchMedia } from './themeTestUtils';
 import { useTheme } from './useTheme';
 
@@ -447,5 +452,31 @@ describe('ThemeSync', () => {
         rerender(<Tree />);
         await settle();
         expect(posts()).toEqual([{ themeMode: 'dark' }]);
+    });
+
+    // What Reset to Defaults does: one save with every key, then the same
+    // values locally.
+    it('a reset also undoes picks this device had not loaded', async () => {
+        load();
+        const { rerender } = render(<Tree />);
+        await settle();
+        Object.assign(metadataOf('A'), {
+            themeMode: 'dark',
+            themeAccents: { 'catppuccin-latte': 'red' },
+        });
+
+        await act(async () => {
+            await h.mutateAsync({ updates: RESET_THEME_PREFS });
+            ctxs.a!.setThemePrefs(RESET_THEME_PREFS);
+        });
+        load();
+        rerender(<Tree />);
+        await debounce();
+
+        expect(metadataOf('A')).toEqual(RESET_THEME_PREFS);
+        expect(ctxs.a!.prefs.themeMode).toBe('system');
+        expect(resolveAccent(ctxs.a!.prefs, 'catppuccin-latte')).toBe('mauve');
+        expect(readStoredTheme().sync.pending).toEqual({});
+        expect(posts()).toHaveLength(1);
     });
 });

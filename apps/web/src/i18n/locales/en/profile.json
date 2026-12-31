@@ -216,6 +216,15 @@
         "requestSent": "Request sent to the admins",
         "requestFailed": "Couldn't send your request. Try again."
     },
+    "resetCustomization": {
+        "title": "Reset Customization",
+        "description": "Put the settings on this tab back to their defaults. Your labels, named colors, notifications and interface language won't change.",
+        "button": "Reset to Defaults",
+        "dialogTitle": "Reset customization?",
+        "dialogMessage": "Your theme mode, themes, accent colors, date and time formats, and the other settings on this tab go back to their defaults for your account. You can't undo this. Your labels, named colors, notifications and interface language won't change.",
+        "confirm": "Reset",
+        "success": "Customization reset"
+    },
     "driveBackup": {
         "title": "Google Drive backup",
         "intro": "Save a copy of your study sets to your own Google Drive every week, whenever something has changed. Quizaroni can only reach the files it saved there.",
