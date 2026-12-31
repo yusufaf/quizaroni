@@ -1232,9 +1232,11 @@ describe('a sign-in that overlaps a password change', () => {
     test('is signed out by a reset that stores its password just after', async () => {
         const h = await harness();
         await seedRiver(h);
+        const admin = cookieFrom(await signIn(h));
         signInJustBefore(h);
         expect((await resetRiver(h)).status).toBe(200);
-        expect(sessionCount(h)).toBe(0);
+        expect(sessionCount(h)).toBe(1);
+        expect(await getSession(h, admin)).not.toBeNull();
         expect((await signInRiver(h, 'river_song', NEW_PASSWORD)).status).toBe(
             200
         );
@@ -1243,6 +1245,7 @@ describe('a sign-in that overlaps a password change', () => {
     test('is signed out by a password change, which keeps its own session', async () => {
         const h = await harness();
         await seedRiver(h);
+        const admin = cookieFrom(await signIn(h));
         const cookie = cookieFrom(await signInRiver(h, 'river_song'));
         signInJustBefore(h);
         const res = await changePassword(
@@ -1252,8 +1255,62 @@ describe('a sign-in that overlaps a password change', () => {
             NEW_PASSWORD
         );
         expect(res.status).toBe(200);
-        expect(sessionCount(h)).toBe(1);
+        expect(sessionCount(h)).toBe(2);
         expect(await getSession(h, cookieFrom(res))).not.toBeNull();
+        expect(await getSession(h, admin)).not.toBeNull();
+    });
+
+    test.each([true, false])(
+        'a password change cannot replace a reset that finished first (ending other sessions: %p)',
+        async (revokeOtherSessions) => {
+            const h = await harness();
+            await seedRiver(h);
+            const cookie = cookieFrom(await signInRiver(h, 'river_song'));
+            const { verify } = Bun.password;
+            const spy = spyOn(Bun.password, 'verify');
+            spy.mockImplementationOnce(async (...args) => {
+                const ok = await verify(...args);
+                expect((await resetRiver(h)).status).toBe(200);
+                return ok;
+            });
+            try {
+                const res = await call(h, '/change-password', {
+                    cookie,
+                    body: {
+                        currentPassword: RIVER_PASSWORD,
+                        newPassword: 'river-pass-8',
+                        revokeOtherSessions,
+                    },
+                });
+                expect(res.status).toBe(400);
+                expect(await errorCode(res)).toBe('INVALID_PASSWORD');
+            } finally {
+                spy.mockRestore();
+            }
+            expect(sessionCount(h)).toBe(0);
+            expect(
+                (await signInRiver(h, 'river_song', 'river-pass-8')).status
+            ).toBe(401);
+            expect(
+                (await signInRiver(h, 'river_song', NEW_PASSWORD)).status
+            ).toBe(200);
+        }
+    );
+
+    test('a password change gets no session when a reset lands before it ends', async () => {
+        const h = await harness();
+        await seedRiver(h);
+        const cookie = cookieFrom(await signInRiver(h, 'river_song'));
+        await changeMeanwhile(h, NEW_PASSWORD);
+        const res = await changePassword(
+            h,
+            cookie,
+            RIVER_PASSWORD,
+            'river-pass-8'
+        );
+        expect(res.status).toBe(400);
+        expect(res.headers.getSetCookie()).toEqual([]);
+        expect(sessionCount(h)).toBe(0);
     });
 });
 

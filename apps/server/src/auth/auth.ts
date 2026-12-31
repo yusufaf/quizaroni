@@ -344,27 +344,71 @@ function storedHash(db: Db, owner: SQL): string | null | undefined {
         .select({ hash: account.password })
         .from(account)
         .innerJoin(user, eq(user.id, account.userId))
-        .where(and(eq(account.providerId, 'credential'), owner))
+        .where(
+            and(
+                eq(account.providerId, 'credential'),
+                eq(account.accountId, account.userId),
+                owner
+            )
+        )
         .get()?.hash;
 }
 
-// The hash in place when each password sign-in began, so the check below
-// costs a second password verification only when it has changed since.
-const hashAtSignIn = new WeakMap<Request, string>();
+// The hash each request goes by: the one in place when a password sign-in
+// began, or the one a password change stored. A second verification is needed
+// only when the stored hash is no longer that one.
+const hashOfRequest = new WeakMap<Request, string>();
 
 async function passwordStillCurrent(
     db: Db,
     userId: string,
-    ctx: { request?: Request; body?: unknown }
+    request: Request | undefined,
+    password: unknown
 ): Promise<boolean> {
     const hash = storedHash(db, eq(user.id, userId));
     if (!hash) return false;
-    if (ctx.request && hashAtSignIn.get(ctx.request) === hash) return true;
-    const password = (ctx.body as { password?: unknown } | undefined)?.password;
+    if (request && hashOfRequest.get(request) === hash) return true;
     return (
         typeof password === 'string' &&
         (await verifyPassword({ hash, password }))
     );
+}
+
+/**
+ * Better Auth checks the current password, then stores the new one whatever
+ * happened in between. This stores it only over the hash it was checked
+ * against, so a reset that finished meanwhile stands.
+ */
+async function storeChangedPassword(
+    db: Db,
+    userId: string,
+    request: Request | undefined,
+    currentPassword: unknown,
+    next: string
+): Promise<void> {
+    const hash = storedHash(db, eq(user.id, userId));
+    const stored =
+        hash &&
+        typeof currentPassword === 'string' &&
+        (await verifyPassword({ hash, password: currentPassword })) &&
+        db
+            .update(account)
+            .set({ password: next, updatedAt: new Date() })
+            .where(
+                and(
+                    eq(account.providerId, 'credential'),
+                    eq(account.userId, userId),
+                    eq(account.password, hash)
+                )
+            )
+            .returning({ id: account.id })
+            .all().length > 0;
+    if (!stored) throw wrongCurrentPassword();
+    if (request) hashOfRequest.set(request, next);
+}
+
+function wrongCurrentPassword() {
+    return APIError.from('BAD_REQUEST', BASE_ERROR_CODES.INVALID_PASSWORD);
 }
 
 function rejectUnchangedPassword(body: unknown): void {
@@ -395,7 +439,7 @@ function authGate(db: Db, ageCheck: AgeCheck) {
             if (typeof identifier !== 'string') return;
             const email = resolveSignInEmail(db, identifier);
             const hash = storedHash(db, eq(user.email, email.toLowerCase()));
-            if (ctx.request && hash) hashAtSignIn.set(ctx.request, hash);
+            if (ctx.request && hash) hashOfRequest.set(ctx.request, hash);
             if (email === identifier) return;
             return { context: { body: { ...ctx.body, email } } };
         }
@@ -595,11 +639,12 @@ export function createAuth(cfg: AuthConfig) {
                 );
             },
             onPasswordReset: async ({ user: u }) => {
+                // Better Auth ends the sessions before it stores the password,
+                // so a sign-in with the old one can land in between. First, so
+                // nothing below can prevent it.
+                cfg.db.delete(session).where(eq(session.userId, u.id)).run();
                 cfg.mailer.clearOutbox('password_reset', u.email);
                 passwordChanged(cfg, u.id);
-                // Better Auth ends the sessions before it stores the password,
-                // so a sign-in with the old one can land in between.
-                cfg.db.delete(session).where(eq(session.userId, u.id)).run();
             },
         },
         verification: { storeIdentifier: 'hashed' },
@@ -773,23 +818,35 @@ export function createAuth(cfg: AuthConfig) {
                             throw noLinkedAccount();
                         }
                         // Or a password that changed after it was checked.
+                        const signingIn = ctx?.path === SIGN_IN_PATH;
+                        const changing = ctx?.path === CHANGE_PASSWORD_PATH;
+                        if (!signingIn && !changing) return;
+                        const password: unknown = signingIn
+                            ? ctx.body?.password
+                            : ctx.body?.newPassword;
                         if (
-                            ctx?.path === SIGN_IN_PATH &&
-                            !(await passwordStillCurrent(cfg.db, s.userId, ctx))
+                            !(await passwordStillCurrent(
+                                cfg.db,
+                                s.userId,
+                                ctx.request,
+                                password
+                            ))
                         ) {
                             cfg.db
                                 .delete(session)
                                 .where(eq(session.id, s.id))
                                 .run();
-                            throw APIError.from(
-                                'UNAUTHORIZED',
-                                BASE_ERROR_CODES.INVALID_EMAIL_OR_PASSWORD
-                            );
+                            throw signingIn
+                                ? APIError.from(
+                                      'UNAUTHORIZED',
+                                      BASE_ERROR_CODES.INVALID_EMAIL_OR_PASSWORD
+                                  )
+                                : wrongCurrentPassword();
                         }
                         // A password change that ends the other sessions does
                         // so before storing the password, like a reset. This
                         // session comes after, so any other is an old one.
-                        if (ctx?.path === CHANGE_PASSWORD_PATH) {
+                        if (changing) {
                             cfg.db
                                 .delete(session)
                                 .where(
@@ -813,12 +870,23 @@ export function createAuth(cfg: AuthConfig) {
                         return { data: { ...a, ...OAUTH_TOKEN_FIELDS } };
                     },
                 },
-                // /change-password stores the new hash through updateAccount.
                 update: {
-                    after: async (a) => {
-                        if (a?.providerId === 'credential') {
-                            passwordChanged(cfg, a.userId);
+                    // Returning false skips Better Auth's own update.
+                    before: async (a, ctx) => {
+                        if (ctx?.path !== CHANGE_PASSWORD_PATH) return;
+                        const userId = ctx.context.session?.user.id;
+                        if (!userId || !a.password) {
+                            throw wrongCurrentPassword();
                         }
+                        await storeChangedPassword(
+                            cfg.db,
+                            userId,
+                            ctx.request,
+                            ctx.body?.currentPassword,
+                            a.password
+                        );
+                        passwordChanged(cfg, userId);
+                        return false;
                     },
                 },
             },
