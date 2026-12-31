@@ -59,7 +59,10 @@ export async function stubTextbooks(page: Page) {
         page.route(`**/api/textbooks${path}`, (route) =>
             route.fulfill({ json })
         );
-    await answer('/status', { enabled: true });
+    await answer('/status', {
+        enabled: true,
+        courses: [{ slug: course.slug, title: course.title }],
+    });
     await answer('', {
         books: [{ ...header, chapters: 24, cards: 72, skipped: 3 }],
         languageBooks: [{ ...course, chapters: 1, cards: 2, skipped: 1 }],

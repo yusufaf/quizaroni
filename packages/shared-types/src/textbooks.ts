@@ -17,6 +17,12 @@ export type TextbookSummary = {
     skipped: number;
 };
 
+/** Whether the server has textbooks, and the language courses among them. */
+export type TextbookStatus = {
+    enabled: boolean;
+    courses: Pick<TextbookSummary, 'slug' | 'title'>[];
+};
+
 export type TextbookList = {
     books: TextbookSummary[];
     /**

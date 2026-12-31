@@ -20,6 +20,8 @@ import {
     finishState,
     useFinishAfterSignIn,
 } from 'shared/hooks/useFinishAfterSignIn';
+import { dateLocale } from 'i18n/languages';
+import { languageName } from 'shared/utilities/languageNames';
 import BookPage, { bookPath } from './BookPage';
 import ChapterCards from './ChapterCards';
 import { positionIn, unitOf } from './textbookSets';
@@ -166,6 +168,7 @@ const ChapterBody = ({
 
 /** One chapter: its cards, and a button to study them. */
 const ChapterPage = () => {
+    const { t } = useTranslation();
     const { chapter: param = '' } = useParams();
     const find = (book: Textbook) =>
         book.chapters.find(({ number }) => String(number) === param);
@@ -176,6 +179,19 @@ const ChapterPage = () => {
                 const chapter = find(book);
                 if (!chapter) return null;
                 return chapter.label ? chapterName(chapter) : chapter.title;
+            }}
+            // Search engines that run scripts read it.
+            tabTitle={(book) => {
+                const { languages } = book;
+                const chapter = find(book);
+                if (!languages || !chapter) return undefined;
+                return t('textbooks.lessonTabTitle', {
+                    title: chapter.title,
+                    language: languageName(
+                        languages.termLanguage,
+                        dateLocale()
+                    ),
+                });
             }}
             titleLang="en"
         >

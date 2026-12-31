@@ -321,6 +321,9 @@ describe('a language course', () => {
     it('shows a lesson in both languages, with Listen', async () => {
         renderAt(`${coursePath}/1`);
         await screen.findByRole('heading', { name: '01AB Greetings' });
+        expect(document.title).toBe(
+            'Quizaroni | Greetings: Spanish flashcards'
+        );
         expect(screen.getByText('Lesson 1 of 2 · 2 Cards')).toBeTruthy();
         expect(
             screen

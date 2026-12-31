@@ -1,24 +1,32 @@
 import { IconButton, TextField } from '@mui/material';
 import { Send, Stop } from '@mui/icons-material';
-import { useState, KeyboardEvent } from 'react';
+import { KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChatInputContainer } from './styles';
 
 type Props = {
+    value: string;
+    onChange: (value: string) => void;
     onSend: (content: string) => void;
     onStop: () => void;
     isStreaming: boolean;
     disabled: boolean;
 };
 
-const AIChatInput = ({ onSend, onStop, isStreaming, disabled }: Props) => {
+const AIChatInput = ({
+    value,
+    onChange,
+    onSend,
+    onStop,
+    isStreaming,
+    disabled,
+}: Props) => {
     const { t } = useTranslation('ai');
-    const [input, setInput] = useState('');
 
     const handleSend = () => {
-        if (!input.trim() || isStreaming) return;
-        onSend(input.trim());
-        setInput('');
+        if (!value.trim() || isStreaming) return;
+        onSend(value.trim());
+        onChange('');
     };
 
     const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -35,8 +43,8 @@ const AIChatInput = ({ onSend, onStop, isStreaming, disabled }: Props) => {
                 multiline
                 maxRows={3}
                 placeholder={t('aiChat.input.placeholder')}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
                 onKeyDown={handleKeyDown}
                 disabled={disabled && !isStreaming}
                 variant="outlined"
@@ -60,7 +68,7 @@ const AIChatInput = ({ onSend, onStop, isStreaming, disabled }: Props) => {
                 <IconButton
                     color="primary"
                     onClick={handleSend}
-                    disabled={!input.trim() || disabled}
+                    disabled={!value.trim() || disabled}
                     title={t('aiChat.input.send')}
                     sx={{ alignSelf: 'center' }}
                 >

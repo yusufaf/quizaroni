@@ -69,6 +69,78 @@ test('a language course is listed with its lessons and authors', async () => {
     expect(html).toContain('by Ada, Ben and Cy, University of Iowa, adapted');
 });
 
+test("a course's lessons can be found, with their words", async () => {
+    const site = await setup();
+    site.bodies['index.json'] = {
+        ...index(summary('a')),
+        languageBooks: [summary('spanish', spanish)],
+    };
+    site.bodies['books/spanish.json'] = book('spanish', {
+        ...spanish,
+        chapters: ['Greetings', 'Studies'].map((title, i) => ({
+            number: i + 1,
+            label: `0${i + 1}`,
+            title,
+            skipped: 0,
+            cards: [{ term: '¿Qué <tal>?', definition: 'How are you?' }],
+        })),
+    });
+    const { html, robots } = await open('/textbooks/spanish/1');
+    expect(robots).toBeNull();
+    expect(canonical(html)).toBe(`${PUBLIC_URL}/textbooks/spanish/1`);
+    expect(html).toContain('<h1>Greetings: Spanish flashcards</h1>');
+    expect(html).toContain(
+        '<span lang="es">¿Qué &lt;tal&gt;?</span>: <span lang="en">How are you?</span>'
+    );
+    expect(html).toContain('<a href="/textbooks/spanish/2">02 Studies</a>');
+    expect(html).toContain('by Ada, Ben and Cy, University of Iowa, adapted');
+
+    const sitemap = (await open('/sitemap.xml')).html;
+    expect(sitemap).toContain('/textbooks/spanish/2</loc>');
+    expect(sitemap).not.toContain('/textbooks/a/1');
+    for (const path of ['/textbooks/spanish/3', '/textbooks/spanish/01']) {
+        expect((await open(path)).robots).toBe('noindex');
+    }
+});
+
+test('a course that fails takes only its own lessons along', async () => {
+    const warn = spyOn(console, 'warn').mockImplementation(() => {});
+    const partly = await setup();
+    const ok = summary('spanish', spanish);
+    const down = summary('down', { ...spanish, termLanguage: 'es-ab-cd' });
+    partly.bodies['index.json'] = {
+        ...index(summary('a')),
+        languageBooks: [down, ok],
+    };
+    partly.bodies['books/spanish.json'] = book('spanish', spanish);
+    partly.bodies['books/down.json'] = () => new Response('', { status: 500 });
+    const partial = (await open('/sitemap.xml')).html;
+    expect(partial).toContain('/textbooks/spanish/1</loc>');
+    expect(partial).not.toContain('/textbooks/down/1');
+    const waiting = await open('/textbooks/down/1');
+    expect(waiting.robots).toBeNull();
+    expect(canonical(waiting.html)).toBeUndefined();
+    expect((await open('/textbooks/down/add')).robots).toBe('noindex');
+
+    // Without the list, it could be a chapter that has to stay hidden.
+    h?.close();
+    const late = await setup();
+    late.bodies['index.json'] = () => new Response('', { status: 500 });
+    expect((await open('/textbooks/spanish/1')).robots).toBe('noindex');
+    warn.mockRestore();
+});
+
+test("a lesson opens when its language isn't a real one", async () => {
+    const site = await setup();
+    const odd = { ...spanish, termLanguage: 'es-ab-cd' };
+    site.bodies['index.json'] = {
+        ...index(summary('a')),
+        languageBooks: [summary('odd', odd)],
+    };
+    site.bodies['books/odd.json'] = book('odd', odd);
+    expect((await open('/textbooks/odd/1')).html).toContain('One: es-ab-cd');
+});
+
 test('the list links every book', async () => {
     await setup();
     const { html, robots } = await open('/textbooks');

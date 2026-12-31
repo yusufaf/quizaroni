@@ -15,7 +15,7 @@ type Props = {
     /** The page's heading, or null when the book has no such page. */
     title: (book: Textbook) => string | null;
     /** The browser tab's title, when it says more than the heading. */
-    tabTitle?: (book: Textbook) => string;
+    tabTitle?: (book: Textbook) => string | undefined;
     /** Set when the heading is the book's own text, not the app's. */
     titleLang?: 'en';
     /** Whether the link at the top goes to the book, not the list of books. */

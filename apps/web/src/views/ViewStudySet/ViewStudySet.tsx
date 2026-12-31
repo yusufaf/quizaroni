@@ -10,6 +10,7 @@ import {
   Typography,
   Box,
   useMediaQuery,
+  GlobalStyles,
 } from "@mui/material/";
 import { useTheme } from "theme/useTheme";
 import { BoldTypography } from "styles/AppStyles";
@@ -66,6 +67,7 @@ import {
 } from "./styles";
 import NotesDrawer from "./NotesDrawer/NotesDrawer";
 import AIChatPanel from "./AIChatPanel/AIChatPanel";
+import { SidePanelTriggers, triggersScrollPadding } from "./SidePanel/styles";
 import PublicStudySet from "views/PublicStudySet/PublicStudySet";
 import ClassStudySet from "views/ClassStudySet/ClassStudySet";
 import { LoadingIndicator } from "shared/components";
@@ -242,7 +244,7 @@ const OwnedStudySet = (props: Props) => {
   const [sortDirection, setSortDirection] = useState<SortDirection>(
     SORT_DIRECTIONS.ASC,
   );
-  const [isNotesDrawerHidden, setIsNotesDrawerHidden] = useState<boolean>(true);
+  const [isNotesOpen, setIsNotesOpen] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<string>(
     selectedStudyset?.metadata?.viewSetLayout ?? VIEWSET_LAYOUTS.LIST,
   );
@@ -263,10 +265,10 @@ const OwnedStudySet = (props: Props) => {
   // temporary overlay, so keep it closed on load instead of covering the page.
   useEffect(() => {
     if (selectedStudyset?.metadata?.notesDrawerInitial) {
-      const shouldBeHidden =
-        selectedStudyset.metadata.notesDrawerInitial ===
+      const startsOpen =
+        selectedStudyset.metadata.notesDrawerInitial !==
         NOTES_DRAWER_INITIAL_APPEARANCE.CLOSED;
-      setIsNotesDrawerHidden(isWideScreen ? shouldBeHidden : true);
+      setIsNotesOpen(isWideScreen && startsOpen);
     }
   }, [selectedStudyset?.metadata?.notesDrawerInitial, isWideScreen]);
 
@@ -354,34 +356,17 @@ const OwnedStudySet = (props: Props) => {
   const isAIPanelOpen = useAIChatStore((state) => state.isOpen);
   const aiEnabled = useAIChatEnabled();
   const aiAllowed = useAIAllowed(selectedStudyset);
-  // Below `lg` the drawer is a temporary overlay, so it reserves no space and
-  // we fall back to the page's own responsive padding (undefined = inherit).
-  const drawerOpenPadding = { xs: undefined, lg: "27.5rem" };
-  const drawerClosedPadding = { xs: undefined, sm: "3rem", lg: "4rem" };
-  const basePadding = { xs: undefined, lg: "2rem" };
-
-  const getPadding = () => {
-    let paddingLeft = isNotesDrawerHidden
-      ? drawerClosedPadding
-      : notesDrawerPosition === "left"
-        ? drawerOpenPadding
-        : basePadding;
-    let paddingRight = isNotesDrawerHidden
-      ? drawerClosedPadding
-      : notesDrawerPosition === "right"
-        ? drawerOpenPadding
-        : basePadding;
-
-    // Reserve space for the AI panel on its docked side when open.
-    if (isAIPanelOpen && aiAllowed) {
-      if (aiPanelPosition === "left") paddingLeft = drawerOpenPadding;
-      else paddingRight = drawerOpenPadding;
-    }
-
-    return { paddingLeft, paddingRight };
+  const openSides = {
+    [notesDrawerPosition]: isNotesOpen,
+    [aiPanelPosition]: isAIPanelOpen && aiAllowed,
   };
-
-  const padding = getPadding();
+  // From `lg` up an open panel reserves its width and a closed one leaves room
+  // for its tab. Below that the panels cover the page.
+  const gutter = (side: "left" | "right") => ({
+    xs: undefined,
+    sm: "3rem",
+    lg: openSides[side] ? "27.5rem" : "4rem",
+  });
 
   if (ownSharedSetId) return null;
   if (isOutsideLibrary) {
@@ -394,7 +379,8 @@ const OwnedStudySet = (props: Props) => {
         className="view-set-page"
         viewMode={viewMode as "list" | "grid"}
         sx={{
-          ...padding,
+          paddingLeft: gutter("left"),
+          paddingRight: gutter("right"),
         }}
       >
         {deviceCopy && (
@@ -513,6 +499,19 @@ const OwnedStudySet = (props: Props) => {
             </ViewStudysetHeader>
           </ViewStudysetContainer>
         </ViewFlashsetPaper>
+        {/* Before the cards, so the keyboard reaches them first. */}
+        <GlobalStyles styles={triggersScrollPadding} />
+        <SidePanelTriggers>
+          <NotesDrawer
+            selectedStudyset={selectedStudyset}
+            open={isNotesOpen}
+            onOpenChange={setIsNotesOpen}
+          />
+          <AIChatPanel
+            selectedStudyset={selectedStudyset}
+            side={aiPanelPosition}
+          />
+        </SidePanelTriggers>
         <ViewStudysetFilters
           selectedTab={selectedTab}
           setSelectedTab={setSelectedTab}
@@ -564,15 +563,6 @@ const OwnedStudySet = (props: Props) => {
             ? t("viewStudySet.addCards")
             : t("viewStudySet.updateCards")}
         </UpdateCardsButton>
-        <NotesDrawer
-          selectedStudyset={selectedStudyset}
-          isHidden={isNotesDrawerHidden}
-          onToggle={setIsNotesDrawerHidden}
-        />
-        <AIChatPanel
-          selectedStudyset={selectedStudyset}
-          notesDrawerPosition={notesDrawerPosition as "left" | "right"}
-        />
       </ViewStudysetPage>
       <NotificationsDialog
         open={selectedDialog === VIEW_SET_DIALOGS.NOTIFICATIONS}
@@ -602,7 +592,7 @@ const OwnedStudySet = (props: Props) => {
         onClose={onDialogClose}
         studyset={selectedStudyset}
       />
-      <ScrollToTopFab />
+      <ScrollToTopFab inGutter />
     </>
   );
 };

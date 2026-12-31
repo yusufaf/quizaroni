@@ -1,5 +1,5 @@
-import { Box } from '@mui/material';
-import { useCallback, useEffect, useRef } from 'react';
+import { Forum } from '@mui/icons-material';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConfirmDestructiveAction } from 'hooks/useConfirmDestructiveAction';
 import { toast } from 'react-toastify';
@@ -15,21 +15,26 @@ import {
 import { parseSuggestedCards } from 'shared/ai/suggestedCards';
 import { AIChatMode } from 'shared/ai/providers';
 import { useGetUser } from 'state/api/usersAPI';
-import AIChatHeader from './AIChatHeader';
+import { AIChatActions, AIChatModes } from './AIChatHeader';
 import AIChatMessages from './AIChatMessages';
 import AIChatInput from './AIChatInput';
 import AIChatSetupBanner from './AIChatSetupBanner';
+import SidePanel from '../SidePanel/SidePanel';
 import { randomUUID } from 'shared/utilities/uuid';
 
 type Props = {
     selectedStudyset: Studyset;
+    side: 'left' | 'right';
 };
 
 type SendOptions = {
     mode?: AIChatMode;
 };
 
-const AIChatDrawer = ({ selectedStudyset }: Props) => {
+// Renders the panel itself, not only what's in it: crossing `lg` remounts the
+// panel's contents, and an answer in progress and a typed draft must outlive
+// that.
+const AIChatDrawer = ({ selectedStudyset, side }: Props) => {
     const { t } = useTranslation('ai');
     const { data: { user } = {} } = useGetUser();
     const confirmAction = useConfirmDestructiveAction(
@@ -37,6 +42,7 @@ const AIChatDrawer = ({ selectedStudyset }: Props) => {
         user?.metadata?.confirmDestructiveActions
     );
     const store = useAIChatStore();
+    const [draft, setDraft] = useState('');
     const abortControllerRef = useRef<AbortController | null>(null);
     const loadedSetRef = useRef<string | null>(null);
 
@@ -202,23 +208,30 @@ const AIChatDrawer = ({ selectedStudyset }: Props) => {
     const isReady = store.provider && store.model && store.hasApiKey;
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-            <AIChatHeader
-                mode={store.mode}
-                onModeChange={store.setMode}
-                onClose={store.togglePanel}
-                onClear={handleClear}
-                onExport={() =>
-                    import('shared/ai/exportConversation').then(
-                        ({ exportConversation }) =>
-                            exportConversation(
-                                selectedStudyset.title,
-                                store.messages
-                            )
-                    )
-                }
-                canExport={store.messages.length > 0}
-            />
+        <SidePanel
+            side={side}
+            open={store.isOpen}
+            onOpenChange={store.setOpen}
+            title={t('aiChat.title')}
+            icon={<Forum />}
+            closeLabel={t('aiChat.closePanel')}
+            actions={
+                <AIChatActions
+                    onClear={handleClear}
+                    onExport={() =>
+                        import('shared/ai/exportConversation').then(
+                            ({ exportConversation }) =>
+                                exportConversation(
+                                    selectedStudyset.title,
+                                    store.messages
+                                )
+                        )
+                    }
+                    canExport={store.messages.length > 0}
+                />
+            }
+        >
+            <AIChatModes mode={store.mode} onModeChange={store.setMode} />
 
             {!isReady ? (
                 <AIChatSetupBanner />
@@ -246,6 +259,8 @@ const AIChatDrawer = ({ selectedStudyset }: Props) => {
                         }
                     />
                     <AIChatInput
+                        value={draft}
+                        onChange={setDraft}
                         onSend={(content) => handleSend(content)}
                         onStop={handleStop}
                         isStreaming={store.isStreaming}
@@ -253,7 +268,7 @@ const AIChatDrawer = ({ selectedStudyset }: Props) => {
                     />
                 </>
             )}
-        </Box>
+        </SidePanel>
     );
 };
 

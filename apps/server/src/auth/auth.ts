@@ -42,7 +42,8 @@ export const CLIENT_IP_HEADER = 'x-quizaroni-client-ip';
 export const COOKIE_PREFIX = 'quizaroni';
 export const RATE_LIMITS = {
     signIn: { window: 60, max: 10 },
-    signUp: { window: 600, max: 5 },
+    // Per IP, so a whole class can sign up together at school.
+    signUp: { window: 600, max: 40 },
     resetRequest: { window: 900, max: 5 },
     resetPassword: { window: 600, max: 10 },
     socialSignIn: { window: 60, max: 10 },

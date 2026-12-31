@@ -12,6 +12,7 @@ import CommunitySection from './CommunitySection';
 import { VisuallyHidden } from 'shared/components/VisuallyHidden/VisuallyHidden';
 import ExploreSearchField from './ExploreSearchField';
 import FeaturedSection from './FeaturedSection';
+import LearnLanguage from './LearnLanguage';
 import PersonalSection from './PersonalSection';
 import { activeQuery } from './searchQuery';
 import SignUpBanner from './SignUpBanner';
@@ -91,6 +92,7 @@ const Explore = () => {
                             {!searching && <BrowseTextbooks />}
                         </>
                     )}
+                    {!searching && <LearnLanguage />}
                     {/* Below the empty-library state and the banner too: a
                         new user can still browse public sets. Featured
                         renders nothing until it has sets. */}
