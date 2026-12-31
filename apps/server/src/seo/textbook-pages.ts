@@ -3,6 +3,7 @@ import {
     type TextbookList,
     type TextbookSummary,
     chapterName,
+    isPhrasebook,
     publisherOf,
 } from '@quizaroni/shared-types';
 import { escapeHtml, withPageTags } from './pages';
@@ -63,7 +64,10 @@ const creditLine = ({ credit, languages }: Textbook): string => {
     const author = [credit.authors, publisherOf(credit)]
         .filter(Boolean)
         .join(', ');
-    return `<p>Includes ${languages ? 'words' : 'key terms'} from ${link(credit.url, credit.title)} by ${escapeHtml(author)}, adapted into flashcards. ${link(credit.licenseUrl, credit.license)}.</p>`;
+    const note = isPhrasebook(credit)
+        ? '<p>Written by Wikivoyage volunteers. Not checked by a teacher.</p>'
+        : '';
+    return `<p>Includes ${languages ? 'words' : 'key terms'} from ${link(credit.url, credit.title)} by ${escapeHtml(author)}, adapted into flashcards. ${link(credit.licenseUrl, credit.license)}.</p>${note}`;
 };
 
 /** A book's page, with its chapters and credit. */
@@ -82,7 +86,7 @@ export function renderTextbookShell(
     return withText(
         withPageTags(html, origin, {
             title: heading,
-            description: `Learn the ${content} of ${title}: ${summary}, adapted from the ${publisher} textbook.`,
+            description: `Learn the ${content} of ${title}: ${summary}, adapted from the ${publisher} ${isPhrasebook(credit) ? 'phrasebook' : 'textbook'}.`,
             path,
             type: 'website',
             imageAlt: `Quizaroni flashcards: ${title}`,

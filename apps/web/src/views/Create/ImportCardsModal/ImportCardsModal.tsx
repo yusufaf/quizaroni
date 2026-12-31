@@ -17,12 +17,14 @@ type Props = {
         languages?: SetLanguages
     ) => void;
     existingCards?: Card[];
+    existingCredits?: TextbookCredit[];
 };
 
 const ImportCardsModal = ({
     setShowImportModal,
     onImportCards,
     existingCards,
+    existingCredits,
 }: Props) => {
     const { t } = useTranslation();
 
@@ -53,6 +55,7 @@ const ImportCardsModal = ({
             <ImportFlow
                 mode="append"
                 existingCards={existingCards}
+                existingCredits={existingCredits}
                 onImport={handleImport}
             />
         </Dialog>

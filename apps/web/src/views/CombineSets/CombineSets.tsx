@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+    Alert,
     Box,
     Button,
     IconButton,
@@ -15,6 +16,7 @@ import {
 } from '@mui/material';
 import { Add, Remove, ArrowBack, MergeType, Search } from '@mui/icons-material';
 import {
+    hasLicenseConflict,
     mergeTextbookCredits,
     readSetLanguages,
 } from '@quizaroni/shared-types';
@@ -137,9 +139,6 @@ const CombineSets = () => {
                       new Set(combinedSets.flatMap((s) => s.labels || []))
                   )
                 : [];
-            const credits = mergeTextbookCredits(
-                ...combinedSets.map((s) => s.credits)
-            );
             // The new set is no longer one textbook chapter, and it has the
             // sets' languages only if they share them.
             const {
@@ -182,6 +181,7 @@ const CombineSets = () => {
         }
     };
 
+    const credits = mergeTextbookCredits(...combinedSets.map((s) => s.credits));
     const totalCards = combinedSets.reduce(
         (sum, set) => sum + (set.cards?.length || 0),
         0
@@ -242,6 +242,11 @@ const CombineSets = () => {
                     </Button>
                 </SpacedFlexContainer>
             </CombineSetsHeader>
+            {combinedSets.length > 1 && hasLicenseConflict(credits) && (
+                <Alert severity="warning" sx={{ mt: 2 }}>
+                    {t('combineSets.licenseConflict')}
+                </Alert>
+            )}
 
             <Box
                 sx={{

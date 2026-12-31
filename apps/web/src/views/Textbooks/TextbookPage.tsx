@@ -9,7 +9,11 @@ import {
     Typography,
 } from '@mui/material';
 import { Check } from '@mui/icons-material';
-import { chapterName, type Textbook } from '@quizaroni/shared-types';
+import {
+    chapterName,
+    isPhrasebook,
+    type Textbook,
+} from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
 import SetCredit from 'shared/components/SetCredit/SetCredit';
@@ -184,7 +188,11 @@ const CourseBody = ({
             <SetCredit credits={[book.credit]} />
             {book.languages && (
                 <Typography variant="body2" color="text.secondary">
-                    {t('textbooks.ownWords')}
+                    {t(
+                        isPhrasebook(book.credit)
+                            ? 'textbooks.byVolunteers'
+                            : 'textbooks.ownWords'
+                    )}
                 </Typography>
             )}
             {skipped > 0 && (

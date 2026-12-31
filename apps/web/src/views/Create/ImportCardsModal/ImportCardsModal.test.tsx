@@ -15,7 +15,12 @@ import {
     within,
 } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
-import { bookCredits } from '../../../testing/textbookCredits';
+import {
+    bookCredit,
+    bookCredits,
+    PHRASEBOOK_CREDIT,
+    SPANISH_CREDIT,
+} from '../../../testing/textbookCredits';
 import ImportCardsModal from './ImportCardsModal';
 import { Card } from 'shared/types';
 import { createLightTheme } from 'shared/theme/themes';
@@ -427,4 +432,42 @@ describe('ImportCardsModal preview step', () => {
             {}
         );
     });
+
+    const BIOLOGY = bookCredit('biology-2e');
+    it.each([
+        ['warns when', [BIOLOGY], [PHRASEBOOK_CREDIT], true],
+        ['warns when the file alone has both:', undefined, [BIOLOGY, PHRASEBOOK_CREDIT], true],
+        ['has no warning when', [SPANISH_CREDIT], [PHRASEBOOK_CREDIT], false],
+        ['has no warning when the set has both:', [BIOLOGY, PHRASEBOOK_CREDIT], [BIOLOGY], false],
+        ['has no warning without credits:', [BIOLOGY], undefined, false],
+    ])(
+        '%s licenses would conflict',
+        async (_name, existingCredits, credits, warns) => {
+            const { onImportCards } = renderModal({ existingCredits });
+            fireEvent.change(screen.getByRole('textbox'), {
+                target: {
+                    value: JSON.stringify({
+                        cards: [{ term: 'a', definition: 'b' }],
+                        credits,
+                    }),
+                },
+            });
+            fireEvent.click(
+                screen.getByRole('button', { name: 'create.preview' })
+            );
+            await screen.findByRole('table');
+            const status = screen.getByRole('status').textContent;
+            // Once on the screen and once for screen readers.
+            expect(
+                screen.queryAllByText(/create\.importLicenseConflict/)
+            ).toHaveLength(warns ? 2 : 0);
+            expect(status?.includes('create.importLicenseConflict')).toBe(warns);
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: /create\.previewImportCount/,
+                })
+            );
+            expect(onImportCards).toHaveBeenCalledTimes(1);
+        }
+    );
 });
