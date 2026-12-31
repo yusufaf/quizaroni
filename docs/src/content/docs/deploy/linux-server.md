@@ -86,10 +86,16 @@ Anyone with an account can store 1000 MB of images and audio. If many people wil
 
 ## Back up, restore and upgrade
 
-- [Back up](/self-host/backups-and-upgrades/#what-to-back-up) and [restore](/self-host/backups-and-upgrades/#restoring-a-backup) with the Docker Compose steps. Then copy the backup off the server. For example, run this on your own computer, with `root` instead of `ubuntu` on DigitalOcean and Hetzner:
+- [Back up](/self-host/backups-and-upgrades/#what-to-back-up) and [restore](/self-host/backups-and-upgrades/#restoring-a-backup) with the Docker Compose steps. Then copy the backup off the server by running `scp` on your own computer. On DigitalOcean and Hetzner:
 
   ```sh
-  scp ubuntu@<server address>:quizaroni/quizaroni-backup.tar.gz .
+  scp root@<server address>:quizaroni/quizaroni-backup.tar.gz .
+  ```
+
+  On Lightsail, first [download the server's private key](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-ssh-using-terminal.html), then:
+
+  ```sh
+  scp -i <private key file> ubuntu@<server address>:quizaroni/quizaroni-backup.tar.gz .
   ```
 
 - [Upgrade](/self-host/backups-and-upgrades/#upgrading) by changing the version in `compose.yaml`.
@@ -128,7 +134,7 @@ Turning a server off doesn't stop the charges. Download a backup first if you wa
 
 - **Lightsail:** delete the instance, its static IP and any snapshots. A static IP costs money when it isn't attached to a server.
 - **DigitalOcean:** [destroy the Droplet](https://docs.digitalocean.com/products/droplets/how-to/destroy/), and any backups and snapshots, which are kept otherwise.
-- **Hetzner:** delete the server and any snapshots. Then check **IPs** for a leftover **Primary IP**, which costs money even when it isn't attached to a server.
+- **Hetzner:** delete the server, and leave **Delete** selected for its IP addresses. An IPv4 address you keep still costs money. Then delete any snapshots.
 
 Then delete the DNS record.
 

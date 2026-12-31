@@ -80,7 +80,7 @@ Sign-in only works at the address in `QZ_PUBLIC_URL`, so decide on it before you
    - `primary_region`: a [region](https://fly.io/docs/reference/regions/) near you.
    - `QZ_PUBLIC_URL`: the address you chose.
 
-   `QZ_STORAGE_QUOTA_MB` limits each account's images and audio to 300 MB, so that one person can't fill the 1 GB disk. Raise both together if you need more room.
+   `QZ_STORAGE_QUOTA_MB` limits each account's images and audio to 300 MB, so that one person can't fill the 1 GB disk. If you need more room, raise both before the first deploy, or [grow the disk later](#grow-the-disk).
 
 4. From that folder, deploy it:
 
@@ -140,7 +140,13 @@ If the server doesn't start after a change, `fly logs --no-tail` shows the reaso
 
 Quizaroni limits sign-ins to 10 a minute for each visitor's address, to stop people guessing passwords. On Fly.io it can't tell visitors apart, so **everyone shares one limit**. If one person keeps trying to sign in, nobody else can until they stop. People who are already signed in aren't affected.
 
-Password reset requests are shared in the same way, at 5 every 15 minutes, and so are new sign-ups. If many people need to sign in at once, use a server where Quizaroni sees each visitor's address, such as one [behind Caddy](/self-host/https/).
+These limits are shared in the same way:
+
+- password reset requests: 5 every 15 minutes
+- new accounts: 40 every 10 minutes
+- wrong class codes: 50 every 15 minutes from people who aren't signed in, and 300 from people who are
+
+If many people need to sign in at once, use a server where Quizaroni sees each visitor's address, such as one [behind Caddy](/self-host/https/).
 
 ## Admin commands
 
@@ -177,7 +183,7 @@ To go back to a snapshot:
    fly volumes create data_restored --snapshot-id <snapshot id> -s 1 -r sjc --snapshot-retention 14
    ```
 
-3. In `fly.toml`, change `source = 'data'` to `source = 'data_restored'`.
+3. In `fly.toml`, change `source = 'data'` to `source = 'data_restored'`. If you're undoing an upgrade, also put the old version back in the `image` line. Otherwise the new version upgrades the restored data again.
 4. Remove the old machine. This doesn't delete the old volume.
 
    ```sh
@@ -193,6 +199,22 @@ To go back to a snapshot:
 1. Take a snapshot, as above, and wait until `fly volumes snapshots list` shows it as `created`. An older version can't open a database that a newer one has upgraded.
 2. Change the version at the end of the `image` line in `fly.toml`. The [releases page](https://github.com/yusufaf/quizaroni/releases) lists them.
 3. Run `fly deploy --ha=false`. The server is offline for a few seconds.
+
+## Grow the disk
+
+Changing `initial_size` does nothing once the disk exists. To make it 5 GB, for example:
+
+1. Find the volume's id with `fly volumes list`, then run:
+
+   ```sh
+   fly volumes extend <volume id> -s 5
+   ```
+
+   If it says the machine needs a restart, run `fly machine restart <machine id>`.
+
+2. Raise `QZ_STORAGE_QUOTA_MB` in `fly.toml` if you want to, then run `fly deploy --ha=false`.
+
+A disk can't be made smaller again.
 
 ## Change the address later
 
