@@ -62,7 +62,7 @@ export default defineConfig({
                     projectName: 'Quizaroni',
                     description:
                         'Quizaroni is a free, open-source flashcard and quiz study app: a React PWA plus a self-hostable server shipped as one binary or a Docker image.',
-                    promote: ['self-host/**'],
+                    promote: ['self-host/**', 'deploy/**'],
                     optionalLinks: [
                         {
                             label: 'Public instance',
@@ -85,6 +85,10 @@ export default defineConfig({
                 {
                     label: 'Self-hosting',
                     items: [{ autogenerate: { directory: 'self-host' } }],
+                },
+                {
+                    label: 'Hosting guides',
+                    items: [{ autogenerate: { directory: 'deploy' } }],
                 },
                 {
                     label: 'Compare',

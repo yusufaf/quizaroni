@@ -17,6 +17,14 @@
                     "type": "json",
                     "path": "apps/server/package.json",
                     "jsonpath": "$.version"
+                },
+                {
+                    "type": "generic",
+                    "path": "docs/src/content/docs/deploy/fly-io.md"
+                },
+                {
+                    "type": "generic",
+                    "path": "docs/src/content/docs/self-host/https.md"
                 }
             ]
         }

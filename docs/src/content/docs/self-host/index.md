@@ -17,6 +17,7 @@ Quizaroni's server is a single program. It serves the web app, stores everything
 | --- | --- |
 | Try Quizaroni or study on your own computer | [The binary](/self-host/binary/). Double-click it and it opens in your browser. |
 | Run it for a class or a school on a server | [Docker Compose](/self-host/docker/) behind [HTTPS](/self-host/https/). |
+| Put it online with a hosting provider | A [hosting guide](/deploy/), for a Linux server or Fly.io. |
 | Run it on a Linux server without Docker | [The binary](/self-host/binary/#run-it-as-a-service-on-linux) as a systemd service, behind [HTTPS](/self-host/https/). |
 
 Anything other people reach over a network needs HTTPS: sign-in cookies only work over HTTPS (or on `localhost`). See [HTTPS with a reverse proxy](/self-host/https/).

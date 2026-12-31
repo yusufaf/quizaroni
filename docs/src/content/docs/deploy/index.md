@@ -1,0 +1,43 @@
+---
+title: Hosting guides
+description: Choose where to host your own Quizaroni server, with tested guides and a list of hosts that don't work.
+sidebar:
+  label: Choose a host
+  order: 1
+---
+
+These guides put Quizaroni online at your own address, over HTTPS. We tested each one by following it on a real server.
+
+To study on your own computer, you don't need a host: [run the binary](/self-host/binary/).
+
+## Which one should I pick?
+
+- **For a class, a school or a bigger group,** pick a [Linux server](/deploy/linux-server/). You look after the server yourself, and Quizaroni gives each visitor their own sign-in limit.
+- **For yourself, your family or a small group,** [Fly.io](/deploy/fly-io/) is less work, because there's no server to keep updated.
+
+| | Linux server | Fly.io |
+| --- | --- | --- |
+| Costs from about | $6 a month | $4 a month |
+| You look after | The server and its updates | Quizaroni's version |
+| Sign-in limit | Per visitor | Shared by everyone |
+| Backups | Files you can download | Disk snapshots |
+
+## What a host needs
+
+Quizaroni keeps everything in one folder, including its database. So a host has to offer:
+
+- **A disk that lasts.** On many app platforms, files disappear at every update.
+- **One running copy.** Two copies can't share the folder, so turn off automatic scaling.
+- **HTTPS.** Without it, [nobody can stay signed in](/self-host/https/).
+
+With those, any host that runs [the Docker image](/self-host/docker/) or the binary should work, even if it has no guide here.
+
+## Hosts that don't work
+
+| Host | Why |
+| --- | --- |
+| Google Cloud Run | Its storage [doesn't support file locks](https://docs.cloud.google.com/run/docs/configuring/services/nfs-volume-mounts), which the database needs. |
+| DigitalOcean App Platform | It has [no lasting disk](https://docs.digitalocean.com/products/app-platform/how-to/store-data/). A DigitalOcean Droplet works: see [Linux server](/deploy/linux-server/). |
+| AWS App Runner | It's [closed to new customers](https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html). Lightsail works: see [Linux server](/deploy/linux-server/). |
+
+Checked on December 31, 2026.

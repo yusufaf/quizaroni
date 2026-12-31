@@ -27,6 +27,7 @@ Versioning is one repo-wide line via release-please (`release-please-config.json
 - A user-visible change updates the docs in the same PR. Every `QZ_*` name in `USAGE` (`apps/server/src/config.ts`) needs an entry in `docs/src/content/docs/self-host/configuration.md`; `apps/server/src/config-docs.test.ts` enforces it.
 - Writing rules: name UI elements word for word from `apps/web/src/i18n/locales/en/`, in bold. Write every step out in text; a screenshot only adds to it, with alt text that says what to notice. Screenshots come from a local dev instance with seed data, in the Quizaroni Light theme at a fixed width, stored in `docs/src/assets/`. A page about a feature the server must switch on (classes, the class stream, AI chat) opens with a note naming the setting and linking to it on the configuration page.
 - Comparison pages (`docs/src/content/docs/compare/`): take competitor facts only from the competitor's own pages, and check claims about Quizaroni against the code and open issues. When a change affects a compared feature, update the page in the same PR. Move a page's checked-on date only after rechecking every source it lists; Quizlet's need a real browser.
+- Hosting guides (`docs/src/content/docs/deploy/`): every step was run on a real server, so run a changed step before publishing it. Move a page's checked-on date only after rechecking its prices and sources. The image versions in them are updated by the release PR (`extra-files` in `release-please-config.json`).
 
 # PR previews
 

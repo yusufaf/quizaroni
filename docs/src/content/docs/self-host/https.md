@@ -24,11 +24,13 @@ Set both of these on the Quizaroni server:
 
 `compose.yaml`:
 
+<!-- x-release-please-start-version -->
+
 ```yaml
 name: quizaroni
 services:
     quizaroni:
-        image: ghcr.io/yusufaf/quizaroni:latest
+        image: ghcr.io/yusufaf/quizaroni:0.12.0
         restart: unless-stopped
         environment:
             QZ_PUBLIC_URL: https://quiz.example.org
@@ -61,6 +63,8 @@ volumes:
     caddy-config:
 ```
 
+<!-- x-release-please-end -->
+
 `Caddyfile`, next to it:
 
 ```text
@@ -88,6 +92,16 @@ Quizaroni has no `ports:` here, so only Caddy can reach it.
 4. Open `https://quiz.example.org/setup` at your own domain, enter the token and finish [setup](/self-host/setup/).
 
 If the page doesn't open, `docker compose logs caddy` shows whether Caddy got its certificate.
+
+### IPv6
+
+These files are for a domain with only an `A` record. If you add an `AAAA` record too, Docker hides the address of everyone on IPv6, so they all share one sign-in limit. To fix that, add this at the end of `compose.yaml`, then run `docker compose down` and `docker compose up -d`. It needs Docker 27 or later.
+
+```yaml
+networks:
+    default:
+        enable_ipv6: true
+```
 
 ## Caddy in front of the binary
 
