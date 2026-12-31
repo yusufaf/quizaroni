@@ -102,8 +102,8 @@ Skip this if you use the `fly.dev` address.
    fly certs add quiz.example.org
    ```
 
-2. It prints an `A` and an `AAAA` record. Add both where you manage your domain's DNS.
-3. Wait until this says the certificate is issued:
+2. It prints an `A` and an `AAAA` record. Add both where you manage your domain's DNS. With only the `AAAA` record, people without IPv6 can't open the site.
+3. Wait until this shows `Issued`:
 
    ```sh
    fly certs check quiz.example.org
