@@ -1159,6 +1159,9 @@ export const ImageSearchPageSchema = z.object({
         })
     ),
     nextCursor: z.string().optional(),
+    // Whether the server left out images that may not suit everyone. Missing
+    // from an older server's answer.
+    hidden: z.boolean().optional(),
 });
 
 export const SendFeedbackResponseSchema = z.object({ ok: z.literal(true) });

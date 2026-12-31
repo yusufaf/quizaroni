@@ -297,6 +297,8 @@
         "resultCount_other": "{{count}} imágenes encontradas",
         "noResults": "No se encontraron imágenes. Prueba con otras palabras.",
         "noResultsYet": "Aún no se encontraron imágenes. Carga más para seguir buscando.",
+        "nothingToShow": "No hay imágenes que mostrar para esta búsqueda. Prueba con otras palabras.",
+        "someHidden": "Se ocultaron algunas imágenes porque podrían no ser adecuadas para todos.",
         "busy": "Wikimedia Commons está ocupado. Inténtalo de nuevo en un momento.",
         "offline": "No tienes conexión. Conéctate a internet e inténtalo de nuevo.",
         "searchFailed": "La búsqueda no funcionó. Inténtalo de nuevo.",

@@ -60,6 +60,8 @@ const image = (pageId: number) => ({
 type Reply = () => Response | Promise<Response>;
 const page = (ids: number[], nextCursor?: string) => () =>
     Response.json({ images: ids.map(image), nextCursor });
+const hiddenPage = (ids: number[], nextCursor?: string) => () =>
+    Response.json({ images: ids.map(image), nextCursor, hidden: true });
 const busy = () => Response.json({}, { status: 503 });
 const stored = (name: string) => () =>
     Response.json({
@@ -516,6 +518,29 @@ it('does not say nothing was found while there is more to load', async () => {
     searches = [page([], '40')];
     submit();
     await waitFor(() => expect(status()).toBe('imageSearch.noResultsYet'));
+});
+
+it('says when images were hidden, whichever page they were on', async () => {
+    await openDialog();
+    searches = [hiddenPage([1], '40'), page([2])];
+    submit();
+    await result(1);
+    expect(status()).toBe('imageSearch.resultCount:1 imageSearch.someHidden');
+    loadMore();
+    await result(2);
+    expect(status()).toBe('imageSearch.resultCount:2 imageSearch.someHidden');
+});
+
+it('says there is nothing to show when every image was hidden', async () => {
+    await openDialog();
+    searches = [hiddenPage([], '40'), hiddenPage([])];
+    submit();
+    await waitFor(() => expect(status()).toBe('imageSearch.noResultsYet'));
+    loadMore();
+    await waitFor(() => expect(status()).toBe('imageSearch.nothingToShow'));
+    expect(
+        screen.queryByRole('button', { name: 'imageSearch.loadMore' })
+    ).toBeNull();
 });
 
 it('searches for new words while an earlier search is running', async () => {

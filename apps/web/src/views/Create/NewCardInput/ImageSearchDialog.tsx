@@ -139,6 +139,7 @@ const ImageSearchDialog = ({
         const all = results.data?.pages.flatMap((page) => page.images) ?? [];
         return [...new Map(all.map((image) => [image.pageId, image])).values()];
     }, [results.data]);
+    const someHidden = results.data?.pages.some((page) => page.hidden);
 
     const [addingId, setAddingId] = useState<number>();
     const [addProblem, setAddProblem] = useState<Problem>();
@@ -244,13 +245,22 @@ const ImageSearchDialog = ({
             return problemText(searchProblem, t('imageSearch.searchFailed'));
         }
         if (isInvalid || (results.data && images.length === 0)) {
-            return results.hasNextPage
-                ? t('imageSearch.noResultsYet')
+            if (results.hasNextPage) return t('imageSearch.noResultsYet');
+            return someHidden
+                ? t('imageSearch.nothingToShow')
                 : t('imageSearch.noResults');
         }
-        return results.data
-            ? t('imageSearch.resultCount', { count: images.length })
-            : '';
+        if (!results.data) return '';
+        const count = t('imageSearch.resultCount', { count: images.length });
+        if (!someHidden) return count;
+        return (
+            <>
+                {count}{' '}
+                <Box component="span" sx={{ display: 'block' }}>
+                    {t('imageSearch.someHidden')}
+                </Box>
+            </>
+        );
     };
 
     return (
