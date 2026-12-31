@@ -1,6 +1,6 @@
 ---
 title: Deploy on a Linux server
-description: Put Quizaroni on a small Ubuntu server from AWS Lightsail or DigitalOcean, with Docker, HTTPS and your own domain.
+description: Put Quizaroni on a small Ubuntu server from AWS Lightsail, DigitalOcean or Hetzner, with Docker, HTTPS and your own domain.
 sidebar:
   label: Linux server
   order: 2
@@ -10,10 +10,10 @@ This guide sets up a small Ubuntu server with Docker. Only creating the server a
 
 ## What you need
 
-- An account with a hosting provider. This guide covers AWS Lightsail and DigitalOcean, and any provider with Ubuntu 24.04 servers should work.
+- An account with a hosting provider. This guide covers AWS Lightsail, DigitalOcean and Hetzner, and any provider with Ubuntu 24.04 servers should work.
 - A domain name, such as `quiz.example.org`.
 
-Pick a server with at least 1 GB of memory. That costs from about [$6 a month at DigitalOcean](https://www.digitalocean.com/pricing/droplets) or [$7 at Lightsail](https://aws.amazon.com/lightsail/pricing/).
+Pick a server with at least 1 GB of memory. That costs from about [$6 a month at DigitalOcean](https://www.digitalocean.com/pricing/droplets) or [$7 at Lightsail](https://aws.amazon.com/lightsail/pricing/) and [Hetzner](https://www.hetzner.com/cloud) (before VAT).
 
 ## Create the server
 
@@ -38,6 +38,19 @@ Follow the section for your provider. You need the server's IPv4 address at the 
 3. When it's ready, copy its IPv4 address and connect as `root`: `ssh root@<server address>`.
 
 All ports are open to begin with. If you add a Cloud Firewall, allow ports 22, 80 and 443.
+
+### Hetzner
+
+1. In the [Hetzner Console](https://console.hetzner.com/), open a project, go to **Servers** and select **Create Server**. Make these choices:
+   - Under **Type**, **Regular Performance**, then the smallest server with 1 GB of memory, such as **CPX02**. A bigger one, at about $20 a month, is selected to begin with.
+   - Under **Location**, one near you. Some cost more.
+   - Under **Image**, **Ubuntu**, with the version changed to **24.04**.
+   - Under **Networking**, keep **Public IPv4** selected.
+   - Under **SSH keys**, your public key.
+2. Check that **Total** shows about $7 a month, then select **Create & Buy now**.
+3. When it's ready, copy its IPv4 address and connect as `root`: `ssh root@<server address>`.
+
+All ports are open to begin with. If you add a firewall, allow ports 22, 80 and 443.
 
 ## Point your domain at the server
 
@@ -73,7 +86,7 @@ Anyone with an account can store 1000 MB of images and audio. If many people wil
 
 ## Back up, restore and upgrade
 
-- [Back up](/self-host/backups-and-upgrades/#what-to-back-up) and [restore](/self-host/backups-and-upgrades/#restoring-a-backup) with the Docker Compose steps. Then copy the backup off the server. For example, run this on your own computer, with `root` instead of `ubuntu` on DigitalOcean:
+- [Back up](/self-host/backups-and-upgrades/#what-to-back-up) and [restore](/self-host/backups-and-upgrades/#restoring-a-backup) with the Docker Compose steps. Then copy the backup off the server. For example, run this on your own computer, with `root` instead of `ubuntu` on DigitalOcean and Hetzner:
 
   ```sh
   scp ubuntu@<server address>:quizaroni/quizaroni-backup.tar.gz .
@@ -81,7 +94,7 @@ Anyone with an account can store 1000 MB of images and audio. If many people wil
 
 - [Upgrade](/self-host/backups-and-upgrades/#upgrading) by changing the version in `compose.yaml`.
 
-Your provider can also copy the whole server every day: [automatic snapshots](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-configuring-automatic-snapshots.html) on Lightsail, [backups](https://docs.digitalocean.com/products/backups/) on DigitalOcean. Both cost extra.
+Your provider can also copy the whole server every day: [automatic snapshots](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-configuring-automatic-snapshots.html) on Lightsail, [backups](https://docs.digitalocean.com/products/backups/) on DigitalOcean, [backups](https://docs.hetzner.com/cloud/servers/backups-snapshots/overview/) on Hetzner. They all cost extra.
 
 ## Keep the server updated
 
@@ -115,9 +128,10 @@ Turning a server off doesn't stop the charges. Download a backup first if you wa
 
 - **Lightsail:** delete the instance, its static IP and any snapshots. A static IP costs money when it isn't attached to a server.
 - **DigitalOcean:** [destroy the Droplet](https://docs.digitalocean.com/products/droplets/how-to/destroy/), and any backups and snapshots, which are kept otherwise.
+- **Hetzner:** delete the server and any snapshots. Then check **IPs** for a leftover **Primary IP**, which costs money even when it isn't attached to a server.
 
 Then delete the DNS record.
 
 ## Sources
 
-Checked on December 31, 2026. Lightsail: [plans](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html), [firewall](https://docs.aws.amazon.com/lightsail/latest/userguide/understanding-firewall-and-port-mappings-in-amazon-lightsail.html). DigitalOcean: [Droplet pricing](https://www.digitalocean.com/pricing/droplets), [billing](https://docs.digitalocean.com/products/droplets/details/pricing/).
+Checked on December 31, 2026. Lightsail: [plans](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html), [firewall](https://docs.aws.amazon.com/lightsail/latest/userguide/understanding-firewall-and-port-mappings-in-amazon-lightsail.html). DigitalOcean: [Droplet pricing](https://www.digitalocean.com/pricing/droplets), [billing](https://docs.digitalocean.com/products/droplets/details/pricing/). Hetzner: [prices](https://www.hetzner.com/cloud), [billing](https://docs.hetzner.com/cloud/billing/faq/).
