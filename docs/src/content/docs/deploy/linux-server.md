@@ -28,9 +28,16 @@ Follow the section for your provider. You need the server's IPv4 address at the 
 
 ### DigitalOcean
 
-1. [Create a Droplet](https://docs.digitalocean.com/products/droplets/how-to/create/) with **Ubuntu 24.04** and at least 1 GB of memory. Add your SSH key, or choose a password.
-2. If you attach a Cloud Firewall, allow ports 22, 80 and 443.
-3. Connect as `root`: `ssh root@<server address>`.
+1. [Create a Droplet](https://cloud.digitalocean.com/droplets/new) with these choices:
+   - Under **Choose an image**, **Ubuntu**, version **24.04 (LTS) x64**.
+   - Under **Choose configuration type**, **Bundled**. The other type, **v5**, starts with a much bigger server selected, at about $38 a month.
+   - The **Basic** plan with a **Regular** CPU and 1 GB of memory.
+   - Under **Add an SSH Key for authentication**, your public key.
+   - Under **Networking**, only **IPv4 Public Address**.
+2. Check that **Summary** shows about $6 a month, then select **Create Droplet**.
+3. When it's ready, copy its IPv4 address and connect as `root`: `ssh root@<server address>`.
+
+All ports are open to begin with. If you add a Cloud Firewall, allow ports 22, 80 and 443.
 
 ## Point your domain at the server
 
