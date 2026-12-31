@@ -83,6 +83,7 @@ const StudysetSettings = ({ open, onClose, studyset }: Props) => {
                     <FlexColumn style={{ gap: '1rem', marginTop: '0.5rem' }}>
                         <SettingsToggle
                             label={t('studysetSettings.showCardCount')}
+                            help={t('studysetSettings.help.showCardCount')}
                             options={CARD_COUNT_VISIBILITY_OPTIONS}
                             selectedValue={studyset?.metadata?.cardCountVisible}
                             property="cardCountVisible"
@@ -90,6 +91,7 @@ const StudysetSettings = ({ open, onClose, studyset }: Props) => {
                         />
                         <SettingsToggle
                             label={t('studysetSettings.showCardIndex')}
+                            help={t('studysetSettings.help.showCardIndex')}
                             options={CARD_INDEX_VISIBILITY_OPTIONS}
                             // Shown until hidden, like the cards themselves.
                             selectedValue={
@@ -109,6 +111,7 @@ const StudysetSettings = ({ open, onClose, studyset }: Props) => {
                     <FlexColumn style={{ gap: '1rem', marginTop: '0.5rem' }}>
                         <SettingsToggle
                             label={t('studysetSettings.notesDrawerAlignment')}
+                            help={t('studysetSettings.help.notesDrawerAlignment')}
                             options={NOTES_DRAWER_POSITIONS_OPTIONS}
                             selectedValue={
                                 studyset?.metadata?.notesDrawerPosition
@@ -119,6 +122,9 @@ const StudysetSettings = ({ open, onClose, studyset }: Props) => {
                         <SettingsToggle
                             label={t(
                                 'studysetSettings.notesDrawerInitialAppearance'
+                            )}
+                            help={t(
+                                'studysetSettings.help.notesDrawerInitialAppearance'
                             )}
                             options={NOTES_DRAWER_INITIAL_APPEARANCE_OPTIONS}
                             selectedValue={

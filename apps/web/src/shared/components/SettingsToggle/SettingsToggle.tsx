@@ -1,7 +1,19 @@
+import styled from '@emotion/styled';
 import { Typography, ToggleButtonGroup, ToggleButton } from '@mui/material';
+import HelpTooltip from 'components/HelpTooltip/HelpTooltip';
+
+/** A setting's name with its help icon beside it. */
+export const SettingLabelRow = styled('div')({
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.25rem',
+    '& > :first-of-type': { minWidth: 0 },
+});
 
 type Props = {
     label: string;
+    /** Explains the setting, behind a help icon next to its name. */
+    help?: string;
     selectedValue: any;
     options: { value: any; ariaLabel: string; label: string }[];
     onChange: (
@@ -14,6 +26,7 @@ type Props = {
 
 const SettingsToggle = ({
     label,
+    help,
     selectedValue,
     options,
     onChange,
@@ -21,7 +34,10 @@ const SettingsToggle = ({
 }: Props) => {
     return (
         <div>
-            <Typography variant="subtitle1">{label}</Typography>
+            <SettingLabelRow>
+                <Typography variant="subtitle1">{label}</Typography>
+                {help && <HelpTooltip label={label} text={help} />}
+            </SettingLabelRow>
             <ToggleButtonGroup
                 value={selectedValue}
                 exclusive

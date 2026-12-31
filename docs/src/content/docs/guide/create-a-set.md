@@ -158,7 +158,7 @@ On the set's page, the buttons under the description include:
 - **Edit Study Set**: change the title, cards and labels.
 - **Duplicate Study Set**: make a copy.
 - **Delete Study Set**: delete the set. This can't be undone. A set that's assigned in a class can't be deleted; see [Delete an assigned set](/guide/classes-for-teachers/#delete-an-assigned-set).
-- **Study Set Settings**: rename **Term** and **Definition** for this set, for example to **Question** and **Answer**, and set the languages.
+- **Study Set Settings**: rename **Term** and **Definition** for this set, for example to **Question** and **Answer**, set the languages, and choose how the set's page shows card numbers and notes. Select the help icon next to a setting to see what it does.
 
 To share a set with everyone, [publish it to Explore](/guide/explore/#publish-a-set). To share it only with people you choose, [create a share link](/guide/explore/#share-a-set-by-link).
 

@@ -515,6 +515,9 @@
         "notSet": "未設定",
         "hint": "発音と、入力した答えの判定に使われます。"
     },
+    "helpTooltip": {
+        "about": "{{setting}}について"
+    },
     "studysetSettings": {
         "title": "学習セットの設定",
         "terminology": "用語設定",
@@ -530,7 +533,15 @@
         "showCardIndex": "カード番号を表示",
         "notes": "メモ",
         "notesDrawerAlignment": "メモドロワーの位置",
-        "notesDrawerInitialAppearance": "メモドロワーの初期表示"
+        "notesDrawerInitialAppearance": "メモドロワーの初期表示",
+        "help": {
+            "terminology": "カードの両面の呼び方です。このページ、印刷、Wordのダウンロードで使われます。",
+            "labelTerminology": "リスト表示で各カードの番号の前に付く言葉です。",
+            "showCardCount": "セットのカード枚数をカードの上に表示します。",
+            "showCardIndex": "リスト表示で各カードの番号を表示します。",
+            "notesDrawerAlignment": "メモをページの左右どちら側に開くかを選びます。",
+            "notesDrawerInitialAppearance": "このセットを開いたときに、メモを最初から開いておくかどうかを選びます。小さい画面では常に閉じた状態で始まります。"
+        }
     },
     "notesDrawer": {
         "title": "メモ",

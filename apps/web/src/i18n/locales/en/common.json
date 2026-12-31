@@ -540,6 +540,9 @@
         "notSet": "Not set",
         "hint": "Used for pronunciation and for checking typed answers."
     },
+    "helpTooltip": {
+        "about": "About {{setting}}"
+    },
     "studysetSettings": {
         "title": "Studyset Settings",
         "terminology": "Terminology",
@@ -555,7 +558,15 @@
         "showCardIndex": "Show Card Index",
         "notes": "Notes",
         "notesDrawerAlignment": "Notes Drawer Alignment",
-        "notesDrawerInitialAppearance": "Notes Drawer Initial Appearance"
+        "notesDrawerInitialAppearance": "Notes Drawer Initial Appearance",
+        "help": {
+            "terminology": "What the two sides of each card are called, on this page, in printouts and in Word downloads.",
+            "labelTerminology": "The word before each card's number in List View, such as \"Card 1\" or \"Item 1\".",
+            "showCardCount": "Shows how many cards the set has, above the cards.",
+            "showCardIndex": "Shows each card's number in List View.",
+            "notesDrawerAlignment": "Which side of the page your notes open on.",
+            "notesDrawerInitialAppearance": "Whether your notes are already open when you open this set. On smaller screens they always start closed."
+        }
     },
     "notesDrawer": {
         "title": "Notes",

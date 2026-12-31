@@ -523,6 +523,9 @@
         "notSet": "Nicht festgelegt",
         "hint": "Wird für die Aussprache und zum Prüfen getippter Antworten verwendet."
     },
+    "helpTooltip": {
+        "about": "Info zu {{setting}}"
+    },
     "studysetSettings": {
         "title": "Lernset-Einstellungen",
         "terminology": "Bezeichnungen",
@@ -538,7 +541,15 @@
         "showCardIndex": "Kartennummer anzeigen",
         "notes": "Notizen",
         "notesDrawerAlignment": "Ausrichtung der Notizenleiste",
-        "notesDrawerInitialAppearance": "Startansicht der Notizenleiste"
+        "notesDrawerInitialAppearance": "Startansicht der Notizenleiste",
+        "help": {
+            "terminology": "Wie die beiden Seiten jeder Karte heißen: auf dieser Seite, in Ausdrucken und in Word-Downloads.",
+            "labelTerminology": "Das Wort vor der Nummer jeder Karte in der Listenansicht.",
+            "showCardCount": "Zeigt über den Karten an, wie viele Karten das Lernset hat.",
+            "showCardIndex": "Zeigt in der Listenansicht die Nummer jeder Karte an.",
+            "notesDrawerAlignment": "Auf welcher Seite des Bildschirms sich deine Notizen öffnen.",
+            "notesDrawerInitialAppearance": "Ob deine Notizen beim Öffnen dieses Lernsets schon offen sind. Auf kleineren Bildschirmen sind sie anfangs immer geschlossen."
+        }
     },
     "notesDrawer": {
         "title": "Notizen",

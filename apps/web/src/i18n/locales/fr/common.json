@@ -524,6 +524,9 @@
         "notSet": "Non définie",
         "hint": "Utilisée pour la prononciation et pour vérifier les réponses tapées."
     },
+    "helpTooltip": {
+        "about": "À propos de {{setting}}"
+    },
     "studysetSettings": {
         "title": "Paramètres de la liste",
         "terminology": "Terminologie",
@@ -539,7 +542,15 @@
         "showCardIndex": "Afficher le numéro de carte",
         "notes": "Notes",
         "notesDrawerAlignment": "Alignement du volet de notes",
-        "notesDrawerInitialAppearance": "Apparence initiale du volet de notes"
+        "notesDrawerInitialAppearance": "Apparence initiale du volet de notes",
+        "help": {
+            "terminology": "Le nom des deux côtés de chaque carte sur cette page, à l'impression et dans les téléchargements Word.",
+            "labelTerminology": "Le mot placé avant le numéro de chaque carte dans la vue en liste.",
+            "showCardCount": "Affiche le nombre de cartes de la liste, au-dessus des cartes.",
+            "showCardIndex": "Affiche le numéro de chaque carte dans la vue en liste.",
+            "notesDrawerAlignment": "Le côté de la page où s'ouvrent vos notes.",
+            "notesDrawerInitialAppearance": "Indique si vos notes sont déjà ouvertes quand vous ouvrez cette liste. Sur les petits écrans, elles sont toujours fermées au départ."
+        }
     },
     "notesDrawer": {
         "title": "Notes",
