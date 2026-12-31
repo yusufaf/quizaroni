@@ -34,7 +34,7 @@ With those, any host that runs [the Docker image](/self-host/docker/) or the bin
 
 ## Hosts we don't recommend
 
-Quizaroni can run on Railway, and may run on Render, but looking after your data there is harder than with the hosts above.
+Quizaroni can run on Railway, and may run on Render, but backing it up and managing it there is harder than with the hosts above.
 
 - **Railway:** we tested it, and Quizaroni ran well.
   - [Backups need the Pro plan](https://railway.com/features/volumes), from $20 a month.
