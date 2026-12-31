@@ -57,6 +57,7 @@ export interface CreateTabLayoutProps {
     submitLabel?: string;
     previewComponent?: ReactNode;
     additionalContent?: ReactNode;
+    autoFocus?: boolean;
 }
 
 export interface CascadePreviewDialogProps {

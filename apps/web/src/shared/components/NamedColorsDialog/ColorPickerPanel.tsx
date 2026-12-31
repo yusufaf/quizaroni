@@ -31,7 +31,11 @@ export const ColorPickerPanel = ({ color, onChange }: Props) => {
                 variant="outlined"
                 sx={{ p: '1rem', display: 'inline-block' }}
             >
-                <StyledChromePicker color={color} onChange={onChange} />
+                <StyledChromePicker
+                    color={color}
+                    onChange={onChange}
+                    disableAlpha
+                />
             </Paper>
         </Box>
     );

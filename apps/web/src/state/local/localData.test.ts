@@ -23,6 +23,7 @@ import {
 } from 'state/stores/gamification';
 import { DEFAULT_ASSIGNMENT_SETTINGS } from '@quizaroni/shared-types';
 import { useAssignmentSettingsCache } from 'state/stores/assignmentSettingsCache';
+import { useNamedColorUse } from 'state/stores/namedColorUse';
 import { useStudySessionStore } from 'state/stores/studySession';
 import {
     getDatabase,
@@ -275,6 +276,13 @@ describe('local data ownership', () => {
         });
         await clearLocalData();
         expect(useAssignmentSettingsCache.getState().byKey).toEqual({});
+    });
+
+    it('clearLocalData forgets which named colors were used', async () => {
+        useNamedColorUse.getState().recordUse('user-A', 'Verbs');
+        await clearLocalData();
+        expect(useNamedColorUse.getState().byUser).toEqual({});
+        expect(localStorage.getItem('named-color-use')).not.toContain('Verbs');
     });
 
     it('a different account signing in wipes data left by a session that never signed out', async () => {
@@ -765,6 +773,8 @@ describe('another account claiming this device', () => {
         expect(reloadPage).not.toHaveBeenCalled();
         expect(isClaimCurrent()).toBe(true);
         expect(readStoredOwner()).toBe('user-B');
-        expect(await cardProgressRepository.getByCard('card-A')).toBeUndefined();
+        expect(
+            await cardProgressRepository.getByCard('card-A')
+        ).toBeUndefined();
     });
 });

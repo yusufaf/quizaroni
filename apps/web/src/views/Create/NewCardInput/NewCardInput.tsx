@@ -98,12 +98,6 @@ const CardSlot = styled('div')({
     pointerEvents: 'none',
     '& > *': { pointerEvents: 'auto' },
     '@media print': { contentVisibility: 'visible' },
-    // The colour picker hangs out of the card, over the next one.
-    '&:has([data-picker-open])': {
-        contentVisibility: 'visible',
-        position: 'relative',
-        zIndex: 1,
-    },
     // Every card is its own layer, so without this later ones cover it.
     '&[data-dragging]': { opacity: 0.5, zIndex: 1 },
 });
@@ -376,15 +370,11 @@ const CardBody = memo(function CardBody({
         [addFiles]
     );
 
-    const [localTextColor, setLocalTextColor] = useState(textColor);
-    const [localBackgroundColor, setLocalBackgroundColor] =
-        useState(backgroundColor);
-
     const [applyTextColor, setApplyTextColor] = useState<boolean>(false);
     const [applyBackgroundColor, setApplyBackgroundColor] =
         useState<boolean>(false);
-    const displayBackgroundColor = applyBackgroundColor && localBackgroundColor;
-    const displayTextColor = applyTextColor && localTextColor;
+    const displayBackgroundColor = applyBackgroundColor && backgroundColor;
+    const displayTextColor = applyTextColor && textColor;
 
     // Filter files by association
     const termFiles = useMemo(
@@ -470,9 +460,7 @@ const CardBody = memo(function CardBody({
         <NewCard
             raised
             sx={{
-                background: displayBackgroundColor
-                    ? localBackgroundColor
-                    : undefined,
+                background: displayBackgroundColor || undefined,
             }}
         >
             <SimpleFlexContainer
@@ -511,13 +499,11 @@ const CardBody = memo(function CardBody({
                         applyTextColor={applyTextColor}
                         getCreatedSetCards={getCreatedSetCards}
                         getPlace={getPlace}
-                        localBackgroundColor={localBackgroundColor}
-                        localTextColor={localTextColor}
+                        backgroundColor={backgroundColor}
+                        textColor={textColor}
                         onColorChange={onColorChange}
                         setApplyBackgroundColor={setApplyBackgroundColor}
                         setApplyTextColor={setApplyTextColor}
-                        setLocalBackgroundColor={setLocalBackgroundColor}
-                        setLocalTextColor={setLocalTextColor}
                         setStateCallback={setStateCallback}
                         updateCardValue={updateCardValue}
                     />
@@ -596,9 +582,7 @@ const CardBody = memo(function CardBody({
                             InputProps={{
                                 inputComponent: GrowingTextarea,
                                 style: {
-                                    color: displayTextColor
-                                        ? localTextColor
-                                        : undefined,
+                                    color: displayTextColor || undefined,
                                 },
                             }}
                         />
@@ -695,9 +679,7 @@ const CardBody = memo(function CardBody({
                             InputProps={{
                                 inputComponent: GrowingTextarea,
                                 style: {
-                                    color: displayTextColor
-                                        ? localTextColor
-                                        : undefined,
+                                    color: displayTextColor || undefined,
                                 },
                             }}
                         />

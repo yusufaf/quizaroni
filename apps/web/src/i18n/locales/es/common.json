@@ -941,6 +941,16 @@
         "cardNumber": "Tarjeta {{number}}",
         "changeTextColor": "Cambiar el color de texto de la tarjeta",
         "changeBackgroundColor": "Cambiar el color de fondo de la tarjeta",
+        "namedColors": {
+            "title": "Colores nombrados",
+            "manage": "Administrar",
+            "manageLabel": "Administrar colores nombrados",
+            "empty": "Aún no hay colores nombrados",
+            "saveThis": "Guardar este color",
+            "removeColor": "Quitar color",
+            "showColor": "Mostrar el color en el editor",
+            "save": "Guardar como color nombrado"
+        },
         "swapTermDefinition": "Intercambiar término y definición",
         "duplicateCard": "Duplicar tarjeta",
         "deleteCard": "Eliminar esta tarjeta",

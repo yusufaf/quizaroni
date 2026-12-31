@@ -29,7 +29,7 @@ Have the cards somewhere else already? [Import them](/guide/import-and-export/) 
 Each card has buttons for:
 
 - **Drag to reorder**: drag the handle to move the card.
-- **Change card text color** and **Change card background color**.
+- **Change card text color** and **Change card background color**: see [Color a card](#color-a-card).
 - **Swap term and definition**.
 - **Duplicate**, and **Delete this card**.
 
@@ -38,6 +38,21 @@ Above the list, **Swap All** swaps the term and definition of every card, and **
 Quizaroni marks cards that look like copies of another card, such as **Duplicate of card 3**.
 
 Under **Advanced** you can add several blank cards at once, clear all empty cards, or reverse the cards. A card with an image or audio isn't empty, even without text.
+
+## Color a card
+
+Select **Change card text color** or **Change card background color** on the card. Then either:
+
+- Choose one of your **Named colors**. The ones you used last on this device come first, and a check mark shows the card's current color.
+- Mix a color in the picker, or type its hex code.
+
+The picker stays open so you can compare colors. Press Escape or select outside it to close it.
+
+To use a color again on other cards, select **Save as a named color**, give it a name and select **Create Named Color**. Close the dialog, and the new color is at the top of the list. **Manage** lets you rename, change or delete your named colors. Cards you already colored keep their color.
+
+**Remove color** takes the color off the card. **Show color in the editor** shows or hides it while you edit, and doesn't change what is saved.
+
+On the set's page, colors are hidden until you turn on **Text Color** and **Background Color** in the **Control Menu**.
 
 ## Write math
 

@@ -2,19 +2,35 @@ import { useState, useCallback, useEffect } from 'react';
 import { useGlobalStore } from 'state/stores/global';
 import { useGetUser, useUpdateUserMetadata } from 'state/api/usersAPI';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
+import { useNamedColorUse } from 'state/stores/namedColorUse';
 import { ErrorInfo } from 'shared/components/MetadataDialogs';
 
 export const useNamedColorsDialog = () => {
     const { namedColorsDialogProps, setNamedColorsDialogProps } =
         useGlobalStore();
 
-    const { data: userData = DEFAULT_USER_RESPONSE } = useGetUser({
+    const {
+        data: userData = DEFAULT_USER_RESPONSE,
+        dataUpdatedAt,
+        isFetching,
+    } = useGetUser({
         enabled: namedColorsDialogProps.open,
     });
-    const { mutate: updateMetadata, isPending } = useUpdateUserMetadata();
+    const {
+        mutate: updateMetadata,
+        isPending,
+        isSuccess,
+        submittedAt,
+    } = useUpdateUserMetadata();
+    // Each save sends the whole list, so until the saved one is loaded another
+    // save would undo it.
+    const isSaving =
+        isPending || (isSuccess && isFetching && dataUpdatedAt < submittedAt);
+    const recordUse = useNamedColorUse((state) => state.recordUse);
 
     const [color, setColor] = useState<string>(
-        namedColorsDialogProps.color ?? '#000000'
+        // Empty when the card has no color, which the picker shows as black.
+        namedColorsDialogProps.color || '#000000'
     );
     const [name, setName] = useState('');
     const [errorInfo, setErrorInfo] = useState<ErrorInfo>(null);
@@ -39,11 +55,12 @@ export const useNamedColorsDialog = () => {
 
     const validateName = useCallback(
         (value: string, excludeIndex?: number): ErrorInfo => {
-            if (!value.trim()) {
+            const name = value.trim();
+            if (!name) {
                 return { helperText: 'Name cannot be empty' };
             }
             const isDuplicate = namedColors.some(
-                (nc, i) => nc.name === value && i !== excludeIndex
+                (nc, i) => nc.name === name && i !== excludeIndex
             );
             if (isDuplicate) {
                 return { helperText: 'Color with that name already exists' };
@@ -67,7 +84,7 @@ export const useNamedColorsDialog = () => {
     }, []);
 
     const handleCreate = useCallback(() => {
-        if (!userUUID || !name.trim() || errorInfo) {
+        if (!userUUID || !name.trim() || errorInfo || isSaving) {
             return;
         }
         const newColorObject = {
@@ -75,6 +92,8 @@ export const useNamedColorsDialog = () => {
             name: name.trim(),
         };
         const newNamedColors = [...namedColors, newColorObject];
+        // Not in onSuccess, which is skipped if the dialog closes first.
+        recordUse(userUUID, newColorObject.name);
         updateMetadata(
             {
                 updates: {
@@ -89,11 +108,20 @@ export const useNamedColorsDialog = () => {
                 },
             }
         );
-    }, [userUUID, name, color, errorInfo, namedColors, updateMetadata]);
+    }, [
+        userUUID,
+        name,
+        color,
+        errorInfo,
+        isSaving,
+        namedColors,
+        recordUse,
+        updateMetadata,
+    ]);
 
     const handleEdit = useCallback(
         (index: number, newName: string) => {
-            if (!userUUID) {
+            if (!userUUID || isSaving) {
                 return;
             }
             const selectedColor = namedColors[index];
@@ -114,6 +142,7 @@ export const useNamedColorsDialog = () => {
                 name: newName.trim(),
                 color: color, // Use the current color from picker
             };
+            recordUse(userUUID, newName.trim());
             updateMetadata(
                 {
                     updates: {
@@ -127,11 +156,11 @@ export const useNamedColorsDialog = () => {
                 }
             );
         },
-        [userUUID, namedColors, color, updateMetadata]
+        [userUUID, namedColors, color, isSaving, recordUse, updateMetadata]
     );
 
     const handleDelete = useCallback(() => {
-        if (!userUUID || deleteIndices.length === 0) {
+        if (!userUUID || isSaving || deleteIndices.length === 0) {
             return;
         }
         // Fix: Filter OUT the deleted indices (bug in original code)
@@ -150,7 +179,7 @@ export const useNamedColorsDialog = () => {
                 },
             }
         );
-    }, [userUUID, namedColors, deleteIndices, updateMetadata]);
+    }, [userUUID, namedColors, deleteIndices, isSaving, updateMetadata]);
 
     const handleDeleteToggle = useCallback((index: number) => {
         setDeleteIndices((prev) =>
@@ -187,6 +216,7 @@ export const useNamedColorsDialog = () => {
     return {
         open: namedColorsDialogProps.open,
         onClose,
+        showList: Boolean(namedColorsDialogProps.showList),
         color,
         setColor: handleColorChange,
         name,
@@ -202,6 +232,6 @@ export const useNamedColorsDialog = () => {
         handleDeleteToggle,
         handleEditStart,
         handleEditCancel,
-        isPending,
+        isSaving,
     };
 };
