@@ -123,11 +123,18 @@ Skip this if you use the `fly.dev` address.
 
 Add settings from the [configuration reference](/self-host/configuration/) under `[env]` in `fly.toml`, then run `fly deploy --ha=false` again.
 
-Don't put passwords in that file. Store them as secrets instead, which also restarts the server:
+Don't put passwords in that file. Store them as secrets instead. For [email](/self-host/email/), for example:
 
-```sh
-fly secrets set QZ_SMTP_PASSWORD='your-smtp-password'
-```
+1. Store the password. `--stage` keeps it until the next deploy, so the server doesn't restart with only half of its email settings, which would stop it from starting.
+
+   ```sh
+   fly secrets set --stage QZ_SMTP_PASSWORD='your-smtp-password'
+   ```
+
+2. Add the other `QZ_SMTP_` settings under `[env]`.
+3. Run `fly deploy --ha=false`.
+
+If the server doesn't start after a change, `fly logs --no-tail` shows the reason. Fix the setting and deploy again.
 
 ## The shared sign-in limit
 
