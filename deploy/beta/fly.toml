@@ -18,6 +18,7 @@ primary_region = 'sjc'
   QZ_STREAM = 'true'
   QZ_LEADERBOARDS = 'true'
   QZ_TEXTBOOKS = 'true'
+  QZ_IMAGE_SEARCH = 'true'
 
 [[mounts]]
   source = 'data'
