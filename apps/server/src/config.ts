@@ -110,7 +110,7 @@ Email (env only, optional; without it, reset and invite messages go to the admin
                         Address to email when someone creates an account (needs SMTP; off when unset)
   QZ_FEEDBACK_EMAIL     Address that gets feedback users send from the app; replies go to the user (needs SMTP; off when unset)
   QZ_REPORT_NOTIFY_EMAIL
-                        Address to email when someone reports a public set (needs SMTP; off when unset)
+                        Address to email when someone reports a public set or an image from image search (needs SMTP; off when unset)
 
 Sign in with Google, GitHub or Microsoft (env only, optional; each provider needs both its id and its secret):
   QZ_GOOGLE_CLIENT_ID      OAuth client id from Google Cloud Console
@@ -331,9 +331,7 @@ export const PASSWORD_MAX = 128;
 // UTF-16 code units, not code points: Better Auth rejects sign-in when
 // password.length exceeds 128.
 export function passwordLengthOk(password: string): boolean {
-    return (
-        password.length >= PASSWORD_MIN && password.length <= PASSWORD_MAX
-    );
+    return password.length >= PASSWORD_MIN && password.length <= PASSWORD_MAX;
 }
 
 export type AdminBootstrap = {
@@ -413,7 +411,10 @@ export function resolveDataDir(
     defaults: ConfigDefaults = DEV_DEFAULTS
 ): string {
     if (flag === '') throw new ConfigError('--data-dir must not be empty');
-    return resolve(cwd, flag ?? (env[ENV_NAMES['data-dir']] || defaults.dataDir));
+    return resolve(
+        cwd,
+        flag ?? (env[ENV_NAMES['data-dir']] || defaults.dataDir)
+    );
 }
 
 export function loadConfig(

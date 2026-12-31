@@ -1164,6 +1164,10 @@ export const ImageSearchPageSchema = z.object({
     hidden: z.boolean().optional(),
 });
 
+export const ReportImageResponseSchema = z.object({
+    status: z.literal('reported'),
+});
+
 export const SendFeedbackResponseSchema = z.object({ ok: z.literal(true) });
 // #endregion
 
@@ -1210,6 +1214,20 @@ export const ReportedSetsResponseSchema = z.object({
             latestReportedAt: TimestampSchema,
         })
     ),
+});
+
+export const ReportedImagesResponseSchema = z.object({
+    images: z.array(
+        z.object({
+            pageId: z.number().int(),
+            state: z.enum(['reported', 'hidden', 'allowed']),
+            reportedAt: TimestampSchema,
+        })
+    ),
+});
+
+export const ImageDecisionResponseSchema = z.object({
+    status: z.enum(['hidden', 'allowed']),
 });
 
 export const ReportDecisionResponseSchema = z.object({

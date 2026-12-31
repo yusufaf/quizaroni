@@ -206,7 +206,9 @@ describe('importing a reported image', () => {
             }
         );
         const s = await setup({ fetch: upstream.fetch });
-        report = async () => void (await s.report(PAGE_ID));
+        report = async () => {
+            await s.report(PAGE_ID);
+        };
         expect((await importOf(s)).status).toBe(404);
         expect(upstream.calls).toHaveLength(2);
     });

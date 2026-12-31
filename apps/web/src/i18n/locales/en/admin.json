@@ -67,6 +67,22 @@
         "dismissed": "The reports on {{title}} are dismissed.",
         "failed": "Couldn't do that. Refresh and try again."
     },
+    "imageReports": {
+        "title": "Reported images",
+        "intro": "Images that people reported in image search. Each one stays hidden on this server unless you show it again. The links can open explicit images.",
+        "empty": "No reported images.",
+        "image": "Image {{id}} on Wikimedia Commons",
+        "reportedOn": "Reported on {{date}}",
+        "reported": "Waiting for a decision",
+        "hidden": "Hidden",
+        "allowed": "Shown",
+        "keepHidden": "Keep hidden",
+        "hide": "Hide",
+        "show": "Show again",
+        "actionFor": "{{action}}: image {{id}}",
+        "nowHidden": "Image {{id}} stays hidden.",
+        "nowShown": "Image {{id}} can appear in image search again."
+    },
     "outboxTitle": "Outbox",
     "smtpOn": "This server sends email over SMTP. Only messages that failed to send are kept here.",
     "smtpOff": "This server doesn't send email. Password reset and invite messages wait here: copy a link and send it to the person yourself.",

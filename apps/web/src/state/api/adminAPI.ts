@@ -21,7 +21,9 @@ import {
     HideOwnerSetsResponseSchema,
     ListInvitesResponseSchema,
     OutboxResponseSchema,
+    ImageDecisionResponseSchema,
     ReportDecisionResponseSchema,
+    ReportedImagesResponseSchema,
     ReportedSetsResponseSchema,
     RevokeInviteResponseSchema,
     TeacherDecisionResponseSchema,
@@ -44,6 +46,10 @@ export type TeacherRequest = z.infer<
     typeof TeacherRequestsResponseSchema
 >['requests'][number];
 
+export type ReportedImage = z.infer<
+    typeof ReportedImagesResponseSchema
+>['images'][number];
+
 export type ReportedSet = z.infer<
     typeof ReportedSetsResponseSchema
 >['reports'][number];
@@ -62,6 +68,7 @@ const INVITES_KEY = ['admin', 'invites'];
 const OUTBOX_KEY = ['admin', 'outbox'];
 const TEACHER_REQUESTS_KEY = ['admin', 'teacherRequests'];
 const REPORTS_KEY = ['admin', 'reports'];
+const IMAGE_REPORTS_KEY = ['admin', 'image-reports'];
 const USERS_KEY = ['admin', 'users'];
 const USER_DELETION_KEY = ['admin', 'userDeletion'];
 // Everything that shows public sets.
@@ -306,6 +313,47 @@ export const useDismissReports = () =>
         takesDown: false,
     });
 
+export const useReportedImages = () =>
+    useQuery({
+        queryKey: IMAGE_REPORTS_KEY,
+        queryFn: async () =>
+            validate({
+                schema: ReportedImagesResponseSchema,
+                data: await fetchJson(`${BASE_API_URL}/admin/image-reports`, {
+                    credentials: 'same-origin',
+                }),
+                type: 'response',
+                context: 'ReportedImages',
+                reThrow: true,
+            }).images,
+    });
+
+export const useDecideReportedImage = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (o: { pageId: number; action: 'hide' | 'show' }) =>
+            validate({
+                schema: ImageDecisionResponseSchema,
+                data: await fetchJson(
+                    o.action === 'hide'
+                        ? `${BASE_API_URL}/admin/image-reports/${o.pageId}/hide`
+                        : `${BASE_API_URL}/admin/image-reports/${o.pageId}/show`,
+                    { ...(await getCommonPostRequestProps()), body: '{}' }
+                ),
+                type: 'response',
+                context: 'ImageDecision',
+                reThrow: true,
+            }),
+        // This browser's own searches would keep showing the old answer.
+        onSettled: () => {
+            queryClient.removeQueries({ queryKey: ['images', 'search'] });
+            return queryClient.invalidateQueries({
+                queryKey: IMAGE_REPORTS_KEY,
+            });
+        },
+    });
+};
+
 /** The `code` the server put in an error answer, if any. */
 export const errorCodeOf = (err: unknown): string | undefined => {
     if (!(err instanceof HttpError)) return undefined;
@@ -438,8 +486,7 @@ export const useBanUser = () => {
             }
         },
         // After a failure too: the row may be out of date.
-        onSettled: () =>
-            queryClient.invalidateQueries({ queryKey: USERS_KEY }),
+        onSettled: () => queryClient.invalidateQueries({ queryKey: USERS_KEY }),
     });
 };
 
@@ -457,7 +504,6 @@ export const useUnbanUser = () => {
                 context: 'UnbanUser',
                 reThrow: true,
             }),
-        onSettled: () =>
-            queryClient.invalidateQueries({ queryKey: USERS_KEY }),
+        onSettled: () => queryClient.invalidateQueries({ queryKey: USERS_KEY }),
     });
 };

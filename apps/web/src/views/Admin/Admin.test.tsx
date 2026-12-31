@@ -107,9 +107,7 @@ const REPORTED = {
         { reason: 'spam', count: 2 },
         { reason: 'copyright', count: 1 },
     ],
-    details: [
-        { reason: 'copyright', text: 'From chapter 3', createdAt: NOW },
-    ],
+    details: [{ reason: 'copyright', text: 'From chapter 3', createdAt: NOW }],
     latestReportedAt: NOW,
 };
 
@@ -120,17 +118,30 @@ const routeFetch = (
         classes?: boolean;
         teacherRequests?: unknown[];
         reports?: unknown[];
+        images?: { pageId: number; state: string; reportedAt: string }[];
+        imageAction?: () => Response;
         reportAction?: () => Response;
         publish?: boolean;
     } = {}
 ) => {
     let reports = o.reports ?? [];
+    let images = o.images ?? [];
     return fetchMock.mockImplementation(async (input, init) => {
         const url = String(input);
         if (url === '/api/public/publish-status') {
             return json({ enabled: o.publish ?? true });
         }
         if (url === '/api/admin/reports') return json({ reports });
+        if (url === '/api/admin/image-reports') return json({ images });
+        if (url.startsWith('/api/admin/image-reports/')) {
+            if (o.imageAction) return o.imageAction();
+            const [id, action] = url.split('/').slice(-2);
+            const state = action === 'hide' ? 'hidden' : 'allowed';
+            images = images.map((image) =>
+                image.pageId === Number(id) ? { ...image, state } : image
+            );
+            return json({ status: state });
+        }
         if (url.startsWith('/api/admin/users?')) {
             return json({ users: [], total: 0 });
         }
@@ -400,6 +411,55 @@ describe('Admin', () => {
     });
 });
 
+describe('Admin reported images', () => {
+    const image = { pageId: 7, state: 'reported', reportedAt: NOW };
+    const button = (action: string) =>
+        screen.findByRole('button', {
+            name: `imageReports.actionFor:{"action":"imageReports.${action}","id":7}`,
+        });
+
+    it('says when there are none', async () => {
+        routeFetch();
+        renderAdmin();
+        expect(await screen.findByText('imageReports.empty')).toBeTruthy();
+    });
+
+    it('links to the image without showing it, and lets a decision be changed', async () => {
+        routeFetch({ images: [image] });
+        renderAdmin();
+        const link = await screen.findByRole('link', {
+            name: /^imageReports\.image/,
+        });
+        expect(link.getAttribute('href')).toBe(
+            'https://commons.wikimedia.org/?curid=7'
+        );
+        expect(link.closest('li')!.querySelector('img')).toBeNull();
+        expect(screen.getByText('imageReports.reported')).toBeTruthy();
+
+        fireEvent.click(await button('keepHidden'));
+        expect(await screen.findByText('imageReports.hidden')).toBeTruthy();
+        expect(
+            screen.getByText('imageReports.nowHidden:{"id":7}')
+        ).toBeTruthy();
+        expect(document.activeElement).toBe(
+            screen.getByRole('heading', { name: 'imageReports.title' })
+        );
+
+        fireEvent.click(await button('show'));
+        expect(await screen.findByText('imageReports.allowed')).toBeTruthy();
+        fireEvent.click(await button('hide'));
+        expect(await screen.findByText('imageReports.hidden')).toBeTruthy();
+    });
+
+    it('says when a decision fails', async () => {
+        routeFetch({ images: [image], imageAction: () => json({}, 500) });
+        renderAdmin();
+        fireEvent.click(await button('show'));
+        expect(await screen.findByText('reports.failed')).toBeTruthy();
+        expect(screen.getByText('imageReports.reported')).toBeTruthy();
+    });
+});
+
 describe('Admin reports', () => {
     const button = (action: string, title = 'Bones') =>
         screen.findByRole<HTMLButtonElement>('button', {
@@ -416,7 +476,8 @@ describe('Admin reports', () => {
             within(dialog).getByRole('button', { name: 'reports.hide' })
         );
     };
-    const heading = () => screen.getByRole('heading', { name: 'reports.title' });
+    const heading = () =>
+        screen.getByRole('heading', { name: 'reports.title' });
     const expectDone = async (status: string) => {
         expect(
             await screen.findByText(`reports.${status}:{"title":"Bones"}`)
@@ -433,12 +494,8 @@ describe('Admin reports', () => {
         expect(
             screen.getByText('Owen · @owen1 · owen@example.com')
         ).toBeTruthy();
-        expect(
-            screen.getByText(/^reports\.summary:\{"count":3,/)
-        ).toBeTruthy();
-        expect(
-            screen.getByText('common:report.reasons.spam · 2')
-        ).toBeTruthy();
+        expect(screen.getByText(/^reports\.summary:\{"count":3,/)).toBeTruthy();
+        expect(screen.getByText('common:report.reasons.spam · 2')).toBeTruthy();
         expect(
             screen.getByText('common:report.reasons.copyright · 1')
         ).toBeTruthy();
@@ -583,7 +640,11 @@ describe('Admin reports', () => {
         });
 
         it.each([
-            ['their email without a username', 'owen@example.com', 'Owen (owen@example.com)'],
+            [
+                'their email without a username',
+                'owen@example.com',
+                'Owen (owen@example.com)',
+            ],
             ['their name alone without either', null, 'Owen'],
         ])('names the owner by %s', async (_name, email, name) => {
             routeFetch({
@@ -614,12 +675,16 @@ describe('Admin reports', () => {
                     name: 'common:buttons.cancel',
                 })
             );
-            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+            await waitFor(() =>
+                expect(screen.queryByRole('dialog')).toBeNull()
+            );
             expect(postBodies(HIDE_URL)).toEqual([]);
 
             await confirm();
             expect(
-                await screen.findByText('reports.ownerHidden:{"name":"Owen (@owen1)"}')
+                await screen.findByText(
+                    'reports.ownerHidden:{"name":"Owen (@owen1)"}'
+                )
             ).toBeTruthy();
             await waitFor(() => expect(document.activeElement).toBe(heading()));
             expect(postBodies(HIDE_URL)).toEqual([{}]);
@@ -636,7 +701,9 @@ describe('Admin reports', () => {
             expect((await screen.findByRole('alert')).textContent).toBe(
                 'reports.failed'
             );
-            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+            await waitFor(() =>
+                expect(screen.queryByRole('dialog')).toBeNull()
+            );
             const opener = screen.getByRole('button', { name: NAME });
             await waitFor(() => expect(document.activeElement).toBe(opener));
         });

@@ -1,7 +1,15 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import {
+    type InfiniteData,
+    useInfiniteQuery,
+    useMutation,
+    useQuery,
+    useQueryClient,
+} from '@tanstack/react-query';
+import type { z } from 'zod';
 import {
     ImageSearchPageSchema,
     ImageStatusResponseSchema,
+    ReportImageResponseSchema,
 } from 'shared/schemas';
 import type { CardFileMetadata, UUID } from 'shared/types';
 import { validate } from 'shared/validation';
@@ -61,6 +69,49 @@ export const useImageSearch = (search: string, animated: boolean) =>
         // Fail when offline, so the dialog can say so, instead of waiting.
         networkMode: 'always',
     });
+
+type SearchData = InfiniteData<z.infer<typeof ImageSearchPageSchema>, string>;
+
+/** Hides an image from search on this server until an admin decides. */
+export const useReportImage = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (pageId: number) =>
+            validate({
+                schema: ReportImageResponseSchema,
+                data: await fetchJson(`${BASE_API_URL}/images/report`, {
+                    ...(await getCommonPostRequestProps()),
+                    body: JSON.stringify({ pageId }),
+                }),
+                type: 'response',
+                context: 'ReportImage',
+                reThrow: true,
+            }),
+        // Fail when offline, so the dialog can say so, instead of waiting.
+        networkMode: 'always',
+        // Searches never refetch, so take it out of the ones already done.
+        onSuccess: (_, pageId) => {
+            queryClient.setQueriesData<SearchData>(
+                { queryKey: ['images', 'search'] },
+                (data) =>
+                    data && {
+                        ...data,
+                        pages: data.pages.map((page) =>
+                            page.images.some((i) => i.pageId === pageId)
+                                ? {
+                                      ...page,
+                                      images: page.images.filter(
+                                          (i) => i.pageId !== pageId
+                                      ),
+                                      hidden: true,
+                                  }
+                                : page
+                        ),
+                    }
+            );
+        },
+    });
+};
 
 type ImportImageProps = {
     pageId: number;

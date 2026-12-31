@@ -192,7 +192,7 @@ An address that gets the feedback users send from the app's **Submit Feedback** 
 
 ### `QZ_REPORT_NOTIFY_EMAIL`
 
-An address to email when someone reports a public set. Needs SMTP. Off when unset: reports then show up only on the [admin page](/self-host/admin/#reports). See [Email](/self-host/email/#report-notices).
+An address to email when someone reports a public set or an image from image search. Needs SMTP. Off when unset: reports then show up only on the [admin page](/self-host/admin/#reports). See [Email](/self-host/email/#report-notices).
 
 ## Sign in with Google, GitHub or Microsoft
 

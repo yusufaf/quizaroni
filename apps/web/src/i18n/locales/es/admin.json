@@ -67,6 +67,22 @@
         "dismissed": "Se descartaron las denuncias de {{title}}.",
         "failed": "No se pudo completar la acción. Actualiza la página e inténtalo de nuevo."
     },
+    "imageReports": {
+        "title": "Imágenes denunciadas",
+        "intro": "Imágenes que alguien denunció en la búsqueda de imágenes. Cada una sigue oculta en este servidor hasta que la vuelvas a mostrar. Los enlaces pueden abrir imágenes explícitas.",
+        "empty": "No hay imágenes denunciadas.",
+        "image": "Imagen {{id}} en Wikimedia Commons",
+        "reportedOn": "Denunciada el {{date}}",
+        "reported": "Pendiente de decisión",
+        "hidden": "Oculta",
+        "allowed": "Visible",
+        "keepHidden": "Mantener oculta",
+        "hide": "Ocultar",
+        "show": "Volver a mostrar",
+        "actionFor": "{{action}}: imagen {{id}}",
+        "nowHidden": "La imagen {{id}} sigue oculta.",
+        "nowShown": "La imagen {{id}} puede volver a aparecer en la búsqueda de imágenes."
+    },
     "outboxTitle": "Bandeja de salida",
     "smtpOn": "Este servidor envía correos por SMTP. Aquí solo se guardan los mensajes que no se pudieron enviar.",
     "smtpOff": "Este servidor no envía correos. Los mensajes para restablecer contraseñas y las invitaciones esperan aquí: copia un enlace y envíaselo tú a la persona.",

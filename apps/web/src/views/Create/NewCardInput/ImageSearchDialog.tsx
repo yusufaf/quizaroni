@@ -29,6 +29,7 @@ import { accountLimitMessage } from 'shared/utilities/accountLimit';
 import { randomUUID } from 'shared/utilities/uuid';
 import { HttpError } from 'state/api/apiClient';
 import { importImage, useImageSearch } from 'state/api/imagesAPI';
+import ReportImageDialog from './ReportImageDialog';
 
 const MAX_SEARCH_LENGTH = 200;
 
@@ -160,6 +161,23 @@ const ImageSearchDialog = ({
         (added ?? retryRef.current ?? statusRef.current)?.focus();
         // A quick answer can arrive without isFetching ever changing here.
     }, [results.isFetching, results.data, results.error]);
+
+    const [reporting, setReporting] = useState<{
+        pageId: number;
+        title: string;
+        index: number;
+    }>();
+    // Where the reported image was, once it's gone from the list.
+    const reportedIndex = useRef<number>();
+    const afterReport = () => {
+        const index = reportedIndex.current;
+        reportedIndex.current = undefined;
+        setReporting(undefined);
+        // A cancelled report leaves focus on its own button.
+        if (index === undefined) return;
+        const next = listRef.current?.children[index]?.querySelector('button');
+        (next ?? statusRef.current)?.focus();
+    };
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -366,7 +384,7 @@ const ImageSearchDialog = ({
                                 'repeat(auto-fill, minmax(8.5rem, 1fr))',
                         }}
                     >
-                        {images.map(({ pageId, imageUrl, credit }) => (
+                        {images.map(({ pageId, imageUrl, credit }, index) => (
                             <Box component="li" key={pageId} minWidth={0}>
                                 <ButtonBase
                                     onClick={() => void add(pageId)}
@@ -413,18 +431,49 @@ const ImageSearchDialog = ({
                                         </Typography>
                                     </Box>
                                 </ButtonBase>
-                                <Link
-                                    href={credit.sourceUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    variant="caption"
+                                <Box
+                                    sx={{
+                                        display: 'flex',
+                                        flexWrap: 'wrap',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        columnGap: 1,
+                                    }}
                                 >
-                                    {t('imageCredit.source')}
-                                    <VisuallyHidden>
-                                        {`: ${credit.title}`}
-                                    </VisuallyHidden>
-                                    <NewTabHint />
-                                </Link>
+                                    <Link
+                                        href={credit.sourceUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        variant="caption"
+                                    >
+                                        {t('imageCredit.source')}
+                                        <VisuallyHidden>
+                                            {`: ${credit.title}`}
+                                        </VisuallyHidden>
+                                        <NewTabHint />
+                                    </Link>
+                                    <Link
+                                        component="button"
+                                        type="button"
+                                        variant="caption"
+                                        color="text.secondary"
+                                        aria-haspopup="dialog"
+                                        aria-label={t('report.cardLabel', {
+                                            title: credit.title,
+                                        })}
+                                        onClick={() => {
+                                            reportedIndex.current = undefined;
+                                            setReporting({
+                                                pageId,
+                                                title: credit.title,
+                                                index,
+                                            });
+                                        }}
+                                        sx={{ minHeight: 24, minWidth: 24 }}
+                                    >
+                                        {t('report.action')}
+                                    </Link>
+                                </Box>
                             </Box>
                         ))}
                     </Box>
@@ -441,6 +490,15 @@ const ImageSearchDialog = ({
                     </Box>
                 )}
             </DialogContent>
+            {reporting && (
+                <ReportImageDialog
+                    image={reporting}
+                    onReported={() => {
+                        reportedIndex.current = reporting.index;
+                    }}
+                    onExited={afterReport}
+                />
+            )}
         </Dialog>
     );
 };

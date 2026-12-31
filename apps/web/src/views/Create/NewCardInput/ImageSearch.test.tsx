@@ -79,6 +79,8 @@ let searches: Reply[];
 let imports: Reply[];
 let searchCalls: URL[];
 let importBodies: Record<string, unknown>[];
+let reports: Reply[];
+let reportBodies: unknown[];
 const onFileAttached = vi.fn();
 const setCreatedSetCards = vi.fn();
 
@@ -88,6 +90,8 @@ beforeEach(() => {
     imports = [];
     searchCalls = [];
     importBodies = [];
+    reports = [];
+    reportBodies = [];
     router.id = 'set-1';
     vi.clearAllMocks();
     vi.stubGlobal(
@@ -104,6 +108,10 @@ beforeEach(() => {
             if (url.pathname === '/api/images/import') {
                 importBodies.push(JSON.parse(String(init?.body)));
                 return imports.shift()!();
+            }
+            if (url.pathname === '/api/images/report') {
+                reportBodies.push(JSON.parse(String(init?.body)));
+                return reports.shift()!();
             }
             throw new Error(`Unexpected request: ${url.pathname}`);
         })
@@ -541,6 +549,101 @@ it('says there is nothing to show when every image was hidden', async () => {
     expect(
         screen.queryByRole('button', { name: 'imageSearch.loadMore' })
     ).toBeNull();
+});
+
+const reported = () => Response.json({ status: 'reported' });
+const reportButtons = () =>
+    screen.getAllByRole('button', { name: 'report.cardLabel' });
+/** Opens the confirmation for the image at this place in the list. */
+const askToReport = async (index: number) => {
+    const button = reportButtons()[index]!;
+    button.focus();
+    fireEvent.click(button);
+    return screen.findByRole('dialog', { name: 'imageSearch.reportTitle' });
+};
+const confirmReport = (dialog: HTMLElement) =>
+    fireEvent.click(
+        within(dialog).getByRole('button', { name: 'report.action' })
+    );
+const reportClosed = () =>
+    waitFor(() =>
+        expect(
+            screen.queryByRole('dialog', { name: 'imageSearch.reportTitle' })
+        ).toBeNull()
+    );
+
+it('reports an image after asking, and moves focus to the next one', async () => {
+    await openDialog();
+    searches = [page([1, 2, 3])];
+    reports = [reported];
+    submit();
+    await result(3);
+    const dialog = await askToReport(1);
+    expect(reportBodies).toEqual([]);
+    confirmReport(dialog);
+    await reportClosed();
+
+    expect(reportBodies).toEqual([{ pageId: 2 }]);
+    expect(toast.success).toHaveBeenCalledWith('report.success');
+    expect(screen.queryByRole('button', { name: /Leaf 2/ })).toBeNull();
+    expect(document.activeElement).toBe(await result(3));
+    expect(status()).toBe('imageSearch.resultCount:2 imageSearch.someHidden');
+});
+
+it('moves focus to the status after the last image, which stays gone', async () => {
+    await openDialog();
+    searches = [page([1])];
+    reports = [reported];
+    submit();
+    await result(1);
+    confirmReport(await askToReport(0));
+    await reportClosed();
+    expect(document.activeElement).toBe(screen.getByRole('status'));
+    expect(status()).toBe('imageSearch.nothingToShow');
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(imageButton('Definition'));
+    fireEvent.click(
+        screen.getByRole('menuitem', { name: 'imageSearch.title' })
+    );
+    await screen.findByRole('dialog');
+    submit();
+    await waitFor(() => expect(status()).toBe('imageSearch.nothingToShow'));
+    expect(searchCalls).toHaveLength(1);
+});
+
+it('keeps the image when a report is cancelled or fails', async () => {
+    await openDialog();
+    searches = [page([1, 2])];
+    reports = [
+        () => Response.json({}, { status: 429 }),
+        () => Response.json({}, { status: 500 }),
+        () => Promise.reject(new TypeError('Failed to fetch')),
+    ];
+    submit();
+    await result(1);
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    const dialog = await askToReport(0);
+    const alert = () => within(dialog).findByRole('alert');
+    confirmReport(dialog);
+    expect((await alert()).textContent).toBe('report.rateLimited');
+    confirmReport(dialog);
+    await waitFor(async () =>
+        expect((await alert()).textContent).toBe('report.error')
+    );
+    online.mockReturnValue(false);
+    confirmReport(dialog);
+    await waitFor(async () =>
+        expect((await alert()).textContent).toBe('imageSearch.offline')
+    );
+
+    fireEvent.click(
+        within(dialog).getByRole('button', { name: 'buttons.cancel' })
+    );
+    await reportClosed();
+    expect(await result(1)).toBeTruthy();
+    expect(document.activeElement).toBe(reportButtons()[0]);
 });
 
 it('searches for new words while an earlier search is running', async () => {

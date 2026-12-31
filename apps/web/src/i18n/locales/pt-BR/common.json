@@ -289,6 +289,8 @@
         "noResultsYet": "Nenhuma imagem encontrada ainda. Carregue mais para continuar a busca.",
         "nothingToShow": "Não há imagens para mostrar nesta busca. Tente outras palavras.",
         "someHidden": "Algumas imagens foram ocultadas porque podem não ser adequadas para todos.",
+        "reportTitle": "Denunciar {{title}}?",
+        "reportBody": "A imagem ficará oculta na busca de imagens para todos neste servidor até que um administrador a analise.",
         "busy": "O Wikimedia Commons está ocupado. Tente novamente em instantes.",
         "offline": "Você está offline. Conecte-se à internet e tente novamente.",
         "searchFailed": "A busca não funcionou. Tente novamente.",

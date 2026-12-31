@@ -67,6 +67,22 @@
         "dismissed": "Die Meldungen zu {{title}} wurden verworfen.",
         "failed": "Das hat nicht geklappt. Lade die Seite neu und versuche es erneut."
     },
+    "imageReports": {
+        "title": "Gemeldete Bilder",
+        "intro": "Bilder, die jemand in der Bildersuche gemeldet hat. Jedes bleibt auf diesem Server ausgeblendet, bis du es wieder anzeigst. Die Links können explizite Bilder öffnen.",
+        "empty": "Keine gemeldeten Bilder.",
+        "image": "Bild {{id}} auf Wikimedia Commons",
+        "reportedOn": "Gemeldet am {{date}}",
+        "reported": "Wartet auf Entscheidung",
+        "hidden": "Ausgeblendet",
+        "allowed": "Sichtbar",
+        "keepHidden": "Ausgeblendet lassen",
+        "hide": "Ausblenden",
+        "show": "Wieder anzeigen",
+        "actionFor": "{{action}}: Bild {{id}}",
+        "nowHidden": "Bild {{id}} bleibt ausgeblendet.",
+        "nowShown": "Bild {{id}} kann wieder in der Bildersuche erscheinen."
+    },
     "outboxTitle": "Postausgang",
     "smtpOn": "Dieser Server versendet E-Mails über SMTP. Hier werden nur Nachrichten gespeichert, deren Versand fehlgeschlagen ist.",
     "smtpOff": "Dieser Server versendet keine E-Mails. Nachrichten zum Zurücksetzen von Passwörtern und Einladungen warten hier: Kopiere einen Link und sende ihn der Person selbst.",

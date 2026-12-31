@@ -103,7 +103,9 @@ The images come from Wikimedia Commons, and their licenses let you use them for 
 
 Quizaroni leaves out images that Wikimedia Commons labels as sexual or as photos of nudity, and photos labelled as showing corpses or mutilation. Paintings, sculptures, diagrams, and pictures of wounds and diseases still show up. The filter goes by an image's title, description and categories, not by looking at the image, so a badly labelled one can get through, and a harmless one is sometimes left out. An image without any useful labels is left out too. Searches for adult images only aren't sent at all.
 
-When images were left out, the search says **Some images were hidden because they may not suit everyone.** If that leaves nothing to show, it says **No images to show for this search. Try other words.**
+When images were left out, the search says **Some images were hidden because they may not suit everyone.** When nothing is left to show and there are no more results to load, it says **No images to show for this search. Try other words.**
+
+To report an image that shouldn't be there, select **Report** under it, then **Report** again to confirm. It disappears from image search for everyone on your server until an admin has looked at it. Cards that already use the image keep it.
 
 The **Source** link opens Wikimedia Commons, which isn't filtered. Your search words go to Wikimedia through your Quizaroni server, and your browser loads the previews from Wikimedia.
 

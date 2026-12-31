@@ -289,6 +289,8 @@
         "noResultsYet": "Aucune image trouvée pour l'instant. Affichez plus de résultats pour continuer.",
         "nothingToShow": "Aucune image à afficher pour cette recherche. Essayez d'autres mots.",
         "someHidden": "Certaines images ont été masquées, car elles pourraient ne pas convenir à tout le monde.",
+        "reportTitle": "Signaler {{title}} ?",
+        "reportBody": "L'image sera masquée dans la recherche d'images pour tout le monde sur ce serveur jusqu'à ce qu'un administrateur l'ait vérifiée.",
         "busy": "Wikimedia Commons est surchargé. Réessayez dans un instant.",
         "offline": "Vous êtes hors ligne. Connectez-vous à Internet et réessayez.",
         "searchFailed": "La recherche n'a pas fonctionné. Réessayez.",

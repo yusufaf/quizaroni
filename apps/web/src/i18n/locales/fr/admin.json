@@ -67,6 +67,22 @@
         "dismissed": "Les signalements de {{title}} ont été ignorés.",
         "failed": "L'action a échoué. Actualisez la page et réessayez."
     },
+    "imageReports": {
+        "title": "Images signalées",
+        "intro": "Images signalées dans la recherche d'images. Chacune reste masquée sur ce serveur tant que vous ne l'affichez pas de nouveau. Les liens peuvent ouvrir des images explicites.",
+        "empty": "Aucune image signalée.",
+        "image": "Image {{id}} sur Wikimedia Commons",
+        "reportedOn": "Signalée le {{date}}",
+        "reported": "En attente de décision",
+        "hidden": "Masquée",
+        "allowed": "Affichée",
+        "keepHidden": "Laisser masquée",
+        "hide": "Masquer",
+        "show": "Afficher de nouveau",
+        "actionFor": "{{action}} : image {{id}}",
+        "nowHidden": "L'image {{id}} reste masquée.",
+        "nowShown": "L'image {{id}} peut de nouveau apparaître dans la recherche d'images."
+    },
     "outboxTitle": "Boîte d'envoi",
     "smtpOn": "Ce serveur envoie des e-mails via SMTP. Seuls les messages dont l'envoi a échoué sont conservés ici.",
     "smtpOff": "Ce serveur n'envoie pas d'e-mails. Les messages de réinitialisation de mot de passe et d'invitation sont en attente ici : copiez un lien et envoyez-le vous-même au destinataire.",
