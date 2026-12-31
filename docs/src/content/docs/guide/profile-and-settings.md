@@ -63,7 +63,7 @@ If your server offers it, connect your Google Drive to get a weekly copy of your
 
 1. Select **Delete Account**.
 2. Read what will be deleted. Your study sets go with your account, except sets assigned in another teacher's class. Those go to the class owner, unpublished and without your notes, labels and **Important** marks, so students keep their results.
-3. Enter your **Password**, or sign in again with Google, GitHub or your organization's sign-in if that's how you sign in.
+3. Enter your **Password**, or sign in again with Google, GitHub, Microsoft or your organization's sign-in if that's how you sign in.
 4. Tick **I understand this cannot be undone** and select **Delete Account**.
 
 :::caution

@@ -38,9 +38,19 @@ const GoogleIcon = () => (
     </SvgIcon>
 );
 
+const MicrosoftIcon = () => (
+    <SvgIcon viewBox="0 0 21 21" aria-hidden focusable="false">
+        <path fill="#F25022" d="M0 0h10v10H0z" />
+        <path fill="#7FBA00" d="M11 0h10v10H11z" />
+        <path fill="#00A4EF" d="M0 11h10v10H0z" />
+        <path fill="#FFB900" d="M11 11h10v10H11z" />
+    </SvgIcon>
+);
+
 const ICONS: Record<SocialProvider, ReactNode> = {
     google: <GoogleIcon />,
     github: <GitHub aria-hidden />,
+    microsoft: <MicrosoftIcon />,
     oidc: <Key aria-hidden />,
 };
 

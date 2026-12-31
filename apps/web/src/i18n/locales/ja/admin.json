@@ -107,6 +107,7 @@
             "password": "パスワード",
             "google": "Google",
             "github": "GitHub",
+            "microsoft": "Microsoft",
             "oidc": "シングルサインオン"
         },
         "sets_other": "学習セット{{count}}件",

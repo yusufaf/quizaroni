@@ -1,11 +1,11 @@
 ---
 title: Sign-in providers
-description: Let people sign in with Google, GitHub or your own identity provider (single sign-on with OpenID Connect).
+description: Let people sign in with Google, GitHub, Microsoft or your own identity provider (single sign-on with OpenID Connect).
 sidebar:
   order: 8
 ---
 
-Besides email and password, Quizaroni can offer **Google** and **GitHub** sign-in, and [single sign-on](#single-sign-on-openid-connect) with an identity provider you run or use, such as Authentik, Keycloak, Okta or Microsoft Entra ID. Each is off until you give it a client id and secret.
+Besides email and password, Quizaroni can offer **Google**, **GitHub** and **Microsoft** sign-in, and [single sign-on](#single-sign-on-openid-connect) with an identity provider you run or use, such as Authentik, Keycloak, Okta or Microsoft Entra ID. Each is off until you give it a client id and secret.
 
 They need the server on HTTPS with [`QZ_PUBLIC_URL`](/self-host/configuration/#qz_public_url) set: the providers send people back to an address built from it, and they expect HTTPS.
 
@@ -37,6 +37,21 @@ Don't leave the publishing status at **Testing**. Google then ends each connecti
 1. In GitHub, go to **Settings**, **Developer settings**, **OAuth Apps**, and create a new OAuth App.
 2. Set its callback URL to `https://quiz.example.org/api/auth/callback/github`, with your own public URL.
 3. Set `QZ_GITHUB_CLIENT_ID` and `QZ_GITHUB_CLIENT_SECRET`, and restart the server.
+
+## Microsoft
+
+This lets anyone with a personal, work or school Microsoft account sign in. To let in only your own organization, use [single sign-on with Microsoft Entra ID](#microsoft-entra-id) instead.
+
+1. In the Microsoft Entra admin center, go to **App registrations** and create a registration. For the supported account types, choose any organization plus personal Microsoft accounts.
+2. Add `https://quiz.example.org/api/auth/callback/microsoft` as a redirect URI of type **Web**, with your own public URL.
+3. Under **Certificates & secrets**, create a client secret. It expires, so note the date and replace it before then.
+4. Set `QZ_MICROSOFT_CLIENT_ID` to the application (client) ID and `QZ_MICROSOFT_CLIENT_SECRET` to the secret's value, and restart the server.
+
+- Microsoft doesn't guarantee that an email address belongs to the person signing in, so Quizaroni never uses it to link an existing account. Someone who already has an account keeps signing in the way they did.
+- If someone who signed up with Microsoft resets their password, they sign in with that password from then on, not with Microsoft. This protects people whose address someone else signed up with.
+- A Microsoft account without an email address can't be used.
+- On an invite-only server, anyone whose Microsoft account isn't already connected sees that no account is linked to it, even if their email address has an account. This keeps strangers from finding out who has one.
+- Some schools and companies block apps their admins haven't approved. Their people then see a message from Microsoft.
 
 ## Single sign-on (OpenID Connect)
 
@@ -85,5 +100,5 @@ Accounts are tied to the issuer URL. If you change `QZ_OIDC_ISSUER`, people sign
 
 ## Who can use them
 
-- New accounts can sign up through Google or GitHub only while registration is open to **Anyone**. On an invite-only server, they can't. Single sign-on works the same way unless you [allow sign-up](#who-gets-an-account).
-- An existing account is linked to a sign-in with the same email only if its email is verified. The admin's, imported ones and those created with a provider are. Accounts created with an email and password, including by invite link, aren't, so those people keep signing in with their password.
+- New accounts can sign up through Google, GitHub or Microsoft only while registration is open to **Anyone**. On an invite-only server, they can't. Single sign-on works the same way unless you [allow sign-up](#who-gets-an-account).
+- An existing account is linked to a sign-in with the same email only if its email is verified, and never to Microsoft. The admin's, imported ones and those created with a provider other than Microsoft are. Accounts created with an email and password, including by invite link, aren't, so those people keep signing in with their password.

@@ -178,6 +178,7 @@ const isAt = (origin: string) => (url: URL) => url.origin === origin;
 const IS_EXPECTED: Record<SocialProvider, (url: URL) => boolean> = {
     google: isAt('https://accounts.google.com'),
     github: isAt('https://github.com'),
+    microsoft: isAt('https://login.microsoftonline.com'),
     oidc: (url) =>
         url.protocol === 'https:' ||
         (url.protocol === 'http:' && LOCAL_HOSTNAMES.includes(url.hostname)),

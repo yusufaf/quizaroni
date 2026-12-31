@@ -99,6 +99,7 @@ const captured = vi.hoisted(() => ({
     setShowImportModal: undefined as ((open: boolean) => void) | undefined,
     setCards: undefined as ((cards: unknown[]) => void) | undefined,
     swapAll: undefined as (() => void) | undefined,
+    existingCredits: undefined as unknown,
     onImportCards: undefined as
         | ((cards: unknown[], credits?: unknown[], languages?: object) => void)
         | undefined,
@@ -125,7 +126,9 @@ vi.mock('./SetModificationButtons', () => ({
 vi.mock('./ImportCardsModal/ImportCardsModal', () => ({
     default: (props: {
         onImportCards: NonNullable<typeof captured.onImportCards>;
+        existingCredits?: unknown[];
     }) => {
+        captured.existingCredits = props.existingCredits;
         captured.onImportCards = props.onImportCards;
         return null;
     },
@@ -459,6 +462,8 @@ describe('CreateSet save', () => {
         act(() => captured.setShowImportModal!(true));
         act(() => captured.onImportCards!([cards[0]], credits));
         expect(screen.getByText('Access for free at')).toBeTruthy();
+        // So another import can warn about its license before saving.
+        expect(captured.existingCredits).toEqual(credits);
 
         save();
         const [payload] = lastCall(mutate);

@@ -187,3 +187,5 @@ To merge sets into a new one:
 4. Select **Combine & Go**.
 
 Quizaroni makes a new set. The original sets don't change.
+
+If the sets have cards under both CC BY-SA 4.0 and CC BY-NC-SA 4.0, such as a phrasebook and most OpenStax books, a warning appears above the lists. You can still combine them, but you can't [publish the new set](/guide/explore/#publish-a-set) or share it by link, and its credits can't be removed.
