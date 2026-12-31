@@ -151,7 +151,12 @@ describe('search', () => {
             ['no frame count', gif({ metadata: null }), 0],
             ['one that is scaled to a still', gif({ width: 8000 }), 0],
             ['one too large to import', gif({ size: 10_000_001 }), 0],
-            ['a large one that is scaled', gif({ width: 1000, size: 2e7 }), 1],
+            ['one too large even scaled', gif({ width: 1200, size: 2e7 }), 0],
+            [
+                'a large one that scales down',
+                gif({ width: 3000, size: 2e7 }),
+                1,
+            ],
         ])('%s', async (_, page, count) => {
             const { commons } = setup(
                 fakeCommons(() => pagesReply([page])).fetch

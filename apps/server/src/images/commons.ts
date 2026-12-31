@@ -118,13 +118,15 @@ function staysAnimated(page: Page): boolean {
         info?.metadata?.find(({ name }) => name === 'frameCount')?.value
     );
     const width = Number(info?.width);
-    // A GIF this narrow is imported as it is, not scaled.
-    const tooLarge =
-        width <= IMPORT_WIDTH && Number(info?.size) > MAX_IMAGE_BYTES;
+    // An estimate: bytes shrink about as much as the area does, and most scaled
+    // copies are at most a quarter larger. A narrower GIF is imported as it is.
+    const scale = IMPORT_WIDTH / width;
+    const importBytes =
+        Number(info?.size) * (scale < 1 ? scale ** 2 * 1.25 : 1);
     return (
         frames > 1 &&
         width * Number(info?.height) * frames <= MAX_ANIMATED_PIXELS &&
-        !tooLarge
+        importBytes <= MAX_IMAGE_BYTES
     );
 }
 
