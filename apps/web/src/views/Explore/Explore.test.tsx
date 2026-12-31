@@ -343,11 +343,14 @@ describe('Explore', () => {
         fetchMock.mockImplementation(() => new Promise<Response>(() => {}));
         renderExplore();
 
-        const list = screen.getByRole('list', { hidden: true });
+        const forYou = screen.getByRole('region', { name: 'forYou.heading' });
+        const list = within(forYou).getByRole('list');
+        expect(list.getAttribute('role')).toBe('list');
         expect(list.getAttribute('aria-busy')).toBe('true');
         // Revisit fills what the other sources leave, so a full grid can load.
         const items = list.querySelectorAll('li');
         expect(items).toHaveLength(6);
+        expect(within(list).queryAllByRole('listitem')).toHaveLength(0);
         items.forEach((item) =>
             expect(item.getAttribute('aria-hidden')).toBe('true')
         );
@@ -555,9 +558,11 @@ describe('Explore', () => {
         const articles = await screen.findAllByRole('article');
         expect(articles).toHaveLength(2);
         expect(screen.queryByText('tile.due.eyebrow')).toBeNull();
-        expect(screen.getByRole('list').getAttribute('aria-busy')).toBe(
-            'false'
-        );
+        const forYou = screen.getByRole('region', { name: 'forYou.heading' });
+        const list = within(forYou).getByRole('list');
+        expect(list.getAttribute('role')).toBe('list');
+        expect(list.getAttribute('aria-busy')).toBe('false');
+        expect(within(list).getAllByRole('listitem')).toHaveLength(2);
         expect(console.error).toHaveBeenCalledWith(
             'Failed to count due cards:',
             failure

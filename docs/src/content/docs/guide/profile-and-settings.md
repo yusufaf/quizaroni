@@ -87,4 +87,6 @@ Select your picture at the top of **Profile** to pick one of the **Preset Avatar
 
 The **JSON** tab shows your settings as text you can edit, download or import.
 
-In the editor, press **Tab** to indent. To leave the editor, press **Shift+Tab** to move back or **Escape** followed by **Tab** to move forward.
+Select text and press **Tab** to indent each selected line by four spaces. The text stays selected so you can press **Tab** again. With no selection, **Tab** inserts four spaces at the cursor.
+
+To leave the editor, press **Shift+Tab** to move back or **Escape** followed by **Tab** to move forward.

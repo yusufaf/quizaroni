@@ -164,6 +164,34 @@ const validateJson = (
     return { data: null, errors };
 };
 
+const indentJson = (editor: HTMLTextAreaElement) => {
+    const {
+        value,
+        selectionStart: start,
+        selectionEnd: end,
+        selectionDirection,
+    } = editor;
+    const indent = '    ';
+    const from =
+        start === end ? start : value.slice(0, start).lastIndexOf('\n') + 1;
+    const selected = value.slice(from, end);
+    // A trailing newline puts the selection just before the next line.
+    const text = indent + selected.replace(/\n(?!$)/g, '\n' + indent);
+
+    // A native edit keeps the whole indent in the browser's undo history.
+    editor.setSelectionRange(from, end);
+    if (!document.execCommand?.('insertText', false, text)) {
+        editor.setRangeText(text, from, end, 'end');
+        editor.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    editor.setSelectionRange(
+        start === from && start !== end ? start : start + indent.length,
+        from + text.length,
+        selectionDirection
+    );
+};
+
 type Props = {
     userData: User;
 };
@@ -292,22 +320,10 @@ const JsonSettingsTab = ({ userData }: Props) => {
                 !e.metaKey
             ) {
                 e.preventDefault();
-                const target = e.target as HTMLTextAreaElement;
-                const start = target.selectionStart;
-                const end = target.selectionEnd;
-                const newValue =
-                    editorValue.substring(0, start) +
-                    '    ' +
-                    editorValue.substring(end);
-                setEditorValue(newValue);
-                setErrors(validateJson(newValue).errors);
-                // Restore cursor position after React re-render
-                requestAnimationFrame(() => {
-                    target.selectionStart = target.selectionEnd = start + 4;
-                });
+                indentJson(e.currentTarget);
             }
         },
-        [isDirty, errors, handleSave, editorValue]
+        [isDirty, errors, handleSave]
     );
 
     return (

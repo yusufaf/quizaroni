@@ -44,9 +44,10 @@ const ForYouSection = ({
                 </Box>
             );
         }
+        // An explicit list role preserves the unstyled grid's semantics in WebKit.
         if (isLoading) {
             return (
-                <ForYouGrid aria-busy="true">
+                <ForYouGrid role="list" aria-busy="true">
                     {Array.from({ length: skeletonCount }, (_, i) => (
                         <ForYouItem key={i} aria-hidden="true">
                             <Skeleton
@@ -65,7 +66,7 @@ const ForYouSection = ({
             );
         }
         return (
-            <ForYouGrid aria-busy="false">
+            <ForYouGrid role="list" aria-busy="false">
                 {tiles.map((tile, i) => (
                     <ForYouItem key={forYouTileKey(tile)}>
                         <ForYouTile tile={tile} index={i} />

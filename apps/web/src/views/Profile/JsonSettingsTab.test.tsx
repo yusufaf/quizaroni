@@ -57,11 +57,43 @@ describe('JSON settings editor', () => {
         expect(fireEvent.keyDown(editor, { key: 'Tab' })).toBe(false);
     });
 
-    it('validates the result when Tab replaces selected JSON', () => {
+    it('indents every selected line and keeps the JSON selected', () => {
         const editor = renderEditor();
+        const original = '{\n    "showSeconds": true\n}';
+        fireEvent.change(editor, { target: { value: original } });
         editor.select();
         fireEvent.keyDown(editor, { key: 'Tab' });
-        expect(editor.value).toBe('    ');
+
+        expect(editor.value).toBe('    {\n        "showSeconds": true\n    }');
+        expect(editor.selectionStart).toBe(0);
+        expect(editor.selectionEnd).toBe(editor.value.length);
+        expect(editor.getAttribute('aria-invalid')).toBe('false');
+    });
+
+    it('keeps a backward selection and skips the line starting at its end', () => {
+        const editor = renderEditor();
+        const original = '{\n"showSeconds": true\n}';
+        fireEvent.change(editor, { target: { value: original } });
+        editor.setSelectionRange(3, original.indexOf('}'), 'backward');
+        fireEvent.keyDown(editor, { key: 'Tab' });
+
+        expect(editor.value).toBe('{\n    "showSeconds": true\n}');
+        expect(editor.selectionStart).toBe(7);
+        expect(editor.selectionEnd).toBe(editor.value.indexOf('}'));
+        expect(editor.selectionDirection).toBe('backward');
+    });
+
+    it('inserts four spaces at the caret and validates the result', () => {
+        const editor = renderEditor();
+        const original = '{"showSeconds":true}';
+        fireEvent.change(editor, { target: { value: original } });
+        const caret = original.indexOf('true') + 1;
+        editor.setSelectionRange(caret, caret);
+        fireEvent.keyDown(editor, { key: 'Tab' });
+
+        expect(editor.value).toBe('{"showSeconds":t    rue}');
+        expect(editor.selectionStart).toBe(caret + 4);
+        expect(editor.selectionEnd).toBe(caret + 4);
         expect(editor.getAttribute('aria-invalid')).toBe('true');
     });
 
