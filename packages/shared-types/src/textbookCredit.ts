@@ -119,6 +119,11 @@ export const allowsAI = (
     credits: readonly TextbookCredit[] | null | undefined
 ): boolean => !credits?.some(({ provider }) => provider === 'openstax');
 
+/** Travellers wrote these pages, and no teacher has checked them. */
+export const isPhrasebook = ({
+    provider,
+}: Pick<TextbookCredit, 'provider'>): boolean => provider === 'wikivoyage';
+
 const licensesIn = (
     credits: readonly Pick<TextbookCredit, 'license'>[] | null | undefined
 ) => new Set(credits?.map(({ license }) => license));
