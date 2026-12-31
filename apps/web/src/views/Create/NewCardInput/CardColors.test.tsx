@@ -31,6 +31,7 @@ const server = vi.hoisted(() => ({
     colors: [] as { name: string; color: string }[],
     saves: 0,
     beforeLoad: undefined as Promise<void> | undefined,
+    beforeSave: undefined as Promise<void> | undefined,
 }));
 vi.mock('state/api/apiClient', () => ({
     BASE_API_URL: '',
@@ -38,11 +39,13 @@ vi.mock('state/api/apiClient', () => ({
     fetchJson: async (url: string, init: { body?: string }) => {
         if (url.endsWith('/update-metadata')) {
             server.saves++;
+            await server.beforeSave;
             server.colors = JSON.parse(init.body!).updates.namedColors;
             return { message: 'ok' };
         }
+        const { colors } = server;
         await server.beforeLoad;
-        return { user: account(server.colors) };
+        return { user: account(colors) };
     },
 }));
 vi.mock('shared/validation', () => ({
@@ -132,6 +135,7 @@ const ALSO_RED = { name: 'Also red', color: '#ff0000' };
 beforeEach(() => {
     server.saves = 0;
     server.beforeLoad = undefined;
+    server.beforeSave = undefined;
     useNamedColorUse.setState(useNamedColorUse.getInitialState(), true);
     useGlobalStore.getState().setNamedColorsDialogProps({});
 });
@@ -280,6 +284,48 @@ it("doesn't save again until the saved list has loaded", async () => {
         'Blue',
         'Navy',
     ]);
+});
+
+it("doesn't save again from a reopened dialog while the first save runs", async () => {
+    let save = () => {};
+    server.beforeSave = new Promise((resolve) => (save = resolve));
+    renderEditor([RED], '#0000ff');
+    openPicker();
+    fireEvent.click(button('create.namedColors.save'));
+    create('Blue');
+    await waitFor(() => expect(server.saves).toBe(1));
+    act(() => useGlobalStore.getState().setNamedColorsDialogProps({}));
+    fireEvent.click(await screen.findByLabelText('create.namedColors.save'));
+    create('Navy');
+    await settle();
+    expect(server.saves).toBe(1);
+    await act(async () => save());
+});
+
+it("doesn't save again when an older reload finishes during a save", async () => {
+    let save = () => {};
+    let loadOld = () => {};
+    let load = () => {};
+    server.beforeLoad = new Promise((resolve) => (loadOld = resolve));
+    server.beforeSave = new Promise((resolve) => (save = resolve));
+    const client = renderEditor([RED], '#0000ff');
+    openPicker();
+    act(() => void client.refetchQueries({ queryKey: ['user'] }));
+    fireEvent.click(button('create.namedColors.save'));
+    create('Blue');
+    await waitFor(() => expect(server.saves).toBe(1));
+    await act(async () => loadOld());
+    await settle();
+
+    server.beforeLoad = new Promise((resolve) => (load = resolve));
+    await act(async () => save());
+    await waitFor(() =>
+        expect((nameField() as HTMLInputElement).value).toBe('')
+    );
+    create('Navy');
+    await settle();
+    expect(server.saves).toBe(1);
+    await act(async () => load());
 });
 
 it('opens the dialog at the list from Manage', () => {

@@ -1,6 +1,11 @@
 import { useState, useCallback, useEffect } from 'react';
+import { useIsMutating, useQueryClient } from '@tanstack/react-query';
 import { useGlobalStore } from 'state/stores/global';
-import { useGetUser, useUpdateUserMetadata } from 'state/api/usersAPI';
+import {
+    USER_METADATA_SAVE_KEY,
+    useGetUser,
+    useUpdateUserMetadata,
+} from 'state/api/usersAPI';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
 import { useNamedColorUse } from 'state/stores/namedColorUse';
 import { ErrorInfo } from 'shared/components/MetadataDialogs';
@@ -9,23 +14,18 @@ export const useNamedColorsDialog = () => {
     const { namedColorsDialogProps, setNamedColorsDialogProps } =
         useGlobalStore();
 
-    const {
-        data: userData = DEFAULT_USER_RESPONSE,
-        dataUpdatedAt,
-        isFetching,
-    } = useGetUser({
+    const { data: userData = DEFAULT_USER_RESPONSE, isFetching } = useGetUser({
         enabled: namedColorsDialogProps.open,
     });
-    const {
-        mutate: updateMetadata,
-        isPending,
-        isSuccess,
-        submittedAt,
-    } = useUpdateUserMetadata();
+    const { mutate: updateMetadata } = useUpdateUserMetadata();
     // Each save sends the whole list, so until the saved one is loaded another
-    // save would undo it.
+    // save would undo it. Includes a save from before the dialog was reopened.
+    const queryClient = useQueryClient();
+    const savesRunning = useIsMutating({ mutationKey: USER_METADATA_SAVE_KEY });
     const isSaving =
-        isPending || (isSuccess && isFetching && dataUpdatedAt < submittedAt);
+        savesRunning > 0 ||
+        (isFetching &&
+            Boolean(queryClient.getQueryState(['user'])?.isInvalidated));
     const recordUse = useNamedColorUse((state) => state.recordUse);
 
     const [color, setColor] = useState<string>(
