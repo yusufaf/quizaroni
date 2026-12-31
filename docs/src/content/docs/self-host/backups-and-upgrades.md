@@ -31,7 +31,35 @@ docker compose start quizaroni
 
 Compose names the volume `<project>_quizaroni-data`; the project is `quizaroni` in the example files. `docker volume ls` shows the exact name.
 
-To restore, stop the server, empty the data directory or volume, unpack the backup into it, and start the server.
+## Restoring a backup
+
+Restoring replaces everything on the server with what's in the backup: accounts, sets and files added since then are gone. Use the version that made the backup, or a newer one.
+
+### Binary
+
+1. Stop the server.
+2. Move the current data directory somewhere else, so you can go back to it.
+3. Copy the backup to where the data directory was. If you run Quizaroni as a [Linux service](/self-host/binary/#run-it-as-a-service-on-linux), give the files back to its user: `sudo chown -R quizaroni:quizaroni /var/lib/quizaroni`.
+4. Start the server.
+
+### Docker Compose
+
+:::caution
+The second command deletes the server's current data. If you might want it back, make a backup of it under another file name first.
+:::
+
+Put `quizaroni-backup.tar.gz` in the folder with `compose.yaml`, then run these from there. On a new server, start Quizaroni once first, so that Compose creates the volume.
+
+```sh
+docker compose stop quizaroni
+docker run --rm -v quizaroni_quizaroni-data:/data -v "$PWD":/backup:ro busybox sh -c '
+  tar tzf /backup/quizaroni-backup.tar.gz > /dev/null &&
+  find /data -mindepth 1 -delete &&
+  tar xzf /backup/quizaroni-backup.tar.gz -C /data'
+docker compose start quizaroni
+```
+
+The second command reads the whole backup before it deletes anything, so a damaged file leaves your data as it was. It also keeps the files' owner, which the server needs to be able to write to them.
 
 ## Upgrading
 
