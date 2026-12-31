@@ -516,12 +516,6 @@ export const ANATOMY: WordList = {
     words: ['reproductive system*', 'animal anatomy', 'insect anatomy'],
 };
 
-/**
- * "Nude men in art" is on photos too, so it only counts when no other category
- * is about nudity.
- */
-export const IN_ART: WordList = { words: ['in art'] };
-
 /** Wins over ARTWORK and ANATOMY: a photo of a person, whatever else it is filed under. */
 export const PHOTO_OF_PERSON: WordList = {
     words: [
