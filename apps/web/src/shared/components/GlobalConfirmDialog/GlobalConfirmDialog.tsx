@@ -177,11 +177,12 @@ const ConfirmDialog = (props: Props) => {
         >
             <StandardDialogTitle title={dialogProps?.title} onClose={onClose} />
             <DialogContent
+                id="confirm-dialog-message"
                 sx={{
                     paddingBottom: 0,
                 }}
             >
-                <DialogContentText id="confirm-dialog-message">
+                <DialogContentText>
                     {dialogProps?.dialogMessage}
                 </DialogContentText>
                 {isTableMultiAction && (

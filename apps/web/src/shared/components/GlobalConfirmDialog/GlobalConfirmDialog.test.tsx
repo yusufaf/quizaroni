@@ -111,6 +111,11 @@ const renderDialog = () =>
         </ThemeProvider>
     );
 
+const description = () =>
+    document.getElementById(
+        screen.getByRole('dialog').getAttribute('aria-describedby')!
+    )?.textContent;
+
 const confirm = () =>
     fireEvent.click(
         screen.getByRole('button', {
@@ -134,15 +139,24 @@ describe('GlobalConfirmDialog reset study progress (#430)', () => {
         });
     });
 
+    it('describes a multiple delete with the names of the sets', () => {
+        useGlobalStore.setState({
+            confirmDialogProps: {
+                open: true,
+                type: STUDYSET_CONFIRM_DIALOGS.DELETE_MULTIPLE,
+                title: 'Delete',
+                dialogMessage: 'These sets will be deleted:',
+                props: { studysetUUIDs: [ID], messages: ['Biology'] },
+            },
+        });
+        renderDialog();
+        expect(description()).toBe('These sets will be deleted:Biology');
+    });
+
     it("shows the set's title and resets its progress on confirm", async () => {
         renderDialog();
         expect(screen.getByText('Reset study progress for "Biology"?')).toBeTruthy();
-        const describedBy = screen
-            .getByRole('dialog')
-            .getAttribute('aria-describedby');
-        expect(document.getElementById(describedBy!)?.textContent).toBe(
-            'viewStudySet.resetProgress.message'
-        );
+        expect(description()).toBe('viewStudySet.resetProgress.message');
 
         confirm();
 
