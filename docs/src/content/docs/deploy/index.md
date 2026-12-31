@@ -12,14 +12,14 @@ To study on your own computer, you don't need a host: [run the binary](/self-hos
 
 ## Which one should I pick?
 
-- **For a class, a school or a bigger group,** pick a [Linux server](/deploy/linux-server/). You look after the server yourself, and Quizaroni gives each visitor their own sign-in limit.
+- **For a class, a school or a bigger group,** pick a [Linux server](/deploy/linux-server/). You look after the server yourself, but one person can't use up everyone's sign-in attempts. People on the same network, such as a school's, still share a limit of 10 a minute.
 - **For yourself, your family or a small group,** [Fly.io](/deploy/fly-io/) is less work, because there's no server to keep updated.
 
 | | Linux server | Fly.io |
 | --- | --- | --- |
 | Costs from about | $6 a month | $4 a month |
 | You look after | The server and its updates | Quizaroni's version |
-| Sign-in limit | Per visitor | Shared by everyone |
+| Sign-in limit | Per network | Shared by everyone |
 | Backups | Files you can download | Disk snapshots |
 
 ## What a host needs
