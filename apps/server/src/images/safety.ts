@@ -56,16 +56,10 @@ const anatomy = matcher(ANATOMY);
 const photoOfPerson = matcher(PHOTO_OF_PERSON);
 const refused = matcher(REFUSED);
 
-// Commons adds "Artworks with..." and "Artworks without..." to any file with an
-// artwork template, photos included.
-const TEMPLATE_ART = /^artworks with/;
-// Copies of old art, by license or by museum number.
-const OLD_ART = /^(pd-art|artworks with )/;
-// A museum's scan of a painting is in "Photographs taken on..." too.
+// Commons adds these to any file with an artwork template, photos included.
+const TEMPLATE_ART = /^artworks (with|digital)/;
 const PHOTO =
-    /\b(photo(s|graph\w*|chrom\w*)?\b(?! taken)|foto(s|graf\w*)?\b|(daguerreo|ambro|tin|calo|collo)type|autochrome|albumen|cabinet card|cartes? de visite|stereo(graph|scop|view))|写真/;
-// A work's own category: "Femme nue debout (RF 29346) by Edgar Degas".
-const ONE_WORK = /\([a-z]+[ .]?\d[^)]*\)/;
+    /photo|foto|фото|写真|照片|裸照|(daguerreo|ambro|tin|ferro|calo|collo|cyano)type|autochrome|albumen|gelatin silver|cabinet card|cartes? de visite|stereo(graph|scop|view)/;
 const IN_ART = /\bin art( (by|of)\b.*)?$/;
 
 const clean = (text: string) => fold(text).replace(harmless, ' ');
@@ -96,24 +90,15 @@ export function hiddenReason(
         !isPerson &&
         (some((name) => artwork.test(name) && !TEMPLATE_ART.test(name)) ||
             (/\.(png|svg)$/i.test(fileTitle) && anatomy.test(categories)));
-    const isPhoto = isPerson || PHOTO.test(all);
-    const isAbout = (topic: RegExp) =>
-        some(
-            (name) =>
-                topic.test(name) && !IN_ART.test(name) && !ONE_WORK.test(name)
-        );
     // "Nude men in art" is on photos too, so it only counts when no other
-    // category is about the same thing.
+    // category is about the same thing and nothing mentions a photo.
     const isOnlyInArt = (topic: RegExp) =>
-        !isPhoto &&
+        !isPerson &&
+        !PHOTO.test(all) &&
         some((name) => topic.test(name) && IN_ART.test(name)) &&
-        !isAbout(topic);
-    // Old photos have these as well, so they only excuse a nude word in the
-    // title or description, and never gore.
-    const isOldArt =
-        !isPhoto && some((name) => OLD_ART.test(name)) && !isAbout(nude);
+        !some((name) => topic.test(name) && !IN_ART.test(name));
 
-    if (isNude && !isDrawn && !isOldArt && !isOnlyInArt(nude)) return 'nude';
+    if (isNude && !isDrawn && !isOnlyInArt(nude)) return 'nude';
     // Descriptions of history photos mention the dead without showing them.
     if (gore.test(label) && !isDrawn && !isOnlyInArt(gore)) return 'gore';
 
