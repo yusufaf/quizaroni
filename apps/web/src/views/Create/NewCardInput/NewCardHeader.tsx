@@ -20,13 +20,12 @@ import { CardNumberText, DuplicateContext } from './cardNumber';
 import {
     Dispatch,
     memo,
+    type ReactNode,
     SetStateAction,
     useContext,
-    useEffect,
     useRef,
     useState,
 } from 'react';
-import { useTheme } from 'theme/useTheme';
 import { useTranslation } from 'react-i18next';
 import { Card, ColorPickerType, TODO } from 'shared/types';
 import type { TFunction } from 'i18next';
@@ -39,13 +38,11 @@ type Props = {
     applyBackgroundColor: boolean;
     applyTextColor: boolean;
     getPlace: () => CardPlace;
-    localBackgroundColor: string;
-    localTextColor: string;
+    backgroundColor: string;
+    textColor: string;
     onColorChange: any;
     setApplyBackgroundColor: Dispatch<SetStateAction<boolean>>;
     setApplyTextColor: Dispatch<SetStateAction<boolean>>;
-    setLocalBackgroundColor: Dispatch<SetStateAction<string>>;
-    setLocalTextColor: Dispatch<SetStateAction<string>>;
     setStateCallback: Dispatch<SetStateAction<any>>;
     updateCardValue: any;
 };
@@ -87,75 +84,47 @@ const NewCardHeader = ({
     applyTextColor,
     getCreatedSetCards,
     getPlace,
-    localBackgroundColor,
-    localTextColor,
+    backgroundColor,
+    textColor,
     onColorChange,
     getActionsStack,
     setActionsStack,
     setApplyBackgroundColor,
     setApplyTextColor,
-    setLocalBackgroundColor,
-    setLocalTextColor,
     setStateCallback,
     updateCardValue,
 }: Props) => {
     const { t } = useTranslation();
-    const { muiTheme } = useTheme();
-    const textColorButtonRef = useRef(null);
-    const backgroundColorButtonRef = useRef(null);
+    const buttonRefs = {
+        textColor: useRef<HTMLButtonElement>(null),
+        backgroundColor: useRef<HTMLButtonElement>(null),
+    };
+    const [openPicker, setOpenPicker] = useState<ColorPickerType | null>(null);
 
-    const [showTextColorPicker, setShowTextColorPicker] =
-        useState<boolean>(false);
-    const [showBackgroundColorPicker, setShowBackgroundColorPicker] =
-        useState<boolean>(false);
-
-    useEffect(() => {
-        if (showTextColorPicker || showBackgroundColorPicker) {
-            const elements = document.querySelectorAll('[id]');
-            for (const el of elements) {
-                if (el.id.startsWith('rc-editable-input')) {
-                    const domElement = document.getElementById(el.id);
-                    if (domElement instanceof HTMLElement) {
-                        domElement.style.color = muiTheme.palette.text.primary;
-                        domElement.style.background =
-                            muiTheme.palette.background.paper;
-                        break;
-                    }
-                }
-            }
-        }
-    }, [showTextColorPicker, showBackgroundColorPicker, muiTheme]);
-
-    const toggleBackgroundColorPicker = () => {
-        setShowTextColorPicker(false);
-        setShowBackgroundColorPicker(!showBackgroundColorPicker);
+    const pickers = {
+        textColor: {
+            label: t('create.changeTextColor'),
+            color: textColor,
+            applied: applyTextColor,
+            setApplied: setApplyTextColor,
+        },
+        backgroundColor: {
+            label: t('create.changeBackgroundColor'),
+            color: backgroundColor,
+            applied: applyBackgroundColor,
+            setApplied: setApplyBackgroundColor,
+        },
     };
 
-    const toggleTextColorPicker = () => {
-        setShowBackgroundColorPicker(false);
-        setShowTextColorPicker(!showTextColorPicker);
+    const showPicker = (type: ColorPickerType) => {
+        // The picker marks the card's color, so the card has to show it.
+        if (pickers[type].color) pickers[type].setApplied(true);
+        setOpenPicker(type);
     };
 
-    const onColorPickerChange = (e, type: ColorPickerType) => {
-        const localStateCallback =
-            type === 'textColor' ? setLocalTextColor : setLocalBackgroundColor;
-        onColorChange(e, type, getPlace());
-        localStateCallback(e.hex);
-    };
-
-    const resetColor = (type: ColorPickerType) => {
-        const localStateCallback =
-            type === 'textColor' ? setLocalTextColor : setLocalBackgroundColor;
-        updateCardValue(getPlace(), type, '');
-        localStateCallback('');
-    };
-
-    const toggleApplyColor = (type: ColorPickerType) => {
-        if (type === 'textColor') {
-            setApplyTextColor(!applyTextColor);
-        } else {
-            setApplyBackgroundColor(!applyBackgroundColor);
-        }
+    const changeColor = (type: ColorPickerType, hex: string) => {
+        onColorChange({ hex }, type, getPlace());
+        pickers[type].setApplied(true);
     };
 
     /** Runs a card action on the latest cards, if this card is among them. */
@@ -167,9 +136,24 @@ const NewCardHeader = ({
         if (index >= 0) action(createdSetCards, index);
     };
 
-    const colorPickerActiveStyling = {
-        backgroundColor: muiTheme.palette.action.hover,
-    };
+    const colorButton = (type: ColorPickerType, icon: ReactNode) => (
+        <Tooltip title={pickers[type].label} placement="top">
+            <IconButton
+                ref={buttonRefs[type]}
+                onClick={() => showPicker(type)}
+                aria-label={pickers[type].label}
+                aria-haspopup="dialog"
+                aria-expanded={openPicker === type}
+                sx={
+                    openPicker === type
+                        ? { backgroundColor: 'action.hover' }
+                        : undefined
+                }
+            >
+                {icon}
+            </IconButton>
+        </Tooltip>
+    );
 
     return (
         <SpacedFlexContainer>
@@ -181,64 +165,31 @@ const NewCardHeader = ({
                 </BoldTypography>
                 <DuplicateHint />
             </div>
-            <CardActions
-                data-picker-open={
-                    showTextColorPicker || showBackgroundColorPicker
-                        ? ''
-                        : undefined
-                }
-            >
-                <Tooltip title={t('create.changeTextColor')} placement="top">
-                    <IconButton
-                        ref={textColorButtonRef}
-                        onClick={toggleTextColorPicker}
-                        aria-label={t('create.changeTextColor')}
-                        sx={showTextColorPicker ? colorPickerActiveStyling : {}}
-                    >
-                        <FormatColorText fontSize="medium" />
-                    </IconButton>
-                </Tooltip>
-                {showTextColorPicker && (
-                    <CustomColorPicker
-                        applyColor={applyTextColor}
-                        color={localTextColor}
-                        additionalRefs={[textColorButtonRef]}
-                        onClose={() => setShowTextColorPicker(false)}
-                        onChange={(e) => onColorPickerChange(e, 'textColor')}
-                        onResetColor={() => resetColor('textColor')}
-                        onApplyColor={() => toggleApplyColor('textColor')}
-                        style={{ right: 0 }}
-                    />
+            <CardActions>
+                {colorButton(
+                    'textColor',
+                    <FormatColorText fontSize="medium" />
                 )}
-                <Tooltip
-                    title={t('create.changeBackgroundColor')}
-                    placement="top"
-                >
-                    <IconButton
-                        ref={backgroundColorButtonRef}
-                        onClick={toggleBackgroundColorPicker}
-                        aria-label={t('create.changeBackgroundColor')}
-                        sx={
-                            showBackgroundColorPicker
-                                ? colorPickerActiveStyling
-                                : {}
-                        }
-                    >
-                        <FormatColorFill fontSize="medium" />
-                    </IconButton>
-                </Tooltip>
-                {showBackgroundColorPicker && (
+                {colorButton(
+                    'backgroundColor',
+                    <FormatColorFill fontSize="medium" />
+                )}
+                {openPicker && (
                     <CustomColorPicker
-                        applyColor={applyBackgroundColor}
-                        color={localBackgroundColor}
-                        additionalRefs={[backgroundColorButtonRef]}
-                        onClose={() => setShowBackgroundColorPicker(false)}
-                        onChange={(e) =>
-                            onColorPickerChange(e, 'backgroundColor')
+                        anchorEl={buttonRefs[openPicker].current}
+                        label={pickers[openPicker].label}
+                        color={pickers[openPicker].color}
+                        applyColor={pickers[openPicker].applied}
+                        onClose={() => setOpenPicker(null)}
+                        onChange={(hex) => changeColor(openPicker, hex)}
+                        onResetColor={() =>
+                            updateCardValue(getPlace(), openPicker, '')
                         }
-                        onResetColor={() => resetColor('backgroundColor')}
-                        onApplyColor={() => toggleApplyColor('backgroundColor')}
-                        style={{ right: 0 }}
+                        onApplyColor={() =>
+                            pickers[openPicker].setApplied(
+                                (applied) => !applied
+                            )
+                        }
                     />
                 )}
                 <Tooltip title={t('create.swapTermDefinition')} placement="top">

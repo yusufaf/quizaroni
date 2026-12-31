@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { Box, Dialog, DialogContent } from '@mui/material';
 import { ItemListHeader } from 'shared/components/MetadataDialogs';
 import StandardDialogTitle from 'components/StandardDialogTitle/StandardDialogTitle';
@@ -11,6 +12,7 @@ const NamedColorsDialog = () => {
     const {
         open,
         onClose,
+        showList,
         color,
         setColor,
         name,
@@ -26,12 +28,20 @@ const NamedColorsDialog = () => {
         handleDeleteToggle,
         handleEditStart,
         handleEditCancel,
-        isPending,
+        isSaving,
     } = useNamedColorsDialog();
 
     const downloadNamedColorsList = () => {
         downloadObjectAsJSON(namedColors, 'Quizaroni_NamedColors.json');
     };
+
+    // On narrow screens the list is below the form and the picker.
+    const listRef = useCallback(
+        (list: HTMLElement | null) => {
+            if (showList) list?.scrollIntoView({ block: 'nearest' });
+        },
+        [showList]
+    );
 
     return (
         <Dialog open={open} onClose={onClose} fullWidth maxWidth="lg">
@@ -57,8 +67,9 @@ const NamedColorsDialog = () => {
                             onNameChange={handleNameChange}
                             errorInfo={errorInfo}
                             onSubmit={handleCreate}
-                            isLoading={isPending}
+                            isLoading={isSaving}
                             color={color}
+                            autoFocus={!showList}
                         />
                     </Box>
 
@@ -68,7 +79,7 @@ const NamedColorsDialog = () => {
                     </Box>
 
                     {/* Right: Colors List */}
-                    <Box>
+                    <Box ref={listRef}>
                         <ItemListHeader
                             title="Named Colors"
                             onDownload={downloadNamedColorsList}
@@ -84,7 +95,7 @@ const NamedColorsDialog = () => {
                             onCancel={handleEditCancel}
                             validateFn={validateName}
                             onDeleteSelected={handleDelete}
-                            isLoading={isPending}
+                            isLoading={isSaving}
                         />
                     </Box>
                 </Box>

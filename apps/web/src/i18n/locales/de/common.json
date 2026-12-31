@@ -279,6 +279,7 @@
         "title": "Freie Bilder suchen",
         "label": "Suchen nach",
         "search": "Suchen",
+        "animatedOnly": "Nur animierte",
         "notice": "Suchanfragen gehen an Wikimedia Commons. Ergebnisse werden nicht nach Alter gefiltert.",
         "results": "Suchergebnisse",
         "searching": "Suche läuft…",
@@ -335,7 +336,9 @@
     "imageGallery": {
         "open": "Bild öffnen: {{name}}",
         "uploaded": "Hochgeladen am {{date}}",
-        "loadFailed": "Bild konnte nicht geladen werden"
+        "loadFailed": "Bild konnte nicht geladen werden",
+        "pauseAnimations": "Animationen anhalten",
+        "playAnimations": "Animationen abspielen"
     },
     "landing": {
         "hero": {

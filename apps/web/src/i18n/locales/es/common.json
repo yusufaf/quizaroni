@@ -289,6 +289,7 @@
         "title": "Buscar imágenes libres",
         "label": "Buscar",
         "search": "Buscar",
+        "animatedOnly": "Solo animadas",
         "notice": "Las búsquedas se envían a Wikimedia Commons. Los resultados no se filtran por edad.",
         "results": "Resultados de la búsqueda",
         "searching": "Buscando…",
@@ -348,7 +349,9 @@
     "imageGallery": {
         "open": "Abrir imagen: {{name}}",
         "uploaded": "Subido el {{date}}",
-        "loadFailed": "No se pudo cargar la imagen"
+        "loadFailed": "No se pudo cargar la imagen",
+        "pauseAnimations": "Pausar animaciones",
+        "playAnimations": "Reproducir animaciones"
     },
     "landing": {
         "hero": {
@@ -953,6 +956,16 @@
         "cardNumber": "Tarjeta {{number}}",
         "changeTextColor": "Cambiar el color de texto de la tarjeta",
         "changeBackgroundColor": "Cambiar el color de fondo de la tarjeta",
+        "namedColors": {
+            "title": "Colores nombrados",
+            "manage": "Administrar",
+            "manageLabel": "Administrar colores nombrados",
+            "empty": "Aún no hay colores nombrados",
+            "saveThis": "Guardar este color",
+            "removeColor": "Quitar color",
+            "showColor": "Mostrar el color en el editor",
+            "save": "Guardar como color nombrado"
+        },
         "swapTermDefinition": "Intercambiar término y definición",
         "duplicateCard": "Duplicar tarjeta",
         "deleteCard": "Eliminar esta tarjeta",

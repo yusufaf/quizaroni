@@ -279,6 +279,7 @@
         "title": "フリー画像を検索",
         "label": "検索ワード",
         "search": "検索",
+        "animatedOnly": "アニメーションのみ",
         "notice": "検索内容は Wikimedia Commons に送信されます。結果に年齢制限のフィルターはかかりません。",
         "results": "検索結果",
         "searching": "検索中…",
@@ -334,7 +335,9 @@
     "imageGallery": {
         "open": "画像を開く: {{name}}",
         "uploaded": "{{date}}にアップロード",
-        "loadFailed": "画像を読み込めませんでした"
+        "loadFailed": "画像を読み込めませんでした",
+        "pauseAnimations": "アニメーションを一時停止",
+        "playAnimations": "アニメーションを再生"
     },
     "landing": {
         "hero": {

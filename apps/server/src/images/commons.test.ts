@@ -120,6 +120,52 @@ describe('search', () => {
         );
     });
 
+    describe('animated only', () => {
+        const gif = (info: Record<string, unknown> = {}, frames?: unknown) =>
+            commonsPage(
+                {},
+                {},
+                {
+                    width: 800,
+                    height: 800,
+                    size: 1_000_000,
+                    metadata: [{ name: 'frameCount', value: frames ?? 25 }],
+                    ...info,
+                }
+            );
+
+        test('asks for GIFs and their frames, apart from other searches', async () => {
+            const upstream = fakeCommons(() => pagesReply([gif()]));
+            const { commons } = setup(upstream.fetch);
+            await commons.search('heart', undefined, T);
+            const page = await commons.search('heart', undefined, T, true);
+            expect(page.images).toHaveLength(1);
+            expect(upstream.calls).toHaveLength(2);
+            const params = upstream.calls[1]!.url.searchParams;
+            expect(params.get('gsrsearch')).toBe('heart filemime:image/gif');
+            expect(params.get('iiprop')).toBe('url|size|extmetadata|metadata');
+        });
+
+        test.each([
+            ['a still', gif({}, 1), 0],
+            ['no frame count', gif({ metadata: null }), 0],
+            ['one that is scaled to a still', gif({ width: 8000 }), 0],
+            ['one too large to import', gif({ size: 10_000_001 }), 0],
+            ['one too large even scaled', gif({ width: 1200, size: 2e7 }), 0],
+            [
+                'a large one that scales down',
+                gif({ width: 3000, size: 2e7 }),
+                1,
+            ],
+        ])('%s', async (_, page, count) => {
+            const { commons } = setup(
+                fakeCommons(() => pagesReply([page])).fetch
+            );
+            const { images } = await commons.search('x', undefined, T, true);
+            expect(images).toHaveLength(count);
+        });
+    });
+
     test('reads an answer without results', async () => {
         const { commons } = setup(
             fakeCommons(() => Response.json({ batchcomplete: true })).fetch

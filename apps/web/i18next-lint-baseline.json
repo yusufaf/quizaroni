@@ -1,9 +1,4 @@
 {
-  "src/shared/components/CustomColorPicker/CustomColorPicker.tsx": {
-    "hardcoded: Add to named colors": 1,
-    "hardcoded: Apply color": 1,
-    "hardcoded: Reset color": 1
-  },
   "src/shared/components/ManageLabelsDialog/LabelsCreateTab.tsx": {
     "hardcoded: Apply to current study set": 1,
     "hardcoded: Create": 1,

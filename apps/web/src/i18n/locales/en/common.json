@@ -289,6 +289,7 @@
         "title": "Search free images",
         "label": "Search for",
         "search": "Search",
+        "animatedOnly": "Animated only",
         "notice": "Searches go to Wikimedia Commons. Results aren't filtered for age.",
         "results": "Search results",
         "searching": "Searching…",
@@ -348,7 +349,9 @@
     "imageGallery": {
         "open": "Open image: {{name}}",
         "uploaded": "Uploaded {{date}}",
-        "loadFailed": "Failed to load image"
+        "loadFailed": "Failed to load image",
+        "pauseAnimations": "Pause animations",
+        "playAnimations": "Play animations"
     },
     "landing": {
         "hero": {
@@ -952,6 +955,16 @@
         "cardNumber": "Card {{number}}",
         "changeTextColor": "Change card text color",
         "changeBackgroundColor": "Change card background color",
+        "namedColors": {
+            "title": "Named colors",
+            "manage": "Manage",
+            "manageLabel": "Manage named colors",
+            "empty": "No named colors yet",
+            "saveThis": "Save this color",
+            "removeColor": "Remove color",
+            "showColor": "Show color in the editor",
+            "save": "Save as a named color"
+        },
         "swapTermDefinition": "Swap term and definition",
         "duplicateCard": "Duplicate card",
         "deleteCard": "Delete this card",

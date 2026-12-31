@@ -46,6 +46,7 @@ const SearchQuery = z.object({
         .string()
         .regex(/^\d{1,4}$/)
         .optional(),
+    animated: z.literal('1').optional(),
 });
 
 const ImportBody = z.strictObject({
@@ -149,7 +150,8 @@ export function imageRoutes(
                     await commons.search(
                         words,
                         parsed.data.cursor,
-                        SEARCH_TIMEOUT_MS
+                        SEARCH_TIMEOUT_MS,
+                        parsed.data.animated === '1'
                     )
                 );
             } catch (err) {

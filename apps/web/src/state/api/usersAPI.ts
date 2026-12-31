@@ -90,9 +90,12 @@ export const useAccountDeletionInfo = (enabled: boolean) =>
         refetchOnWindowFocus: false,
     });
 
+export const USER_METADATA_SAVE_KEY = ['user', 'metadata'];
+
 export const useUpdateUserMetadata = () => {
     const queryClient = useQueryClient();
     return useMutation({
+        mutationKey: USER_METADATA_SAVE_KEY,
         mutationFn: async ({ updates }: UpdateUserMetadataRequest) => {
             const data = await fetchJson(
                 `${BASE_API_URL}/users/update-metadata`,

@@ -29,7 +29,7 @@ Have the cards somewhere else already? [Import them](/guide/import-and-export/) 
 Each card has buttons for:
 
 - **Drag to reorder**: drag the handle to move the card.
-- **Change card text color** and **Change card background color**.
+- **Change card text color** and **Change card background color**: see [Color a card](#color-a-card).
 - **Swap term and definition**.
 - **Duplicate**, and **Delete this card**.
 
@@ -38,6 +38,21 @@ Above the list, **Swap All** swaps the term and definition of every card, and **
 Quizaroni marks cards that look like copies of another card, such as **Duplicate of card 3**.
 
 Under **Advanced** you can add several blank cards at once, clear all empty cards, or reverse the cards. A card with an image or audio isn't empty, even without text.
+
+## Color a card
+
+Select **Change card text color** or **Change card background color** on the card. Then either:
+
+- Choose one of your **Named colors**. The ones you used last on this device come first, and a check mark shows the card's current color.
+- Mix a color in the picker, or type its hex code.
+
+The picker stays open so you can compare colors. Press Escape or select outside it to close it.
+
+To use a color again on other cards, select **Save as a named color**, give it a name and select **Create Named Color**. Close the dialog, and the new color is at the top of the list. **Manage** lets you rename, change or delete your named colors. Cards you already colored keep their color.
+
+**Remove color** takes the color off the card. **Show color in the editor** shows or hides it while you edit, and doesn't change what is saved.
+
+On the set's page, colors are hidden until you turn on **Text Color** and **Background Color** in the **Control Menu**.
 
 ## Write math
 
@@ -64,6 +79,8 @@ Select **Insert equation** next to **Term** or **Definition** to add the `\(` an
 
 Select the image button next to a card's **Term** or **Definition** and pick a picture, or drag an image onto the box. If the button opens a menu, select **Upload image** first. PNG, JPEG, GIF and WebP work, up to 25 MB each.
 
+A card with a GIF has a **Pause animations** button, which stops every GIF until you select **Play animations** or reload the page. If your device is set to reduce motion, GIFs start paused.
+
 Quizaroni removes the location, camera details and other hidden information from an image when you add it. Images added before version 0.13.0 may still have them, unless the person who runs your server has [cleaned them](/self-host/backups-and-upgrades/#clean-images-added-before-version-0130). To remove them yourself, delete the image and select **Save Changes**, then select **Edit Study Set** and add the image again. HDR JPEG photos are stored as standard photos, so they can look less bright on an HDR screen.
 
 :::note
@@ -79,7 +96,7 @@ Available when your server has image search turned on. It's off by default. Admi
 :::
 
 1. Select the image button next to **Term** or **Definition**, then **Search free images**.
-2. Check the words in **Search for**, which starts with the card's term, and select **Search**.
+2. Check the words in **Search for**, which starts with the card's term, and select **Search**. To find only moving images (GIFs), turn on **Animated only**. It works best for science, math and computing.
 3. Select an image to add it to the card. **Load more** shows more results, and **Source** opens an image's page on Wikimedia Commons.
 
 The images come from Wikimedia Commons, and their licenses let you use them for free. Many ask you to name the author, so Quizaroni shows the license and author under the image, and the full credit when you open it. Printed sets list the credits too.

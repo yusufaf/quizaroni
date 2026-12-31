@@ -6,8 +6,10 @@ import {
     CircularProgress,
     Dialog,
     DialogContent,
+    FormControlLabel,
     Link,
     Skeleton,
+    Switch,
     TextField,
     Typography,
     useMediaQuery,
@@ -15,6 +17,8 @@ import {
 import { useTheme } from '@mui/material/styles';
 import { useQueryClient } from '@tanstack/react-query';
 import { NewTabHint } from 'components/DocsLink/DocsLink';
+import GifFrame from 'components/GifImage/GifFrame';
+import GifPlaybackButton from 'components/GifImage/GifPlaybackButton';
 import StandardDialogTitle from 'components/StandardDialogTitle/StandardDialogTitle';
 import { VisuallyHidden } from 'components/VisuallyHidden/VisuallyHidden';
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
@@ -50,6 +54,8 @@ const problemOf = (error: unknown): Problem => {
         ? 'busy'
         : 'failed';
 };
+
+const isGifUrl = (url: string) => /\.gif$/i.test(url);
 
 // Wikimedia can take seconds to draw a preview nobody asked for before.
 const Preview = ({ src }: { src: string }) => {
@@ -88,21 +94,23 @@ const Preview = ({ src }: { src: string }) => {
                     <BrokenImage />
                 </Box>
             ) : (
-                <Box
-                    component="img"
-                    src={src}
-                    alt=""
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    onLoad={() => setState('loaded')}
-                    onError={() => setState('failed')}
-                    sx={{
-                        display: 'block',
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'contain',
-                    }}
-                />
+                <GifFrame isGif={isGifUrl(src)} fit="contain" fill>
+                    <Box
+                        component="img"
+                        src={src}
+                        alt=""
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        onLoad={() => setState('loaded')}
+                        onError={() => setState('failed')}
+                        sx={{
+                            display: 'block',
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'contain',
+                        }}
+                    />
+                </GifFrame>
             )}
         </Box>
     );
@@ -125,7 +133,8 @@ const ImageSearchDialog = ({
 
     const [text, setText] = useState(initialSearch.slice(0, MAX_SEARCH_LENGTH));
     const [search, setSearch] = useState('');
-    const results = useImageSearch(search);
+    const [animated, setAnimated] = useState(false);
+    const results = useImageSearch(search, animated);
     const images = useMemo(() => {
         const all = results.data?.pages.flatMap((page) => page.images) ?? [];
         return [...new Map(all.map((image) => [image.pageId, image])).values()];
@@ -161,6 +170,12 @@ const ImageSearchDialog = ({
         focusFrom.current = undefined;
         if (next !== search) setSearch(next);
         else if (results.isError) void results.refetch();
+    };
+
+    const changeAnimated = (next: boolean) => {
+        setAddProblem(undefined);
+        focusFrom.current = undefined;
+        setAnimated(next);
     };
 
     const fetchMore = (fetch: () => Promise<unknown>) => {
@@ -275,6 +290,15 @@ const ImageSearchDialog = ({
                         {t('imageSearch.search')}
                     </Button>
                 </Box>
+                <FormControlLabel
+                    control={
+                        <Switch
+                            checked={animated}
+                            onChange={(_, checked) => changeAnimated(checked)}
+                        />
+                    }
+                    label={t('imageSearch.animatedOnly')}
+                />
                 <Typography
                     variant="body2"
                     color="text.secondary"
@@ -312,6 +336,11 @@ const ImageSearchDialog = ({
                         </Button>
                     )}
                 </Box>
+                {images.some(({ imageUrl }) => isGifUrl(imageUrl)) && (
+                    <Box sx={{ mb: 1 }}>
+                        <GifPlaybackButton />
+                    </Box>
+                )}
                 {images.length > 0 && (
                     <Box
                         component="ul"
