@@ -1,6 +1,6 @@
 ---
 title: Hosting guides
-description: Choose where to host your own Quizaroni server, with tested guides and a list of hosts that don't work.
+description: Choose where to host your own Quizaroni server, with tested guides and a list of hosts to avoid.
 sidebar:
   label: Choose a host
   order: 1
@@ -31,6 +31,18 @@ Quizaroni keeps everything in one folder, including its database. So a host has 
 - **HTTPS.** Without it, [nobody can stay signed in](/self-host/https/).
 
 With those, any host that runs [the Docker image](/self-host/docker/) or the binary should work, even if it has no guide here.
+
+## Hosts we don't recommend
+
+Quizaroni can run on Railway, and may run on Render, but looking after your data there is harder than with the hosts above.
+
+- **Railway:** we tested it, and Quizaroni ran well.
+  - [Backups need the Pro plan](https://railway.com/features/volumes), from $20 a month.
+  - The [admin commands](/self-host/admin/#command-line-tools) don't run in its console.
+  - Everyone shares the sign-in limit, as on Fly.io.
+- **Render:** we haven't tested it. These reasons come from its documentation.
+  - Its [disk snapshots](https://render.com/docs/disks) aren't meant for databases, and restoring one can damage Quizaroni's data.
+  - You can't [open a shell](https://render.com/docs/ssh) in Quizaroni's image, so there's no simple way to run admin commands or copy your data off the server.
 
 ## Hosts that don't work
 
