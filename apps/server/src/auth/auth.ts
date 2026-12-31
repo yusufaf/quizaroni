@@ -1,11 +1,11 @@
-import { betterAuth } from 'better-auth';
+import { BASE_ERROR_CODES, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import {
     APIError,
     createAuthMiddleware,
     getSessionFromCtx,
 } from 'better-auth/api';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, ne, type SQL, sql } from 'drizzle-orm';
 import { normalizeEmail, PASSWORD_MAX, PASSWORD_MIN } from '../config';
 import type { Db } from '../db';
 import { sanitizeLogArg } from '../db/errors';
@@ -339,6 +339,34 @@ function gateMicrosoftNewcomer(db: Db, idToken: string): void {
     }
 }
 
+function storedHash(db: Db, owner: SQL): string | null | undefined {
+    return db
+        .select({ hash: account.password })
+        .from(account)
+        .innerJoin(user, eq(user.id, account.userId))
+        .where(and(eq(account.providerId, 'credential'), owner))
+        .get()?.hash;
+}
+
+// The hash in place when each password sign-in began, so the check below
+// costs a second password verification only when it has changed since.
+const hashAtSignIn = new WeakMap<Request, string>();
+
+async function passwordStillCurrent(
+    db: Db,
+    userId: string,
+    ctx: { request?: Request; body?: unknown }
+): Promise<boolean> {
+    const hash = storedHash(db, eq(user.id, userId));
+    if (!hash) return false;
+    if (ctx.request && hashAtSignIn.get(ctx.request) === hash) return true;
+    const password = (ctx.body as { password?: unknown } | undefined)?.password;
+    return (
+        typeof password === 'string' &&
+        (await verifyPassword({ hash, password }))
+    );
+}
+
 function rejectUnchangedPassword(body: unknown): void {
     const { currentPassword, newPassword } = (body ?? {}) as {
         currentPassword?: unknown;
@@ -364,17 +392,12 @@ function authGate(db: Db, ageCheck: AgeCheck) {
         }
         if (ctx.path === SIGN_IN_PATH) {
             const identifier: unknown = ctx.body?.email;
-            if (typeof identifier === 'string' && !identifier.includes('@')) {
-                return {
-                    context: {
-                        body: {
-                            ...ctx.body,
-                            email: resolveSignInEmail(db, identifier),
-                        },
-                    },
-                };
-            }
-            return;
+            if (typeof identifier !== 'string') return;
+            const email = resolveSignInEmail(db, identifier);
+            const hash = storedHash(db, eq(user.email, email.toLowerCase()));
+            if (ctx.request && hash) hashAtSignIn.set(ctx.request, hash);
+            if (email === identifier) return;
+            return { context: { body: { ...ctx.body, email } } };
         }
         if (ctx.path === CHANGE_PASSWORD_PATH) {
             rejectUnchangedPassword(ctx.body);
@@ -574,6 +597,9 @@ export function createAuth(cfg: AuthConfig) {
             onPasswordReset: async ({ user: u }) => {
                 cfg.mailer.clearOutbox('password_reset', u.email);
                 passwordChanged(cfg, u.id);
+                // Better Auth ends the sessions before it stores the password,
+                // so a sign-in with the old one can land in between.
+                cfg.db.delete(session).where(eq(session.userId, u.id)).run();
             },
         },
         verification: { storeIdentifier: 'hashed' },
@@ -745,6 +771,34 @@ export function createAuth(cfg: AuthConfig) {
                                 .where(eq(session.id, s.id))
                                 .run();
                             throw noLinkedAccount();
+                        }
+                        // Or a password that changed after it was checked.
+                        if (
+                            ctx?.path === SIGN_IN_PATH &&
+                            !(await passwordStillCurrent(cfg.db, s.userId, ctx))
+                        ) {
+                            cfg.db
+                                .delete(session)
+                                .where(eq(session.id, s.id))
+                                .run();
+                            throw APIError.from(
+                                'UNAUTHORIZED',
+                                BASE_ERROR_CODES.INVALID_EMAIL_OR_PASSWORD
+                            );
+                        }
+                        // A password change that ends the other sessions does
+                        // so before storing the password, like a reset. This
+                        // session comes after, so any other is an old one.
+                        if (ctx?.path === CHANGE_PASSWORD_PATH) {
+                            cfg.db
+                                .delete(session)
+                                .where(
+                                    and(
+                                        eq(session.userId, s.userId),
+                                        ne(session.id, s.id)
+                                    )
+                                )
+                                .run();
                         }
                     },
                 },

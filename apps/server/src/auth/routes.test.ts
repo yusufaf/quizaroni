@@ -1165,6 +1165,98 @@ const changePassword = (
         body: { currentPassword, newPassword, revokeOtherSessions: true },
     });
 
+describe('a sign-in that overlaps a password change', () => {
+    const NEW_PASSWORD = 'river-pass-9';
+
+    const sessionCount = (h: Harness) =>
+        h.db.select().from(session).all().length;
+
+    // Stands in for a sign-in with the old password that finishes just before
+    // the new one is stored.
+    const signInJustBefore = (h: Harness) =>
+        h.sqlite.run(
+            "CREATE TRIGGER late_session BEFORE UPDATE OF password ON account BEGIN INSERT INTO session (id, token, user_id, expires_at, created_at, updated_at) VALUES ('late', 'late', OLD.user_id, 4102444800000, 0, 0); END"
+        );
+
+    // Stores another password once the sign-in has checked the old one.
+    async function changeMeanwhile(h: Harness, password: string) {
+        const hash = await hashPassword(password);
+        h.sqlite.run(
+            `CREATE TRIGGER change_meanwhile AFTER INSERT ON session BEGIN UPDATE account SET password = '${hash}' WHERE user_id = NEW.user_id; END`
+        );
+    }
+
+    async function resetRiver(h: Harness): Promise<Response> {
+        await requestReset(h, 'river@example.com');
+        await h.mailer.flush();
+        return call(h, '/reset-password', {
+            body: {
+                token: tokenOf(onlyOutboxLink(h)),
+                newPassword: NEW_PASSWORD,
+            },
+        });
+    }
+
+    test('gets no session when the password changed after it was checked', async () => {
+        const h = await harness();
+        await seedRiver(h);
+        await changeMeanwhile(h, NEW_PASSWORD);
+        const res = await signInRiver(h, 'river_song');
+        expect(res.status).toBe(401);
+        expect(await errorCode(res)).toBe('INVALID_EMAIL_OR_PASSWORD');
+        expect(res.headers.getSetCookie()).toEqual([]);
+        expect(sessionCount(h)).toBe(0);
+    });
+
+    test('an ordinary sign-in checks the password only once', async () => {
+        const h = await harness();
+        await seedRiver(h);
+        const verify = spyOn(Bun.password, 'verify');
+        try {
+            expect((await signInRiver(h, 'river_song')).status).toBe(200);
+            expect(verify).toHaveBeenCalledTimes(1);
+        } finally {
+            verify.mockRestore();
+        }
+    });
+
+    test('still works when only the stored hash changed', async () => {
+        const h = await harness();
+        await seedRiver(h);
+        await changeMeanwhile(h, RIVER_PASSWORD);
+        const res = await signInRiver(h, 'river_song');
+        expect(res.status).toBe(200);
+        expect(await getSession(h, cookieFrom(res))).not.toBeNull();
+    });
+
+    test('is signed out by a reset that stores its password just after', async () => {
+        const h = await harness();
+        await seedRiver(h);
+        signInJustBefore(h);
+        expect((await resetRiver(h)).status).toBe(200);
+        expect(sessionCount(h)).toBe(0);
+        expect((await signInRiver(h, 'river_song', NEW_PASSWORD)).status).toBe(
+            200
+        );
+    });
+
+    test('is signed out by a password change, which keeps its own session', async () => {
+        const h = await harness();
+        await seedRiver(h);
+        const cookie = cookieFrom(await signInRiver(h, 'river_song'));
+        signInJustBefore(h);
+        const res = await changePassword(
+            h,
+            cookie,
+            RIVER_PASSWORD,
+            NEW_PASSWORD
+        );
+        expect(res.status).toBe(200);
+        expect(sessionCount(h)).toBe(1);
+        expect(await getSession(h, cookieFrom(res))).not.toBeNull();
+    });
+});
+
 describe('sign in by username', () => {
     test('a username signs in, ignoring case', async () => {
         const h = await harness();
