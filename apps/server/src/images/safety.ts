@@ -58,8 +58,11 @@ const refused = matcher(REFUSED);
 
 // Commons adds these to any file with an artwork template, photos included.
 const TEMPLATE_ART = /^artworks (with|digital)/;
+// Whole category names: people also pose as these works for photos.
+const FAMOUS_ART =
+    /^(the birth of venus \(botticelli\)|venus del espejo \(velazquez\)|david by michelangelo( buonarroti( \([a-z ]+ view\).*)?)?)$/;
 const PHOTO =
-    /photo|foto|фото|写真|照片|裸照|(daguerreo|ambro|tin|ferro|calo|collo|cyano)type|autochrome|albumen|gelatin silver|cabinet card|cartes? de visite|stereo(graph|scop|view)/;
+    /photo|foto|фото|写真|照片|裸照|(daguerreo|ambro|tin|ferro|calo|collo|cyano)type|autochrome|albumen|gelatin silver|cabinet card|cartes?[ -]de[ -]visite|stereo(graph|scop|view)/;
 const IN_ART = /\bin art( (by|of)\b.*)?$/;
 
 const clean = (text: string) => fold(text).replace(harmless, ' ');
@@ -89,6 +92,7 @@ export function hiddenReason(
     const isDrawn =
         !isPerson &&
         (some((name) => artwork.test(name) && !TEMPLATE_ART.test(name)) ||
+            some((name) => FAMOUS_ART.test(name)) ||
             (/\.(png|svg)$/i.test(fileTitle) && anatomy.test(categories)));
     // "Nude men in art" is on photos too, so it only counts when no other
     // category is about the same thing and nothing mentions a photo.
