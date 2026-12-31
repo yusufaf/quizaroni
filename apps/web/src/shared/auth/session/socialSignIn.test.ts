@@ -95,6 +95,8 @@ describe('startSocialSignIn', () => {
         ['google', 'not a url'],
         ['google', 42],
         ['google', undefined],
+        ['microsoft', GOOGLE_URL],
+        ['microsoft', 'https://login.microsoftonline.com.evil.example/a'],
         ['oidc', 'javascript:alert(1)'],
         ['oidc', 'data:text/html,x'],
         ['oidc', 'http://id.example.org/auth'],

@@ -109,6 +109,7 @@
             "password": "Senha",
             "google": "Google",
             "github": "GitHub",
+            "microsoft": "Microsoft",
             "oidc": "Login único"
         },
         "sets_one": "{{count}} conjunto",

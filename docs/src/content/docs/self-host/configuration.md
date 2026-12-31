@@ -194,7 +194,7 @@ An address that gets the feedback users send from the app's **Submit Feedback** 
 
 An address to email when someone reports a public set. Needs SMTP. Off when unset: reports then show up only on the [admin page](/self-host/admin/#reports). See [Email](/self-host/email/#report-notices).
 
-## Sign in with Google or GitHub
+## Sign in with Google, GitHub or Microsoft
 
 Environment only, and optional. Each provider needs both its id and its secret. See [Sign-in providers](/self-host/sign-in-providers/).
 
@@ -213,6 +213,14 @@ The client id of a GitHub OAuth App.
 ### `QZ_GITHUB_CLIENT_SECRET`
 
 Its client secret. Set the app's callback URL to `<public URL>/api/auth/callback/github`.
+
+### `QZ_MICROSOFT_CLIENT_ID`
+
+The application (client) ID of a Microsoft Entra app registration.
+
+### `QZ_MICROSOFT_CLIENT_SECRET`
+
+Its client secret. Register `<public URL>/api/auth/callback/microsoft` as a redirect URI.
 
 ## Single sign-on
 

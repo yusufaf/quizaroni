@@ -20,6 +20,7 @@ export const SIGNUP_NOTICE_LIMIT = { max: 30, windowMs: 60 * 60 * 1000 };
 const METHOD_LABELS: Record<SignupMethod, string> = {
     google: 'Google',
     github: 'GitHub',
+    microsoft: 'Microsoft',
     oidc: 'single sign-on',
     email: 'email and password',
     invite: 'email and password (invite link)',

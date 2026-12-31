@@ -120,6 +120,7 @@
             "password": "Contraseña",
             "google": "Google",
             "github": "GitHub",
+            "microsoft": "Microsoft",
             "oidc": "Inicio de sesión único"
         },
         "sets_one": "{{count}} set",

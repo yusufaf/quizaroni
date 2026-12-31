@@ -3,7 +3,7 @@ title: Privacy policy
 description: What quizaroni.com stores about you, who else receives it, and how to download or delete it.
 ---
 
-This policy covers the Quizaroni service at [quizaroni.com](https://quizaroni.com), run by Yusuf Afzal. [Usage statistics](#usage-statistics) also covers this documentation site, docs.quizaroni.com. It was last changed on December 29, 2026.
+This policy covers the Quizaroni service at [quizaroni.com](https://quizaroni.com), run by Yusuf Afzal. [Usage statistics](#usage-statistics) also covers this documentation site, docs.quizaroni.com. It was last changed on December 30, 2026.
 
 Quizaroni is open source, and anyone can run their own server. If you use Quizaroni at another address, the person who runs that server is responsible for your data, and this policy doesn't apply.
 
@@ -44,9 +44,9 @@ When you add an image, Quizaroni removes hidden information from it before stori
 
 The person who runs quizaroni.com can access the stored data, and uses that access only to run the service, fix problems, act on reports and answer you.
 
-## Signing in with Google or GitHub
+## Signing in with Google, GitHub or Microsoft
 
-If you sign in with Google or GitHub, Quizaroni receives your name, email address, profile picture and account ID from them. It uses these to create your account and sign you in. It doesn't keep the picture or the access tokens they send.
+If you sign in with Google, GitHub or Microsoft, Quizaroni receives your name, email address and account ID from them, and from Google and GitHub also your profile picture. It uses these to create your account and sign you in. It doesn't keep the picture or the access tokens they send.
 
 ## Google Drive backup
 
@@ -87,7 +87,7 @@ Quizaroni uses cookies to sign you in, keep you signed in and remember the resul
 ## Services that handle your data
 
 - **Amazon Web Services** hosts the server and its backups in the United States, and sends Quizaroni's emails.
-- **Google and GitHub** are involved only if you sign in with them or connect Google Drive.
+- **Google, GitHub and Microsoft** are involved only if you sign in with them or connect Google Drive.
 - **Your AI provider** is involved only if you use the AI assistant.
 - **Porkbun** forwards emails sent to privacy@quizaroni.com.
 

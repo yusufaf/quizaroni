@@ -62,6 +62,8 @@ const CLEAN_ENV = {
     QZ_GOOGLE_CLIENT_SECRET: '',
     QZ_GITHUB_CLIENT_ID: '',
     QZ_GITHUB_CLIENT_SECRET: '',
+    QZ_MICROSOFT_CLIENT_ID: '',
+    QZ_MICROSOFT_CLIENT_SECRET: '',
     QZ_OIDC_ISSUER: '',
     QZ_OIDC_CLIENT_ID: '',
     QZ_OIDC_CLIENT_SECRET: '',
@@ -638,7 +640,7 @@ test('says nothing about sign-up notices when they are off', async () => {
     const server = start(dirs);
     let output: { stdout: string; stderr: string };
     try {
-        await server.out.waitFor(/Sign-in with Google, GitHub or OIDC is not/);
+        await server.out.waitFor(/Sign-in with Google, GitHub, Microsoft or OIDC is not/);
     } finally {
         output = await server.stop();
     }
@@ -772,7 +774,7 @@ test('says sign-in with Google or GitHub is off when no provider is set', async 
     const server = start(dirs);
     try {
         await server.out.waitFor(
-            /Sign-in with Google, GitHub or OIDC is not configured/
+            /Sign-in with Google, GitHub, Microsoft or OIDC is not configured/
         );
     } finally {
         await server.stop();

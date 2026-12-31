@@ -23,8 +23,9 @@ export type SocialConfig = Partial<
 const ENV_NAMES = {
     google: ['QZ_GOOGLE_CLIENT_ID', 'QZ_GOOGLE_CLIENT_SECRET'],
     github: ['QZ_GITHUB_CLIENT_ID', 'QZ_GITHUB_CLIENT_SECRET'],
+    microsoft: ['QZ_MICROSOFT_CLIENT_ID', 'QZ_MICROSOFT_CLIENT_SECRET'],
 } as const satisfies Record<BuiltInProviderId, readonly [string, string]>;
-const BUILT_IN_IDS = ['google', 'github'] as const;
+const BUILT_IN_IDS = ['google', 'github', 'microsoft'] as const;
 
 const OIDC_ENV = {
     issuer: 'QZ_OIDC_ISSUER',
@@ -45,6 +46,7 @@ export const SOCIAL_ENV_VARS = [
 const LABELS: Record<SocialProviderId, string> = {
     google: 'Google',
     github: 'GitHub',
+    microsoft: 'Microsoft',
     oidc: 'OIDC',
 };
 
@@ -150,7 +152,7 @@ export function describeSocial(
 ): string {
     const ids = socialProviderIds(config);
     if (ids.length === 0) {
-        return 'Sign-in with Google, GitHub or OIDC is not configured (QZ_GOOGLE_CLIENT_ID, QZ_GITHUB_CLIENT_ID, QZ_OIDC_ISSUER).';
+        return 'Sign-in with Google, GitHub, Microsoft or OIDC is not configured (QZ_GOOGLE_CLIENT_ID, QZ_GITHUB_CLIENT_ID, QZ_MICROSOFT_CLIENT_ID, QZ_OIDC_ISSUER).';
     }
     const uris = ids.map(
         (id) => `${configuredPublicUrl ?? ''}${AUTH_BASE_PATH}/callback/${id}`

@@ -26,6 +26,8 @@ const OAUTH_BY_CODE: Record<string, ParseKeys<'auth'>> = {
     account_not_linked: 'errors.accountNotLinked',
     signup_disabled: 'errors.noLinkedAccount',
     SOCIAL_EMAIL_UNVERIFIED: 'errors.socialEmailUnverified',
+    SOCIAL_EMAIL_INVALID: 'errors.socialNoEmail',
+    email_not_found: 'errors.socialNoEmail',
     access_denied: 'errors.socialCancelled',
     ACCOUNT_BANNED: 'errors.accountBanned',
     REGISTRATION_CLOSED: 'errors.registrationClosed',

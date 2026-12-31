@@ -4,7 +4,7 @@ import { createSign, generateKeyPairSync } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { count, eq } from 'drizzle-orm';
+import { count, eq, sql } from 'drizzle-orm';
 import { createApp } from '../app';
 import { closeDatabase, type Db, openDatabase } from '../db';
 import {
@@ -36,6 +36,7 @@ const ADMIN_EMAIL = 'admin@example.com';
 const PUBLIC_URL = 'https://quiz.example.org';
 const GOOGLE_SUB = '104857600123456789012';
 const GITHUB_ID = 87654321;
+const MICROSOFT_OID = '00000000-0000-0000-66f3-3332eca7ea81';
 const CLIENT_ID = 'test-client-id';
 const CLIENT_SECRET = ['s3cret', 'VALUE', 'xyz'].join('-');
 
@@ -225,6 +226,7 @@ type Stub = { calls: { url: string; body: string }[] };
 function stubProviders(o: {
     google?: Record<string, unknown>;
     github?: GitHubStub;
+    microsoft?: Record<string, unknown>;
 }): Stub {
     const stub: Stub = { calls: [] };
     const json = (body: unknown) =>
@@ -250,6 +252,25 @@ function stubProviders(o: {
                 token_type: 'Bearer',
                 scope: 'openid email profile',
                 id_token: jwt({ sub: GOOGLE_SUB, ...o.google }),
+            });
+        }
+        if (
+            url ===
+                'https://login.microsoftonline.com/common/oauth2/v2.0/token' &&
+            o.microsoft
+        ) {
+            return json({
+                access_token: 'microsoft-access-token',
+                expires_in: 3600,
+                token_type: 'Bearer',
+                scope: 'openid profile email',
+                id_token: jwt({
+                    oid: MICROSOFT_OID,
+                    sub: 'pairwise-sub',
+                    tid: '9188040d-6c67-4c5b-b112-36a304b66dad',
+                    name: 'Grace Hopper',
+                    ...o.microsoft,
+                }),
             });
         }
         if (url === 'https://github.com/login/oauth/access_token' && o.github) {
@@ -1581,4 +1602,306 @@ describe('OIDC', () => {
             expect(errorOf(await oidcSignIn(h, stub))).toBeNull();
         }
     );
+});
+
+describe('Microsoft', () => {
+    const MICROSOFT = parseSocialConfig({
+        QZ_MICROSOFT_CLIENT_ID: CLIENT_ID,
+        QZ_MICROSOFT_CLIENT_SECRET: CLIENT_SECRET,
+    });
+    const EMAIL = 'grace@example.com';
+
+    async function signInWith(
+        h: Harness,
+        claims: Record<string, unknown>,
+        body: Record<string, unknown> = {},
+        cookie?: string
+    ): Promise<Response> {
+        stubProviders({ microsoft: claims });
+        const started = await startSignIn(h, 'microsoft', body);
+        return callback(h, 'microsoft', {
+            ...started,
+            cookie: [started.cookie, cookie].filter(Boolean).join('; '),
+        });
+    }
+    const signUpWith = (
+        h: Harness,
+        claims: Record<string, unknown>,
+        cookie?: string
+    ) => signInWith(h, claims, { requestSignUp: true }, cookie);
+    const byEmail = (h: Harness, email: string) =>
+        h.db.select().from(user).where(eq(user.email, email)).get();
+
+    test('asks which account to use, and for the ID token only', async () => {
+        const h = await harness({ social: MICROSOFT });
+        const { url } = await startSignIn(h, 'microsoft');
+        expect(url.origin + url.pathname).toBe(
+            'https://login.microsoftonline.com/common/oauth2/v2.0/authorize'
+        );
+        expect(url.searchParams.get('prompt')).toBe('select_account');
+        expect(url.searchParams.get('scope')?.split(' ').sort()).toEqual([
+            'email',
+            'openid',
+            'profile',
+        ]);
+        expect(url.searchParams.get('redirect_uri')).toBe(
+            `${PUBLIC_URL}/api/auth/callback/microsoft`
+        );
+        expect(url.href).not.toContain(CLIENT_SECRET);
+    });
+
+    test('signs up without a verified email, then finds the person by id after the email changed', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        const first = await signUpWith(h, { email: EMAIL });
+        expect(errorOf(first)).toBeNull();
+        expect(sessionCookie(first)).toBeTruthy();
+        const created = byEmail(h, EMAIL)!;
+        expect(created.emailVerified).toBe(false);
+        const [row] = accountsOf(h, created.id);
+        expect(row).toMatchObject({
+            providerId: 'microsoft',
+            accountId: MICROSOFT_OID,
+        });
+        expectNoTokens(row!);
+
+        const again = await signInWith(h, { email: 'hopper@example.com' });
+        expect(errorOf(again)).toBeNull();
+        expect(rowCount(h, user)).toBe(2);
+        expect(rowCount(h, session)).toBe(2);
+        expect(byEmail(h, EMAIL)?.id).toBe(created.id);
+    });
+
+    test.each([
+        ['no claim', {}],
+        ['email_verified', { email_verified: true }],
+        ['verified_primary_email', { verified_primary_email: [ADMIN_EMAIL] }],
+        ['xms_edov', { xms_edov: true }],
+    ])(
+        'never reaches the verified admin by email: %s',
+        async (_name, claims) => {
+            const h = await harness({ social: MICROSOFT, open: true });
+            for (const body of [{}, { requestSignUp: true }]) {
+                const res = await signInWith(
+                    h,
+                    { email: ADMIN_EMAIL, ...claims },
+                    body
+                );
+                expect(errorOf(res)).toBe('account_not_linked');
+                expect(sessionCookie(res)).toBeUndefined();
+            }
+            expect(accountsOf(h, h.adminId)).toHaveLength(1);
+        }
+    );
+
+    test('even a token that claims a verified email leaves the account unverified', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        const claims = { email: EMAIL, email_verified: true };
+        await signUpWith(h, claims);
+        await signInWith(h, claims);
+        expect(byEmail(h, EMAIL)?.emailVerified).toBe(false);
+    });
+
+    test('a Google sign-in cannot join an account made through Microsoft', async () => {
+        const h = await harness({
+            social: { ...BOTH, ...MICROSOFT },
+            open: true,
+        });
+        await signUpWith(h, { email: EMAIL });
+        stubProviders({ google: googleProfile(EMAIL) });
+        const res = await callback(h, 'google', await startSignIn(h, 'google'));
+        expect(errorOf(res)).toBe('account_not_linked');
+    });
+
+    test('a token without an email is refused, for returning people too', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        expect(errorOf(await signUpWith(h, {}))).toBe('email_not_found');
+        await signUpWith(h, { email: EMAIL });
+        expect(errorOf(await signInWith(h, {}))).toBe('email_not_found');
+        expect(rowCount(h, user)).toBe(2);
+    });
+
+    test('a reserved address is refused', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        const res = await signUpWith(h, { email: 'unknown@sign-in.invalid' });
+        expect(errorOf(res)).toBe('SOCIAL_EMAIL_INVALID');
+        expect(rowCount(h, user)).toBe(1);
+    });
+
+    test('spaces around an address do not make it a different one', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        const taken = await signUpWith(h, { email: ` ${ADMIN_EMAIL}` });
+        expect(errorOf(taken)).toBe('unable_to_create_user');
+        expect(sessionCookie(taken)).toBeUndefined();
+        expect(rowCount(h, user)).toBe(1);
+
+        expect(errorOf(await signUpWith(h, { email: `${EMAIL}\t` }))).toBeNull();
+        expect(byEmail(h, EMAIL)).toBeDefined();
+    });
+
+    test('an invite-only server and the age check still apply', async () => {
+        const closed = await harness({ social: MICROSOFT });
+        expect(errorOf(await signUpWith(closed, { email: EMAIL }))).toBe(
+            'signup_disabled'
+        );
+        expect(rowCount(closed, user)).toBe(1);
+        closeDatabase(sqlite!);
+        rmSync(root!, { recursive: true, force: true });
+
+        const h = await harness({ social: MICROSOFT, open: true, minAge: 13 });
+        expect(errorOf(await signUpWith(h, { email: EMAIL }))).toBe(
+            'AGE_CHECK_REQUIRED'
+        );
+        const year = new Date().getUTCFullYear() - 30;
+        const age = await call(h, '/age-check', { body: { year, month: 1 } });
+        const res = await signUpWith(h, { email: EMAIL }, cookieFrom(age));
+        expect(errorOf(res)).toBeNull();
+        expect(byEmail(h, EMAIL)?.ageCheckedAt).toBeInstanceOf(Date);
+    });
+
+    test('an invite-only server gives the same answer whether or not an email has an account', async () => {
+        const h = await harness({ social: MICROSOFT });
+        const answers = new Set<string | null>();
+        for (const claims of [
+            { email: ADMIN_EMAIL },
+            { email: EMAIL },
+            { email: 'unknown@sign-in.invalid' },
+            {},
+        ]) {
+            for (const body of [{}, { requestSignUp: true }]) {
+                const res = await signInWith(h, claims, body);
+                answers.add(redirectOf(res).search);
+            }
+        }
+        expect(answers.size).toBe(1);
+        expect([...answers][0]).toContain('error=signup_disabled');
+    });
+
+    test('people already connected still get in after registration closes', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        await signUpWith(h, { email: EMAIL });
+        setRegistrationMode(h.db, 'invite_only');
+        const res = await signInWith(h, { email: EMAIL });
+        expect(errorOf(res)).toBeNull();
+        expect(sessionCookie(res)).toBeTruthy();
+    });
+
+    test('an open server does not reveal which placeholder addresses exist', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        const taken = 'pupil@sign-in.invalid';
+        h.db.update(user)
+            .set({ email: taken })
+            .where(eq(user.id, h.adminId))
+            .run();
+        for (const email of [taken, 'nobody@sign-in.invalid']) {
+            const res = await signInWith(h, { email });
+            expect(errorOf(res)).toBe('SOCIAL_EMAIL_INVALID');
+        }
+    });
+
+    async function resetPassword(h: Harness, email: string): Promise<number> {
+        const asked = await call(h, '/request-password-reset', {
+            body: { email },
+        });
+        expect(asked.status).toBe(200);
+        await h.mailer.flush();
+        const mail = h.sent.find((m) => m.to === email)!;
+        const token = /token=([^\s&]+)/.exec(mail.text)![1]!;
+        const reset = await call(h, '/reset-password', {
+            body: { token, newPassword: 'the-real-owner-1' },
+        });
+        return reset.status;
+    }
+
+    test('a password reset by the address owner locks the Microsoft sign-in out', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        const squatter = await signUpWith(h, { email: EMAIL });
+        const id = byEmail(h, EMAIL)!.id;
+
+        expect(await resetPassword(h, EMAIL)).toBe(200);
+
+        expect(accountsOf(h, id).map((a) => a.providerId)).toEqual([
+            'credential',
+        ]);
+        expect(rowCount(h, session)).toBe(0);
+        const me = await call(h, '/get-session', {
+            method: 'GET',
+            cookie: cookieFrom(squatter),
+        });
+        expect(await me.json()).toBeNull();
+        expect(errorOf(await signInWith(h, { email: EMAIL }))).toBe(
+            'account_not_linked'
+        );
+        const owner = await call(h, '/sign-in/email', {
+            body: { email: EMAIL, password: 'the-real-owner-1' },
+        });
+        expect(owner.status).toBe(200);
+    });
+
+    test('a reset that cannot remove the Microsoft link stores no password', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        await signUpWith(h, { email: EMAIL });
+        const id = byEmail(h, EMAIL)!.id;
+        h.db.run(
+            sql`CREATE TRIGGER no_delete BEFORE DELETE ON account BEGIN SELECT RAISE(ABORT, 'busy'); END`
+        );
+        expect(await resetPassword(h, EMAIL)).toBe(500);
+        expect(accountsOf(h, id).map((a) => a.providerId)).toEqual([
+            'microsoft',
+        ]);
+    });
+
+    test('a session that starts just before the link is removed ends too', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        await signUpWith(h, { email: EMAIL });
+        h.db.run(
+            sql`CREATE TRIGGER late_session AFTER DELETE ON account BEGIN INSERT INTO session (id, token, user_id, expires_at, created_at, updated_at) VALUES ('late', 'late', OLD.user_id, 4102444800, 0, 0); END`
+        );
+        expect(await resetPassword(h, EMAIL)).toBe(200);
+        expect(rowCount(h, session)).toBe(0);
+    });
+
+    test('a password reset keeps the Microsoft link of a verified account', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        await signUpWith(h, { email: EMAIL });
+        const id = byEmail(h, EMAIL)!.id;
+        h.db.update(user)
+            .set({ emailVerified: true })
+            .where(eq(user.id, id))
+            .run();
+        expect(await resetPassword(h, EMAIL)).toBe(200);
+        expect(
+            accountsOf(h, id)
+                .map((a) => a.providerId)
+                .sort()
+        ).toEqual(['credential', 'microsoft']);
+    });
+
+    test('a sign-in under way during the reset gets no session', async () => {
+        const h = await harness({ social: MICROSOFT, open: true });
+        await signUpWith(h, { email: EMAIL });
+        h.db.run(
+            sql`CREATE TRIGGER reset_meanwhile AFTER INSERT ON session BEGIN DELETE FROM account WHERE provider_id = 'microsoft'; END`
+        );
+        const before = rowCount(h, session);
+        const res = await signInWith(h, { email: EMAIL });
+        expect(errorOf(res)).toBe('signup_disabled');
+        expect(sessionCookie(res)).toBeUndefined();
+        expect(rowCount(h, session)).toBe(before);
+    });
+
+    test('a password reset keeps links that a verified email made', async () => {
+        const h = await harness({ social: BOTH, open: true });
+        stubProviders({ google: googleProfile(EMAIL) });
+        await callback(
+            h,
+            'google',
+            await startSignIn(h, 'google', { requestSignUp: true })
+        );
+        expect(await resetPassword(h, EMAIL)).toBe(200);
+        expect(
+            accountsOf(h, byEmail(h, EMAIL)!.id)
+                .map((a) => a.providerId)
+                .sort()
+        ).toEqual(['credential', 'google']);
+    });
 });

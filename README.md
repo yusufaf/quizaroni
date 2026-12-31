@@ -65,7 +65,7 @@ forwards only `/api`. `dev:server` keeps its data in `apps/server/data/`.
 ### Configuration
 
 The server takes flags or the matching `QZ_*` environment variables (port,
-data directory, public URL, SMTP, Google/GitHub sign-in, single sign-on, ...). To list them,
+data directory, public URL, SMTP, Google/GitHub/Microsoft sign-in, single sign-on, ...). To list them,
 run a release binary with `--help`, or `bun src/index.ts --help` from
 `apps/server`. The docs site has the full
 [configuration reference](https://docs.quizaroni.com/self-host/configuration/).

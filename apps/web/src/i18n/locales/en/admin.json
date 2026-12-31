@@ -120,6 +120,7 @@
             "password": "Password",
             "google": "Google",
             "github": "GitHub",
+            "microsoft": "Microsoft",
             "oidc": "Single sign-on"
         },
         "sets_one": "{{count}} set",

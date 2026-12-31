@@ -109,6 +109,7 @@
             "password": "Passwort",
             "google": "Google",
             "github": "GitHub",
+            "microsoft": "Microsoft",
             "oidc": "Single Sign-on"
         },
         "sets_one": "{{count}} Lernset",
