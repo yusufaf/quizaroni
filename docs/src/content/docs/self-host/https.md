@@ -72,13 +72,22 @@ quiz.example.org {
 
 Quizaroni has no `ports:` here, so only Caddy can reach it.
 
-Start Quizaroni first and finish [setup](/self-host/setup/) from the log's token, then start Caddy once DNS points at the server, because Caddy asks for the certificate as soon as it starts:
+1. Check that your domain's DNS record points at the server and that ports 80 and 443 are open. Caddy asks for the certificate as soon as it starts.
+2. Start both:
 
-```sh
-docker compose up -d quizaroni
-docker compose logs quizaroni
-docker compose up -d caddy
-```
+   ```sh
+   docker compose up -d
+   ```
+
+3. Read the setup token from Quizaroni's log:
+
+   ```sh
+   docker compose logs quizaroni
+   ```
+
+4. Open `https://quiz.example.org/setup` at your own domain, enter the token and finish [setup](/self-host/setup/).
+
+If the page doesn't open, `docker compose logs caddy` shows whether Caddy got its certificate.
 
 ## Caddy in front of the binary
 
