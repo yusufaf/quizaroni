@@ -21,7 +21,9 @@ Community sets in **Explore**, publishing and share links are available when you
 
 When you're signed in, **For you** at the top picks up where you left off: sets you studied recently, your favorites, cards **Due for review**, and your streak.
 
-While you search, **For you** and **Featured** are hidden, so the results sit right under the search field.
+If your server has [language courses](/guide/textbooks/#language-courses), **Learn a language** links to them.
+
+While you search, **For you**, **Learn a language** and **Featured** are hidden, so the results sit right under the search field.
 
 ## Study a public set
 

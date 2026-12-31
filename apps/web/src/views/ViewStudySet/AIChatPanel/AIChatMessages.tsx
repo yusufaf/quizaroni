@@ -5,7 +5,7 @@ import { AIMessage, AIChatMode } from 'shared/ai/providers';
 import { Studyset } from 'shared/types';
 import { scrollBehavior } from 'shared/utilities/scrollBehavior';
 import { MessageBubble, MessagesContainer, EmptyStateBox } from './styles';
-import { AutoAwesome, Key, AutoFixHigh } from '@mui/icons-material';
+import { Forum, Key, AutoFixHigh } from '@mui/icons-material';
 import SuggestedCards from './SuggestedCards';
 
 type Props = {
@@ -37,7 +37,7 @@ const AIChatMessages = ({
     if (messages.length === 0 && !streamingContent) {
         return (
             <EmptyStateBox>
-                <AutoAwesome sx={{ fontSize: 48, mb: 2, opacity: 0.5 }} />
+                <Forum sx={{ fontSize: 48, mb: 2, opacity: 0.5 }} />
                 <Typography variant="body1">
                     {t('aiChat.messages.emptyState')}
                 </Typography>

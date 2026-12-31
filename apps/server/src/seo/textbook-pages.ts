@@ -59,6 +59,13 @@ export function renderTextbooksShell(
     );
 }
 
+const creditLine = ({ credit, languages }: Textbook): string => {
+    const author = [credit.authors, publisherOf(credit)]
+        .filter(Boolean)
+        .join(', ');
+    return `<p>Includes ${languages ? 'words' : 'key terms'} from ${link(credit.url, credit.title)} by ${escapeHtml(author)}, adapted into flashcards. ${link(credit.licenseUrl, credit.license)}.</p>`;
+};
+
 /** A book's page, with its chapters and credit. */
 export function renderTextbookShell(
     html: string,
@@ -68,7 +75,6 @@ export function renderTextbookShell(
     const { credit, chapters, slug, title, languages } = book;
     const cards = chapters.reduce((sum, c) => sum + c.cards.length, 0);
     const publisher = publisherOf(credit);
-    const author = [credit.authors, publisher].filter(Boolean).join(', ');
     const content = languages ? 'words' : 'key terms';
     const heading = `${title} flashcards`;
     const path = `/textbooks/${slug}`;
@@ -84,12 +90,72 @@ export function renderTextbookShell(
         heading,
         [
             `<p>${summary}.</p>`,
-            `<p>Includes ${content} from ${link(credit.url, title)} by ${escapeHtml(author)}, adapted into flashcards. ${link(credit.licenseUrl, credit.license)}.</p>`,
+            creditLine(book),
             list(
                 chapters.map((c) =>
                     link(`${path}/${c.number}`, chapterName(c))
                 )
             ),
+        ]
+    );
+}
+
+const languageNames = new Intl.DisplayNames(['en'], { type: 'language' });
+const languageName = (tag: string): string => {
+    try {
+        return languageNames.of(tag) ?? tag;
+    } catch {
+        // It refuses some tags that are only shaped like one.
+        return tag;
+    }
+};
+const SAMPLE_WORDS = 4;
+
+/**
+ * A lesson of a language course, with its words. Undefined for the chapters of
+ * other books, which only repeat the book's own glossary.
+ */
+export function renderLessonShell(
+    html: string,
+    book: Textbook,
+    number: string,
+    origin: string
+): string | undefined {
+    const { languages, chapters, slug } = book;
+    const lesson = chapters.find((c) => String(c.number) === number);
+    if (!languages || !lesson) return undefined;
+    const { termLanguage, definitionLanguage } = languages;
+    const language = languageName(termLanguage);
+    const heading = `${lesson.title}: ${language} flashcards`;
+    const sample = lesson.cards
+        .slice(0, SAMPLE_WORDS)
+        .map(({ term }) => term)
+        .join(', ');
+    const next = chapters[chapters.indexOf(lesson) + 1];
+    const path = `/textbooks/${slug}`;
+    const side = (lang: string, text: string) =>
+        `<span lang="${escapeHtml(lang)}">${escapeHtml(text)}</span>`;
+    return withText(
+        withPageTags(html, origin, {
+            title: heading,
+            description: `${count(lesson.cards.length, 'free flashcard')} with ${language} words and phrases, such as ${sample}. From ${book.title}.`,
+            path: `${path}/${number}`,
+            type: 'website',
+            imageAlt: `Quizaroni flashcards: ${lesson.title}`,
+        }),
+        heading,
+        [
+            `<p>${link(path, book.title)}, ${escapeHtml(chapterName(lesson))}</p>`,
+            creditLine(book),
+            list(
+                lesson.cards.map(
+                    ({ term, definition }) =>
+                        `${side(termLanguage, term)}: ${side(definitionLanguage, definition)}`
+                )
+            ),
+            next
+                ? `<p>Next: ${link(`${path}/${next.number}`, chapterName(next))}</p>`
+                : '',
         ]
     );
 }

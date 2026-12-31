@@ -30,7 +30,7 @@ import {
     updateStudyset,
     viewBytes,
 } from './store';
-import { DEFAULT_STUDYSET_METADATA } from './updates';
+import { DEFAULT_STUDYSET_METADATA, NEW_STUDYSET_METADATA } from './updates';
 
 let current: ReturnType<typeof openTestDb> | undefined;
 
@@ -64,7 +64,7 @@ describe('createStudyset', () => {
             cards: [],
             categories: [],
             labels: [],
-            metadata: { ...DEFAULT_STUDYSET_METADATA },
+            metadata: { ...NEW_STUDYSET_METADATA },
             lastViewed: T0.toISOString(),
             createdAt: T0.toISOString(),
             updatedAt: T0.toISOString(),
@@ -100,7 +100,7 @@ describe('createStudyset', () => {
             title: 'Offline',
             cards: [{ term: 'x' }],
             metadata: {
-                ...DEFAULT_STUDYSET_METADATA,
+                ...NEW_STUDYSET_METADATA,
                 textColorVisible: true,
                 publiclyViewable: false,
             },

@@ -42,25 +42,32 @@ export const ViewStudysetPage = styled(BasePage, {
 
 export const ViewFlashsetPaper = styled(Paper)({});
 
+// Wide enough for the set's info at full width with two study mode tiles beside
+// it.
+const SIDE_BY_SIDE = '@container (min-width: 44rem)';
+
 export const ViewStudysetContainer = styled('div')({
     gridRow: '1',
+    // The header lays itself out by this width, which the notes and AI panels
+    // narrow without changing the viewport (#650).
+    containerType: 'inline-size',
     minHeight: '20rem',
     padding: '1rem 1.25rem',
     borderRadius: '0.75rem',
 });
 
-export const ViewStudysetHeader = styled('div')(({ theme }) => ({
+export const ViewStudysetHeader = styled('div')({
     display: 'grid',
     // Stack the info and study-modes sections on narrow screens; place them
     // side by side once there is room so neither gets squeezed.
     gridTemplateColumns: '1fr',
     height: '100%',
     gap: '1.5rem',
-    [theme.breakpoints.up('md')]: {
+    [SIDE_BY_SIDE]: {
         gridTemplateColumns: 'minmax(18rem, 26rem) 1fr',
         gap: '1rem',
     },
-}));
+});
 
 export const StudysetInfo = styled('div')(({ theme }) => ({
     height: '100%',
@@ -89,7 +96,7 @@ export const StudysetInfo = styled('div')(({ theme }) => ({
         )`,
         borderRadius: '0.125rem',
     },
-    [theme.breakpoints.up('md')]: {
+    [SIDE_BY_SIDE]: {
         paddingRight: '1.25rem',
         paddingBottom: 0,
         '&::after': {
@@ -127,17 +134,17 @@ export const StudysetDescription = styled(Typography)(({ theme }) => ({
 
 // A column, so the tiles fill the header's height and the caption and
 // mastery breakdown below them stay inside it instead of overflowing.
-export const StudyModesSection = styled('section')(({ theme }) => ({
+export const StudyModesSection = styled('section')({
     display: 'flex',
     flexDirection: 'column',
     // The tile grid picks its columns from this section's width, which the
     // notes and AI panels narrow without changing the viewport (#529).
     containerType: 'inline-size',
     paddingLeft: 0,
-    [theme.breakpoints.up('md')]: {
+    [SIDE_BY_SIDE]: {
         paddingLeft: '1.25rem',
     },
-}));
+});
 
 export const StudyModeGrid = styled('div')({
     flex: 1,

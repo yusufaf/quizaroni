@@ -21,8 +21,8 @@ import {
     viewBytes,
 } from './store';
 import {
-    DEFAULT_STUDYSET_METADATA,
     type FileCopy,
+    NEW_STUDYSET_METADATA,
     planCardFileCopies,
 } from './updates';
 
@@ -67,7 +67,7 @@ export function buildPublicCopy(
         categories: [],
         labels: [],
         metadata: {
-            ...structuredClone(DEFAULT_STUDYSET_METADATA),
+            ...structuredClone(NEW_STUDYSET_METADATA),
             ...readSetLanguages(source.metadata),
         },
         lastViewed: o.now,

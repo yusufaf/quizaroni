@@ -19,7 +19,6 @@ type AIChatState = {
     error: string | null;
     queuedPrompt: QueuedPrompt | null;
 
-    togglePanel: () => void;
     setOpen: (open: boolean) => void;
     setMode: (mode: AIChatMode) => void;
     addMessage: (message: AIMessage) => void;
@@ -49,7 +48,6 @@ export const useAIChatStore = create<AIChatState>((set) => ({
     error: null,
     queuedPrompt: null,
 
-    togglePanel: () => set((state) => ({ isOpen: !state.isOpen })),
     setOpen: (open) => set({ isOpen: open }),
     setMode: (mode) => set({ mode }),
     addMessage: (message) =>

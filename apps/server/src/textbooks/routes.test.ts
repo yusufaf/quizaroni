@@ -8,7 +8,7 @@ import {
     signUp,
 } from '../testing/route-harness';
 import type { TextbookDeps } from './routes';
-import { book, fakeSite, index, summary } from './testing';
+import { book, fakeSite, index, spanish, summary } from './testing';
 
 let h: RouteHarness | undefined;
 afterEach(() => {
@@ -41,6 +41,35 @@ test('lists the books and serves one', async () => {
     expect((await get('/nope')).status).toBe(404);
 });
 
+test.each([
+    ['fails', () => new Response('', { status: 500 })],
+    ['never answers', () => new Promise<Response>(() => {})],
+])('the status comes without courses when the source %s', async (_, reply) => {
+    const { get, bodies, calls } = await setup({ deadlineMs: 20 });
+    bodies['index.json'] = reply;
+    const warn = spyOn(console, 'warn').mockImplementation(() => {});
+    for (let i = 0; i < 3; i++) {
+        expect(await (await get('/status')).json()).toEqual({
+            enabled: true,
+            courses: [],
+        });
+    }
+    expect(calls).toEqual(['index.json']);
+    warn.mockRestore();
+});
+
+test('names the language courses with the status', async () => {
+    const { get, bodies } = await setup();
+    bodies['index.json'] = {
+        ...index(summary('a')),
+        languageBooks: [summary('spanish', spanish)],
+    };
+    expect(await (await get('/status')).json()).toEqual({
+        enabled: true,
+        courses: [{ slug: 'spanish', title: 'Book spanish' }],
+    });
+});
+
 test('answers visitors without an account, up to their own limit', async () => {
     await setup({
         guestLimiter: new FixedWindowLimiter({ windowMs: 60_000, max: 2 }),
@@ -64,7 +93,10 @@ test('answers visitors without an account, up to their own limit', async () => {
 
 test('answers 404 when it is off, except for the status', async () => {
     const { get, calls } = await setup({ enabled: false });
-    expect(await (await get('/status')).json()).toEqual({ enabled: false });
+    expect(await (await get('/status')).json()).toEqual({
+        enabled: false,
+        courses: [],
+    });
     expect((await get('')).status).toBe(404);
     expect((await get('/a')).status).toBe(404);
     expect(calls).toEqual([]);

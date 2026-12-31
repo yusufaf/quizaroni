@@ -891,6 +891,8 @@ describe('metadata defaults on read', () => {
         const cookie = await oldSet(h, { textColorVisible: true });
         const expected = {
             ...DEFAULT_STUDYSET_METADATA,
+            // Not what a new set starts with.
+            notesDrawerInitial: 'open',
             textColorVisible: true,
         };
         expect((await listSets(h, cookie))[0]?.metadata).toEqual(expected);

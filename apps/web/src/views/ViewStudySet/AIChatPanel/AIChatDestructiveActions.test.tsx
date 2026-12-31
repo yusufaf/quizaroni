@@ -27,7 +27,11 @@ import {
     INITIAL_CONFIRM_DIALOG_PROPS,
 } from 'shared/constants';
 import GlobalConfirmDialog from 'shared/components/GlobalConfirmDialog/GlobalConfirmDialog';
-import { loadConversation, saveConversation } from 'shared/ai/aiChatStorage';
+import {
+    clearConversation,
+    loadConversation,
+    saveConversation,
+} from 'shared/ai/aiChatStorage';
 import { getApiKey, hasApiKey } from 'shared/ai/aiKeyStorage';
 import { streamAIChat } from 'shared/ai/aiService';
 import { createLightTheme } from 'shared/theme/themes';
@@ -45,6 +49,11 @@ vi.mock('react-router-dom', () => ({
     useNavigate: () => vi.fn(),
     useLocation: () => ({ pathname: '/' }),
 }));
+vi.mock('theme/useTheme', async () => {
+    const { createTheme } = await import('@mui/material/styles');
+    const muiTheme = createTheme();
+    return { useTheme: () => ({ muiTheme }) };
+});
 vi.mock('react-toastify', () => ({
     toast: { success: vi.fn(), error: vi.fn() },
 }));
@@ -95,7 +104,7 @@ const renderActions = (
                 {target === 'key' ? (
                     <AISettingsTab userData={user} />
                 ) : (
-                    <AIChatDrawer selectedStudyset={studyset} />
+                    <AIChatDrawer selectedStudyset={studyset} side="left" />
                 )}
                 <GlobalConfirmDialog />
             </QueryClientProvider>
@@ -152,8 +161,12 @@ afterAll(() => {
     Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
 });
 
-beforeEach(() => {
-    useAIChatStore.setState(useAIChatStore.getInitialState());
+beforeEach(async () => {
+    await clearConversation(studysetUUID);
+    useAIChatStore.setState({
+        ...useAIChatStore.getInitialState(),
+        isOpen: true,
+    });
     vi.mocked(getApiKey).mockReset().mockResolvedValue(null);
     vi.mocked(streamAIChat).mockReset().mockResolvedValue(undefined);
     localStorage.setItem(
@@ -170,6 +183,78 @@ afterEach(() => {
     localStorage.removeItem(storageKey);
     vi.restoreAllMocks();
     vi.clearAllMocks();
+});
+
+describe('typed draft', () => {
+    it('survives closing and reopening the panel', async () => {
+        vi.mocked(getApiKey).mockResolvedValue('fake-key');
+        renderActions(true, 'chat');
+        const input = () =>
+            screen.findByPlaceholderText<HTMLTextAreaElement>(
+                'aiChat.input.placeholder'
+            );
+        fireEvent.change(await input(), { target: { value: 'Half a ques' } });
+
+        act(() => useAIChatStore.getState().setOpen(false));
+        await waitFor(() =>
+            expect(screen.queryByRole('dialog')).toBeNull()
+        );
+
+        act(() => useAIChatStore.getState().setOpen(true));
+        expect((await input()).value).toBe('Half a ques');
+    });
+});
+
+describe('suggested cards', () => {
+    it('keep their state after closing and reopening the panel', async () => {
+        vi.mocked(getApiKey).mockResolvedValue('fake-key');
+        await saveConversation(studysetUUID, [
+            {
+                ...savedMessages[0]!,
+                role: 'assistant',
+                suggestedCards: [{ term: 'T', definition: 'D' }],
+            },
+        ]);
+        renderActions(true, 'chat');
+        const box = await screen.findByRole<HTMLInputElement>('checkbox');
+        fireEvent.click(box);
+        expect(box.checked).toBe(false);
+
+        act(() => useAIChatStore.getState().setOpen(false));
+        await waitFor(() =>
+            expect(screen.queryByRole('dialog')).toBeNull()
+        );
+        act(() => useAIChatStore.getState().setOpen(true));
+        expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(
+            false
+        );
+    });
+});
+
+describe('answer in progress', () => {
+    it('is finished and saved when the panel closes', async () => {
+        vi.mocked(getApiKey).mockResolvedValue('fake-key');
+        renderActions(true, 'chat');
+        await sendChat();
+        await waitFor(() => expect(streamAIChat).toHaveBeenCalledTimes(1));
+        const [request] = vi.mocked(streamAIChat).mock.calls[0]!;
+
+        act(() => useAIChatStore.getState().setOpen(false));
+        await waitFor(() =>
+            expect(screen.queryByRole('dialog')).toBeNull()
+        );
+        expect(request.signal.aborted).toBe(false);
+        await act(async () => {
+            request.onChunk('The answer');
+            request.onDone();
+        });
+
+        await waitFor(async () =>
+            expect(
+                (await loadConversation(studysetUUID)).map((m) => m.content)
+            ).toEqual(['An outgoing message', 'The answer'])
+        );
+    });
 });
 
 describe('clear AI chat', () => {
@@ -261,7 +346,7 @@ describe('clear AI chat', () => {
         renderActions(false, 'chat');
 
         await openClearChat();
-        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(useGlobalStore.getState().confirmDialogProps.open).toBe(false);
         await waitFor(async () =>
             expect(await loadConversation(studysetUUID)).toEqual([])
         );

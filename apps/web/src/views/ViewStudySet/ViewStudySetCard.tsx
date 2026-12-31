@@ -1,6 +1,6 @@
 import {
-    AutoAwesome,
     DragIndicator,
+    Forum,
     Star,
     StarBorder,
     VolumeUp,
@@ -143,7 +143,7 @@ const CardBody = memo(function CardBody({
                                 placement="top"
                             >
                                 <IconButton onClick={explainWithAI}>
-                                    <AutoAwesome />
+                                    <Forum />
                                 </IconButton>
                             </Tooltip>
                         )}

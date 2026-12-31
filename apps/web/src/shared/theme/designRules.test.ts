@@ -5,8 +5,10 @@ const sources = import.meta.glob<string>(
         '/src/views/Footer/**/*.{ts,tsx}',
         '/src/views/Landing/**/*.{ts,tsx}',
         '/src/views/NavBar/**/*.{ts,tsx}',
+        '/src/views/ViewStudySet/AIChatPanel/**/*.{ts,tsx}',
+        '/src/views/ViewStudySet/NotesDrawer/**/*.{ts,tsx}',
+        '/src/views/ViewStudySet/SidePanel/**/*.{ts,tsx}',
         '/src/views/ViewStudySet/StudyModesGrid/**/*.{ts,tsx}',
-        '!/src/**/*.test.*',
     ],
     { query: '?raw', import: 'default', eager: true }
 );
@@ -51,7 +53,10 @@ describe('design rules', () => {
         );
     });
 
-    it.each(Object.entries(sources))('%s follows them', (_path, source) => {
+    // Filtered here, since a negated glob didn't leave the tests out.
+    it.each(
+        Object.entries(sources).filter(([path]) => !path.includes('.test.'))
+    )('%s follows them', (_path, source) => {
         expect(broken(source)).toEqual([]);
     });
 });

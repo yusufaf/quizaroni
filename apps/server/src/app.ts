@@ -41,6 +41,7 @@ import {
 } from './seo/pages';
 import {
     allBooks,
+    renderLessonShell,
     renderTextbookShell,
     renderTextbooksShell,
 } from './seo/textbook-pages';
@@ -352,12 +353,28 @@ export function createApp({
         const list = textbooks.enabled
             ? await soon(textbookSource.index())
             : 'late';
+        const courses =
+            list === 'late'
+                ? []
+                : await Promise.all(
+                      list.languageBooks.map(({ slug }) =>
+                          soon(textbookSource.book(slug))
+                      )
+                  );
+        const lessons = courses.flatMap((book) =>
+            book && book !== 'late'
+                ? book.chapters.map(
+                      ({ number }) => `/textbooks/${book.slug}/${number}`
+                  )
+                : []
+        );
         const paths =
             list === 'late'
                 ? []
                 : [
                       '/textbooks',
                       ...allBooks(list).map(({ slug }) => `/textbooks/${slug}`),
+                      ...lessons,
                   ];
         // The home page takes one.
         const max = SITEMAP_MAX_URLS - 1 - paths.length;
@@ -376,6 +393,7 @@ export function createApp({
     for (const path of [
         '/textbooks/',
         '/textbooks/:slug/',
+        '/textbooks/:slug/:chapter/',
         '/view/:studysetUUID/',
     ]) {
         app.get(path, (c) => {
@@ -432,6 +450,31 @@ export function createApp({
             renderTextbookShell
         )
     );
+
+    // Only a language course's lessons.
+    app.get('/textbooks/:slug/:chapter', async (c, next) => {
+        const { slug, chapter } = c.req.param();
+        const book = textbooks.enabled
+            ? await soon(textbookSource.book(slug))
+            : undefined;
+        const shell = await readShell();
+        if (!book || shell === null) return next();
+        const origin = auth().publicUrl;
+        const html = rebrandShell(shell, origin);
+        if (book === 'late') {
+            // Hiding a lesson could drop it from search results. If the list is
+            // late too, this may be another book's chapter, which must stay
+            // hidden.
+            const list = await soon(textbookSource.index());
+            const isLesson =
+                list !== 'late' &&
+                list.languageBooks.some((course) => course.slug === slug) &&
+                /^\d+$/.test(chapter);
+            return isLesson ? sendShell(c, stripIdentityTags(html)) : next();
+        }
+        const page = renderLessonShell(html, book, chapter, origin);
+        return page ? sendShell(c, page) : next();
+    });
 
     // Join links carry a class code, and a public set's study pages only
     // repeat its own page: keep both out of search results. A textbook's
