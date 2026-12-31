@@ -1838,6 +1838,7 @@
             "signUp": "Sign up and join",
             "logIn": "Log in and join",
             "inviteOnly": "New accounts on this server need an invite. Ask your teacher or an admin for an account.",
+            "oidcSignUp": "New here? Select Log in and join, then Continue with {{provider}}.",
             "alreadyMember": "You're already in this class.",
             "openClass": "Open class",
             "submit": "Join class",

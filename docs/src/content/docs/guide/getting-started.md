@@ -18,6 +18,8 @@ If the server shows **This server is invite-only. Ask an admin for an invite.**,
 
 If the server offers them, you can also select **Continue with Google** or **Continue with GitHub** instead of filling in the form. The birth date question, if there is one, still comes first.
 
+Your school or organization may have its own sign-in, with its own name on the button, such as **Continue with SSO**. If **Create an account** doesn't offer it, use it on the **Log in** page.
+
 ## Sign in
 
 Select **Login**, enter your **Email or username** and **Password**, and select **Log in**.

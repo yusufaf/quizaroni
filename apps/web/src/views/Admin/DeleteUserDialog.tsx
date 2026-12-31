@@ -12,9 +12,10 @@ import {
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+    providerName,
     type SocialProvider,
-    startSocialSignIn,
-} from 'shared/auth/session/sessionClient';
+} from 'shared/auth/session/providers';
+import { startSocialSignIn } from 'shared/auth/session/sessionClient';
 import { useSession } from 'shared/auth/session/SessionProvider';
 import PasswordField from 'shared/components/PasswordField/PasswordField';
 import {
@@ -27,11 +28,6 @@ import { useAuthProviders } from 'state/api/authProvidersAPI';
 import { ownerLabel } from './ownerLabel';
 
 const NAMESPACES = ['admin', 'common', 'profile'] as const;
-
-const PROVIDER_LABELS: Record<SocialProvider, string> = {
-    google: 'Google',
-    github: 'GitHub',
-};
 
 type ErrorKey =
     | 'wrongPassword'
@@ -218,7 +214,7 @@ const DeleteUserDialog = ({
                         onClick={() => void reauthenticate(provider)}
                     >
                         {t('profile:deleteAccountDialog.reauthButton', {
-                            provider: PROVIDER_LABELS[provider],
+                            provider: providerName(provider, available),
                         })}
                     </Button>
                 ))}

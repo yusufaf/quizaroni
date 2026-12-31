@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import type { Database } from 'bun:sqlite';
+import { createSign, generateKeyPairSync } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,11 +22,13 @@ import { SETTING } from '../settings';
 import { completeSetup, SetupGate } from '../setup/setup';
 import { banUser } from '../users/ban';
 import { hashPassword } from './auth';
+import type { SocialProviderId } from './provider-ids';
 import {
     parseSocialConfig,
     type SocialConfig,
     socialProviderIds,
 } from './social-config';
+import { OIDC_DISCOVERY_TIMEOUT_MS } from './oidc';
 import { fakeTransport, ipEnv, nextTestIp, testAuth } from './testing';
 import { diskWebAssets } from '../web-assets';
 
@@ -119,6 +122,7 @@ async function harness(
         trustProxy: false,
         mailer,
         social: socialProviderIds(social),
+        oidc: social.oidc,
     });
     const admin = opened.db.select().from(user).get();
     return {
@@ -278,7 +282,7 @@ type Started = { url: URL; state: string; cookie: string };
 
 async function startSignIn(
     h: Harness,
-    provider: 'google' | 'github',
+    provider: SocialProviderId,
     body: Record<string, unknown> = {}
 ): Promise<Started> {
     const res = await call(h, '/sign-in/social', {
@@ -301,7 +305,7 @@ async function startSignIn(
 
 function callback(
     h: Harness,
-    provider: 'google' | 'github',
+    provider: SocialProviderId,
     started: Started,
     query: Record<string, string> = { code: 'auth-code' }
 ): Promise<Response> {
@@ -1131,4 +1135,450 @@ describe('a banned user', () => {
         expect(sessionCookie(res)).toBeUndefined();
         expect(rowCount(h, session)).toBe(0);
     });
+});
+
+const ISSUER = 'https://id.example.org/app/quizaroni';
+const OIDC_SUB = 'user-7';
+const { publicKey, privateKey } = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+});
+const strangerKey = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+}).privateKey;
+
+const oidcConfig = (env: Record<string, string> = {}): SocialConfig =>
+    parseSocialConfig({
+        QZ_OIDC_ISSUER: ISSUER,
+        QZ_OIDC_CLIENT_ID: CLIENT_ID,
+        QZ_OIDC_CLIENT_SECRET: CLIENT_SECRET,
+        ...env,
+    });
+const TRUST = { QZ_OIDC_TRUST_EMAIL: 'true' };
+const ALLOW = { QZ_OIDC_ALLOW_SIGNUP: 'true' };
+
+function signedJwt(claims: Record<string, unknown>, key = privateKey): string {
+    const part = (o: unknown) =>
+        Buffer.from(JSON.stringify(o)).toString('base64url');
+    const input = `${part({ alg: 'RS256', typ: 'JWT', kid: 'k1' })}.${part(claims)}`;
+    return `${input}.${createSign('RSA-SHA256').update(input).sign(key, 'base64url')}`;
+}
+
+type OidcStub = {
+    issuer: string;
+    claims: Record<string, unknown>;
+    nonce: string | null;
+    key: typeof privateKey;
+    discovery: 'up' | 'down' | 'hang';
+    userInfo?: Record<string, unknown>;
+    noIdToken?: boolean;
+    calls: { url: string; body: string }[];
+};
+
+function stubOidc(o: Partial<OidcStub> = {}): OidcStub {
+    const stub: OidcStub = {
+        issuer: ISSUER,
+        claims: {},
+        nonce: null,
+        key: privateKey,
+        discovery: 'up',
+        calls: [],
+        ...o,
+    };
+    const spy = spyOn(globalThis, 'fetch').mockImplementation((async (
+        input: string | URL | Request,
+        init?: RequestInit
+    ) => {
+        const url = input instanceof Request ? input.url : String(input);
+        stub.calls.push({ url, body: String(init?.body ?? '') });
+        if (url.endsWith('/.well-known/openid-configuration')) {
+            if (stub.discovery === 'hang') return new Promise(() => {});
+            if (stub.discovery === 'down') throw new Error('ECONNREFUSED');
+            return Response.json({
+                issuer: stub.issuer,
+                authorization_endpoint: `${ISSUER}/authorize`,
+                token_endpoint: `${ISSUER}/token`,
+                userinfo_endpoint: `${ISSUER}/userinfo`,
+                jwks_uri: `${ISSUER}/jwks`,
+                id_token_signing_alg_values_supported: ['RS256'],
+            });
+        }
+        if (url === `${ISSUER}/jwks`) {
+            const jwk = publicKey.export({ format: 'jwk' });
+            return Response.json({
+                keys: [{ ...jwk, kid: 'k1', alg: 'RS256', use: 'sig' }],
+            });
+        }
+        if (url === `${ISSUER}/userinfo`) {
+            return stub.userInfo
+                ? Response.json(stub.userInfo)
+                : new Response('', { status: 404 });
+        }
+        if (url === `${ISSUER}/token`) {
+            const now = Math.floor(Date.now() / 1000);
+            return Response.json({
+                access_token: 'oidc-access-token',
+                refresh_token: 'oidc-refresh-token',
+                token_type: 'Bearer',
+                expires_in: 3600,
+                id_token: stub.noIdToken ? undefined : signedJwt(
+                    {
+                        iss: stub.issuer,
+                        aud: CLIENT_ID,
+                        sub: OIDC_SUB,
+                        iat: now,
+                        exp: now + 300,
+                        nonce: stub.nonce,
+                        name: 'Grace Hopper',
+                        email: 'grace@example.com',
+                        email_verified: true,
+                        ...stub.claims,
+                    },
+                    stub.key
+                ),
+            });
+        }
+        throw new Error(`Unexpected outbound request to ${url}`);
+    }) as unknown as typeof fetch);
+    spies.push(spy);
+    return stub;
+}
+
+async function oidcSignIn(
+    h: Harness,
+    stub: OidcStub,
+    body: Record<string, unknown> = {}
+): Promise<Response> {
+    const started = await startSignIn(h, 'oidc', body);
+    stub.nonce = started.url.searchParams.get('nonce');
+    return callback(h, 'oidc', started);
+}
+
+describe('OIDC', () => {
+    const SIGN_UP = { requestSignUp: true };
+
+    test('sends people to the provider with PKCE and a nonce', async () => {
+        const h = await harness({ social: oidcConfig() });
+        stubOidc();
+        const { url } = await startSignIn(h, 'oidc');
+        expect(url.origin + url.pathname).toBe(`${ISSUER}/authorize`);
+        expect(url.searchParams.get('redirect_uri')).toBe(
+            `${PUBLIC_URL}/api/auth/callback/oidc`
+        );
+        expect(url.searchParams.get('scope')?.split(' ').sort()).toEqual([
+            'email',
+            'openid',
+            'profile',
+        ]);
+        expect(url.searchParams.get('code_challenge')).toBeTruthy();
+        expect(url.searchParams.get('nonce')).toBeTruthy();
+        expect(url.href).not.toContain(CLIENT_SECRET);
+    });
+
+    test('the providers endpoint gives the button name and the sign-up rule, no secrets', async () => {
+        const h = await harness({
+            social: oidcConfig({ QZ_OIDC_NAME: 'School login', ...ALLOW }),
+        });
+        const res = await call(h, '/providers', { method: 'GET' });
+        const text = await res.text();
+        expect(JSON.parse(text)).toEqual({
+            providers: ['oidc'],
+            registrationOpen: false,
+            ageCheck: 'off',
+            oidcName: 'School login',
+            oidcSignUp: true,
+        });
+        expect(text).not.toContain(CLIENT_SECRET);
+        expect(text).not.toContain(CLIENT_ID);
+    });
+
+    test('signs up, then signs the same person in after their email changed', async () => {
+        const h = await harness({ social: oidcConfig(), open: true });
+        const stub = stubOidc();
+        const first = await oidcSignIn(h, stub, SIGN_UP);
+        expect(errorOf(first)).toBeNull();
+        expect(sessionCookie(first)).toBeTruthy();
+        const created = h.db
+            .select()
+            .from(user)
+            .where(eq(user.email, 'grace@example.com'))
+            .get()!;
+        const [row] = accountsOf(h, created.id);
+        expect(row).toMatchObject({
+            providerId: 'oidc',
+            accountId: `${ISSUER}#${OIDC_SUB}`,
+        });
+        expectNoTokens(row!);
+
+        const users = rowCount(h, user);
+        stub.claims = { email: 'hopper@example.com' };
+        const again = await oidcSignIn(h, stub);
+        expect(errorOf(again)).toBeNull();
+        expect(rowCount(h, user)).toBe(users);
+        expect(rowCount(h, session)).toBe(2);
+    });
+
+    test('a sign-in without an account is refused unless sign-up was asked for', async () => {
+        const h = await harness({ social: oidcConfig(), open: true });
+        const res = await oidcSignIn(h, stubOidc());
+        expect(errorOf(res)).toBe('signup_disabled');
+        expect(rowCount(h, user)).toBe(1);
+    });
+
+    test.each([
+        ['signature', { key: strangerKey }],
+        ['issuer', { claims: { iss: 'https://evil.example' } }],
+        ['audience', { claims: { aud: 'another-client' } }],
+        ['nonce', { claims: { nonce: 'another-nonce' } }],
+        ['expiry', { claims: { exp: 1000 } }],
+        ['subject', { claims: { sub: '' } }],
+    ])('refuses an ID token with a wrong %s', async (_name, stub) => {
+        const h = await harness({ social: oidcConfig(), open: true });
+        const res = await oidcSignIn(h, stubOidc(stub), SIGN_UP);
+        expect(errorOf(res)).toBeTruthy();
+        expect(sessionCookie(res)).toBeUndefined();
+        expect(rowCount(h, user)).toBe(1);
+    });
+
+    test('the same subject from another issuer is another person', async () => {
+        const h = await harness({ social: oidcConfig(), open: true });
+        seedUser(h, {
+            email: 'someone@example.com',
+            emailVerified: true,
+            link: {
+                providerId: 'oidc',
+                accountId: `https://old.example#${OIDC_SUB}`,
+            },
+        });
+        const res = await oidcSignIn(h, stubOidc(), SIGN_UP);
+        expect(errorOf(res)).toBeNull();
+        expect(rowCount(h, user)).toBe(3);
+    });
+
+    test.each([
+        ['true, trust off', true, {}, true],
+        ['true, trust on', true, TRUST, true],
+        ['missing, trust off', undefined, {}, false],
+        ['missing, trust on', undefined, TRUST, true],
+        ['false, trust off', false, {}, false],
+        ['false, trust on', false, TRUST, false],
+        ['"false", trust on', 'false', TRUST, false],
+        ['null, trust on', null, TRUST, false],
+    ] as const)(
+        'reaches the admin account by email with email_verified %s: %p',
+        async (_name, claim, env, allowed) => {
+            const h = await harness({ social: oidcConfig(env) });
+            const stub = stubOidc({
+                claims: { email: ADMIN_EMAIL, email_verified: claim },
+            });
+            const res = await oidcSignIn(h, stub);
+            expect(errorOf(res)).toBe(allowed ? null : 'account_not_linked');
+            expect(Boolean(sessionCookie(res))).toBe(allowed);
+            expect(accountsOf(h, h.adminId)).toHaveLength(allowed ? 2 : 1);
+        }
+    );
+
+    test('reads the email from the userinfo endpoint when the ID token has none, for the same subject only', async () => {
+        const h = await harness({ social: oidcConfig() });
+        const stub = stubOidc({
+            claims: { email: undefined, email_verified: undefined },
+            userInfo: {
+                sub: 'someone-else',
+                email: ADMIN_EMAIL,
+                email_verified: true,
+            },
+        });
+        const refused = await oidcSignIn(h, stub);
+        expect(errorOf(refused)).toBeTruthy();
+        expect(sessionCookie(refused)).toBeUndefined();
+
+        stub.userInfo!.sub = OIDC_SUB;
+        const res = await oidcSignIn(h, stub);
+        expect(errorOf(res)).toBeNull();
+        expect(accountsOf(h, h.adminId)).toHaveLength(2);
+    });
+
+    test('refuses an answer without an ID token, even with good user info', async () => {
+        const h = await harness({ social: oidcConfig(TRUST) });
+        const stub = stubOidc({
+            noIdToken: true,
+            userInfo: { sub: OIDC_SUB, email: ADMIN_EMAIL },
+        });
+        const res = await oidcSignIn(h, stub);
+        expect(errorOf(res)).toBe('unable_to_get_user_info');
+        expect(sessionCookie(res)).toBeUndefined();
+        expect(accountsOf(h, h.adminId)).toHaveLength(1);
+    });
+
+    test('a claim named emailVerified does not stand in for email_verified', async () => {
+        const h = await harness({ social: oidcConfig() });
+        const res = await oidcSignIn(
+            h,
+            stubOidc({
+                claims: {
+                    email: ADMIN_EMAIL,
+                    email_verified: false,
+                    emailVerified: true,
+                },
+            })
+        );
+        expect(errorOf(res)).toBe('account_not_linked');
+    });
+
+    test('an unverified email cannot create a user', async () => {
+        const h = await harness({ social: oidcConfig(TRUST), open: true });
+        const stub = stubOidc({ claims: { email_verified: false } });
+        const res = await oidcSignIn(h, stub, SIGN_UP);
+        expect(errorOf(res)).toBe('SOCIAL_EMAIL_UNVERIFIED');
+        expect(rowCount(h, user)).toBe(1);
+    });
+
+    test.each([
+        'unknown@sign-in.invalid',
+        'x@student.quizaroni.invalid',
+        'not an email',
+    ])('the address %s cannot create a user', async (email) => {
+        const h = await harness({ social: oidcConfig(), open: true });
+        const res = await oidcSignIn(h, stubOidc({ claims: { email } }), SIGN_UP);
+        expect(errorOf(res)).toBe('SOCIAL_EMAIL_INVALID');
+        expect(rowCount(h, user)).toBe(1);
+    });
+
+    test('an invite-only server refuses new people by default', async () => {
+        const h = await harness({ social: oidcConfig() });
+        const res = await oidcSignIn(h, stubOidc(), SIGN_UP);
+        expect(errorOf(res)).toBe('REGISTRATION_CLOSED');
+        expect(rowCount(h, user)).toBe(1);
+    });
+
+    test('allowing sign-up creates accounts from the login page of an invite-only server, by OIDC only', async () => {
+        const h = await harness({
+            social: { ...BOTH, ...oidcConfig(ALLOW) },
+            notifyTo: 'owner@example.com',
+        });
+        const oidc = stubOidc();
+        const res = await oidcSignIn(h, oidc);
+        expect(errorOf(res)).toBeNull();
+        expect(sessionCookie(res)).toBeTruthy();
+        expect(rowCount(h, user)).toBe(2);
+        await Bun.sleep(0);
+        await h.mailer.flush();
+        expect(h.sent.map((m) => m.text)).toEqual([
+            expect.stringContaining('Signed up with: single sign-on\n'),
+        ]);
+
+        stubProviders({ google: googleProfile('new@example.com') });
+        const started = await startSignIn(h, 'google', SIGN_UP);
+        const google = await callback(h, 'google', started);
+        expect(errorOf(google)).toBe('REGISTRATION_CLOSED');
+        const email = await call(h, '/sign-up/email', {
+            body: {
+                name: 'New',
+                email: 'new@example.com',
+                password: 'correct-horse-2',
+                provider: 'oidc',
+            },
+        });
+        expect(email.status).toBe(403);
+        expect(rowCount(h, user)).toBe(2);
+    });
+
+    test('a banned person cannot sign in', async () => {
+        const h = await harness({ social: oidcConfig(), open: true });
+        const stub = stubOidc();
+        await oidcSignIn(h, stub, SIGN_UP);
+        const id = h.db
+            .select()
+            .from(user)
+            .where(eq(user.email, 'grace@example.com'))
+            .get()!.id;
+        banUser(h.db, id, { hideSets: false });
+        const res = await oidcSignIn(h, stub);
+        expect(errorOf(res)).toBe('ACCOUNT_BANNED');
+        expect(sessionCookie(res)).toBeUndefined();
+    });
+
+    test.each(['idToken', 'scopes'])('refuses %s from the caller', async (field) => {
+        const h = await harness({ social: oidcConfig() });
+        stubOidc();
+        const res = await call(h, '/sign-in/social', {
+            body: { provider: 'oidc', [field]: 'x' },
+        });
+        expect(res.status).toBe(400);
+    });
+
+    test('builds one discovery URL with or without a slash on the issuer', async () => {
+        for (const issuer of [ISSUER, `${ISSUER}/`]) {
+            const h = await harness({
+                social: oidcConfig({ QZ_OIDC_ISSUER: issuer }),
+            });
+            // Authentik's issuer ends in a slash; tokens carry it too.
+            const stub = stubOidc({
+                issuer,
+                claims: { email: ADMIN_EMAIL },
+            });
+            expect(errorOf(await oidcSignIn(h, stub))).toBeNull();
+            expect(stub.calls[0]!.url).toBe(
+                `${ISSUER}/.well-known/openid-configuration`
+            );
+            expect(accountsOf(h, h.adminId).map((a) => a.accountId)).toContain(
+                `${ISSUER}#${OIDC_SUB}`
+            );
+            for (const spy of spies.splice(0)) spy.mockRestore();
+            closeDatabase(sqlite!);
+            rmSync(root!, { recursive: true, force: true });
+        }
+        sqlite = undefined;
+        root = undefined;
+    });
+
+    test.each(['down', 'hang'] as const)(
+        'password sign-in and sessions work while the provider is %s, and OIDC recovers',
+        async (discovery) => {
+            const h = await harness({ social: oidcConfig() });
+            const stub = stubOidc({ discovery });
+            const realSetTimeout = globalThis.setTimeout;
+            const waits: unknown[] = [];
+            spies.push(
+                spyOn(globalThis, 'setTimeout').mockImplementation(((
+                    fn: () => void,
+                    ms?: number
+                ) => {
+                    waits.push(ms);
+                    return realSetTimeout(
+                        fn,
+                        ms === OIDC_DISCOVERY_TIMEOUT_MS ? 20 : ms
+                    );
+                }) as unknown as typeof setTimeout)
+            );
+
+            const signedIn = await call(h, '/sign-in/email', {
+                body: { email: ADMIN_EMAIL, password: 'correct-horse-1' },
+            });
+            expect(signedIn.status).toBe(200);
+            expect(waits).toContain(OIDC_DISCOVERY_TIMEOUT_MS);
+            const users = await h.app.request(
+                `${PUBLIC_URL}/api/admin/users`,
+                { headers: { Cookie: cookieFrom(signedIn) } },
+                ipEnv(nextTestIp())
+            );
+            expect(users.status).toBe(200);
+
+            stub.discovery = 'down';
+            const refused = await call(h, '/sign-in/social', {
+                body: { provider: 'oidc', disableRedirect: true },
+            });
+            expect(refused.status).toBe(404);
+            expect(((await refused.json()) as { code: string }).code).toBe(
+                'PROVIDER_NOT_FOUND'
+            );
+
+            const fetches = stub.calls.length;
+            await call(h, '/get-session?provider=oidc', { method: 'GET' });
+            expect(stub.calls).toHaveLength(fetches);
+
+            stub.discovery = 'up';
+            stub.claims = { email: ADMIN_EMAIL };
+            expect(errorOf(await oidcSignIn(h, stub))).toBeNull();
+        }
+    );
 });

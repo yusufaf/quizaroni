@@ -27,6 +27,8 @@ import { accountRemover, hasPassword } from '../users/delete-account';
 import { isPlaceholderEmail } from '../users/placeholder-email';
 import type { AgeCheck } from './age-check';
 import { displayName, NAME_MAX } from './display-name';
+import { oidcPlugin } from './oidc';
+import { OIDC_PROVIDER_ID, SOCIAL_PROVIDER_IDS } from './provider-ids';
 import type { SocialConfig } from './social-config';
 
 export const AUTH_BASE_PATH = '/api/auth';
@@ -122,7 +124,7 @@ function signUpMethod(
     }
     if (ctx?.path === SOCIAL_CALLBACK_PATH) {
         const id = ctx.params?.id;
-        if (id === 'google' || id === 'github') return id;
+        return SOCIAL_PROVIDER_IDS.find((known) => known === id) ?? 'other';
     }
     return 'other';
 }
@@ -431,6 +433,7 @@ export function createAuth(cfg: AuthConfig) {
         // Better Auth's /error page, which the server doesn't serve.
         onAPIError: { throw: true, errorURL: `${cfg.publicUrl}/login` },
         socialProviders: socialProviders(cfg.social),
+        plugins: cfg.social.oidc ? [oidcPlugin(cfg.social.oidc)] : [],
         account: {
             // Tokens are never stored or used, so a sign-in has nothing to refresh.
             updateAccountOnSignIn: false,
@@ -521,6 +524,16 @@ export function createAuth(cfg: AuthConfig) {
                     // the profile work.
                     before: async (u, ctx) => {
                         const social = ctx?.path === SOCIAL_CALLBACK_PATH;
+                        // Addresses under .invalid are this server's own:
+                        // placeholder accounts and unknown usernames.
+                        const email = normalizeEmail(u.email);
+                        if (social && (!email || email.endsWith('.invalid'))) {
+                            throw APIError.from('FORBIDDEN', {
+                                code: 'SOCIAL_EMAIL_INVALID',
+                                message:
+                                    'The email on that account cannot be used here.',
+                            });
+                        }
                         if (social && !u.emailVerified) {
                             throw APIError.from('FORBIDDEN', {
                                 code: 'SOCIAL_EMAIL_UNVERIFIED',
@@ -528,7 +541,11 @@ export function createAuth(cfg: AuthConfig) {
                                     'The email on that account is not verified.',
                             });
                         }
-                        const open = registrationOpen(cfg.db);
+                        const open =
+                            registrationOpen(cfg.db) ||
+                            (social &&
+                                ctx.params?.id === OIDC_PROVIDER_ID &&
+                                cfg.social.oidc?.allowSignUp === true);
                         if (!open && social) {
                             throw APIError.from('FORBIDDEN', {
                                 code: 'REGISTRATION_CLOSED',
@@ -536,7 +553,7 @@ export function createAuth(cfg: AuthConfig) {
                                     'Registration on this server is invite-only.',
                             });
                         }
-                        // Covers the Google and GitHub callbacks, which
+                        // Covers the sign-in provider callbacks, which
                         // authGate can't: only here is it known that they
                         // create an account. Before the invite is claimed, so
                         // a refusal doesn't use it up.

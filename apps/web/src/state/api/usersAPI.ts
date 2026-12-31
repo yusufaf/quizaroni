@@ -9,7 +9,7 @@ import {
     fetchJson,
     getCommonPostRequestProps,
 } from './apiClient';
-import { SOCIAL_PROVIDERS } from 'shared/auth/session/sessionClient';
+import { SOCIAL_PROVIDERS } from 'shared/auth/session/providers';
 import { downloadObjectAsJSON } from 'shared/utilities/general';
 import { validate } from 'shared/validation';
 import {

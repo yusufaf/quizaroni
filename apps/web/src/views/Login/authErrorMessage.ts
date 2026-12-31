@@ -15,6 +15,8 @@ const BY_CODE: Record<string, ParseKeys<'auth'>> = {
     PASSWORD_UNCHANGED: 'changePassword.unchanged',
     INVALID_PASSWORD: 'changePassword.wrongCurrent',
     ACCOUNT_BANNED: 'errors.accountBanned',
+    // The server hasn't reached its OIDC provider.
+    PROVIDER_NOT_FOUND: 'errors.socialFailed',
 };
 
 // Codes the OAuth callback puts in ?error=: Better Auth's own (lowercase) and

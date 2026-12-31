@@ -5,10 +5,12 @@ import { Box, Button, Divider, SvgIcon } from '@mui/material';
 // The ESM build: the bare deep path resolves to the CommonJS file, whose
 // default import is the module object in the production bundle (React #130).
 import GitHub from '@mui/icons-material/esm/GitHub';
+import Key from '@mui/icons-material/esm/Key';
 import {
-    startSocialSignIn,
+    providerName,
     type SocialProvider,
-} from 'shared/auth/session/sessionClient';
+} from 'shared/auth/session/providers';
+import { startSocialSignIn } from 'shared/auth/session/sessionClient';
 import { keepFinish } from 'shared/hooks/useFinishAfterSignIn';
 import { toReturnPath } from 'shared/utilities/returnPath';
 import { useAuthProviders } from 'state/api/authProvidersAPI';
@@ -36,9 +38,10 @@ const GoogleIcon = () => (
     </SvgIcon>
 );
 
-const PROVIDERS: Record<SocialProvider, { label: string; icon: ReactNode }> = {
-    google: { label: 'Google', icon: <GoogleIcon /> },
-    github: { label: 'GitHub', icon: <GitHub aria-hidden /> },
+const ICONS: Record<SocialProvider, ReactNode> = {
+    google: <GoogleIcon />,
+    github: <GitHub aria-hidden />,
+    oidc: <Key aria-hidden />,
 };
 
 // The server rejects callback URLs holding an encoded slash or backslash.
@@ -69,8 +72,14 @@ const SocialSignIn = ({ mode, onError }: Props) => {
         return () => window.removeEventListener('pageshow', reset);
     }, []);
 
-    if (!available || available.providers.length === 0) return null;
-    if (mode === 'signup' && !available.registrationOpen) return null;
+    if (!available) return null;
+    const usable = available.providers.filter(
+        (id) =>
+            mode === 'login' ||
+            available.registrationOpen ||
+            (id === 'oidc' && available.oidcSignUp)
+    );
+    if (usable.length === 0) return null;
 
     const begin = async (provider: SocialProvider) => {
         setPending(true);
@@ -104,18 +113,18 @@ const SocialSignIn = ({ mode, onError }: Props) => {
     return (
         <Box sx={{ mt: 2, minWidth: { sm: 360 } }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                {available.providers.map((provider) => (
+                {usable.map((provider) => (
                     <Button
                         key={provider}
                         type="button"
                         variant="outlined"
                         fullWidth
                         disabled={pending}
-                        startIcon={PROVIDERS[provider].icon}
+                        startIcon={ICONS[provider]}
                         onClick={() => void begin(provider)}
                     >
                         {t('social.continueWith', {
-                            provider: PROVIDERS[provider].label,
+                            provider: providerName(provider, available),
                         })}
                     </Button>
                 ))}

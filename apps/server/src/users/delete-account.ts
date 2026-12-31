@@ -1,4 +1,8 @@
 import { and, count, countDistinct, eq, inArray, ne } from 'drizzle-orm';
+import {
+    SOCIAL_PROVIDER_IDS,
+    type SocialProviderId,
+} from '../auth/provider-ids';
 import { deleteOwnedClasses } from '../classes/classes';
 import type { Db } from '../db';
 import {
@@ -27,7 +31,7 @@ export type DeleteAccountResult =
     | { status: 'last_admin' }
     | { status: 'not_found' };
 
-export type DeletionProvider = 'google' | 'github';
+export type DeletionProvider = SocialProviderId;
 
 export type DeletionSummary = {
     hasPassword: boolean;
@@ -42,7 +46,7 @@ export type DeletionSummary = {
 
 type Reader = Pick<Db, 'select'>;
 
-const DELETION_PROVIDERS: readonly string[] = ['google', 'github'];
+const DELETION_PROVIDERS: readonly string[] = SOCIAL_PROVIDER_IDS;
 
 export function passwordHash(db: Reader, userId: string): string | undefined {
     const row = db

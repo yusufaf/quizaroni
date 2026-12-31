@@ -1,6 +1,8 @@
 // A small client for the self-host server's Better Auth endpoints. Kept
 // hand-written so the server library stays out of the web bundle.
 
+import type { SocialProvider } from './providers';
+
 // `role` is 'admin' for the instance admin, otherwise 'user'.
 // `mustChangePassword` is set on accounts a teacher created (#275) until the
 // temporary password is changed.
@@ -168,17 +170,21 @@ export const deleteAccount = async (input: {
     });
 };
 
-export const SOCIAL_PROVIDERS = ['google', 'github'] as const;
-export type SocialProvider = (typeof SOCIAL_PROVIDERS)[number];
+const LOCAL_HOSTNAMES = ['localhost', '127.0.0.1', '[::1]'];
 
-const SOCIAL_ORIGINS: Record<SocialProvider, string> = {
-    google: 'https://accounts.google.com',
-    github: 'https://github.com',
+const isAt = (origin: string) => (url: URL) => url.origin === origin;
+
+// The server's owner chooses the OIDC provider, so its origin isn't known here.
+const IS_EXPECTED: Record<SocialProvider, (url: URL) => boolean> = {
+    google: isAt('https://accounts.google.com'),
+    github: isAt('https://github.com'),
+    oidc: (url) =>
+        url.protocol === 'https:' ||
+        (url.protocol === 'http:' && LOCAL_HOSTNAMES.includes(url.hostname)),
 };
 
-// Returns the provider's authorization URL for the caller to navigate to. A
-// URL on any other origin is refused, so a bad response can't send the user
-// somewhere else.
+// Returns the provider's authorization URL for the caller to navigate to. Any
+// other URL is refused, so a bad response can't send the user somewhere else.
 export const startSocialSignIn = async (input: {
     provider: SocialProvider;
     callbackURL: string;
@@ -193,7 +199,7 @@ export const startSocialSignIn = async (input: {
     const url = (body as { url?: unknown } | null)?.url;
     if (typeof url === 'string') {
         try {
-            if (new URL(url).origin === SOCIAL_ORIGINS[input.provider]) {
+            if (IS_EXPECTED[input.provider](new URL(url))) {
                 return url;
             }
         } catch {
