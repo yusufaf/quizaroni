@@ -10,6 +10,13 @@ export const fileKind = ({
     return contentType.startsWith('audio/') ? 'audio' : 'unsupported';
 };
 
+/** Without a stored type, only the name can tell. */
+export const isGif = ({
+    contentType,
+    name,
+}: Pick<CardFileMetadata, 'contentType' | 'name'>): boolean =>
+    contentType ? contentType === 'image/gif' : /\.gif$/i.test(name);
+
 export const filesOn = (
     files: CardFileMetadata[] | undefined,
     side: CardSide

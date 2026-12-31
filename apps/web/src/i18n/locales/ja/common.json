@@ -334,7 +334,9 @@
     "imageGallery": {
         "open": "画像を開く: {{name}}",
         "uploaded": "{{date}}にアップロード",
-        "loadFailed": "画像を読み込めませんでした"
+        "loadFailed": "画像を読み込めませんでした",
+        "pauseAnimations": "アニメーションを一時停止",
+        "playAnimations": "アニメーションを再生"
     },
     "landing": {
         "hero": {

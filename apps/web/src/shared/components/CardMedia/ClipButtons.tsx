@@ -1,7 +1,7 @@
 import { PlayArrow, Stop } from '@mui/icons-material';
 import { Tooltip, Typography } from '@mui/material';
 import { styled } from '@mui/material/styles';
-import { useCallback, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     playSounds,
@@ -12,6 +12,7 @@ import type { CardFileMetadata } from 'shared/types';
 import type { ListenText } from 'shared/utilities/cardLanguage';
 import ListenButton from './ListenButton';
 import { Item, PlayButton } from './playButton';
+import { useKeepPress } from './useKeepPress';
 
 const Row = styled('div')({
     display: 'flex',
@@ -73,30 +74,6 @@ const ClipButton = ({ clip, number }: ClipButtonProps) => {
 };
 
 /**
- * Keeps a press from the card behind the buttons. A flashcard starts dragging
- * from a native listener, which stopping React's event wouldn't keep it from.
- * And a press that slides off a button before it ends is sent to the card as a
- * click, which would flip it.
- */
-const keepPress = (press: Event) => {
-    press.stopPropagation();
-    const row = press.currentTarget as Node;
-    const keepClick = (click: Event) => {
-        if (!row.contains(click.target as Node)) click.stopPropagation();
-    };
-    // The click comes right after the release, before the timer.
-    const release = () => setTimeout(done);
-    const done = () => {
-        window.removeEventListener('click', keepClick, true);
-        window.removeEventListener('pointerup', release, true);
-        window.removeEventListener('pointercancel', release, true);
-    };
-    window.addEventListener('click', keepClick, true);
-    window.addEventListener('pointerup', release, true);
-    window.addEventListener('pointercancel', release, true);
-};
-
-/**
  * Play buttons for a card side's clips, or Listen for a side without any. File
  * names are never shown.
  */
@@ -109,12 +86,7 @@ const ClipButtons = ({
     listen?: ListenText;
     centered?: boolean;
 }) => {
-    const row = useRef<HTMLDivElement | null>(null);
-    const setRow = useCallback((node: HTMLDivElement | null) => {
-        row.current?.removeEventListener('pointerdown', keepPress);
-        node?.addEventListener('pointerdown', keepPress);
-        row.current = node;
-    }, []);
+    const setRow = useKeepPress();
 
     if (clips.length === 0 && !listen) return null;
     return (

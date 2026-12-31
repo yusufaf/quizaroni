@@ -348,7 +348,9 @@
     "imageGallery": {
         "open": "Open image: {{name}}",
         "uploaded": "Uploaded {{date}}",
-        "loadFailed": "Failed to load image"
+        "loadFailed": "Failed to load image",
+        "pauseAnimations": "Pause animations",
+        "playAnimations": "Play animations"
     },
     "landing": {
         "hero": {

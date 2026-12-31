@@ -1,7 +1,10 @@
 import { BrokenImage, Close as CloseIcon } from '@mui/icons-material';
 import { Dialog, IconButton, Typography } from '@mui/material';
 import { CreditDetails, CreditLine } from 'components/ImageCredit/ImageCredit';
+import GifFrame from 'components/GifImage/GifFrame';
+import GifPlaybackButton from 'components/GifImage/GifPlaybackButton';
 import { CardFileMetadata } from 'shared/types';
+import { isGif } from 'shared/utilities/cardFiles';
 import { formatBytes } from 'utilities/general';
 import { useTranslation } from 'react-i18next';
 import { dateLocale } from 'i18n/languages';
@@ -236,18 +239,25 @@ const ImageGallery = ({
                                     </Typography>
                                 </BrokenImageContainer>
                             ) : (
-                                <StyledImage
-                                    src={file.signedURL}
-                                    alt={nameOf(file)}
-                                    loading="lazy"
-                                    onError={() => handleImageError(file.key)}
-                                />
+                                <GifFrame isGif={isGif(file)} fit="cover">
+                                    <StyledImage
+                                        src={file.signedURL}
+                                        alt={nameOf(file)}
+                                        loading="lazy"
+                                        onError={() =>
+                                            handleImageError(file.key)
+                                        }
+                                    />
+                                </GifFrame>
                             )}
                         </GalleryImage>
                         <CreditLine file={file} color={textColor} />
                     </GalleryItem>
                 ))}
             </GalleryGrid>
+            {files.some(
+                (file) => isGif(file) && !imageErrors.has(file.key)
+            ) && <GifPlaybackButton color={textColor} />}
 
             {/* Lightbox Modal */}
             <Dialog
@@ -284,13 +294,18 @@ const ImageGallery = ({
                         >
                             <CloseIcon />
                         </CloseButton>
-                        <LightboxImage
-                            src={selectedImage.signedURL}
-                            alt={nameOf(selectedImage)}
-                            credited={!!selectedImage.credit}
-                            onClick={(e) => e.stopPropagation()}
-                        />
+                        <GifFrame isGif={isGif(selectedImage)} fit="contain">
+                            <LightboxImage
+                                src={selectedImage.signedURL}
+                                alt={nameOf(selectedImage)}
+                                credited={!!selectedImage.credit}
+                                onClick={(e) => e.stopPropagation()}
+                            />
+                        </GifFrame>
                         <CaptionBar onClick={(e) => e.stopPropagation()}>
+                            {isGif(selectedImage) && (
+                                <GifPlaybackButton color="white" />
+                            )}
                             <Typography
                                 id={captionId}
                                 variant="body2"

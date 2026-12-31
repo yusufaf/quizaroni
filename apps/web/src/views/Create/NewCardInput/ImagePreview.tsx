@@ -5,7 +5,10 @@ import {
 } from '@mui/icons-material';
 import { CircularProgress, IconButton, Typography } from '@mui/material';
 import { CreditLine } from 'components/ImageCredit/ImageCredit';
+import GifFrame from 'components/GifImage/GifFrame';
+import GifPlaybackButton from 'components/GifImage/GifPlaybackButton';
 import { CardFileMetadata } from 'shared/types';
+import { isGif } from 'shared/utilities/cardFiles';
 import { formatBytes } from 'utilities/general';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -137,12 +140,14 @@ const ImagePreview = ({
                         </Typography>
                     </BrokenImageContainer>
                 ) : (
-                    <ImageElement
-                        src={file.signedURL}
-                        alt={file.name}
-                        onError={() => setImageError(true)}
-                        loading="lazy"
-                    />
+                    <GifFrame isGif={isGif(file)} fit="cover">
+                        <ImageElement
+                            src={file.signedURL}
+                            alt={file.name}
+                            onError={() => setImageError(true)}
+                            loading="lazy"
+                        />
+                    </GifFrame>
                 )}
                 {!isDeleting && (
                     <ActionOverlay data-preview-actions="">
@@ -187,6 +192,11 @@ const ImagePreview = ({
                 </FileInfo>
             </ImagePreviewContainer>
             <CreditLine file={file} />
+            {isGif(file) && !imageError && (
+                <div style={{ marginTop: '0.5rem' }}>
+                    <GifPlaybackButton />
+                </div>
+            )}
         </div>
     );
 };

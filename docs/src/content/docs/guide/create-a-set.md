@@ -64,6 +64,8 @@ Select **Insert equation** next to **Term** or **Definition** to add the `\(` an
 
 Select the image button next to a card's **Term** or **Definition** and pick a picture, or drag an image onto the box. If the button opens a menu, select **Upload image** first. PNG, JPEG, GIF and WebP work, up to 25 MB each.
 
+A card with a GIF has a **Pause animations** button, which stops every GIF until you select **Play animations** or reload the page. If your device is set to reduce motion, GIFs start paused.
+
 Quizaroni removes the location, camera details and other hidden information from an image when you add it. Images added before version 0.13.0 may still have them, unless the person who runs your server has [cleaned them](/self-host/backups-and-upgrades/#clean-images-added-before-version-0130). To remove them yourself, delete the image and select **Save Changes**, then select **Edit Study Set** and add the image again. HDR JPEG photos are stored as standard photos, so they can look less bright on an HDR screen.
 
 :::note

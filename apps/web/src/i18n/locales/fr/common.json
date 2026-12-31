@@ -335,7 +335,9 @@
     "imageGallery": {
         "open": "Ouvrir l'image : {{name}}",
         "uploaded": "Importée le {{date}}",
-        "loadFailed": "Impossible de charger l'image"
+        "loadFailed": "Impossible de charger l'image",
+        "pauseAnimations": "Mettre les animations en pause",
+        "playAnimations": "Lire les animations"
     },
     "landing": {
         "hero": {
