@@ -2,6 +2,9 @@ import { styled } from '@mui/material/styles';
 import { type ReactElement, useLayoutEffect, useRef, useState } from 'react';
 import { useGifPlayback } from './gifPlayback';
 
+// Past a browser's canvas limit, as low as 4096 x 4096, nothing is drawn.
+const MAX_STILL_SIDE = 1600;
+
 const Frame = styled('span')({
     position: 'relative',
     display: 'block',
@@ -35,29 +38,32 @@ const PausableGif = ({ fit, children }: Omit<Props, 'isGif'>) => {
     const { playing } = useGifPlayback();
     const frame = useRef<HTMLSpanElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
-    const [drawn, setDrawn] = useState(false);
+    const [canDraw, setCanDraw] = useState(true);
 
     useLayoutEffect(() => {
         const image = frame.current?.querySelector('img');
         if (playing || !image) return;
+        const still = canvas.current;
+        const context = still?.getContext('2d');
+        if (!still || !context) {
+            setCanDraw(false);
+            return;
+        }
         const draw = () => {
-            const still = canvas.current;
-            const context = still?.getContext('2d');
-            if (!still || !context || !image.naturalWidth) return;
-            still.width = image.naturalWidth;
-            still.height = image.naturalHeight;
-            context.drawImage(image, 0, 0);
-            setDrawn(true);
+            const { naturalWidth: width, naturalHeight: height } = image;
+            if (!width || !height) return;
+            const scale = Math.min(1, MAX_STILL_SIDE / Math.max(width, height));
+            still.width = Math.ceil(width * scale);
+            still.height = Math.ceil(height * scale);
+            context.drawImage(image, 0, 0, still.width, still.height);
         };
         if (image.complete) draw();
         image.addEventListener('load', draw);
-        return () => {
-            image.removeEventListener('load', draw);
-            setDrawn(false);
-        };
+        return () => image.removeEventListener('load', draw);
     }, [playing]);
 
-    const still = !playing && drawn;
+    // From the start, since a GIF already moves while it downloads.
+    const still = !playing && canDraw;
     return (
         <Frame
             ref={frame}
