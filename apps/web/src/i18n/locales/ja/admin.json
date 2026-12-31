@@ -78,7 +78,7 @@
         "hide": "非表示にする",
         "show": "再び表示する",
         "actionFor": "{{action}}: 画像 {{id}}",
-        "nowHidden": "画像 {{id}} は非表示のままです。",
+        "nowHidden": "画像 {{id}} は非表示です。",
         "nowShown": "画像 {{id}} が画像検索に再び表示されるようになりました。"
     },
     "outboxTitle": "送信トレイ",

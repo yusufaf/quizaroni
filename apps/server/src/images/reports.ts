@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne } from 'drizzle-orm';
 import type { Db } from '../db';
 import { reportedImage } from '../db/schema';
 
@@ -53,28 +53,30 @@ export function hiddenByReport(db: Db, pageIds: number[]): Set<number> {
 }
 
 /**
- * Images waiting for a decision come first, oldest first, so a flood of new
- * reports can't push them off the list. Then the decided ones, newest first.
+ * Images waiting for a decision, oldest first, then the latest decisions. Each
+ * part has its own limit, so a flood of reports can't push out the oldest
+ * waiting image or one just decided on.
  */
 export function listReportedImages(db: Db): ReportedImageView[] {
-    return db
+    const waiting = db
         .select()
         .from(reportedImage)
-        .orderBy(
-            desc(sql`${reportedImage.state} = 'reported'`),
-            asc(
-                sql`case when ${reportedImage.state} = 'reported' then ${reportedImage.createdAt} end`
-            ),
-            desc(reportedImage.createdAt),
-            desc(reportedImage.pageId)
-        )
+        .where(eq(reportedImage.state, 'reported'))
+        .orderBy(asc(reportedImage.createdAt), asc(reportedImage.pageId))
         .limit(LIST_MAX)
-        .all()
-        .map(({ pageId, state, createdAt }) => ({
-            pageId,
-            state,
-            reportedAt: createdAt.toISOString(),
-        }));
+        .all();
+    const decided = db
+        .select()
+        .from(reportedImage)
+        .where(ne(reportedImage.state, 'reported'))
+        .orderBy(desc(reportedImage.decidedAt), desc(reportedImage.pageId))
+        .limit(LIST_MAX)
+        .all();
+    return [...waiting, ...decided].map(({ pageId, state, createdAt }) => ({
+        pageId,
+        state,
+        reportedAt: createdAt.toISOString(),
+    }));
 }
 
 /** False when nobody has reported the image. */

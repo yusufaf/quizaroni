@@ -80,7 +80,7 @@
         "hide": "Ausblenden",
         "show": "Wieder anzeigen",
         "actionFor": "{{action}}: Bild {{id}}",
-        "nowHidden": "Bild {{id}} bleibt ausgeblendet.",
+        "nowHidden": "Bild {{id}} ist ausgeblendet.",
         "nowShown": "Bild {{id}} kann wieder in der Bildersuche erscheinen."
     },
     "outboxTitle": "Postausgang",

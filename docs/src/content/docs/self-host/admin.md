@@ -59,7 +59,7 @@ For each image, select one of these:
 - **Keep hidden** confirms the report.
 - **Show again** brings the image back, unless the [image filter](/guide/create-a-set/#search-free-images) hides it anyway. New reports on it change nothing: people are told an admin has already checked it.
 
-Images you've decided on stay in the list, so you can change your mind with **Show again** or **Hide**. The list shows up to 200 images. Cards that already use a reported image keep it.
+Images you've decided on stay in the list, so you can change your mind with **Show again** or **Hide**. The list shows up to 200 images that are waiting and the 200 you decided on last. Cards that already use a reported image keep it.
 
 To get an email when an image is reported, set [`QZ_REPORT_NOTIFY_EMAIL`](/self-host/email/#report-notices).
 

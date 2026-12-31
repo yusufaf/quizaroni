@@ -80,7 +80,7 @@
         "hide": "Ocultar",
         "show": "Mostrar de novo",
         "actionFor": "{{action}}: imagem {{id}}",
-        "nowHidden": "A imagem {{id}} continua oculta.",
+        "nowHidden": "A imagem {{id}} está oculta.",
         "nowShown": "A imagem {{id}} pode aparecer de novo na busca de imagens."
     },
     "outboxTitle": "Caixa de saída",

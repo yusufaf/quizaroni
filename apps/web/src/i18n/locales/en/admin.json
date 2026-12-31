@@ -80,7 +80,7 @@
         "hide": "Hide",
         "show": "Show again",
         "actionFor": "{{action}}: image {{id}}",
-        "nowHidden": "Image {{id}} stays hidden.",
+        "nowHidden": "Image {{id}} is hidden.",
         "nowShown": "Image {{id}} can appear in image search again."
     },
     "outboxTitle": "Outbox",

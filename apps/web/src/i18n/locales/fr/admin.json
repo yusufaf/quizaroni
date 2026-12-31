@@ -80,7 +80,7 @@
         "hide": "Masquer",
         "show": "Afficher de nouveau",
         "actionFor": "{{action}} : image {{id}}",
-        "nowHidden": "L'image {{id}} reste masquée.",
+        "nowHidden": "L'image {{id}} est masquée.",
         "nowShown": "L'image {{id}} peut de nouveau apparaître dans la recherche d'images."
     },
     "outboxTitle": "Boîte d'envoi",
