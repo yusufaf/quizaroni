@@ -32,12 +32,13 @@ export const useImageSearchEnabled = (): boolean => {
 };
 
 /** Searches once per submitted text; nothing is sent while it's empty. */
-export const useImageSearch = (search: string) =>
+export const useImageSearch = (search: string, animated: boolean) =>
     useInfiniteQuery({
-        queryKey: ['images', 'search', search],
+        queryKey: ['images', 'search', search, animated],
         queryFn: async ({ pageParam, signal }) => {
             const params = new URLSearchParams({ q: search });
             if (pageParam) params.set('cursor', pageParam);
+            if (animated) params.set('animated', '1');
             return validate({
                 schema: ImageSearchPageSchema,
                 data: await fetchJson(

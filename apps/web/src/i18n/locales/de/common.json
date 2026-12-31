@@ -279,6 +279,7 @@
         "title": "Freie Bilder suchen",
         "label": "Suchen nach",
         "search": "Suchen",
+        "animatedOnly": "Nur animierte",
         "notice": "Suchanfragen gehen an Wikimedia Commons. Ergebnisse werden nicht nach Alter gefiltert.",
         "results": "Suchergebnisse",
         "searching": "Suche läuft…",

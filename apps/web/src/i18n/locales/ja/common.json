@@ -279,6 +279,7 @@
         "title": "フリー画像を検索",
         "label": "検索ワード",
         "search": "検索",
+        "animatedOnly": "アニメーションのみ",
         "notice": "検索内容は Wikimedia Commons に送信されます。結果に年齢制限のフィルターはかかりません。",
         "results": "検索結果",
         "searching": "検索中…",

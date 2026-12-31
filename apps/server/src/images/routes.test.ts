@@ -139,6 +139,7 @@ describe('GET /api/images/search', () => {
             `q=${'x'.repeat(201)}`,
             'q=a&cursor=-1',
             'q=a&cursor=1e3',
+            'q=a&animated=yes',
         ]) {
             expect((await get(bad)).status).toBe(400);
         }
@@ -149,6 +150,10 @@ describe('GET /api/images/search', () => {
             nextCursor: '20',
         });
         expect(upstream.calls[0]!.url.searchParams.get('gsroffset')).toBe('40');
+        await get('q=cell&animated=1');
+        expect(upstream.calls[1]!.url.searchParams.get('gsrsearch')).toBe(
+            'cell filemime:image/gif'
+        );
     });
 
     test('says when to try again, and never logs the search', async () => {

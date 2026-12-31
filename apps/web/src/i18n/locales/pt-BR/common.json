@@ -279,6 +279,7 @@
         "title": "Buscar imagens livres",
         "label": "Buscar por",
         "search": "Buscar",
+        "animatedOnly": "Somente animadas",
         "notice": "As buscas são enviadas ao Wikimedia Commons. Os resultados não são filtrados por idade.",
         "results": "Resultados da busca",
         "searching": "Buscando…",

@@ -40,9 +40,13 @@ const IMAGE_HOSTS = new Set(['upload.wikimedia.org', 'thumb.wikimedia.org']);
 const PREVIEW_WIDTH = 330;
 const IMPORT_WIDTH = 960;
 const PAGE_SIZE = 20;
+const IMAGE_INFO = 'url|size|extmetadata';
 // Commons refuses to page any further.
 const MAX_OFFSET = 10_000;
 const MAX_IMAGE_BYTES = 10_000_000;
+// Wikimedia's scaled copy of a GIF with more pixels than this, over all its
+// frames, is a still.
+const MAX_ANIMATED_PIXELS = 100_000_000;
 
 // Wikimedia allows 200 a minute and asks for at most 3 at once.
 const MAX_PER_MINUTE = 180;
@@ -94,6 +98,10 @@ type Page = {
         thumbheight?: unknown;
         descriptionurl?: unknown;
         extmetadata?: ExtMetadata;
+        width?: unknown;
+        height?: unknown;
+        size?: unknown;
+        metadata?: { name?: unknown; value?: unknown }[] | null;
     }[];
 };
 
@@ -102,6 +110,23 @@ type ApiBody = {
     continue?: { gsroffset?: unknown };
     query?: { pages?: Page[] };
 };
+
+/** Whether importing this GIF gives a moving image. */
+function staysAnimated(page: Page): boolean {
+    const info = page.imageinfo?.[0];
+    const frames = Number(
+        info?.metadata?.find(({ name }) => name === 'frameCount')?.value
+    );
+    const width = Number(info?.width);
+    // A GIF this narrow is imported as it is, not scaled.
+    const tooLarge =
+        width <= IMPORT_WIDTH && Number(info?.size) > MAX_IMAGE_BYTES;
+    return (
+        frames > 1 &&
+        width * Number(info?.height) * frames <= MAX_ANIMATED_PIXELS &&
+        !tooLarge
+    );
+}
 
 /** Undefined when anything needed to show and credit the image is missing. */
 function readPage(page: Page): CommonsImage | undefined {
@@ -192,9 +217,11 @@ export class Commons {
     search(
         words: string,
         cursor: string | undefined,
-        timeoutMs: number
+        timeoutMs: number,
+        /** Only GIFs that move. */
+        animated = false
     ): Promise<SearchPage> {
-        const key = JSON.stringify([words, cursor ?? '0']);
+        const key = JSON.stringify([words, cursor ?? '0', animated]);
         const cached = this.searches.get(key);
         if (cached && cached.expiresAt > this.now()) return cached.page;
         this.searches.delete(key);
@@ -205,6 +232,7 @@ export class Commons {
         const page = this.fetchSearch(
             words,
             cursor,
+            animated,
             AbortSignal.timeout(timeoutMs)
         );
         const entry = { page, expiresAt: this.now() + CACHE_MS };
@@ -218,16 +246,18 @@ export class Commons {
     private async fetchSearch(
         words: string,
         cursor: string | undefined,
+        animated: boolean,
         signal: AbortSignal
     ): Promise<SearchPage> {
         const body = await this.query(
             {
                 generator: 'search',
-                gsrsearch: `${words} filetype:bitmap|drawing`,
+                gsrsearch: `${words} ${animated ? 'filemime:image/gif' : 'filetype:bitmap|drawing'}`,
                 gsrnamespace: '6',
                 gsrlimit: String(PAGE_SIZE),
                 gsroffset: cursor ?? '0',
                 iiurlwidth: String(PREVIEW_WIDTH),
+                ...(animated && { iiprop: `${IMAGE_INFO}|metadata` }),
             },
             signal
         );
@@ -235,6 +265,7 @@ export class Commons {
         return {
             images: (body.query?.pages ?? [])
                 .toSorted((a, b) => Number(a.index) - Number(b.index))
+                .filter((page) => !animated || staysAnimated(page))
                 .map(readPage)
                 .filter((image) => image !== undefined),
             ...(typeof next === 'number' &&
@@ -287,7 +318,7 @@ export class Commons {
             format: 'json',
             formatversion: '2',
             prop: 'imageinfo',
-            iiprop: 'url|size|extmetadata',
+            iiprop: IMAGE_INFO,
             iiextmetadatafilter:
                 'License|LicenseShortName|LicenseUrl|Artist|Attribution|Restrictions',
             ...params,

@@ -81,7 +81,7 @@ Available when your server has image search turned on. It's off by default. Admi
 :::
 
 1. Select the image button next to **Term** or **Definition**, then **Search free images**.
-2. Check the words in **Search for**, which starts with the card's term, and select **Search**.
+2. Check the words in **Search for**, which starts with the card's term, and select **Search**. To find only moving images (GIFs), turn on **Animated only**. It works best for science, math and computing.
 3. Select an image to add it to the card. **Load more** shows more results, and **Source** opens an image's page on Wikimedia Commons.
 
 The images come from Wikimedia Commons, and their licenses let you use them for free. Many ask you to name the author, so Quizaroni shows the license and author under the image, and the full credit when you open it. Printed sets list the credits too.
