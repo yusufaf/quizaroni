@@ -29,12 +29,18 @@ type Props = {
     isGif: boolean;
     /** The image's own `object-fit`. */
     fit: 'cover' | 'contain';
+    /** Whether the image fills its parent, or has its own size. */
+    fill?: boolean;
     /** One `<img>`. */
     children: ReactElement;
 };
 
 /** Browsers can't stop a GIF, so while paused a still frame replaces it. */
-const PausableGif = ({ fit, children }: Omit<Props, 'isGif'>) => {
+const PausableGif = ({
+    fit,
+    fill = fit === 'cover',
+    children,
+}: Omit<Props, 'isGif'>) => {
     const { playing } = useGifPlayback();
     const frame = useRef<HTMLSpanElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
@@ -69,7 +75,7 @@ const PausableGif = ({ fit, children }: Omit<Props, 'isGif'>) => {
             ref={frame}
             data-still={still}
             style={
-                fit === 'cover'
+                fill
                     ? { width: '100%', height: '100%' }
                     : // The image's own background is transparent with it.
                       { maxWidth: '100%', backgroundColor: 'white' }
@@ -88,7 +94,7 @@ const PausableGif = ({ fit, children }: Omit<Props, 'isGif'>) => {
     );
 };
 
-const GifFrame = ({ isGif, fit, children }: Props) =>
-    isGif ? <PausableGif fit={fit}>{children}</PausableGif> : children;
+const GifFrame = ({ isGif, children, ...props }: Props) =>
+    isGif ? <PausableGif {...props}>{children}</PausableGif> : children;
 
 export default GifFrame;

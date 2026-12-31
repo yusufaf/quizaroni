@@ -94,7 +94,7 @@ const Preview = ({ src }: { src: string }) => {
                     <BrokenImage />
                 </Box>
             ) : (
-                <GifFrame isGif={isGifUrl(src)} fit="contain">
+                <GifFrame isGif={isGifUrl(src)} fit="contain" fill>
                     <Box
                         component="img"
                         src={src}
