@@ -22,8 +22,10 @@ import {
     CommonsBusyError,
     CommonsError,
     type CommonsFetch,
+    type SearchPage,
     searchWords,
 } from './commons';
+import { isRefusedSearch } from './safety';
 
 export const SEARCH_RATE_LIMIT = { windowMs: 60_000, max: 30 } as const;
 export const IMPORT_RATE_LIMIT = { windowMs: 60_000, max: 20 } as const;
@@ -144,6 +146,9 @@ export function imageRoutes(
             const words = parsed.success ? searchWords(parsed.data.q) : '';
             if (!parsed.success || !words) {
                 return c.json({ message: 'Invalid search' }, 400);
+            }
+            if (isRefusedSearch(words)) {
+                return c.json<SearchPage>({ images: [], hidden: true });
             }
             try {
                 return c.json(

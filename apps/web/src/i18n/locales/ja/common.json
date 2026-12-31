@@ -280,7 +280,7 @@
         "label": "検索ワード",
         "search": "検索",
         "animatedOnly": "アニメーションのみ",
-        "notice": "検索内容は Wikimedia Commons に送信されます。結果に年齢制限のフィルターはかかりません。",
+        "notice": "検索内容は Wikimedia Commons に送信されます。成人向けの画像は除外されますが、一部が表示されることがあります。",
         "results": "検索結果",
         "searching": "検索中…",
         "resultCount_other": "{{count}}件の画像が見つかりました",

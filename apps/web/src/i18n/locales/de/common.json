@@ -280,7 +280,7 @@
         "label": "Suchen nach",
         "search": "Suchen",
         "animatedOnly": "Nur animierte",
-        "notice": "Suchanfragen gehen an Wikimedia Commons. Ergebnisse werden nicht nach Alter gefiltert.",
+        "notice": "Suchanfragen gehen an Wikimedia Commons. Nicht jugendfreie Bilder werden herausgefiltert, einzelne können aber durchrutschen.",
         "results": "Suchergebnisse",
         "searching": "Suche läuft…",
         "resultCount_one": "{{count}} Bild gefunden",

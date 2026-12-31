@@ -156,6 +156,17 @@ describe('GET /api/images/search', () => {
         );
     });
 
+    test('never sends a search for adult images', async () => {
+        const upstream = fakeCommons(lookup);
+        const s = await setup({ fetch: upstream.fetch });
+        const res = await apiGet(s.h, '/api/images/search?q=free%20PORN', {
+            cookie: s.cookie,
+        });
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ images: [], hidden: true });
+        expect(upstream.calls).toHaveLength(0);
+    });
+
     test('says when to try again, and never logs the search', async () => {
         const lines: string[] = [];
         for (const method of ['log', 'warn', 'error'] as const) {
@@ -357,6 +368,17 @@ describe('POST /api/images/import', () => {
             s.h.close();
             h = undefined;
         }
+    });
+
+    test('refuses an image the search would hide, without downloading it', async () => {
+        const upstream = fakeCommons(
+            () => pagesReply([commonsPage({ Categories: 'Nude women' })]),
+            () => imageReply()
+        );
+        const s = await setup({ fetch: upstream.fetch });
+        expect((await importImage(s)).status).toBe(404);
+        expect(upstream.calls).toHaveLength(1);
+        expect(await filesOf(s)).toEqual([]);
     });
 
     test('stores nothing when the client is gone', async () => {

@@ -101,7 +101,9 @@ Available when your server has image search turned on. It's off by default. Admi
 
 The images come from Wikimedia Commons, and their licenses let you use them for free. Many ask you to name the author, so Quizaroni shows the license and author under the image, and the full credit when you open it. Printed sets list the credits too.
 
-Results aren't filtered for age. Your search words go to Wikimedia through your Quizaroni server, and your browser loads the previews from Wikimedia.
+Quizaroni leaves out images that Wikimedia Commons labels as sexual or as photos of nudity, and photos labelled as showing corpses or mutilation. Paintings, sculptures, diagrams, and pictures of wounds and diseases still show up. The filter goes by an image's title, description and categories, not by looking at the image, so a badly labelled one can get through, and a harmless one is sometimes left out. An image without any useful labels is left out too. Searches for adult images only aren't sent at all.
+
+The **Source** link opens Wikimedia Commons, which isn't filtered. Your search words go to Wikimedia through your Quizaroni server, and your browser loads the previews from Wikimedia.
 
 ## Add audio
 

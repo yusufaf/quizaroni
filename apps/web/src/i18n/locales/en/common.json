@@ -290,7 +290,7 @@
         "label": "Search for",
         "search": "Search",
         "animatedOnly": "Animated only",
-        "notice": "Searches go to Wikimedia Commons. Results aren't filtered for age.",
+        "notice": "Searches go to Wikimedia Commons. Adult images are filtered out, but some may get through.",
         "results": "Search results",
         "searching": "Searching…",
         "resultCount_one": "{{count}} image found",

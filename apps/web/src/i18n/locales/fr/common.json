@@ -280,7 +280,7 @@
         "label": "Rechercher",
         "search": "Rechercher",
         "animatedOnly": "Animées uniquement",
-        "notice": "Les recherches sont envoyées à Wikimedia Commons. Les résultats ne sont pas filtrés selon l'âge.",
+        "notice": "Les recherches sont envoyées à Wikimedia Commons. Les images pour adultes sont filtrées, mais certaines peuvent passer.",
         "results": "Résultats de la recherche",
         "searching": "Recherche en cours…",
         "resultCount_one": "{{count}} image trouvée",

@@ -29,6 +29,7 @@ export const commonsPage = (
                     LicenseUrl:
                         'https://creativecommons.org/licenses/by-sa/4.0',
                     Artist: '<a href="//x">Ada</a>',
+                    Categories: 'CC-BY-SA-4.0|Calvin cycle',
                     ...meta,
                 }).map(([name, value]) => [name, { value }])
             ),

@@ -62,7 +62,7 @@ Flag: `--ai-chat <bool>`. Default `true`. Let signed-in users chat with an AI pr
 
 Flag: `--image-search <bool>`. Default `false`. Let signed-in users search Wikimedia Commons for free images and add them to cards. Still in development.
 
-Searches go through this server, so Wikimedia sees the server's address and the search terms. Results aren't filtered for age.
+Searches go through this server, so Wikimedia sees the server's address and the search terms. Sexual images, photos of nudity, and photos of corpses or mutilation are left out, going by the labels on Wikimedia Commons, so some can still get through. You can't turn this filter off. See [Search free images](/guide/create-a-set/#search-free-images).
 
 ### `QZ_TEXTBOOKS`
 

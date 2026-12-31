@@ -1,5 +1,6 @@
 import { type ImageCredit, readImageCredit } from '@quizaroni/shared-types';
 import { type ExtMetadata, textOf, toCredit } from './license';
+import { type HiddenReason, hiddenReason, SAFETY_FIELDS } from './safety';
 
 // Not `typeof fetch`: Bun's also carries `fetch.preconnect`.
 export type CommonsFetch = (url: URL, init: RequestInit) => Promise<Response>;
@@ -14,7 +15,12 @@ export type CommonsImage = {
     credit: ImageCredit;
 };
 
-export type SearchPage = { images: CommonsImage[]; nextCursor?: string };
+export type SearchPage = {
+    images: CommonsImage[];
+    nextCursor?: string;
+    /** The filter left out something that could otherwise be shown. */
+    hidden?: true;
+};
 
 /** Wikimedia, or our own budget for it, has no room right now. */
 export class CommonsBusyError extends Error {
@@ -40,6 +46,8 @@ const IMAGE_HOSTS = new Set(['upload.wikimedia.org', 'thumb.wikimedia.org']);
 const PREVIEW_WIDTH = 330;
 const IMPORT_WIDTH = 960;
 const PAGE_SIZE = 20;
+// A page with at least this many images, all of them sexual, ends its search.
+const MIN_IMAGES_TO_END_SEARCH = 5;
 const IMAGE_INFO = 'url|size|extmetadata';
 // Commons refuses to page any further.
 const MAX_OFFSET = 10_000;
@@ -130,8 +138,10 @@ function staysAnimated(page: Page): boolean {
     );
 }
 
+type CheckedImage = { image: CommonsImage; hidden: HiddenReason | undefined };
+
 /** Undefined when anything needed to show and credit the image is missing. */
-function readPage(page: Page): CommonsImage | undefined {
+function readPage(page: Page): CheckedImage | undefined {
     const info = page.imageinfo?.[0];
     if (!info?.extmetadata || page.ns !== 6) return undefined;
     if (typeof page.pageid !== 'number') return undefined;
@@ -150,12 +160,15 @@ function readPage(page: Page): CommonsImage | undefined {
     const imageUrl = imageUrlOf(info.thumburl);
     if (!credit || !imageUrl) return undefined;
     return {
-        pageId: page.pageid,
-        title: credit.title,
-        imageUrl,
-        width: Number(info.thumbwidth) || 0,
-        height: Number(info.thumbheight) || 0,
-        credit,
+        image: {
+            pageId: page.pageid,
+            title: credit.title,
+            imageUrl,
+            width: Number(info.thumbwidth) || 0,
+            height: Number(info.thumbheight) || 0,
+            credit,
+        },
+        hidden: hiddenReason(String(page.title), info.extmetadata),
     };
 }
 
@@ -264,18 +277,32 @@ export class Commons {
             signal
         );
         const next = body.continue?.gsroffset;
+        const usable = (body.query?.pages ?? [])
+            .toSorted((a, b) => Number(a.index) - Number(b.index))
+            .filter((page) => !animated || staysAnimated(page))
+            .map(readPage)
+            .filter((checked) => checked !== undefined);
+        const images = usable
+            .filter(({ hidden }) => hidden === undefined)
+            .map(({ image }) => image);
+        const isSexualSearch =
+            usable.length >= MIN_IMAGES_TO_END_SEARCH &&
+            usable.every(
+                ({ hidden }) => hidden === 'sexual' || hidden === 'minors'
+            );
         return {
-            images: (body.query?.pages ?? [])
-                .toSorted((a, b) => Number(a.index) - Number(b.index))
-                .filter((page) => !animated || staysAnimated(page))
-                .map(readPage)
-                .filter((image) => image !== undefined),
+            images,
             ...(typeof next === 'number' &&
-                next < MAX_OFFSET && { nextCursor: String(next) }),
+                next < MAX_OFFSET &&
+                !isSexualSearch && { nextCursor: String(next) }),
+            ...(images.length < usable.length && { hidden: true as const }),
         };
     }
 
-    /** One image at the size it is stored in, never from the cache. */
+    /**
+     * One image at the size it is stored in, never from the cache. Undefined
+     * for one that a search would hide: anyone can ask for any page id.
+     */
     async lookup(
         pageId: number,
         signal: AbortSignal
@@ -284,8 +311,10 @@ export class Commons {
             { pageids: String(pageId), iiurlwidth: String(IMPORT_WIDTH) },
             signal
         );
-        const image = readPage(body.query?.pages?.[0] ?? {});
-        return image?.pageId === pageId ? image : undefined;
+        const checked = readPage(body.query?.pages?.[0] ?? {});
+        return checked?.image.pageId === pageId && !checked.hidden
+            ? checked.image
+            : undefined;
     }
 
     download(image: CommonsImage, signal: AbortSignal): Promise<Uint8Array> {
@@ -321,8 +350,7 @@ export class Commons {
             formatversion: '2',
             prop: 'imageinfo',
             iiprop: IMAGE_INFO,
-            iiextmetadatafilter:
-                'License|LicenseShortName|LicenseUrl|Artist|Attribution|Restrictions',
+            iiextmetadatafilter: `License|LicenseShortName|LicenseUrl|Artist|Attribution|Restrictions|${SAFETY_FIELDS}`,
             ...params,
         }).toString();
         return this.request(url, signal, async (res) => {

@@ -381,3 +381,81 @@ describe('lookup and download', () => {
         ).toBeInstanceOf(CommonsError);
     });
 });
+
+describe('the adult image filter', () => {
+    const ADULT = { Categories: 'Erotic photography' };
+    const NUDE = { Categories: 'Nude women' };
+    const pagesOf = (...labels: Record<string, string>[]) =>
+        labels.map((meta, i) =>
+            commonsPage(meta, { pageid: i + 1, index: i + 1 })
+        );
+    const searchOf = (pages: unknown[], animated = false) =>
+        setup(fakeCommons(() => pagesReply(pages, 20)).fetch).commons.search(
+            'x',
+            undefined,
+            T,
+            animated
+        );
+
+    test('asks Commons for the labels it reads', async () => {
+        const upstream = fakeCommons(() => pagesReply([commonsPage()]));
+        const { commons } = setup(upstream.fetch);
+        await commons.search('x', undefined, T);
+        await commons.lookup(PAGE_ID, signal());
+        for (const { url } of upstream.calls) {
+            expect(url.searchParams.get('iiextmetadatafilter')).toContain(
+                '|Categories|ImageDescription|ObjectName'
+            );
+        }
+    });
+
+    test('leaves out hidden images and says so', async () => {
+        const page = await searchOf(pagesOf({}, ADULT, NUDE));
+        expect(page.images.map((i) => i.pageId)).toEqual([1]);
+        expect(page.hidden).toBe(true);
+        expect(page.nextCursor).toBe('20');
+        expect((await searchOf(pagesOf({}))).hidden).toBeUndefined();
+    });
+
+    test('says nothing about images it could not show anyway', async () => {
+        const page = await searchOf(
+            pagesOf({}, { ...ADULT, License: 'cc-by-nc-4.0' })
+        );
+        expect(page.hidden).toBeUndefined();
+    });
+
+    test('hides an image without labels', async () => {
+        const page = await searchOf(pagesOf({ Categories: '' }));
+        expect(page).toMatchObject({ images: [], hidden: true });
+    });
+
+    test('filters animated searches', async () => {
+        const gif = commonsPage(
+            ADULT,
+            {},
+            {
+                width: 100,
+                height: 100,
+                size: 1000,
+                metadata: [{ name: 'frameCount', value: 9 }],
+            }
+        );
+        const page = await searchOf([gif], true);
+        expect(page).toMatchObject({ images: [], hidden: true });
+    });
+
+    test('ends a search only when a whole page is sexual', async () => {
+        const five = Array.from({ length: 5 }, () => ADULT);
+        expect((await searchOf(pagesOf(...five))).nextCursor).toBeUndefined();
+        for (const labels of [five.slice(1), [...five, {}], [...five, NUDE]]) {
+            expect((await searchOf(pagesOf(...labels))).nextCursor).toBe('20');
+        }
+    });
+
+    test('lookup refuses what a search hides', async () => {
+        const { commons } = setup(
+            fakeCommons(() => pagesReply([commonsPage(NUDE)])).fetch
+        );
+        expect(await commons.lookup(PAGE_ID, signal())).toBeUndefined();
+    });
+});
