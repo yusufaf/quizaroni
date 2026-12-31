@@ -1,5 +1,6 @@
 import { type ExtMetadata, textOf } from './license';
 import {
+    ANATOMY,
     ARTWORK,
     GORE,
     HARMLESS,
@@ -51,6 +52,7 @@ const sexual = matcher(SEXUAL);
 const nude = matcher(NUDE);
 const gore = matcher(GORE);
 const artwork = matcher(ARTWORK);
+const anatomy = matcher(ANATOMY);
 const photoOfPerson = matcher(PHOTO_OF_PERSON);
 const refused = matcher(REFUSED);
 
@@ -75,12 +77,15 @@ export function hiddenReason(
     if (isSexual) return 'sexual';
 
     // Only categories can vouch for an image: anyone can title a photo "art".
-    const isArtwork = artwork.test(categories) && !photoOfPerson.test(label);
-    if (isNude && !isArtwork) return 'nude';
+    const isDrawn =
+        (artwork.test(categories) ||
+            (/\.(png|svg)$/i.test(fileTitle) && anatomy.test(categories))) &&
+        !photoOfPerson.test(label);
+    if (isNude && !isDrawn) return 'nude';
     // Descriptions of history photos mention the dead without showing them.
-    if (gore.test(label) && !isArtwork) return 'gore';
+    if (gore.test(label) && !isDrawn) return 'gore';
 
-    const topics = categories
+    const topics = fold(textOf(meta, 'Categories'))
         .split('|')
         .map((name) => name.trim())
         .filter((name) => name && !HOUSEKEEPING.test(name));
