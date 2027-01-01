@@ -138,6 +138,20 @@ const NoteList = ({
                                     {t('notesDrawer.notSaved')}
                                 </Typography>
                             )}
+                            {unsaved !== undefined &&
+                                note.text &&
+                                note.text !== unsaved && (
+                                    <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                        sx={{
+                                            display: 'block',
+                                            wordBreak: 'break-word',
+                                        }}
+                                    >
+                                        {t('notesDrawer.savedText')} {note.text}
+                                    </Typography>
+                                )}
                         </Box>
                         <SimpleFlexContainer
                             sx={{

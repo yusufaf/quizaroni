@@ -584,7 +584,8 @@
         "addFailed": "Notiz konnte nicht hinzugefügt werden. Bitte versuche es erneut.",
         "editFailed": "Notiz konnte nicht gespeichert werden. Bitte versuche es erneut.",
         "deleteFailed": "Notiz konnte nicht gelöscht werden. Bitte versuche es erneut.",
-        "notSaved": "Nicht gespeichert. Bearbeite die Notiz, um es erneut zu versuchen."
+        "notSaved": "Nicht gespeichert. Bearbeite die Notiz, um es erneut zu versuchen.",
+        "savedText": "Gespeicherter Text:"
     },
     "profile": {
         "customization": "Anpassung",

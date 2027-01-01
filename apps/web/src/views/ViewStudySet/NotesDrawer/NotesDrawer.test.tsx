@@ -466,6 +466,21 @@ describe('NotesDrawer failed note saves', () => {
         });
 
     const markers = () => screen.queryAllByText('notesDrawer.notSaved');
+    const savedLines = () => screen.queryAllByText(/notesDrawer\.savedText/);
+
+    const failThenChangeElsewhere = async (text: string) => {
+        const client = await openCard();
+        editNote(0, 'typed');
+        await answer(1, fail());
+        await settled(client);
+        await waitFor(() => expect(client.isFetching()).toBe(0));
+        const changed = await saved({ 0: text }).json();
+        await act(async () => {
+            client.setQueryData(['studysets', ID], changed);
+            await new Promise((resolve) => setTimeout(resolve, 20));
+        });
+        return client;
+    };
 
     it('shows the text of a failed edit and saves it again', async () => {
         const client = await openCard();
@@ -475,6 +490,7 @@ describe('NotesDrawer failed note saves', () => {
         expect(screen.getByText('typed')).toBeTruthy();
         expect(screen.queryByText('middle')).toBeNull();
         expect(markers()).toHaveLength(1);
+        expect(screen.getByText('notesDrawer.savedText middle')).toBeTruthy();
 
         const field = openField(0);
         expect(field.value).toBe('typed');
@@ -484,6 +500,29 @@ describe('NotesDrawer failed note saves', () => {
         expect(sentTexts()).toEqual(['typed', 'typed']);
         expect(screen.getByText('typed')).toBeTruthy();
         expect(markers()).toHaveLength(0);
+    });
+
+    it('shows the saved text when the note was changed elsewhere', async () => {
+        const client = await failThenChangeElsewhere('better');
+        await screen.findByText('notesDrawer.savedText better');
+        expect(screen.getByText('typed')).toBeTruthy();
+        expect(markers()).toHaveLength(1);
+
+        const field = openField(0);
+        expect(field.value).toBe('typed');
+        expect(savedLines()).toHaveLength(1);
+        fireEvent.blur(field);
+        await answer(2, saved({ 0: 'typed' }));
+        await settled(client);
+        expect(sentTexts()).toEqual(['typed', 'typed']);
+        expect(markers()).toHaveLength(0);
+        expect(savedLines()).toHaveLength(0);
+    });
+
+    it('shows no saved text when the saved note is empty', async () => {
+        await failThenChangeElsewhere('');
+        expect(markers()).toHaveLength(1);
+        expect(savedLines()).toHaveLength(0);
     });
 
     it('keeps the text of a failed edit when another note was edited meanwhile', async () => {
@@ -563,6 +602,8 @@ describe('NotesDrawer failed note saves', () => {
         editNote(1, 'B');
         await answer(1, fail());
         await waitFor(() => expect(markers()).toHaveLength(1));
+        // The set still holds the failed text here, so it isn't a saved one.
+        expect(savedLines()).toHaveLength(0);
         fireEvent.blur(openField(0));
         await answer(2, saved({ 1: 'B' }));
         await answer(3, saved({ 0: 'A', 1: 'B' }));

@@ -585,7 +585,8 @@
         "addFailed": "Impossible d'ajouter la note. Veuillez réessayer.",
         "editFailed": "Impossible d'enregistrer la note. Veuillez réessayer.",
         "deleteFailed": "Impossible de supprimer la note. Veuillez réessayer.",
-        "notSaved": "Non enregistrée. Modifiez la note pour réessayer."
+        "notSaved": "Non enregistrée. Modifiez la note pour réessayer.",
+        "savedText": "Texte enregistré :"
     },
     "profile": {
         "customization": "Personnalisation",
