@@ -120,6 +120,8 @@ export const LabelsRow = styled('div')({
     alignItems: 'center',
     gap: '0.25rem 0.5rem',
     minWidth: 0,
+    // A long label is cut short instead of widening the page.
+    maxWidth: '100%',
     '& .label': {
         textDecoration: 'underline',
         textUnderlineOffset: '0.1875rem',
