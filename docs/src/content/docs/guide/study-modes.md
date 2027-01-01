@@ -43,7 +43,9 @@ If a side has [audio](/guide/create-a-set/#add-audio), select its play button to
 
 Pick the right answer out of four. The wrong answers come from other cards in the set. Select an answer, or press its number, then select **Submit Answer** or press Enter.
 
-Turn on **Enable Timed Mode** in the settings to get a countdown on each card.
+After a right answer, the next card comes up by itself, unless you turn off **Auto-Advance to Next Card** in the settings. After a wrong one, the right answer stays on screen until you press Enter or select **Next Card**.
+
+Turn on **Enable Timed Mode** in the settings to get a countdown on each card. If the time runs out, the card counts as wrong and waits for you in the same way.
 
 ## Matching Game
 
@@ -93,7 +95,7 @@ Select **Settings** (the gear) while studying. Quizaroni remembers your settings
 
 - **Answer with**: answer with the **Definition**, the **Term**, or **Mixed**. In Type & Write, a set in two languages shows **Answer in** and the languages instead.
 - **Shuffle Cards**.
-- **Auto-Advance to Next Card**: on by default. In Type & Write, only a right answer without a note moves on by itself.
+- **Auto-Advance to Next Card**: on by default. In Multiple Choice, only a right answer moves on by itself. In Type & Write, only a right answer without a note does.
 - **Hide Card Images**: audio still plays.
 - **New cards per session**: Review Due only. 20 by default.
 - **Enable Text-to-Speech (TTS)**: reads cards aloud. A side with its own audio plays that instead. If the set names its [languages](/guide/create-a-set/#set-the-languages), each side is read with a voice for its language.

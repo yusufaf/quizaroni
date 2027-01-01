@@ -835,6 +835,122 @@ describe('StudyMode card subsets (#424)', () => {
     });
 });
 
+describe('Multiple Choice feedback (#875, #779)', () => {
+    beforeEach(() => {
+        cleanup();
+        useStudySessionStore.setState({ activeSession: null });
+        useStudySettingsStore.setState({ byMode: {} });
+        dueByStudyset = {};
+        routeSearch = new URLSearchParams();
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    const openQuiz = async (settings: object = {}) => {
+        useStudySettingsStore.setState({
+            byMode: {
+                'multiple-choice': { ...DEFAULT_STUDY_SETTINGS, ...settings },
+            },
+        });
+        routeParams = { studysetId: SET_A, mode: 'multiple-choice' };
+        const view = render(uiWithKeys());
+        await act(async () => {});
+        return view;
+    };
+    const radio = (name: string) =>
+        screen.getByRole<HTMLInputElement>('radio', { name });
+    // As a mouse does it, which leaves focus on the radio.
+    const clickAnswer = (name: string) => {
+        fireEvent.pointerDown(radio(name));
+        radio(name).focus();
+        fireEvent.click(radio(name));
+    };
+    const press = (key: string, repeat = false) =>
+        fireEvent.keyDown(document.activeElement!, { key, repeat });
+    const nextButton = () =>
+        screen.queryByRole('button', { name: 'actions.nextCard' });
+
+    it.each([
+        ['a right answer with Auto-Advance off', 'Alpha one def', false],
+        ['a wrong answer with Auto-Advance on', 'Alpha two def', true],
+    ])('waits after %s', async (_, answer, autoAdvance) => {
+        await openQuiz({ autoAdvance });
+        clickAnswer(answer);
+        press('Enter');
+        advance(60_000);
+        expect(active()?.currentCardIndex).toBe(0);
+        expect(document.activeElement).toBe(nextButton());
+
+        fireEvent.click(nextButton()!);
+        expect(active()?.currentCardIndex).toBe(1);
+        expect(active()?.answers).toHaveLength(1);
+        expect(nextButton()).toBeNull();
+        // The button is gone, so focus goes to the new question.
+        expect(document.activeElement?.textContent).toBe('Alpha two');
+    });
+
+    it('moves on once after a right answer that is skipped early', async () => {
+        await openQuiz();
+        clickAnswer('Alpha one def');
+        press('Enter');
+        fireEvent.click(nextButton()!);
+        advance(2000);
+        expect(active()?.currentCardIndex).toBe(1);
+    });
+
+    it('number keys still change a clicked answer', async () => {
+        await openQuiz();
+        const radios = screen.getAllByRole<HTMLInputElement>('radio');
+        fireEvent.pointerDown(radios[0]!);
+        radios[0]!.focus();
+        fireEvent.click(radios[0]!);
+        press('3');
+        expect(radios.map((r) => r.checked)).toEqual([
+            false,
+            false,
+            true,
+            false,
+        ]);
+    });
+
+    it.each(['mouse', 'keyboard'])(
+        "holding Enter doesn't skip the feedback, by %s",
+        async (by) => {
+            await openQuiz();
+            clickAnswer('Alpha two def');
+            if (by === 'keyboard') press('Tab');
+            press('Enter');
+            expect(document.activeElement).toBe(nextButton());
+            // Prevented, or the browser would press the focused button.
+            expect(press('Enter', true)).toBe(false);
+            expect(active()?.currentCardIndex).toBe(0);
+        }
+    );
+
+    it('announces the result in a status that was already there', async () => {
+        await openQuiz();
+        const status = screen.getByRole('status');
+        expect(status.textContent).toBe('');
+        clickAnswer('Alpha two def');
+        press('Enter');
+        expect(status.textContent).toBe('multipleChoice.incorrectFeedback');
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('goes on to the next card when reopened on an answered one', async () => {
+        const { unmount } = await openQuiz();
+        clickAnswer('Alpha two def');
+        press('Enter');
+        unmount();
+        await openQuiz();
+        expect(active()?.currentCardIndex).toBe(1);
+        expect(active()?.answers).toHaveLength(1);
+    });
+});
+
 describe('StudyMode headings (#500)', () => {
     beforeEach(() => {
         cleanup();
@@ -923,7 +1039,14 @@ describe('StudyMode retry missed cards (#427)', () => {
             fireEvent.click(
                 screen.getByRole('button', { name: 'actions.submitAnswer' })
             );
-            advance(2000);
+            // A wrong answer waits for the student.
+            if (wrong.includes(id)) {
+                fireEvent.click(
+                    screen.getByRole('button', {
+                        name: /^actions\.(nextCard|finish)$/,
+                    })
+                );
+            } else advance(2000);
         }
     };
 
