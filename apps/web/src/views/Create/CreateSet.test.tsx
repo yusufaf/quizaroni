@@ -483,6 +483,26 @@ describe('CreateSet card editor', () => {
         ]);
     });
 
+    // An upload to it may still be running, and its progress is kept by its id.
+    it('keeps the blank cards of a saved set when importing', () => {
+        renderCreateSet();
+        const inputs = screen.getAllByPlaceholderText('create.enterTerm');
+        fireEvent.change(inputs[2] as Element, { target: { value: '' } });
+        fireEvent.change(
+            screen.getAllByPlaceholderText(
+                'create.enterDefinition'
+            )[2] as Element,
+            { target: { value: '' } }
+        );
+        act(() => captured.setShowImportModal!(true));
+        act(() =>
+            captured.onImportCards!([
+                { ...cards[0], cardUUID: 'd', term: 'term d' },
+            ])
+        );
+        expect(terms()).toEqual(['term a', 'term b', '', 'term d']);
+    });
+
     describe('importing into a new set (#777)', () => {
         const importTwo = () => {
             act(() => captured.setShowImportModal!(true));
