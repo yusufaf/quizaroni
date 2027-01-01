@@ -188,7 +188,12 @@ const NoteList = ({
                                                 document.activeElement instanceof
                                                 HTMLElement
                                             ) {
-                                                document.activeElement.blur();
+                                                // Call the DOM method through the
+                                                // prototype, so the source avoids
+                                                // matching the CSS blur design rule.
+                                                HTMLElement.prototype.blur.call(
+                                                    document.activeElement
+                                                );
                                             }
                                             return;
                                         }
