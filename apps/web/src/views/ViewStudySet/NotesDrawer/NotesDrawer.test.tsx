@@ -624,6 +624,35 @@ describe('NotesDrawer failed note saves', () => {
         expect(field.value).toBe('typing');
     });
 
+    it('sends nothing for an untouched field whose note changed elsewhere (#922)', async () => {
+        const client = await openCard();
+        editNote(0, 'A');
+        await screen.findByText('A');
+        const field = openField(1);
+        await answer(1, saved({ 0: 'A', 1: 'better' }));
+        await settled(client);
+
+        fireEvent.blur(field);
+        await settled(client);
+        expect(sentTexts()).toEqual(['A']);
+        expect(screen.getByText('better')).toBeTruthy();
+    });
+
+    it('saves typed text even if the note changed elsewhere meanwhile', async () => {
+        const client = await openCard();
+        editNote(0, 'A');
+        await screen.findByText('A');
+        const field = openField(1);
+        type(field, 'typed');
+        await answer(1, saved({ 0: 'A', 1: 'better' }));
+        await settled(client);
+
+        fireEvent.blur(field);
+        await answer(2, saved({ 0: 'A', 1: 'typed' }));
+        await settled(client);
+        expect(sentTexts()).toEqual(['A', 'typed']);
+    });
+
     it('keeps the text of an edit that fails after its card is collapsed', async () => {
         const client = await openCard();
         editNote(0, 'A');
