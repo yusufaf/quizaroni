@@ -7,6 +7,7 @@ import {
 import type { MasteryLevel } from 'shared/utilities/srs';
 import { cardProgressRepository } from 'state/local/repositories';
 import { useCardProgressVersion } from './useCardProgressVersion';
+import { usePageReturns } from './usePageReturns';
 
 // levels is null when the read failed.
 type Loaded = {
@@ -23,6 +24,8 @@ export function useMasteryCounts(
     const [loaded, setLoaded] = useState<Loaded | null>(null);
     // Reload after a grade or a reset (#430).
     const version = useCardProgressVersion();
+    // Progress made in another tab doesn't change the version here.
+    const returns = usePageReturns();
 
     useEffect(() => {
         let cancelled = false;
@@ -43,7 +46,7 @@ export function useMasteryCounts(
         return () => {
             cancelled = true;
         };
-    }, [studysetUUID, version]);
+    }, [studysetUUID, version, returns]);
 
     return useMemo(() => {
         // Levels loaded for another set are stale.

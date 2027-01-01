@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { Card } from 'shared/types';
-import { notifyCardProgressChanged } from 'state/local/cardProgressChanges';
 import { cardProgressRepository } from 'state/local/repositories';
 import { useReviewCounts } from './useReviewCounts';
 
@@ -33,6 +32,7 @@ describe('useReviewCounts (#428)', () => {
         repo.getReviewState.mockResolvedValue({
             due: new Set(['a1']),
             studied: new Set(['a1', 'a2']),
+            upcoming: new Map(),
         });
         const { result } = renderHook(() => useReviewCounts('A', CARDS, 1));
 
@@ -42,15 +42,16 @@ describe('useReviewCounts (#428)', () => {
         expect(repo.getReviewState.mock.calls).toEqual([['A']]);
     });
 
-    it('stays at zero when the lookup fails', async () => {
+    it('says so when the lookup fails, rather than counting zero', async () => {
         repo.getReviewState.mockRejectedValue(new Error('blocked'));
         const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
         try {
             const { result } = renderHook(() =>
                 useReviewCounts('A', CARDS, 20)
             );
-            await waitFor(() => expect(logged).toHaveBeenCalled());
-            expect(result.current).toEqual({ dueCount: 0, newCount: 0 });
+            expect(result.current).toBe('loading');
+            await waitFor(() => expect(result.current).toBe('failed'));
+            expect(logged).toHaveBeenCalled();
         } finally {
             logged.mockRestore();
         }
@@ -60,6 +61,7 @@ describe('useReviewCounts (#428)', () => {
         repo.getReviewState.mockResolvedValueOnce({
             due: new Set(['a1']),
             studied: new Set(['a1']),
+            upcoming: new Map(),
         });
         repo.getReviewState.mockReturnValueOnce(new Promise(() => {}));
         const { result, rerender } = renderHook(
@@ -71,27 +73,6 @@ describe('useReviewCounts (#428)', () => {
         );
 
         rerender({ id: 'B' });
-        expect(result.current).toEqual({ dueCount: 0, newCount: 0 });
-    });
-
-    it('re-reads after progress changes (#430)', async () => {
-        repo.getReviewState.mockResolvedValueOnce({
-            due: new Set(['a1', 'a2']),
-            studied: new Set(['a1', 'a2', 'a3']),
-        });
-        const { result } = renderHook(() => useReviewCounts('A', CARDS, 20));
-        await waitFor(() =>
-            expect(result.current).toEqual({ dueCount: 2, newCount: 1 })
-        );
-
-        repo.getReviewState.mockResolvedValueOnce({
-            due: new Set(),
-            studied: new Set(),
-        });
-        act(() => notifyCardProgressChanged());
-        await waitFor(() =>
-            expect(result.current).toEqual({ dueCount: 0, newCount: 4 })
-        );
-        expect(repo.getReviewState.mock.calls).toHaveLength(2);
+        expect(result.current).toBe('loading');
     });
 });

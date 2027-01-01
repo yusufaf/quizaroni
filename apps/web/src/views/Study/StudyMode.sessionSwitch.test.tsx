@@ -1142,6 +1142,7 @@ describe('StudyMode resuming after the set changes (#244)', () => {
                         resolve({
                             due: new Set(['a2']),
                             studied: new Set(['a1', 'a2', 'a3']),
+                            upcoming: new Map(),
                         });
                 })
         );

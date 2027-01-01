@@ -137,6 +137,18 @@ describe('StudyModesGrid review counts (#428)', () => {
         expect(screen.getByText('review.newCount')).toBeTruthy();
     });
 
+    it.each(['loading', 'failed'] as const)(
+        'says Review Due, not zero cards due, when the counts are %s',
+        (counts) => {
+            vi.mocked(useReviewCounts).mockReturnValueOnce(counts);
+            renderGrid({ studysetUUID: SET, cards: CARDS });
+            expect(
+                screen.getByRole('button', { name: 'review.due' })
+            ).toBeTruthy();
+            expect(screen.queryByText('review.dueCount')).toBeNull();
+        }
+    );
+
     it("uses Review's remembered limit", () => {
         useStudySettingsStore.setState({
             byMode: { review: { newCardsPerSession: 5 } },

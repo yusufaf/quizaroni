@@ -150,4 +150,21 @@ describe('useMasteryCounts (#429)', () => {
         );
         expect(repo.getMasteryForStudyset.mock.calls).toHaveLength(2);
     });
+
+    it('re-reads when the page is shown again, keeping the old counts', async () => {
+        repo.getMasteryForStudyset.mockResolvedValueOnce(levels({}));
+        const { result } = renderHook(() => useMasteryCounts('A', CARDS));
+        await waitFor(() => expect(result.current).toMatchObject({ new: 3 }));
+
+        repo.getMasteryForStudyset.mockResolvedValueOnce(
+            levels({ a1: 'mastered' })
+        );
+        act(() => {
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+        expect(result.current).toMatchObject({ new: 3 });
+        await waitFor(() =>
+            expect(result.current).toMatchObject({ new: 2, mastered: 1 })
+        );
+    });
 });

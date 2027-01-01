@@ -58,6 +58,10 @@ import {
     buildReviewQueue,
     pickReviewSession,
 } from 'shared/utilities/reviewQueue';
+import {
+    expectedReviewCards,
+    isReviewFinished,
+} from 'shared/utilities/reviewSession';
 import { BasePage } from 'styles/AppStyles';
 import { cardTextProps, listenTo } from 'shared/utilities/cardLanguage';
 import { cardTextSx } from 'styles/cardText';
@@ -315,53 +319,25 @@ const FlashcardsStudy = ({
         showResults,
     ]);
 
-    // A retry session is checked against its own cards: in review they are
-    // usually no longer due, since grading moved them out (#427).
-    // A resumed review is checked against its own unanswered cards that are
-    // still due or new, not the fresh queue: with more than one session due,
-    // that holds a card this session never had. A card studied elsewhere
-    // drops out and restarts it. A new card studied without being answered
-    // here (graded in another mode) makes the session stale: expect the fresh
-    // queue, so it restarts with the next new cards or the caught-up page,
-    // even if those cards have since come due (#428).
-    const expectedCards = useMemo(() => {
-        if (activeSession?.retryCardUUIDs) {
-            return pickCards(cards, activeSession.retryCardUUIDs);
-        }
-        const resumedNew = activeSession?.newCardUUIDs;
-        if (!reviewState || !resumedNew) return sessionCards;
-        const answered = new Set(activeSession.answers.map((a) => a.cardUUID));
-        const stale = resumedNew.some(
-            (id) => reviewState.studied.has(id) && !answered.has(id)
-        );
-        if (stale) return sessionCards;
-        const pending = pickCards(
+    const expectedCards = useMemo(
+        () =>
+            expectedReviewCards(
+                activeSession,
+                cards,
+                reviewState,
+                sessionCards
+            ),
+        [
+            activeSession?.retryCardUUIDs,
+            activeSession?.newCardUUIDs,
+            activeSession?.answers,
+            activeSession?.cards,
+            reviewState,
             cards,
-            activeSession.cards
-                .map((c) => c.cardUUID)
-                .filter(
-                    (id) =>
-                        !answered.has(id) &&
-                        (reviewState.due.has(id) ||
-                            !reviewState.studied.has(id))
-                )
-        );
-        return pending;
-    }, [
-        activeSession?.retryCardUUIDs,
-        activeSession?.newCardUUIDs,
-        activeSession?.answers,
-        activeSession?.cards,
-        reviewState,
-        cards,
-        sessionCards,
-    ]);
-    // A review left after its last answer: start the next session.
-    const reviewFinished =
-        !!reviewMode &&
-        !!activeSession?.cards.every((c) =>
-            activeSession.answers.some((a) => a.cardUUID === c.cardUUID)
-        );
+            sessionCards,
+        ]
+    );
+    const reviewFinished = !!reviewMode && isReviewFinished(activeSession);
     useResumeCheck(
         activeSession,
         studyset.cards,

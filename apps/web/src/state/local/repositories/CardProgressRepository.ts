@@ -89,7 +89,11 @@ export class CardProgressRepository {
     async getReviewState(
         studysetUUID: UUID,
         now: Date = new Date()
-    ): Promise<{ due: Set<UUID>; studied: Set<UUID> }> {
+    ): Promise<{
+        due: Set<UUID>;
+        studied: Set<UUID>;
+        upcoming: Map<UUID, string>;
+    }> {
         const rows = await this.getAllForStudyset(studysetUUID);
         const nowIso = now.toISOString();
         const due = rows
@@ -98,6 +102,11 @@ export class CardProgressRepository {
         return {
             due: new Set(due.map(({ cardUUID }) => cardUUID)),
             studied: new Set(rows.map(({ cardUUID }) => cardUUID)),
+            upcoming: new Map(
+                rows
+                    .filter(({ nextReview }) => !(nextReview <= nowIso))
+                    .map(({ cardUUID, nextReview }) => [cardUUID, nextReview])
+            ),
         };
     }
 

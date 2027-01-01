@@ -122,16 +122,6 @@ export const chapterProgress = (
 export const isDone = ({ studied, total }: ChapterProgress) =>
     total > 0 && studied >= total;
 
-const midnight = (date: Date) =>
-    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-
-/** "today", "tomorrow" or "in 5 days", by the calendar here. */
-export const relativeDay = (iso: string, now: Date, locale: string): string =>
-    new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(
-        Math.max(0, (midnight(new Date(iso)) - midnight(now)) / 86_400_000),
-        'day'
-    );
-
 export type CourseNext = {
     /** The chapter to go on with, and whether anything was studied before. */
     next?: { progress: ChapterProgress; isStart: boolean };

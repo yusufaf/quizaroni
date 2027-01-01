@@ -47,7 +47,7 @@ const StudyModesGrid = ({
             resolveStudySettings(s.byMode[STUDY_MODES.REVIEW])
                 .newCardsPerSession
     );
-    const { dueCount, newCount } = useReviewCounts(
+    const counts = useReviewCounts(
         studysetUUID,
         scopedCards,
         newLimit
@@ -102,20 +102,34 @@ const StudyModesGrid = ({
                                         sx={{ display: 'block' }}
                                     >
                                         {id === STUDY_MODES.REVIEW
-                                            ? t('review.dueCount', {
-                                                  count: dueCount,
-                                              })
+                                            ? typeof counts === 'string'
+                                                ? t('review.due')
+                                                : t('review.dueCount', {
+                                                      count: counts.dueCount,
+                                                  })
                                             : t(`modes.${key}.title`)}
                                     </StudyModeTitle>
-                                    {id === STUDY_MODES.REVIEW && (
+                                    {id === STUDY_MODES.REVIEW &&
+                                        counts !== 'failed' && (
                                         <Typography
                                             component="span"
                                             variant="body2"
                                             color="text.secondary"
-                                            sx={{ display: 'block' }}
+                                            sx={{
+                                                display: 'block',
+                                                // Holds the line while the
+                                                // counts load.
+                                                visibility:
+                                                    counts === 'loading'
+                                                        ? 'hidden'
+                                                        : undefined,
+                                            }}
                                         >
                                             {t('review.newCount', {
-                                                count: newCount,
+                                                count:
+                                                    counts === 'loading'
+                                                        ? 0
+                                                        : counts.newCount,
                                             })}
                                         </Typography>
                                     )}

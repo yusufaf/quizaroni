@@ -213,9 +213,10 @@ describe('CardProgressRepository.getReviewState', () => {
             row('a3', 'A', FUTURE),
             row('b1', 'B', PAST),
         ]);
-        const { due, studied } = await repo.getReviewState('A', now);
+        const { due, studied, upcoming } = await repo.getReviewState('A', now);
         expect([...due].sort()).toEqual(['a1', 'a2']);
         expect([...studied].sort()).toEqual(['a1', 'a2', 'a3']);
+        expect([...upcoming]).toEqual([['a3', FUTURE]]);
     });
 
     it('lists due cards most overdue first', async () => {

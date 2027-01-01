@@ -18,13 +18,13 @@ import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
 import SetCredit from 'shared/components/SetCredit/SetCredit';
 import { STUDY_MODES } from 'shared/constants';
+import { relativeDay } from 'shared/utilities/localDay';
 import { studyPath } from 'shared/utilities/studyCardFilter';
 import BookPage, { bookPath } from './BookPage';
 import {
     type ChapterProgress,
     courseNext,
     isDone,
-    relativeDay,
 } from './courseProgress';
 import { unitOf } from './textbookSets';
 import { useCourse } from './useCourse';
