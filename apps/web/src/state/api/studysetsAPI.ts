@@ -44,6 +44,7 @@ import type { ParseKeys } from 'i18next';
 import { toast } from 'react-toastify';
 import { trackEvent, type SetSource } from '../../analytics/events';
 import type { OfflineSetRepository } from 'state/local/repositories/OfflineSetRepository';
+import { useNoteEdits } from 'state/stores/noteEdits';
 
 /* Endpoints
     Studyset Operations
@@ -970,7 +971,9 @@ const useNoteMutation = <
     optimistic?: (
         studyset: Studyset,
         request: TRequest
-    ) => { changed: Studyset; undo: (studyset: Studyset) => Studyset }
+    ) => { changed: Studyset; undo: (studyset: Studyset) => Studyset },
+    // Called as a save starts. What it returns is called as the save ends.
+    track?: (request: TRequest) => (failed: boolean) => void
 ) => {
     const queryClient = useQueryClient();
     const { t } = useTranslation();
@@ -979,14 +982,15 @@ const useNoteMutation = <
             queueSave(queryClient, request.studysetUUID, () => send(request)),
         onMutate: (request) => {
             const { studysetUUID } = request;
+            const tracked = { finish: track?.(request) };
             const saves = setSavesFor(queryClient, studysetUUID);
             saves.unsettled += 1;
-            if (!optimistic) return;
+            if (!optimistic) return tracked;
             const queryKey = ['studysets', studysetUUID];
             const cached =
                 queryClient.getQueryData<GetStudysetResponse>(queryKey);
             const studyset = cached?.studyset;
-            if (!cached || !isCompleteStudyset(studyset)) return;
+            if (!cached || !isCompleteStudyset(studyset)) return tracked;
             const { changed, undo } = optimistic(studyset, request);
             saves.undo.push(undo);
             // An in-flight refetch would land the old text over the write below.
@@ -995,6 +999,7 @@ const useNoteMutation = <
                 ...cached,
                 studyset: changed,
             });
+            return tracked;
         },
         // Hook-level for the same reason as in useUpdateStudyset. No toastId:
         // it would hide a second failure while the first toast is showing.
@@ -1003,8 +1008,11 @@ const useNoteMutation = <
                 position: toast.POSITION.BOTTOM_LEFT,
             });
         },
-        onSettled: (data, error, { studysetUUID }) =>
-            settleSave(queryClient, studysetUUID, data, error),
+        onSettled: (data, error, { studysetUUID }, tracked) => {
+            // First, so the old text never shows before the unsaved one.
+            tracked?.finish?.(Boolean(error));
+            settleSave(queryClient, studysetUUID, data, error);
+        },
     });
 };
 
@@ -1105,7 +1113,8 @@ export const useEditNote = () =>
             });
         },
         'notesDrawer.editFailed',
-        editNoteText
+        editNoteText,
+        ({ noteUUID, text }) => useNoteEdits.getState().start(noteUUID, text)
     );
 
 export const useCreateLabel = () => {

@@ -4,6 +4,7 @@ import {
 } from 'state/stores/gamification';
 import { useAssignmentSettingsCache } from 'state/stores/assignmentSettingsCache';
 import { useNamedColorUse } from 'state/stores/namedColorUse';
+import { useNoteEdits } from 'state/stores/noteEdits';
 import {
     useStudySessionStore,
     whenProgressSaved,
@@ -29,7 +30,7 @@ import {
 /**
  * Removes every account-specific piece of local data: all Dexie tables plus the
  * persisted gamification, study-session, assignment-settings and named-color-use
- * stores. Tables are cleared rather than the database deleted, because
+ * stores, and the unsaved note edits held in memory. Tables are cleared rather than the database deleted, because
  * repositories cache their Dexie instance and Dexie 4 `delete()` closes it for
  * good.
  */
@@ -54,6 +55,7 @@ export async function clearLocalData(): Promise<void> {
         true
     );
     useNamedColorUse.setState(useNamedColorUse.getInitialState(), true);
+    useNoteEdits.setState(useNoteEdits.getInitialState(), true);
 
     // Another user on this browser must not get these files offline.
     if ('caches' in globalThis) {

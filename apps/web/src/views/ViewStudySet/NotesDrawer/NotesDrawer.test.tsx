@@ -18,6 +18,7 @@ import {
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { settleOfflineSetWrites, useGetStudyset } from 'state/api/studysetsAPI';
+import { useNoteEdits } from 'state/stores/noteEdits';
 import NotesDrawer from './NotesDrawer';
 import GlobalConfirmDialog from 'shared/components/GlobalConfirmDialog/GlobalConfirmDialog';
 
@@ -149,6 +150,10 @@ const editNote = (index: number, text: string) => {
 const deleteNote = (index: number) =>
     fireEvent.click(screen.getAllByLabelText('notesDrawer.deleteNote')[index]!);
 
+beforeEach(() => {
+    useNoteEdits.setState(useNoteEdits.getInitialState(), true);
+});
+
 afterEach(async () => {
     await settleOfflineSetWrites();
     vi.unstubAllGlobals();
@@ -256,6 +261,38 @@ describe('NotesDrawer note edits', () => {
 
         expect(sent).toEqual(['B', 'middle']);
         await screen.findByText('middle');
+    });
+
+    it("opens the field with the note's current text", async () => {
+        let stored = studyset;
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () =>
+                Response.json({ message: 'ok', studyset: stored })
+            )
+        );
+        const client = new QueryClient();
+        renderWith(<LoadedDrawer />, client);
+        fireEvent.click(await screen.findByText('cell'));
+        await screen.findByText('middle');
+
+        // Changed on another device.
+        stored = {
+            ...studyset,
+            revision: studyset.revision + 1,
+            cards: studyset.cards.map((card) => ({
+                ...card,
+                notes: card.notes.map((n, i) =>
+                    i === 0 ? { ...n, text: 'changed' } : n
+                ),
+            })),
+        };
+        await act(() => client.refetchQueries({ queryKey: ['studysets', ID] }));
+        await screen.findByText('changed');
+        fireEvent.click(screen.getAllByLabelText('Edit note')[0]!);
+        expect((document.activeElement as HTMLTextAreaElement).value).toBe(
+            'changed'
+        );
     });
 });
 
@@ -395,6 +432,170 @@ describe('NotesDrawer failed note saves', () => {
         await answer(1, fail());
         await settled(client);
         expectOneError('notesDrawer.deleteFailed');
+    });
+
+    const openField = (index: number) => {
+        fireEvent.click(screen.getAllByLabelText('Edit note')[index]!);
+        return document.activeElement as HTMLTextAreaElement;
+    };
+
+    const type = (field: HTMLElement, text: string) =>
+        fireEvent.change(field, { target: { value: text } });
+
+    const sentTexts = () =>
+        vi
+            .mocked(fetch)
+            .mock.calls.filter(([url]) => String(url).endsWith('/edit-note'))
+            .map(([, init]) => JSON.parse(String(init?.body)).text);
+
+    // The server's answer once it has saved these texts, by note index.
+    const saved = (texts: Record<number, string>) =>
+        Response.json({
+            message: 'ok',
+            studyset: {
+                ...studyset,
+                revision: studyset.revision + 1,
+                cards: studyset.cards.map((card) => ({
+                    ...card,
+                    notes: card.notes.map((n, i) => ({
+                        ...n,
+                        text: texts[i] ?? n.text,
+                    })),
+                })),
+            },
+        });
+
+    const markers = () => screen.queryAllByText('notesDrawer.notSaved');
+
+    it('shows the text of a failed edit and saves it again', async () => {
+        const client = await openCard();
+        editNote(0, 'typed');
+        await answer(1, fail());
+        await settled(client);
+        expect(screen.getByText('typed')).toBeTruthy();
+        expect(screen.queryByText('middle')).toBeNull();
+        expect(markers()).toHaveLength(1);
+
+        const field = openField(0);
+        expect(field.value).toBe('typed');
+        fireEvent.blur(field);
+        await answer(2, saved({ 0: 'typed' }));
+        await settled(client);
+        expect(sentTexts()).toEqual(['typed', 'typed']);
+        expect(screen.getByText('typed')).toBeTruthy();
+        expect(markers()).toHaveLength(0);
+    });
+
+    it('keeps the text of a failed edit when another note was edited meanwhile', async () => {
+        const client = await openCard();
+        editNote(0, 'A');
+        await screen.findByText('A');
+        editNote(1, 'B');
+        await answer(1, fail());
+        await answer(2, saved({ 1: 'B' }));
+        await settled(client);
+        expect(screen.getByText('A')).toBeTruthy();
+        expect(screen.getByText('B')).toBeTruthy();
+        expect(markers()).toHaveLength(1);
+        expect(openField(0).value).toBe('A');
+    });
+
+    it('leaves the field of another note alone when an edit fails', async () => {
+        const client = await openCard();
+        editNote(0, 'A');
+        await screen.findByText('A');
+        const field = openField(1);
+        type(field, 'typing');
+        await answer(1, fail());
+        await settled(client);
+        expect(document.activeElement).toBe(field);
+        expect(field.value).toBe('typing');
+    });
+
+    it('keeps the text of an edit that fails after its card is collapsed', async () => {
+        const client = await openCard();
+        editNote(0, 'A');
+        await waitFor(() => expect(pending).toHaveLength(1));
+        fireEvent.click(screen.getByText('cell'));
+        await waitFor(() =>
+            expect(screen.queryAllByLabelText('Edit note')).toHaveLength(0)
+        );
+        await answer(1, fail());
+        await settled(client);
+        fireEvent.click(screen.getByText('cell'));
+        expect(await screen.findByText('A')).toBeTruthy();
+        expect(markers()).toHaveLength(1);
+        expect(openField(0).value).toBe('A');
+    });
+
+    it('keeps newer text being typed when an edit fails', async () => {
+        const client = await openCard();
+        editNote(0, 'A');
+        await screen.findByText('A');
+        const field = openField(0);
+        type(field, 'A2');
+        await answer(1, fail());
+        await settled(client);
+        expect(document.activeElement).toBe(field);
+        expect(field.value).toBe('A2');
+        fireEvent.blur(field);
+        await answer(2, saved({ 0: 'A2' }));
+        await settled(client);
+        expect(sentTexts()).toEqual(['A', 'A2']);
+    });
+
+    it('keeps a newer edit already sent when an older one fails', async () => {
+        const client = await openCard();
+        editNote(0, 'A');
+        await screen.findByText('A');
+        editNote(0, 'B');
+        await answer(1, fail());
+        await answer(2, saved({ 0: 'B' }));
+        await settled(client);
+        expect(screen.getByText('B')).toBeTruthy();
+        expect(markers()).toHaveLength(0);
+    });
+
+    it('saves a failed edit again while another note is still saving', async () => {
+        const client = await openCard();
+        editNote(0, 'A');
+        await screen.findByText('A');
+        editNote(1, 'B');
+        await answer(1, fail());
+        await waitFor(() => expect(markers()).toHaveLength(1));
+        fireEvent.blur(openField(0));
+        await answer(2, saved({ 1: 'B' }));
+        await answer(3, saved({ 0: 'A', 1: 'B' }));
+        await settled(client);
+        expect(sentTexts()).toEqual(['A', 'B', 'A']);
+        expect(markers()).toHaveLength(0);
+    });
+
+    it('forgets a failed edit when the old text is typed back', async () => {
+        const client = await openCard();
+        editNote(0, 'A');
+        await answer(1, fail());
+        await settled(client);
+        editNote(0, 'middle');
+        await settled(client);
+        expect(sentTexts()).toEqual(['A']);
+        expect(screen.getByText('middle')).toBeTruthy();
+        expect(markers()).toHaveLength(0);
+    });
+
+    it('keeps the text of an edit that fails after the page is left', async () => {
+        const client = new QueryClient();
+        const { unmount } = renderWith(<LoadedDrawer />, client);
+        fireEvent.click(await screen.findByText('cell'));
+        editNote(0, 'A');
+        await waitFor(() => expect(pending).toHaveLength(1));
+        unmount();
+        await answer(1, fail());
+        await settled(client);
+        renderWith(<LoadedDrawer />, client);
+        fireEvent.click(await screen.findByText('cell'));
+        expect(await screen.findByText('A')).toBeTruthy();
+        expect(markers()).toHaveLength(1);
     });
 });
 

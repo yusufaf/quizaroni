@@ -604,6 +604,7 @@
         "addFailed": "Couldn't add the note. Please try again.",
         "editFailed": "Couldn't save your note. Please try again.",
         "deleteFailed": "Couldn't delete the note. Please try again.",
+        "notSaved": "Not saved. Edit the note to try again.",
         "addSuccess": "Successfully created note",
         "editSuccess": "Successfully edited note",
         "deleteSuccess": "Successfully deleted note"

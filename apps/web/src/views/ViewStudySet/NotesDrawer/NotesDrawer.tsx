@@ -24,6 +24,7 @@ import {
   useEditNote,
   useUpdateStudyset,
 } from "state/api/studysetsAPI";
+import { failedText, useNoteEdits } from "state/stores/noteEdits";
 import { NotesCardList } from "./NotesCard";
 import { EmptyStateBox } from "./styles";
 import SidePanel from "../SidePanel/SidePanel";
@@ -151,13 +152,21 @@ const NotesDrawer = (props: Props) => {
       editedValue: string;
     }) => {
       handleEditingNoteToggle(noteUUID);
-      if (currentValue !== editedValue) {
+      const { byNote, discardFailed } = useNoteEdits.getState();
+      // The set can still hold unsaved text while another save is running, so
+      // matching it doesn't mean the text was saved.
+      if (
+        editedValue !== currentValue ||
+        editedValue === failedText(byNote[noteUUID])
+      ) {
         editNote({
           studysetUUID,
           cardUUID,
           noteUUID,
           text: editedValue,
         });
+      } else {
+        discardFailed(noteUUID);
       }
     },
     [studysetUUID, editNote, handleEditingNoteToggle],

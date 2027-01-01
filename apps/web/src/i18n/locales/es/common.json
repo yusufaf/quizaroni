@@ -605,6 +605,7 @@
         "addFailed": "No se pudo añadir la nota. Inténtalo de nuevo.",
         "editFailed": "No se pudo guardar la nota. Inténtalo de nuevo.",
         "deleteFailed": "No se pudo eliminar la nota. Inténtalo de nuevo.",
+        "notSaved": "Sin guardar. Edita la nota para volver a intentarlo.",
         "addSuccess": "Nota creada correctamente",
         "editSuccess": "Nota editada correctamente",
         "deleteSuccess": "Nota eliminada correctamente"

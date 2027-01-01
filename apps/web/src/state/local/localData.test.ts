@@ -24,6 +24,7 @@ import {
 import { DEFAULT_ASSIGNMENT_SETTINGS } from '@quizaroni/shared-types';
 import { useAssignmentSettingsCache } from 'state/stores/assignmentSettingsCache';
 import { useNamedColorUse } from 'state/stores/namedColorUse';
+import { useNoteEdits } from 'state/stores/noteEdits';
 import { useStudySessionStore } from 'state/stores/studySession';
 import {
     getDatabase,
@@ -283,6 +284,12 @@ describe('local data ownership', () => {
         await clearLocalData();
         expect(useNamedColorUse.getState().byUser).toEqual({});
         expect(localStorage.getItem('named-color-use')).not.toContain('Verbs');
+    });
+
+    it('clearLocalData forgets unsaved note edits', async () => {
+        useNoteEdits.getState().start('note-1', 'typed')(true);
+        await clearLocalData();
+        expect(useNoteEdits.getState().byNote).toEqual({});
     });
 
     it('a different account signing in wipes data left by a session that never signed out', async () => {

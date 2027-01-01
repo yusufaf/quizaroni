@@ -9,13 +9,13 @@ type Props = {
     onBlur: (editedValue: string) => void;
 };
 
-const EditableTextField = ({
-    isEditing,
-    style = {},
+// Mounted for each edit, so it starts from the current value.
+const EditField = ({
+    style,
     value,
-    placeholder = 'No value',
+    placeholder,
     onBlur,
-}: Props) => {
+}: Omit<Props, 'isEditing'>) => {
     const [editedValue, setEditedValue] = useState(value);
 
     const handleChange = (event) => {
@@ -26,6 +26,29 @@ const EditableTextField = ({
         onBlur(editedValue);
     };
 
+    return (
+        <TextField
+            autoFocus
+            variant="standard"
+            fullWidth
+            multiline
+            value={editedValue}
+            // error={editedValue === ""}
+            placeholder={placeholder}
+            onBlur={handleOnBlur}
+            onChange={handleChange}
+            sx={style}
+        />
+    );
+};
+
+const EditableTextField = ({
+    isEditing,
+    style = {},
+    value,
+    placeholder = 'No value',
+    onBlur,
+}: Props) => {
     return (
         <>
             {!isEditing ? (
@@ -39,17 +62,11 @@ const EditableTextField = ({
                     {value || placeholder}
                 </Typography>
             ) : (
-                <TextField
-                    autoFocus
-                    variant="standard"
-                    fullWidth
-                    multiline
-                    value={editedValue}
-                    // error={editedValue === ""}
+                <EditField
+                    style={style}
+                    value={value}
                     placeholder={placeholder}
-                    onBlur={handleOnBlur}
-                    onChange={handleChange}
-                    sx={style}
+                    onBlur={onBlur}
                 />
             )}
         </>

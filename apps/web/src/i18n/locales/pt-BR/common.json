@@ -584,7 +584,8 @@
         "deleteNoteConfirm": "A nota será excluída permanentemente.",
         "addFailed": "Não foi possível adicionar a nota. Tente novamente.",
         "editFailed": "Não foi possível salvar a nota. Tente novamente.",
-        "deleteFailed": "Não foi possível excluir a nota. Tente novamente."
+        "deleteFailed": "Não foi possível excluir a nota. Tente novamente.",
+        "notSaved": "Não salva. Edite a nota para tentar novamente."
     },
     "profile": {
         "customization": "Personalização",
