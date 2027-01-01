@@ -1,4 +1,5 @@
 import jsPDF from 'jspdf';
+import { LABEL_TERMINOLOGIES } from 'shared/constants';
 import { Studyset, Card, PrintConfig, CardFileMetadata } from 'shared/types';
 import { imagesOn } from 'shared/utilities/cardFiles';
 import { pageSources, type SourceLine } from 'shared/utilities/textbookSources';
@@ -504,13 +505,14 @@ export abstract class BasePdfGenerator {
      * e.g., "Card", "Question", "Item"
      */
     protected getLabelTerminology(studyset: Studyset): string {
-        const labelTerminology = studyset.metadata?.customLabelTerminology;
+        const { labelTerminology, customLabelTerminology } =
+            studyset.metadata ?? {};
+        const label =
+            labelTerminology === LABEL_TERMINOLOGIES.CUSTOM
+                ? customLabelTerminology
+                : labelTerminology;
 
-        if (!labelTerminology || labelTerminology === 'default') {
-            return 'Card';
-        }
-
-        return labelTerminology;
+        return label?.trim() || LABEL_TERMINOLOGIES.CARD;
     }
 
     // #endregion

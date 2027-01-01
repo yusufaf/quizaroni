@@ -38,14 +38,15 @@ const print = async (
     layout: PrintConfig['layout'],
     cards: Card[],
     credits?: TextbookCredit[],
-    options: Partial<PrintConfig> = {}
+    options: Partial<PrintConfig> = {},
+    metadata: Partial<Studyset['metadata']> = {}
 ) => {
     const studyset = {
         title: 'Test',
         description: '',
         cards,
         credits,
-        metadata: {},
+        metadata,
     } as unknown as Studyset;
     const doc: jsPDF = await getPdfGenerator(layout).generate(studyset, cards, {
         layout,
@@ -228,3 +229,29 @@ describe('cards that reach the textbook credit', () => {
         expect(pdf).toContain(`/URI (${credit!.url})`);
     });
 });
+
+describe.each(['list', 'grid'] as const)(
+    'label terminology in a %s PDF',
+    (layout) => {
+        it.each([
+            ['Item', '', 'Item 1'],
+            ['Item', 'Question', 'Item 1'],
+            ['Custom', 'Question', 'Question 1'],
+            ['Custom', '  ', 'Card 1'],
+            ['', 'Question', 'Card 1'],
+        ])(
+            'uses %j with custom %j as "%s"',
+            async (labelTerminology, customLabelTerminology, expected) => {
+                const pdf = await print(
+                    layout,
+                    [card('a', 'b')],
+                    undefined,
+                    {},
+                    { labelTerminology, customLabelTerminology }
+                );
+
+                expect(pdf).toContain(`(${expected})`);
+            }
+        );
+    }
+);
