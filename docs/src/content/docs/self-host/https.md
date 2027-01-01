@@ -30,7 +30,7 @@ Set both of these on the Quizaroni server:
 name: quizaroni
 services:
     quizaroni:
-        image: ghcr.io/yusufaf/quizaroni:0.12.0
+        image: ghcr.io/yusufaf/quizaroni:0.13.0
         restart: unless-stopped
         environment:
             QZ_PUBLIC_URL: https://quiz.example.org
