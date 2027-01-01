@@ -27,7 +27,7 @@ If the person who runs quizaroni.com learns that a child under 13 has an account
 - **Reports:** if you report a public set, your account, the reason and anything you write.
 - **Image reports:** if you're the first to report an image from image search, your account, which image it was and when.
 - **Bans:** if the person who runs quizaroni.com bans your account, when that happened.
-- **Server logs:** a line with your account ID if the person who runs quizaroni.com bans, unbans or deletes your account. If they hide your public sets, the IDs of those sets too. If a request can't be completed, for example while the server restarts, the error log can include your IP address, your browser's details and the address requested, which can contain what you searched for or the code in a link you opened.
+- **Server logs:** a line with your account ID if the person who runs quizaroni.com bans, unbans or deletes your account. If they hide your public sets, the IDs of those sets too. If a request can't be completed, for example while the server restarts, the error log can include your IP address, your browser's details, the address requested and the address of the page you were on. Those addresses can contain what you searched for or the code in a link you opened.
 
 Classes are turned off on quizaroni.com, so this policy doesn't cover them.
 
@@ -115,7 +115,7 @@ If the person who runs quizaroni.com deletes your account, for example because y
 
 If your account is banned, you can't sign in to do this yourself. Email [privacy@quizaroni.com](mailto:privacy@quizaroni.com) to get a copy of your data or have it deleted.
 
-Your data is kept until you or the person who runs quizaroni.com deletes it. Deleted data can remain in server backups until those are replaced or removed. Server logs are kept until newer entries replace them, also after you delete your account. If you reported an image from image search, the report stays without your account on it. Copies that other people made of sets you published or shared by link, emails already sent, files in your Google Drive and the address on an invite you received aren't deleted.
+Your data is kept until you or the person who runs quizaroni.com deletes it. Deleted data can remain in server backups until those are replaced or removed. Server logs are kept until newer entries replace them, also after you delete your account, and can remain in backups in the same way. If you reported an image from image search, the report stays without your account on it. Copies that other people made of sets you published or shared by link, emails already sent, files in your Google Drive and the address on an invite you received aren't deleted.
 
 ## Changes and questions
 
