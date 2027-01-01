@@ -724,6 +724,26 @@ describe('useUpdateStudyset failures', () => {
         );
     });
 
+    it.each([
+        [{ message: 'Study set too large' }, 'create.tooLarge'],
+        [{ message: 'x', code: 'STORAGE_QUOTA' }, 'errors.storageFull'],
+    ])('explains a 413 with %o', async (body, message) => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => Promise.resolve(Response.json(body, { status: 413 })))
+        );
+        const { result } = renderUpdate({ errorToast: 'create.saveFailed' });
+
+        await result.current.mutateAsync(request).catch(() => {});
+
+        expect(toastMock.error).toHaveBeenCalledTimes(1);
+        // Its own id, or an open connection error would hide it.
+        expect(toastMock.error).toHaveBeenCalledWith(
+            message,
+            expect.objectContaining({ toastId: `updateStudyset:${message}` })
+        );
+    });
+
     it('stays quiet when the caller reports failures itself', async () => {
         vi.stubGlobal(
             'fetch',
