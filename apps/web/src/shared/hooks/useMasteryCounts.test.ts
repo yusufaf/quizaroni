@@ -66,25 +66,6 @@ describe('useMasteryCounts (#429)', () => {
         }
     });
 
-    it('keeps what it has when a later read fails', async () => {
-        repo.getMasteryForStudyset.mockResolvedValueOnce(
-            levels({ a1: 'mastered' })
-        );
-        const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
-        try {
-            const { result } = renderHook(() => useMasteryCounts('A', CARDS));
-            await waitFor(() =>
-                expect(result.current).toMatchObject({ mastered: 1 })
-            );
-            repo.getMasteryForStudyset.mockRejectedValueOnce(new Error('lost'));
-            act(() => notifyCardProgressChanged());
-            await waitFor(() => expect(logged).toHaveBeenCalled());
-            expect(result.current).toMatchObject({ mastered: 1 });
-        } finally {
-            logged.mockRestore();
-        }
-    });
-
     it('is loading for another set while it loads, even after a failure', async () => {
         repo.getMasteryForStudyset.mockRejectedValueOnce(new Error('blocked'));
         repo.getMasteryForStudyset.mockReturnValueOnce(new Promise(() => {}));

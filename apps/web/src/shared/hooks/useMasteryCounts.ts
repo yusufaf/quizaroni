@@ -9,7 +9,7 @@ import { cardProgressRepository } from 'state/local/repositories';
 import { useCardProgressVersion } from './useCardProgressVersion';
 import { usePageReturns } from './usePageReturns';
 
-// levels is null when the read failed and nothing was loaded before.
+// levels is null when the read failed.
 type Loaded = {
     studysetUUID: string;
     levels: Map<UUID, MasteryLevel> | null;
@@ -39,11 +39,7 @@ export function useMasteryCounts(
             } catch (error) {
                 if (!cancelled) {
                     console.error('Could not load the mastery counts', error);
-                    setLoaded((current) =>
-                        current?.studysetUUID === studysetUUID
-                            ? current
-                            : { studysetUUID, levels: null }
-                    );
+                    setLoaded({ studysetUUID, levels: null });
                 }
             }
         })();
