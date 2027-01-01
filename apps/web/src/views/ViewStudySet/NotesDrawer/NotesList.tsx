@@ -14,7 +14,7 @@ import {
     Check as CheckIcon,
     ErrorOutline as ErrorOutlineIcon,
 } from '@mui/icons-material';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface NoteListProps {
@@ -34,10 +34,6 @@ const NoteList = ({
 }: NoteListProps) => {
     const { t } = useTranslation();
     const [noteBeingDeleted, setNoteBeingDeleted] = useState<string>('');
-    // Set on mousedown on the Save note button while a note is being edited.
-    // The press blurs the field first, which saves and closes it, so the click
-    // that follows must not toggle the field open again.
-    const pressedSaveRef = useRef<string>('');
     const { cardUUID } = useMemo(() => card, [card]);
     const { data: { user } = {} } = useGetUser();
     const edits = useNoteEdits((state) => state.byNote);
@@ -168,33 +164,16 @@ const NoteList = ({
                                 placement="top"
                             >
                                 <IconButton
-                                    onMouseDown={() => {
-                                        if (isEditing) {
-                                            pressedSaveRef.current = noteUUID;
-                                        }
+                                    // Keep focus in the field until the click,
+                                    // so the blur below is the only save.
+                                    onMouseDown={(event) => {
+                                        if (isEditing) event.preventDefault();
                                     }}
                                     onClick={() => {
-                                        if (
-                                            pressedSaveRef.current === noteUUID
-                                        ) {
-                                            pressedSaveRef.current = '';
-                                            return;
-                                        }
                                         if (isEditing) {
-                                            // Keyboard activation: blur the
-                                            // field so the blur handler saves
-                                            // the note and closes the field.
-                                            if (
-                                                document.activeElement instanceof
-                                                HTMLElement
-                                            ) {
-                                                // Call the DOM method through the
-                                                // prototype, so the source avoids
-                                                // matching the CSS blur design rule.
-                                                HTMLElement.prototype.blur.call(
-                                                    document.activeElement
-                                                );
-                                            }
+                                            (
+                                                document.activeElement as HTMLElement | null
+                                            )?.blur();
                                             return;
                                         }
                                         handleEditingNoteToggle(noteUUID);

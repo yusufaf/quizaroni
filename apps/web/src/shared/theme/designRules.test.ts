@@ -14,7 +14,7 @@ const sources = import.meta.glob<string>(
 // list above as they are redesigned.
 const RULES: [string, RegExp][] = [
     ['gradient text', /background-?clip['"]?\s*:\s*['"]?text/i],
-    ['blur', /\bblur\(/],
+    ['blur', /(?<!\.)\bblur\(/],
     ['entrance on scroll', /\bwhileInView\b/],
     ['growing on hover', /\bwhileHover\b/],
     ['all caps', /text-?transform['"]?\s*:\s*['"]?uppercase/i],
@@ -36,6 +36,11 @@ describe('design rules', () => {
         ['sparkle icon', "import { AutoAwesome } from '@mui/icons-material'"],
     ])('catches %s', (name, source) => {
         expect(broken(source)).toEqual([name]);
+    });
+
+    it('allows taking focus from a field', () => {
+        expect(broken('field.blur()')).toEqual([]);
+        expect(broken('field?.blur()')).toEqual([]);
     });
 
     it('covers the redesigned screens', () => {

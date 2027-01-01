@@ -415,10 +415,10 @@ describe('NotesDrawer failed note saves', () => {
         const field = document.activeElement!;
         fireEvent.change(field, { target: { value: 'edited' } });
 
-        // Pressing the button takes focus from the field: blur saves and closes.
+        // The press must not take focus from the field (false: prevented), or
+        // the blur would close it and the click would open it again.
         const save = screen.getAllByLabelText('Save note')[0]!;
-        fireEvent.mouseDown(save);
-        fireEvent.blur(field);
+        expect(fireEvent.mouseDown(save)).toBe(false);
         fireEvent.click(save);
 
         await waitFor(() => expect(sent).toEqual(['edited']));
@@ -427,7 +427,7 @@ describe('NotesDrawer failed note saves', () => {
         expect(sent).toEqual(['edited']);
     });
 
-    it('saves the note and closes the field when Save note is activated from the keyboard', async () => {
+    it('saves the note and closes the field when Save note is clicked without a mouse press', async () => {
         const sent: string[] = [];
         const stored = studyset;
         vi.stubGlobal(
@@ -451,6 +451,22 @@ describe('NotesDrawer failed note saves', () => {
         await waitFor(() => expect(sent).toEqual(['typed']));
         expect(screen.queryByLabelText('Save note')).toBeNull();
         expect(screen.getAllByLabelText('Edit note')).toHaveLength(4);
+    });
+
+    it('opens the field on the first click after an abandoned press on Save note', async () => {
+        await openCard();
+        fireEvent.click(screen.getAllByLabelText('Edit note')[0]!);
+        const field = document.activeElement!;
+
+        // Pressed, released elsewhere, then the field loses focus: no click.
+        fireEvent.mouseDown(screen.getAllByLabelText('Save note')[0]!);
+        fireEvent.blur(field);
+        await waitFor(() =>
+            expect(screen.queryByLabelText('Save note')).toBeNull()
+        );
+
+        fireEvent.click(screen.getAllByLabelText('Edit note')[0]!);
+        expect(screen.getAllByLabelText('Save note')).toHaveLength(1);
     });
 
     it('reports a failed edit when another note was edited meanwhile', async () => {
