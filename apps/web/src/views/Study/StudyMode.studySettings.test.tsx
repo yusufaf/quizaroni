@@ -940,6 +940,58 @@ describe('Multiple Choice feedback (#875, #779)', () => {
         expect(screen.queryByRole('alert')).toBeNull();
     });
 
+    it("the second click of a double-click doesn't skip the feedback", async () => {
+        await openQuiz();
+        clickAnswer('Alpha two def');
+        fireEvent.click(
+            screen.getByRole('button', { name: 'actions.submitAnswer' }),
+            { detail: 1 }
+        );
+        fireEvent.click(nextButton()!, { detail: 2 });
+        expect(active()?.currentCardIndex).toBe(0);
+        fireEvent.click(nextButton()!, { detail: 1 });
+        expect(active()?.currentCardIndex).toBe(1);
+    });
+
+    const fakeCountdown = () => {
+        vi.useRealTimers();
+        vi.useFakeTimers({
+            toFake: [
+                'setTimeout',
+                'clearTimeout',
+                'setInterval',
+                'clearInterval',
+            ],
+        });
+    };
+
+    // One tick at a time, so each one renders as in a browser.
+    const countDown = () => {
+        for (let ms = 0; ms < 15_000; ms += 100) advance(100);
+    };
+
+    it("the timer doesn't run behind the results", async () => {
+        fakeCountdown();
+        await openQuiz({ timedMode: true, timePerCard: 10 });
+        for (const n of ['one', 'two', 'three']) {
+            clickAnswer(`Alpha ${n} def`);
+            press('Enter');
+            advance(2000);
+        }
+        expect(screen.getByText('results.studyAgain')).toBeTruthy();
+        countDown();
+        expect(active()?.answers).toEqual([]);
+    });
+
+    it('waits when the time runs out', async () => {
+        fakeCountdown();
+        await openQuiz({ timedMode: true, timePerCard: 10 });
+        countDown();
+        expect(active()?.currentCardIndex).toBe(0);
+        expect(active()?.answers).toHaveLength(1);
+        expect(document.activeElement).toBe(nextButton());
+    });
+
     it('goes on to the next card when reopened on an answered one', async () => {
         const { unmount } = await openQuiz();
         clickAnswer('Alpha two def');

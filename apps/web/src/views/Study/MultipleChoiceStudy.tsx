@@ -227,7 +227,13 @@ const MultipleChoiceStudy = ({
 
     // Timer
     useEffect(() => {
-        if (!activeSession?.settings?.timedMode || showFeedback || !currentCard)
+        // The next session already waits behind the results.
+        if (
+            !activeSession?.settings?.timedMode ||
+            showFeedback ||
+            showResults ||
+            !currentCard
+        )
             return;
 
         const timePerCard = activeSession.settings.timePerCard || 30;
@@ -243,7 +249,7 @@ const MultipleChoiceStudy = ({
         }, 100);
 
         return () => clearInterval(interval);
-    }, [activeSession?.settings, showFeedback, currentCard]);
+    }, [activeSession?.settings, showFeedback, showResults, currentCard]);
 
     // Distractors come from the whole set, so a small subset or a retry
     // still gets real ones. In a language set, another card can hold a second
@@ -793,7 +799,11 @@ const MultipleChoiceStudy = ({
                                     ref={nextRef}
                                     variant="contained"
                                     size="large"
-                                    onClick={handleNext}
+                                    // It replaces Submit Answer, so a
+                                    // double-click there ends on it.
+                                    onClick={(e) => {
+                                        if (e.detail < 2) handleNext();
+                                    }}
                                     // A held Enter would press it at once.
                                     onKeyDown={(e) => {
                                         if (e.repeat) e.preventDefault();
