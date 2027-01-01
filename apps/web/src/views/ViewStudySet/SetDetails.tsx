@@ -41,7 +41,11 @@ const SetDetails = ({
                     )
                 )}
                 {(isLoading || username) && (
-                    <Typography component="p" color="text.secondary">
+                    <Typography
+                        component="p"
+                        color="text.secondary"
+                        sx={{ overflowWrap: 'anywhere' }}
+                    >
                         {isLoading ? (
                             <Skeleton width="9rem" />
                         ) : (
