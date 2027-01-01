@@ -14,7 +14,7 @@ import {
     Check as CheckIcon,
     ErrorOutline as ErrorOutlineIcon,
 } from '@mui/icons-material';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface NoteListProps {
@@ -34,6 +34,10 @@ const NoteList = ({
 }: NoteListProps) => {
     const { t } = useTranslation();
     const [noteBeingDeleted, setNoteBeingDeleted] = useState<string>('');
+    // Set on mousedown on the Save note button while a note is being edited.
+    // The press blurs the field first, which saves and closes it, so the click
+    // that follows must not toggle the field open again.
+    const pressedSaveRef = useRef<string>('');
     const { cardUUID } = useMemo(() => card, [card]);
     const { data: { user } = {} } = useGetUser();
     const edits = useNoteEdits((state) => state.byNote);
@@ -164,9 +168,32 @@ const NoteList = ({
                                 placement="top"
                             >
                                 <IconButton
-                                    onClick={() =>
-                                        handleEditingNoteToggle(noteUUID)
-                                    }
+                                    onMouseDown={() => {
+                                        if (isEditing) {
+                                            pressedSaveRef.current = noteUUID;
+                                        }
+                                    }}
+                                    onClick={() => {
+                                        if (
+                                            pressedSaveRef.current === noteUUID
+                                        ) {
+                                            pressedSaveRef.current = '';
+                                            return;
+                                        }
+                                        if (isEditing) {
+                                            // Keyboard activation: blur the
+                                            // field so the blur handler saves
+                                            // the note and closes the field.
+                                            if (
+                                                document.activeElement instanceof
+                                                HTMLElement
+                                            ) {
+                                                document.activeElement.blur();
+                                            }
+                                            return;
+                                        }
+                                        handleEditingNoteToggle(noteUUID);
+                                    }}
                                     size="small"
                                     sx={{
                                         color: isEditing

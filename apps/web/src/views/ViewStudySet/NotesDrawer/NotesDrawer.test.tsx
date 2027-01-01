@@ -396,6 +396,63 @@ describe('NotesDrawer failed note saves', () => {
         }
     );
 
+    it('saves a note once and keeps the field closed when Save note is clicked beside its icon', async () => {
+        const sent: string[] = [];
+        const stored = studyset;
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async (url: string, init: RequestInit) => {
+                if (url.endsWith('/edit-note')) {
+                    sent.push(JSON.parse(String(init.body)).text);
+                }
+                return Response.json({ message: 'ok', studyset: stored });
+            })
+        );
+        renderWith(<LoadedDrawer />);
+        fireEvent.click(await screen.findByText('cell'));
+        await screen.findByText('middle');
+        fireEvent.click(screen.getAllByLabelText('Edit note')[0]!);
+        const field = document.activeElement!;
+        fireEvent.change(field, { target: { value: 'edited' } });
+
+        // Pressing the button takes focus from the field: blur saves and closes.
+        const save = screen.getAllByLabelText('Save note')[0]!;
+        fireEvent.mouseDown(save);
+        fireEvent.blur(field);
+        fireEvent.click(save);
+
+        await waitFor(() => expect(sent).toEqual(['edited']));
+        expect(screen.queryByLabelText('Save note')).toBeNull();
+        expect(screen.getAllByLabelText('Edit note')).toHaveLength(4);
+        expect(sent).toEqual(['edited']);
+    });
+
+    it('saves the note and closes the field when Save note is activated from the keyboard', async () => {
+        const sent: string[] = [];
+        const stored = studyset;
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async (url: string, init: RequestInit) => {
+                if (url.endsWith('/edit-note')) {
+                    sent.push(JSON.parse(String(init.body)).text);
+                }
+                return Response.json({ message: 'ok', studyset: stored });
+            })
+        );
+        renderWith(<LoadedDrawer />);
+        fireEvent.click(await screen.findByText('cell'));
+        await screen.findByText('middle');
+        fireEvent.click(screen.getAllByLabelText('Edit note')[0]!);
+        const field = document.activeElement!;
+        fireEvent.change(field, { target: { value: 'typed' } });
+
+        fireEvent.click(screen.getAllByLabelText('Save note')[0]!);
+
+        await waitFor(() => expect(sent).toEqual(['typed']));
+        expect(screen.queryByLabelText('Save note')).toBeNull();
+        expect(screen.getAllByLabelText('Edit note')).toHaveLength(4);
+    });
+
     it('reports a failed edit when another note was edited meanwhile', async () => {
         const client = await openCard();
         editNote(0, 'A');
