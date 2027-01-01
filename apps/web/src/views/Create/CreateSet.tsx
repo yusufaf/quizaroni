@@ -41,6 +41,7 @@ import {
     formChanged,
     generateEmptyCards,
     isEmptyCard,
+    isUntouchedCard,
 } from 'shared/utilities/createUtils';
 import { swapSides } from 'shared/utilities/cardSides';
 import { findEditorDuplicates } from 'shared/utilities/duplicateCards';
@@ -553,8 +554,14 @@ const CreateSet = (props: Props) => {
                     : current
             );
         }
-        if (importedCards.length) setActionsStack([]);
-        setCreatedSetCards([...createdSetCards, ...importedCards]);
+        if (importedCards.length) {
+            setActionsStack([]);
+            // A new set's starter card would be saved as a blank first card.
+            setCreatedSetCards([
+                ...createdSetCards.filter((card) => !isUntouchedCard(card)),
+                ...importedCards,
+            ]);
+        }
         if (credits) {
             const cardUUIDs = importedCards.map((card) => card.cardUUID);
             setCreditedImports((imports) => [

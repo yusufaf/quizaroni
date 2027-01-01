@@ -8,6 +8,7 @@ import {
     generateEmptyCard,
     generateEmptyCards,
     isEmptyCard,
+    isUntouchedCard,
     swapCard,
 } from './createUtils';
 
@@ -68,6 +69,28 @@ describe('isEmptyCard', () => {
         expect(isEmptyCard(blank)).toBe(true);
         expect(isEmptyCard({ ...blank, term: 'x' })).toBe(false);
         expect(isEmptyCard({ ...blank, files: [file('k')] })).toBe(false);
+    });
+});
+
+describe('isUntouchedCard', () => {
+    const blank = generateEmptyCard();
+
+    it('is true for a new card', () => {
+        expect(isUntouchedCard(blank)).toBe(true);
+        expect(isUntouchedCard({ ...blank, term: ' ' })).toBe(true);
+    });
+
+    it.each<Partial<Card>>([
+        { term: 'x' },
+        { definition: 'x' },
+        { files: [file('k')] },
+        { notes: [{ noteUUID: 'n', text: '' }] as Card['notes'] },
+        { categories: ['Bio'] },
+        { important: true },
+        { backgroundColor: '#fff' },
+        { textColor: '#000' },
+    ])('is false with %o', (change) => {
+        expect(isUntouchedCard({ ...blank, ...change })).toBe(false);
     });
 });
 
