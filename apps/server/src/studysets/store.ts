@@ -318,13 +318,19 @@ function droppedFileKeys(row: Row, nextCards: JsonObject[]): string[] {
     );
 }
 
+type WriteOptions = {
+    quota?: AccountQuota;
+    /** No term or definition changes, so the card count isn't checked again. */
+    sameCompleteCards?: true;
+};
+
 // Shared by update and a repeated create of the caller's own set.
 export function writeOwned(
     tx: Conn,
     row: Row,
     write: StudysetWrite,
     now: Date,
-    quota?: AccountQuota
+    options: WriteOptions = {}
 ): WriteResult {
     const resolved = resolveCardFiles(
         tx,
@@ -334,7 +340,7 @@ export function writeOwned(
         write.fields.cards
     );
     if (resolved.status === 'forbidden') return { status: 'forbidden' };
-    quota?.assertCopies(tx, row.ownerId, resolved.copies);
+    options.quota?.assertCopies(tx, row.ownerId, resolved.copies);
     const next = applyWrite(row, withCards(write, resolved), now);
     // A save that leaves a published set's cards or licenses below the gate
     // takes it off the public index; the owner can publish again once it passes.
@@ -344,7 +350,9 @@ export function writeOwned(
     const gateErrors: PublishError[] = [];
     if (row.isPublic) {
         const cardsError =
-            write.fields.cards !== undefined && cardsGateError(next.cards);
+            write.fields.cards !== undefined &&
+            !options.sameCompleteCards &&
+            cardsGateError(next.cards);
         if (cardsError) gateErrors.push(cardsError);
         if (licenseConflict) gateErrors.push({ code: 'licenseConflict' });
     }
@@ -433,7 +441,7 @@ export function createStudyset(
                 ) {
                     return { status: 'conflict', studyset: toView(existing) };
                 }
-                return writeOwned(tx, existing, write, now, quota);
+                return writeOwned(tx, existing, write, now, { quota });
             }
             quota?.assertSets(tx, ownerId, 1);
             const username =
@@ -513,7 +521,7 @@ export function updateStudyset(
             ) {
                 return { status: 'conflict', studyset: toView(row) };
             }
-            return writeOwned(tx, row, write, now, quota);
+            return writeOwned(tx, row, write, now, { quota });
         },
         { behavior: 'immediate' }
     );
@@ -613,7 +621,8 @@ export function attachCardFile(
                 tx,
                 row,
                 { fields: { cards }, metadata: {} },
-                now
+                now,
+                { sameCompleteCards: true }
             );
             return result.status === 'ok'
                 ? ('attached' as const)

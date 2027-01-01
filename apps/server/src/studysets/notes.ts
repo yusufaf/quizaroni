@@ -35,7 +35,8 @@ function changeCards(
                 tx,
                 row,
                 { fields: { cards }, metadata: {} },
-                now
+                now,
+                { sameCompleteCards: true }
             );
             // The card files are the ones the set already holds.
             if (result.status !== 'ok') throw new Error('note write refused');

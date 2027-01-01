@@ -14,9 +14,10 @@ import {
     T2,
     write,
 } from '../testing/studysets';
+import { createNote, deleteNote, editNote } from './notes';
 import { publishStudyset } from './publishing';
 import { shareStudyset } from './share-link';
-import { createStudyset, updateStudyset } from './store';
+import { attachCardFile, createStudyset, updateStudyset } from './store';
 
 let current: ReturnType<typeof openTestDb> | undefined;
 
@@ -110,6 +111,61 @@ describe('the publish gate on save', () => {
         expect(result).not.toHaveProperty('unpublished');
         expect(rowOf(db, SET_ID)?.isPublic).toBe(true);
     });
+
+    const note = { noteUUID: 'n1', text: '' };
+    const onNote = { studysetUUID: SET_ID, cardUUID: 'c0', noteUUID: 'n1' };
+    const file = { key: `${SET_ID}/f1` };
+    test.each([
+        {
+            name: 'adding a note',
+            before: {},
+            change: (db: Db, a: string) =>
+                createNote(db, a, SET_ID, 'c0', T2, 'n1').status,
+            result: 'ok',
+            after: { notes: [{ ...note, createdAt: T2.toISOString() }] },
+        },
+        {
+            name: 'editing a note',
+            before: { notes: [note] },
+            change: (db: Db, a: string) =>
+                editNote(db, a, { ...onNote, text: 'new' }, T2).status,
+            result: 'ok',
+            after: { notes: [{ ...note, text: 'new' }] },
+        },
+        {
+            name: 'deleting a note',
+            before: { notes: [note] },
+            change: (db: Db, a: string) => deleteNote(db, a, onNote, T2).status,
+            result: 'ok',
+            after: { notes: [] },
+        },
+        {
+            name: 'uploading a file',
+            before: {},
+            change: (db: Db, a: string) =>
+                attachCardFile(db, a, SET_ID, 'c0', file, T2),
+            result: 'attached',
+            after: { files: [file] },
+        },
+    ])(
+        '$name leaves a set below the gate public',
+        ({ before, change, result, after }) => {
+            const { db, a } = published();
+            const [first, ...rest] = cards(3);
+            db.update(studyset)
+                .set({ cards: [{ ...first, ...before }, ...rest] })
+                .where(eq(studyset.studysetUUID, SET_ID))
+                .run();
+            expect(change(db, a)).toBe(result);
+            const row = rowOf(db, SET_ID);
+            expect(row?.cards[0]).toMatchObject(after);
+            expect(row).toMatchObject({
+                isPublic: true,
+                featuredAt: T1,
+                publishedAt: T1,
+            });
+        }
+    );
 
     test('an unpublished set is never reported', () => {
         const db = freshDb();
