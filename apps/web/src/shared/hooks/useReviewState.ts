@@ -12,7 +12,7 @@ export type ReviewState = {
     upcoming: Map<UUID, string>;
 };
 
-// state is null when the read failed.
+// state is null when the read failed and nothing was loaded before.
 type Loaded = { studysetUUID: string; state: ReviewState | null };
 
 // Which of a set's cards are due, studied or coming back later. Read again
@@ -35,7 +35,11 @@ export function useReviewState(
             } catch (error) {
                 if (!cancelled) {
                     console.error('Could not load the review counts', error);
-                    setLoaded({ studysetUUID, state: null });
+                    setLoaded((current) =>
+                        current?.studysetUUID === studysetUUID
+                            ? current
+                            : { studysetUUID, state: null }
+                    );
                 }
             }
         })();

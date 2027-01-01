@@ -63,6 +63,18 @@ describe('useReviewState', () => {
         expect(result.current).toBe('loading');
     });
 
+    it('keeps what it has when a later read fails', async () => {
+        const loaded = state('a1');
+        repo.getReviewState.mockResolvedValueOnce(loaded);
+        const { result } = show();
+        await waitFor(() => expect(result.current).toBe(loaded));
+
+        repo.getReviewState.mockRejectedValueOnce(new Error('lost'));
+        act(() => notifyCardProgressChanged());
+        await waitFor(() => expect(console.error).toHaveBeenCalled());
+        expect(result.current).toBe(loaded);
+    });
+
     it.each([
         ['after progress changes (#430)', () => notifyCardProgressChanged()],
         [
