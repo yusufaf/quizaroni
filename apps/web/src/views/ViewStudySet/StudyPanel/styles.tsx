@@ -24,6 +24,9 @@ export const PanelTop = styled('div')(({ theme }) => ({
 export const PanelShape = styled('div', {
     shouldForwardProp: (prop) => prop !== 'whole',
 })<{ whole: boolean }>(({ theme, whole }) => ({
+    // With very large text, the status needs the width.
+    display: 'none',
+    [modePairs(theme)]: { display: 'block' },
     position: 'absolute',
     top: whole ? '0.875rem' : '-1.125rem',
     right: whole ? '0.875rem' : '-1.125rem',
@@ -84,7 +87,7 @@ export const StatusLayout = styled('div', {
 export const StatusText = styled('div')(({ theme }) => ({
     minHeight: '5.125rem',
     // Clear of the drawing.
-    paddingRight: '5.5rem',
+    [modePairs(theme)]: { paddingRight: '5.5rem' },
     [wide(theme)]: {
         flexGrow: 1,
         minHeight: 0,
@@ -95,7 +98,7 @@ export const StatusText = styled('div')(({ theme }) => ({
 /** Review, or Add Cards. */
 export const ActionButton = styled(Button)(({ theme }) => ({
     flex: 'none',
-    minWidth: '11.875rem',
+    minWidth: 'min(11.875rem, 100%)',
     minHeight: '3.25rem',
     marginTop: 'auto',
     fontSize: theme.typography.pxToRem(17),

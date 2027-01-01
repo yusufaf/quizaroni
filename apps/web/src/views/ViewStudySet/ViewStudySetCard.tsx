@@ -93,7 +93,7 @@ const CardBody = memo(function CardBody({
             }}
         >
             {!contentOnly && (
-                <SimpleFlexContainer>
+                <SimpleFlexContainer style={{ flexWrap: 'wrap' }}>
                     {indexVisible && (
                         <BoldTypography variant="h6" component="h3">
                             {cardLabel} <CardNumber />

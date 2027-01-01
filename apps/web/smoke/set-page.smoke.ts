@@ -212,6 +212,11 @@ test('a long German title fits a narrow phone', async ({ page }) => {
             return scrollWidth - clientWidth;
         })
     ).toBe(0);
+    const card = (await firstCard(page).boundingBox())!;
+    for (const button of await firstCard(page).getByRole('button').all()) {
+        const box = (await button.boundingBox())!;
+        expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width);
+    }
 });
 
 test('everything on the page is big enough to tap', async ({ page }) => {

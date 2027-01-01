@@ -257,13 +257,15 @@ export const CardSearchField = styled(TextField)(({ theme }) => ({
 
 export const SortControls = styled(SimpleFlexContainer)(({ theme }) => ({
     flex: '1 1 auto',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
     gap: '0.5rem',
     minWidth: 0,
     [wide(theme)]: { flex: 'none' },
 }));
 
 export const SortCardsDropdown = styled(FormControl)(({ theme }) => ({
-    flex: '1 1 0',
+    flex: '1 1 6rem',
     minWidth: 0,
     '& .MuiInputBase-root': {
         backgroundColor: theme.palette.background.paper,
@@ -299,7 +301,8 @@ export const CARD_BUTTON_SX = { width: '2.75rem', height: '2.75rem' } as const;
 
 export const ViewFlashCardActions = styled('div')({
     display: 'flex',
-    flexShrink: 0,
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
     marginLeft: 'auto',
 });
 
