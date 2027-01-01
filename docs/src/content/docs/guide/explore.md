@@ -60,7 +60,7 @@ A public set that one of your classes also shares with you opens as a class set,
 
 Publishing puts one of your sets in **Explore** and gives it a public link.
 
-1. Open the set and select **Control Menu**, then **Publish to Explore**.
+1. Open the set and select **More**, then **Publish to Explore**.
 2. Under **Subject**, choose the subject that fits it best.
 3. Select **Publish**. You'll see **Published to Explore**.
 
@@ -72,7 +72,7 @@ If you save the set with fewer than 4 cards that have both a term and a definiti
 
 A set can't be on **Explore** if it has cards under both CC BY-SA 4.0 and CC BY-NC-SA 4.0, because the two licenses can't be combined. Quizaroni won't publish it, and takes it off **Explore** if you add such cards later. Credits can't be removed, so keep cards under these two licenses in separate sets.
 
-To change the subject or take the set off **Explore**, select **Control Menu**, then **Manage publishing**. Choose a new **Subject** and select **Save subject**, or select **Unpublish**. If the set also has a [share link](#share-a-set-by-link), that keeps working, and a message says so.
+To change the subject or take the set off **Explore**, select **More**, then **Manage publishing**. Choose a new **Subject** and select **Save subject**, or select **Unpublish**. If the set also has a [share link](#share-a-set-by-link), that keeps working, and a message says so.
 
 There's a limit to how many sets you can have on **Explore** at once, set by the server's admin, and you can publish at most 20 sets an hour. If you reach either limit, the set stays private and a message tells you what to do. Editing a published set or changing its **Subject** doesn't count toward either limit. A set that came off **Explore** for any reason counts as new when you publish it again.
 

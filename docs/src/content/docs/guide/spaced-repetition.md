@@ -21,10 +21,10 @@ Gaps are always whole days. A card you get wrong comes back tomorrow, not later 
 
 ## Review what's due
 
-1. Open a set. The **Review Due** tile shows how many cards are due and how many are new.
-2. Select it. You get due cards first, the most overdue ones at the front, then new cards.
+1. Open a set. **Study this set** at the top shows how many cards are due and how many are new.
+2. Select **Review … cards** (the number is how many this session has). You get due cards first, the most overdue ones at the front, then new cards.
 3. When the session is done, you'll see how many cards are still to do. Select **Study 40 more** (or however many come next) to keep going, or **Back to Set** to stop.
-4. When nothing is left, you'll see **All caught up!**.
+4. When nothing is left, you'll see **All caught up!**. The set's page then says when the next cards are due.
 
 A session has at most 40 cards, so coming back after a break doesn't mean hundreds in one go. The rest stay due for the next session.
 
@@ -32,7 +32,7 @@ The number of new cards per session is 20. Change it with **New cards per sessio
 
 **Home** shows how many cards are due in each of your sets, and the total above the list. **Review** next to the total opens the set with the most cards due. **Explore** has the same button, under **Due for review**.
 
-Sets shared with you in a class aren't counted there. Open the class set to see its due cards.
+Sets shared with you in a class aren't counted there. Open the class set to see its due cards on the **Review Due** tile.
 
 ## Bring your schedule from Anki
 
@@ -47,11 +47,11 @@ Each card keeps its next review date. Cards you never studied in Anki stay new. 
 
 ## Card mastery
 
-Under the study modes, **Card mastery** shows how many of the set's cards are new, learning and mastered. A card counts as mastered once Quizaroni expects you to remember it for three weeks or more.
+On a set's page, **Card mastery** shows how many of the set's cards are new, learning and mastered. A card counts as mastered once Quizaroni expects you to remember it for three weeks or more.
 
 ## Start over
 
-To forget all progress on a set, open its page, select **Control Menu**, then **Reset study progress**. Every card counts as new again. This can't be undone, and other sets aren't affected.
+To forget all progress on a set, open its page, select **More**, then **Reset study progress**. Every card counts as new again. This can't be undone, and other sets aren't affected.
 
 ## Progress on several devices
 

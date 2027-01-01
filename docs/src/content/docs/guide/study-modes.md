@@ -5,11 +5,11 @@ sidebar:
   order: 4
 ---
 
-Open a set and pick a mode from the tiles next to its description. A set needs at least one card before the modes unlock.
+Open a set. **Study this set** at the top of its page has the **Review … cards** button for [Review Due](#review-due), and the other modes under it. A set needs at least one card before the modes unlock.
 
-![A set's page with tiles for Flashcards, Multiple Choice, Matching Game, Type & Write and Review Due, and the Card mastery bar under them showing 8 new cards.](../../../assets/guide/set-page.png)
+![A set's page. Study this set shows 3 cards due and 2 new cards beside a Review 5 cards button, and a Card mastery bar. Under them are Flashcards, Multiple Choice, Matching Game and Type & Write.](../../../assets/guide/set-page.png)
 
-The tab you're on above the cards decides which cards you study. On **All** you study every card. On **Important**, or on a category's tab, you study only those cards.
+The tab you're on above the cards decides which cards you study. On **All** you study every card. On **Important**, or on a category's tab, you study only those cards, and the numbers at the top count only them. **Card mastery** always covers the whole set.
 
 Every mode records how well you knew each card, which feeds [spaced repetition](/guide/spaced-repetition/).
 
@@ -85,7 +85,7 @@ When the answer has [math](/guide/create-a-set/#write-math), you mark it yoursel
 
 ## Review Due
 
-Shows the cards that are due today, then some cards you haven't studied yet, up to 40 at a time. The tile shows how many of each are waiting. See [Spaced repetition](/guide/spaced-repetition/).
+Shows the cards that are due today, then some cards you haven't studied yet, up to 40 at a time. The set's page shows how many of each are waiting. See [Spaced repetition](/guide/spaced-repetition/).
 
 ## Study settings
 

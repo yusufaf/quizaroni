@@ -147,7 +147,7 @@ If the import page says the download doesn't include study sets, download it aga
 
 ## Add cards to a set you already have
 
-1. Open the set's editor: select **Edit Study Set** on the set, or **Create Study Set** for a new one.
+1. Open the set's editor: select **Edit** on the set, or **Create Study Set** for a new one.
 2. Above the cards, select **Import Cards**.
 3. Choose the format: **JSON**, **Quizlet**, **Anki**, **Markdown** or **Anki (.apkg)**. For a CSV file, choose **Quizlet**.
 4. Paste the text into **Text to import**, or upload or drag in a file. For **Anki (.apkg)**, select the drop area or drag the file onto it.
@@ -161,7 +161,7 @@ The preview warns you if the cards would give the set two licenses that can't be
 
 ## Download a set
 
-1. On the set's page, select **Download**.
+1. On the set's page, select **More**, then **Download**.
 2. Choose a format: **TXT** (plain text), **JSON**, **CSV**, **MD** (Markdown), **Anki (.txt)** (a text file for [Anki](#anki)), **Excel (.xlsx)**, **Word (.docx)** or **PowerPoint (.pptx)**.
 3. Tick **Include metadata?** or **Include notes?** if you want them.
 4. Select **Download**.
@@ -205,7 +205,7 @@ A PowerPoint download can have up to 500 cards. For a bigger set, choose another
 
 ## Print a set
 
-On the set's page, select **Print**. Pick a layout and what to include, then select **Download PDF**. Choose **Important Only** under **Cards to Print** to print only your starred cards.
+On the set's page, select **Print**. On a narrow screen, it's under **More**. Pick a layout and what to include, then select **Download PDF**. Choose **Important Only** under **Cards to Print** to print only your starred cards.
 
 If the set has cards from a [free textbook](/guide/textbooks/), the credit is at the bottom of every page. With more than four books, each page says how many, and the list comes after the cards.
 

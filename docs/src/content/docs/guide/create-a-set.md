@@ -52,7 +52,7 @@ To use a color again on other cards, select **Save as a named color**, give it a
 
 **Remove color** takes the color off the card. **Show color in the editor** shows or hides it while you edit, and doesn't change what is saved.
 
-On the set's page, colors are hidden until you turn on **Text Color** and **Background Color** in the **Control Menu**.
+On the set's page, colors are hidden until you turn them on: select **More**, then **Study Set Settings**, and under **Cards** set **Text Color** and **Background Color** to **Enabled**.
 
 ## Write math
 
@@ -81,10 +81,10 @@ Select the image button next to a card's **Term** or **Definition** and pick a p
 
 A card with a GIF has a **Pause animations** button, which stops every GIF until you select **Play animations** or reload the page. If your device is set to reduce motion, GIFs start paused.
 
-Quizaroni removes the location, camera details and other hidden information from an image when you add it. Images added before version 0.13.0 may still have them, unless the person who runs your server has [cleaned them](/self-host/backups-and-upgrades/#clean-images-added-before-version-0130). To remove them yourself, delete the image and select **Save Changes**, then select **Edit Study Set** and add the image again. HDR JPEG photos are stored as standard photos, so they can look less bright on an HDR screen.
+Quizaroni removes the location, camera details and other hidden information from an image when you add it. Images added before version 0.13.0 may still have them, unless the person who runs your server has [cleaned them](/self-host/backups-and-upgrades/#clean-images-added-before-version-0130). To remove them yourself, delete the image and select **Save Changes**, then select **Edit** and add the image again. HDR JPEG photos are stored as standard photos, so they can look less bright on an HDR screen.
 
 :::note
-Save a new set once before adding images or audio. Select **Save Changes**, then **Edit Study Set**, then add them.
+Save a new set once before adding images or audio. Select **Save Changes**, then **Edit**, then add them.
 :::
 
 Your server may limit how much storage for images and audio, and how many sets, each account has. If the app says there isn't enough storage left, remove an image or audio clip from a card and select **Save Changes**, or delete a set. Admins: see [Limits](/self-host/configuration/#limits).
@@ -149,13 +149,13 @@ Anyone who can open the set can hear its audio. Copies that people save keep it,
 2. Select **Assign Labels**.
 3. Under **Select Labels**, pick the labels, then select **Assign Labels**. The sets keep the labels they already have.
 
-To take a label off one set, select **Edit Study Set** on its page and remove it from **Labels**.
+To take a label off one set, select **Edit** on its page and remove it from **Labels**.
 
 ## Set the languages
 
 If a set is for learning a language, say which language each side is in. Quizaroni then reads each side aloud with a voice for that language.
 
-1. Open the set and select **Study Set Settings**. You can also select **Edit Study Set** and look under **Labels**.
+1. Open the set and select **More**, then **Study Set Settings**. You can also select **Edit** and look under **Labels**.
 2. Under **Term language** and **Definition language**, pick the languages. Choose **Not set** to clear one.
 
 In the editor, select **Save Changes** to keep them. In **Study Set Settings** they're saved right away.
@@ -176,12 +176,11 @@ On the set's page, select the star on a card (**Mark as important**). The **Impo
 
 ## Edit, copy or delete a set
 
-On the set's page, the buttons under the description include:
+On the set's page, select **Edit** to change the title, cards and labels. Select **More** for:
 
-- **Edit Study Set**: change the title, cards and labels.
 - **Duplicate Study Set**: make a copy.
 - **Delete Study Set**: delete the set. This can't be undone. A set that's assigned in a class can't be deleted; see [Delete an assigned set](/guide/classes-for-teachers/#delete-an-assigned-set).
-- **Study Set Settings**: rename **Term** and **Definition** for this set, for example to **Question** and **Answer**, set the languages, and choose how the set's page shows card numbers and notes. Select the help icon next to a setting to see what it does.
+- **Study Set Settings**: rename **Term** and **Definition** for this set, for example to **Question** and **Answer**, set the languages, and choose how the set's page shows card numbers, colors and notes. **Content Only** shows just the text of each card, without its number, labels and buttons. Select the help icon next to a setting to see what it does.
 
 To share a set with everyone, [publish it to Explore](/guide/explore/#publish-a-set). To share it only with people you choose, [create a share link](/guide/explore/#share-a-set-by-link).
 
@@ -189,7 +188,7 @@ To share a set with everyone, [publish it to Explore](/guide/explore/#publish-a-
 
 To merge sets into a new one:
 
-1. On a set's page, select **Combine Study Sets**.
+1. On a set's page, select **More**, then **Combine Study Sets**.
 2. Under **Your Sets**, pick the other sets to add.
 3. Set the **Combined Set Title**, and choose whether to **Shuffle cards**, **Keep card categories** and **Keep important stars**.
 4. Select **Combine & Go**.
