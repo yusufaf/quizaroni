@@ -90,8 +90,22 @@
         "caughtUpSubtitle": "Nichts ist fällig und es gibt keine neuen Karten zu lernen.",
         "ratePrompt": "Wie gut konntest du dich erinnern?"
     },
+    "panel": {
+        "review": "Wiederholen",
+        "reviewCount_one": "{{count}} Karte wiederholen",
+        "reviewCount_other": "{{count}} Karten wiederholen",
+        "noCards": "Keine Karten in diesem Lernset",
+        "noImportant": "Noch keine wichtigen Karten",
+        "noImportantHint": "Markiere Karten im Tab „Alle“ mit einem Stern, um sie hier zu lernen.",
+        "noCategoryHint": "Füge ihr unter „Kategorien verwalten“ Karten hinzu, um sie hier zu lernen.",
+        "nextReview_one": "Nächste Wiederholung: {{count}} Karte {{when}}",
+        "nextReview_other": "Nächste Wiederholung: {{count}} Karten {{when}}",
+        "nextReviewToday_one": "Nächste Wiederholung: {{count}} Karte später heute",
+        "nextReviewToday_other": "Nächste Wiederholung: {{count}} Karten später heute"
+    },
     "mastery": {
         "label": "Lernstand",
+        "labelWholeSet": "Lernstand (ganzes Lernset)",
         "new_one": "{{count}} neu",
         "new_other": "{{count}} neu",
         "learning_one": "{{count}} in Lernphase",

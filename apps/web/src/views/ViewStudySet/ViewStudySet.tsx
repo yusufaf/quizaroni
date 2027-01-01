@@ -1,29 +1,23 @@
-import { AddCircleOutline as AddIcon, ArrowBack, Edit as EditIcon, LocalOffer } from "@mui/icons-material/";
+import { ArrowBack, Edit as EditIcon } from "@mui/icons-material/";
 import {
   Alert,
   Button,
-  Chip,
   Container,
-  IconButton,
   Skeleton,
-  Tooltip,
   Typography,
-  Box,
   useMediaQuery,
   GlobalStyles,
 } from "@mui/material/";
 import { useTheme } from "theme/useTheme";
-import { BoldTypography } from "styles/AppStyles";
 import ScrollToTopFab from "components/ScrollToTopFab/ScrollToTopFab";
-import SetCredit from "components/SetCredit/SetCredit";
 import useAIAllowed from "hooks/useAIAllowed";
 import useBrowserTitle from "hooks/useBrowserTitle";
 import useFilterViewCards from "hooks/useFilterViewCards";
 import useFooterOverlap from "hooks/useFooterOverlap";
 import useSortViewCards, { CardSortKey } from "hooks/useSortViewCards";
 import SaveAnnouncement from "./SaveAnnouncement";
-import { SortDirection, Studyset } from "shared/types";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Card, SortDirection, Studyset } from "shared/types";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
@@ -52,17 +46,15 @@ import StudysetCards from "./StudysetCards";
 import { useCardDisplay } from "./useCardDisplay";
 import { useSaveCards } from "./useSaveCards";
 import ViewStudysetFilters from "./ViewStudysetFilters/ViewStudysetFilters";
-import SetChapterLink from "views/Textbooks/SetChapterLink";
-import StudyModesGrid from "./StudyModesGrid/StudyModesGrid";
+import SetDetails from "./SetDetails";
+import StudyPanel from "./StudyPanel/StudyPanel";
 import {
+  CardsSection,
   NoCardsMessage,
-  StudyModesSection,
-  StudysetDescription,
-  StudysetInfo,
+  SetTitle,
+  SetTop,
+  TitleRow,
   UpdateCardsButton,
-  ViewFlashsetPaper,
-  ViewStudysetContainer,
-  ViewStudysetHeader,
   ViewStudysetPage,
 } from "./styles";
 import NotesDrawer from "./NotesDrawer/NotesDrawer";
@@ -88,6 +80,9 @@ import { useAIChatStore } from "state/stores/aiChat";
 import { useGlobalStore } from "state/stores/global";
 
 type Props = {};
+
+// One array, so the panel does not recount on every render.
+const NO_CARDS: Card[] = [];
 
 // A set outside the caller's library: a class set when one of their classes
 // shares it (and classes are on), else the public view.
@@ -162,7 +157,8 @@ const ViewStudySet = () => {
 
 const OwnedStudySet = (props: Props) => {
   /* Hooks / Redux */
-  const { t } = useTranslation();
+  const { t } = useTranslation(["common", "study"]);
+  const cardsHeadingId = useId();
   const navigate = useNavigate();
   const { id: studysetUUID = "" } = useParams();
   const { muiTheme } = useTheme();
@@ -208,6 +204,8 @@ const OwnedStudySet = (props: Props) => {
     !studysetResponse &&
     (serverRead.isLoading || (offlineFallback && offlineCopy.isLoading));
   const selectedStudyset = studysetResponse?.studyset ?? ({} as Studyset);
+  // Not after a failed read, which says nothing about the set.
+  const isSetShown = isStudySetLoading || !!studysetResponse;
   // The device copy never counts as loaded, so the lastViewed and layout
   // writes only follow a server read.
   const isOwnedSetLoaded =
@@ -232,11 +230,6 @@ const OwnedStudySet = (props: Props) => {
   useBrowserTitle(selectedStudyset?.title ?? "");
 
   const lastViewedRecordedFor = useRef<string | null>(null);
-  const studyModeIconStyle = {
-    fontSize: "5rem",
-  };
-
-  const [selectedStudyMode, setSelectedStudyMode] = useState("");
 
   const [selectedTab, setSelectedTab] = useState(DEFAULT_CATEGORIES.ALL);
   const [searchTerm, setSearchTerm] = useState("");
@@ -325,6 +318,8 @@ const OwnedStudySet = (props: Props) => {
     searchTerm,
   });
 
+  const cardFilter = cardFilterFromTab(selectedTab);
+
   // Keyed by card, not UUID: older sets can hold cards that share one (#382).
   const cardPositions = useMemo(
     () => new Map(sortedViewFlashCards.map((card, index) => [card, index])),
@@ -377,7 +372,6 @@ const OwnedStudySet = (props: Props) => {
     <>
       <ViewStudysetPage
         className="view-set-page"
-        viewMode={viewMode as "list" | "grid"}
         sx={{
           paddingLeft: gutter("left"),
           paddingRight: gutter("right"),
@@ -385,120 +379,51 @@ const OwnedStudySet = (props: Props) => {
       >
         {deviceCopy && (
           // status, not MUI's default alert: the notice isn't urgent.
-          <Alert severity="info" role="status" sx={{ mb: 2 }}>
+          <Alert severity="info" role="status">
             {t("viewStudySet.offlineCopy")}
           </Alert>
         )}
-        <ViewFlashsetPaper elevation={6}>
-          <ViewStudysetContainer>
-            <ViewStudysetHeader id="viewStudysetHeader">
-              <StudysetInfo>
-                <Button
-                  onClick={handleBackClick}
-                  startIcon={<ArrowBack color="primary" />}
-                  // StudysetInfo clips overflow, and this sits in its corner.
-                  sx={{ '&.Mui-focusVisible': { outlineOffset: '-3px' } }}
-                >
-                  {t("viewStudySet.backToStudySets")}
-                </Button>
-                {(isStudySetLoading || studysetResponse) && (
-                  <BoldTypography
-                    variant="h5"
-                    component="h1"
-                    sx={{
-                      display: '-webkit-box',
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                  >
-                    {isStudySetLoading ? (
-                      <Skeleton />
-                    ) : (
-                      selectedStudyset.title?.trim() || t("home.untitledSet")
-                    )}
-                  </BoldTypography>
-                )}
-                {(isStudySetLoading || selectedStudyset?.username) && (
-                  <Typography variant="subtitle1" component="p">
-                    {isStudySetLoading ? (
-                      <Skeleton />
-                    ) : (
-                      <>
-                        {t("viewStudySet.createdBy", {
-                          username: selectedStudyset?.username,
-                        })}
-                      </>
-                    )}
-                  </Typography>
-                )}
-                <StudysetDescription variant="body1">
+        <SetTop>
+          <div>
+            <Button
+              onClick={handleBackClick}
+              startIcon={<ArrowBack color="primary" />}
+              // Its icon lines up with the title below.
+              sx={{ minHeight: "2.75rem", ml: "-0.25rem" }}
+            >
+              {t("viewStudySet.backToStudySets")}
+            </Button>
+            <TitleRow>
+              {isSetShown && (
+                <SetTitle variant="h4" component="h1">
                   {isStudySetLoading ? (
-                    <Skeleton />
+                    <Skeleton width="16rem" />
                   ) : (
-                    <>{selectedStudyset?.description}</>
+                    selectedStudyset.title?.trim() || t("home.untitledSet")
                   )}
-                </StudysetDescription>
-                <SetChapterLink studyset={selectedStudyset} />
-                <SetCredit credits={selectedStudyset.credits} sx={{ mt: 1 }} />
-                {aiEnabled && !aiAllowed && (
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                    {t("setCredit.aiOff")}
-                  </Typography>
-                )}
-                <Box
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.5rem",
-                    flexWrap: "wrap",
-                    mt: "1rem",
-                    mb: "1rem",
-                  }}
-                >
-                  <Tooltip
-                    title={t("viewStudySet.manageLabels")}
-                    placement="right"
-                  >
-                    <IconButton
-                      size="small"
-                      color="primary"
-                      aria-label={t("viewStudySet.manageLabels")}
-                      onClick={showManageLabelsDialog}
-                      // StudysetInfo clips overflow, and this sits at its edge.
-                      sx={{ "&.Mui-focusVisible": { outlineOffset: "-3px" } }}
-                    >
-                      <LocalOffer sx={{ fontSize: "1.25rem" }} />
-                    </IconButton>
-                  </Tooltip>
-                  {selectedStudyset?.labels?.length > 0 ? (
-                    selectedStudyset.labels.map((label, index) => (
-                      <Chip key={index} label={label} variant="outlined" />
-                    ))
-                  ) : (
-                    <Chip
-                      label={t("viewStudySet.noLabelsSelected")}
-                      color="error"
-                      variant="outlined"
-                    />
-                  )}
-                </Box>
-                <StudysetActions
-                  updateMetadataField={updateMetadataField}
-                  selectedStudyset={selectedStudyset}
-                />
-              </StudysetInfo>
-              <StudyModesSection>
-                <StudyModesGrid
-                  studysetUUID={studysetUUID}
-                  cards={selectedStudyset?.cards ?? []}
-                  cardFilter={cardFilterFromTab(selectedTab)}
-                />
-              </StudyModesSection>
-            </ViewStudysetHeader>
-          </ViewStudysetContainer>
-        </ViewFlashsetPaper>
+                </SetTitle>
+              )}
+              <StudysetActions selectedStudyset={selectedStudyset} />
+            </TitleRow>
+          </div>
+          {isSetShown && (
+            <>
+              <StudyPanel
+                studysetUUID={studysetUUID}
+                cards={selectedStudyset.cards ?? NO_CARDS}
+                cardFilter={cardFilter}
+                hasCategories={(selectedStudyset.categories?.length ?? 0) > 0}
+                isLoading={isStudySetLoading}
+              />
+              <SetDetails
+                studyset={selectedStudyset}
+                isLoading={isStudySetLoading}
+                showAIOff={!!aiEnabled && !aiAllowed}
+                onManageLabels={showManageLabelsDialog}
+              />
+            </>
+          )}
+        </SetTop>
         {/* Before the cards, so the keyboard reaches them first. */}
         <GlobalStyles styles={triggersScrollPadding} />
         <SidePanelTriggers>
@@ -512,57 +437,62 @@ const OwnedStudySet = (props: Props) => {
             side={aiPanelPosition}
           />
         </SidePanelTriggers>
-        <ViewStudysetFilters
-          selectedTab={selectedTab}
-          setSelectedTab={setSelectedTab}
-          searchTerm={searchTerm}
-          setSearchTerm={setSearchTerm}
-          selectedSort={selectedSort}
-          setSelectedSort={setSelectedSort}
-          categories={selectedStudyset?.categories}
-          setSortDirection={setSortDirection}
-          sortDirection={sortDirection}
-          viewMode={viewMode}
-          setViewMode={handleViewModeChange}
-          cardCount={selectedStudyset?.cards?.length ?? 0}
-          cardCountVisible={selectedStudyset?.metadata?.cardCountVisible}
-        />
-        {filteredViewFlashCards.length === 0 &&
-        (selectedStudyset.cards?.length ?? 0) > 0 &&
-        searchTerm.trim() ? (
-          <NoCardsMessage role="status">{t("viewStudySet.noCardsSearch")}</NoCardsMessage>
-        ) : filteredViewFlashCards.length === 0 &&
-        selectedTab !== DEFAULT_CATEGORIES.ALL ? (
-          <NoCardsMessage>{t("viewStudySet.noCardsCategory")}</NoCardsMessage>
-        ) : filteredViewFlashCards.length === 0 ? (
-          <NoCardsMessage>{t("viewStudySet.noCardsInSet")}</NoCardsMessage>
-        ) : (
-          <StudysetCards
-            // Another set or layout mounts new cards, so its batches start over.
-            key={`${studysetUUID} ${viewMode}`}
-            cards={filteredViewFlashCards}
-            positions={cardPositions}
+        <CardsSection aria-labelledby={isSetShown ? cardsHeadingId : undefined}>
+          <ViewStudysetFilters
+            selectedTab={selectedTab}
+            setSelectedTab={setSelectedTab}
+            searchTerm={searchTerm}
+            setSearchTerm={setSearchTerm}
+            selectedSort={selectedSort}
+            setSelectedSort={setSelectedSort}
+            categories={selectedStudyset?.categories}
+            setSortDirection={setSortDirection}
+            sortDirection={sortDirection}
             viewMode={viewMode}
-            display={cardDisplay}
-            aiAllowed={aiAllowed}
-            saveCards={saveCards}
+            setViewMode={handleViewModeChange}
+            cardCount={selectedStudyset?.cards?.length ?? 0}
+            cardCountVisible={selectedStudyset?.metadata?.cardCountVisible}
+            headingId={isSetShown ? cardsHeadingId : undefined}
           />
-        )}
-        <UpdateCardsButton
-          variant="contained"
-          onClick={handleUpdateCards}
-          startIcon={
-            selectedStudyset?.cards?.length === 0 ? (
-              <AddIcon sx={{ fontSize: "1.5rem" }} />
-            ) : (
-              <EditIcon sx={{ fontSize: "1.5rem" }} />
-            )
-          }
-        >
-          {selectedStudyset?.cards?.length === 0
-            ? t("viewStudySet.addCards")
-            : t("viewStudySet.updateCards")}
-        </UpdateCardsButton>
+          {cardFilter.kind !== "all" && (
+            <Typography variant="body2">
+              {cardFilter.kind === "starred"
+                ? t("study:scope.starred")
+                : t("study:scope.category", { category: cardFilter.category })}
+            </Typography>
+          )}
+          {filteredViewFlashCards.length === 0 &&
+          (selectedStudyset.cards?.length ?? 0) > 0 &&
+          searchTerm.trim() ? (
+            <NoCardsMessage role="status">{t("viewStudySet.noCardsSearch")}</NoCardsMessage>
+          ) : filteredViewFlashCards.length === 0 &&
+          selectedTab !== DEFAULT_CATEGORIES.ALL ? (
+            <NoCardsMessage>{t("viewStudySet.noCardsCategory")}</NoCardsMessage>
+          ) : filteredViewFlashCards.length === 0 ? (
+            <NoCardsMessage>{t("viewStudySet.noCardsInSet")}</NoCardsMessage>
+          ) : (
+            <StudysetCards
+              // Another set or layout mounts new cards, so its batches start over.
+              key={`${studysetUUID} ${viewMode}`}
+              cards={filteredViewFlashCards}
+              positions={cardPositions}
+              viewMode={viewMode}
+              display={cardDisplay}
+              aiAllowed={aiAllowed}
+              saveCards={saveCards}
+            />
+          )}
+          {/* On an empty set, the study panel has Add Cards. */}
+          {(selectedStudyset.cards?.length ?? 0) > 0 && (
+            <UpdateCardsButton
+              variant="outlined"
+              onClick={handleUpdateCards}
+              startIcon={<EditIcon />}
+            >
+              {t("viewStudySet.updateCards")}
+            </UpdateCardsButton>
+          )}
+        </CardsSection>
       </ViewStudysetPage>
       <NotificationsDialog
         open={selectedDialog === VIEW_SET_DIALOGS.NOTIFICATIONS}

@@ -29,16 +29,16 @@ vi.mock('shared/hooks/useReviewCounts', () => ({
 
 const SET = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
-const card = (cardUUID: string, important = false): Card => ({
+const card = (cardUUID: string): Card => ({
     cardUUID,
     term: cardUUID,
     definition: `${cardUUID} def`,
     categories: [],
     files: [],
-    important,
+    important: false,
     notes: [],
 });
-const CARDS = [card('c1', true), card('c2'), card('c3', true)];
+const CARDS = [card('c1'), card('c2'), card('c3')];
 
 const renderGrid = (props: ComponentProps<typeof StudyModesGrid>) =>
     render(
@@ -46,33 +46,6 @@ const renderGrid = (props: ComponentProps<typeof StudyModesGrid>) =>
             <StudyModesGrid {...props} />
         </ThemeProvider>
     );
-
-describe('StudyModesGrid card filter (#424)', () => {
-    beforeEach(() => {
-        cleanup();
-        navigate.mockClear();
-    });
-
-    it('opens a mode with the set page subset and says so', () => {
-        renderGrid({
-            studysetUUID: SET,
-            cards: CARDS,
-            cardFilter: { kind: 'starred' },
-        });
-        fireEvent.click(screen.getByText('modes.flashcards.title'));
-        expect(navigate).toHaveBeenCalledWith(
-            `/study/${SET}/flashcards?cards=starred`
-        );
-        expect(screen.getByText('scope.starred')).toBeTruthy();
-    });
-
-    it('opens a mode with the whole set and no caption by default', () => {
-        renderGrid({ studysetUUID: SET, cards: CARDS });
-        fireEvent.click(screen.getByText('modes.matching.title'));
-        expect(navigate).toHaveBeenCalledWith(`/study/${SET}/matching`);
-        expect(screen.queryByText(/^scope\./)).toBeNull();
-    });
-});
 
 describe('StudyModesGrid keyboard access (#400)', () => {
     beforeEach(() => {
@@ -95,6 +68,12 @@ describe('StudyModesGrid keyboard access (#400)', () => {
         const tiles = screen.getAllByRole('button');
         expect(tiles.map((tile) => tile.tabIndex)).toEqual([0, 0, 0, 0, 0]);
         expect(container.querySelectorAll('button [tabindex]')).toHaveLength(0);
+    });
+
+    it('a tile opens its mode', () => {
+        renderGrid({ studysetUUID: SET, cards: CARDS });
+        fireEvent.click(screen.getByText('modes.matching.title'));
+        expect(navigate).toHaveBeenCalledWith(`/study/${SET}/matching`);
     });
 
     it('a locked tile stays focusable, says it is disabled and why, and does nothing', () => {
@@ -122,17 +101,9 @@ describe('StudyModesGrid review counts (#428)', () => {
         vi.mocked(useReviewCounts).mockClear();
     });
 
-    it('counts only the cards of the tab, up to the new card limit', () => {
-        renderGrid({
-            studysetUUID: SET,
-            cards: CARDS,
-            cardFilter: { kind: 'starred' },
-        });
-        expect(useReviewCounts).toHaveBeenLastCalledWith(
-            SET,
-            [CARDS[0], CARDS[2]],
-            20
-        );
+    it('counts cards up to the new card limit', () => {
+        renderGrid({ studysetUUID: SET, cards: CARDS });
+        expect(useReviewCounts).toHaveBeenLastCalledWith(SET, CARDS, 20);
         expect(screen.getByText('review.dueCount')).toBeTruthy();
         expect(screen.getByText('review.newCount')).toBeTruthy();
     });
@@ -164,12 +135,8 @@ describe('StudyModesGrid mastery breakdown (#429)', () => {
         vi.mocked(MasteryBreakdown).mockClear();
     });
 
-    it('covers the whole set, whatever the tab', () => {
-        renderGrid({
-            studysetUUID: SET,
-            cards: CARDS,
-            cardFilter: { kind: 'starred' },
-        });
+    it('covers the set', () => {
+        renderGrid({ studysetUUID: SET, cards: CARDS });
         // React passes a second argument, so match on the props alone.
         const props = vi.mocked(MasteryBreakdown).mock.lastCall?.[0];
         expect(props?.cards).toBe(CARDS);

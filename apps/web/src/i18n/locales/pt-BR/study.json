@@ -90,8 +90,22 @@
         "caughtUpSubtitle": "Nada pendente e nenhum cartão novo para aprender.",
         "ratePrompt": "Quão bem você se lembrou disso?"
     },
+    "panel": {
+        "review": "Revisar",
+        "reviewCount_one": "Revisar {{count}} cartão",
+        "reviewCount_other": "Revisar {{count}} cartões",
+        "noCards": "Não há cartões neste conjunto de estudo",
+        "noImportant": "Ainda não há cartões importantes",
+        "noImportantHint": "Marque cartões com estrela na aba Todos para estudá-los aqui.",
+        "noCategoryHint": "Adicione cartões em Gerenciar Categorias para estudá-los aqui.",
+        "nextReview_one": "Próxima revisão: {{count}} cartão {{when}}",
+        "nextReview_other": "Próxima revisão: {{count}} cartões {{when}}",
+        "nextReviewToday_one": "Próxima revisão: {{count}} cartão ainda hoje",
+        "nextReviewToday_other": "Próxima revisão: {{count}} cartões ainda hoje"
+    },
     "mastery": {
         "label": "Domínio dos cartões",
+        "labelWholeSet": "Domínio dos cartões (conjunto inteiro)",
         "new_one": "{{count}} novo",
         "new_other": "{{count}} novos",
         "learning_one": "{{count}} aprendendo",

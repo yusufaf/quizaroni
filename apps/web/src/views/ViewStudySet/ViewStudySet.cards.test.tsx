@@ -50,7 +50,7 @@ vi.mock('components/CardMedia/CardMedia', () => ({
         return null;
     },
 }));
-vi.mock('./StudyModesGrid/StudyModesGrid', () => ({
+vi.mock('./StudyPanel/StudyPanel', () => ({
     default: () => {
         log.pages += 1;
         return null;
@@ -276,7 +276,7 @@ describe.each<ViewSetLayout>(['list', 'grid'])(
 describe('reordering in the list', () => {
     const numbersAndTerms = () =>
         screen
-            .getAllByRole('heading', { level: 2 })
+            .getAllByRole('heading', { level: 3 })
             .map((heading) => [
                 heading.textContent,
                 heading

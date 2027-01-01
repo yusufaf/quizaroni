@@ -692,22 +692,22 @@
         }
     },
     "actions": {
-        "editStudySet": "Editar Set de Estudio",
         "download": "Descargar",
         "manageNotifications": "Administrar Notificaciones",
-        "controlMenu": "Menú de Control",
         "print": "Imprimir",
         "deleteStudySet": "Eliminar Set de Estudio",
         "duplicateStudySet": "Duplicar Set de Estudio",
         "studySetSettings": "Configuración del Set",
-        "share": "Compartir"
+        "share": "Compartir",
+        "edit": "Editar",
+        "more": "Más",
+        "combineStudySets": "Combinar Sets de Estudio"
     },
     "viewStudySet": {
         "saved": "Set de estudio guardado",
         "backToStudySets": "Volver a Tus Sets de Estudio",
         "createdBy": "Creado por {{username}}",
         "offlineCopy": "No se puede conectar con Quizaroni ahora mismo. Esta es la copia de este set guardada en este dispositivo.",
-        "noLabelsSelected": "Sin etiquetas seleccionadas",
         "manageLabels": "Administrar Etiquetas",
         "card_one": "Tarjeta",
         "card_other": "Tarjetas",
@@ -735,7 +735,6 @@
         "textColorDescription": "Si está activado, se aplicará y se verá el color de texto del término y la definición.",
         "backgroundColorDescription": "Si está activado, se aplicará y se verá el color de fondo de las tarjetas.",
         "contentOnlyDescription": "Si está activado, se ocultarán los botones y las etiquetas de todas las tarjetas.",
-        "settingStatus": "{{label}}: {{status}}",
         "resetProgress": {
             "menuItem": "Restablecer el progreso de estudio",
             "title": "¿Restablecer el progreso de estudio de \"{{title}}\"?",
@@ -746,7 +745,9 @@
         },
         "searchCards": "Buscar tarjetas",
         "clearSearch": "Borrar búsqueda",
-        "noCardsSearch": "Ninguna tarjeta coincide con la búsqueda."
+        "noCardsSearch": "Ninguna tarjeta coincide con la búsqueda.",
+        "showMore": "Mostrar más",
+        "showLess": "Mostrar menos"
     },
     "publicView": {
         "createdBy": "Creado por {{username}}",

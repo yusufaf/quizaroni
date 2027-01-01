@@ -691,22 +691,22 @@
         }
     },
     "actions": {
-        "editStudySet": "Edit Study Set",
         "download": "Download",
         "manageNotifications": "Manage Notifications",
-        "controlMenu": "Control Menu",
         "print": "Print",
         "deleteStudySet": "Delete Study Set",
         "duplicateStudySet": "Duplicate Study Set",
         "studySetSettings": "Study Set Settings",
-        "share": "Share"
+        "share": "Share",
+        "edit": "Edit",
+        "more": "More",
+        "combineStudySets": "Combine Study Sets"
     },
     "viewStudySet": {
         "saved": "Study set saved",
         "backToStudySets": "Back to Your Study Sets",
         "createdBy": "Created by {{username}}",
         "offlineCopy": "Can't reach Quizaroni right now. This is the copy of this set saved on this device.",
-        "noLabelsSelected": "No labels selected",
         "manageLabels": "Manage Labels",
         "card_one": "Card",
         "card_other": "Cards",
@@ -734,7 +734,6 @@
         "textColorDescription": "If enabled, text color for the term/definition will be applied/visible.",
         "backgroundColorDescription": "If enabled, background color for cards will be applied/visible.",
         "contentOnlyDescription": "If enabled, buttons and labels on all cards will be hidden.",
-        "settingStatus": "{{label}}: {{status}}",
         "resetProgress": {
             "menuItem": "Reset study progress",
             "title": "Reset study progress for \"{{title}}\"?",
@@ -745,7 +744,9 @@
         },
         "searchCards": "Search cards",
         "clearSearch": "Clear search",
-        "noCardsSearch": "No cards match your search."
+        "noCardsSearch": "No cards match your search.",
+        "showMore": "Show more",
+        "showLess": "Show less"
     },
     "publicView": {
         "createdBy": "Created by {{username}}",

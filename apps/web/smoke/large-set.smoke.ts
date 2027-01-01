@@ -110,7 +110,7 @@ test('cards in the list can be reordered by mouse and by keyboard', async ({
         ['one', 'two', 'three', 'four'],
         'list'
     );
-    const cards = page.locator('.MuiCard-root', { has: page.locator('h2') });
+    const cards = page.locator('.MuiCard-root', { has: page.locator('h3') });
     const handles = page.locator('[aria-roledescription="sortable"]');
     const expectOrder = async (terms: string[]) => {
         await expect(cards).toHaveCount(terms.length);

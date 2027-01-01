@@ -632,22 +632,22 @@
         "achievements": "Succès"
     },
     "actions": {
-        "editStudySet": "Modifier la liste d'étude",
         "download": "Télécharger",
         "manageNotifications": "Gérer les notifications",
-        "controlMenu": "Menu de contrôle",
         "print": "Imprimer",
         "deleteStudySet": "Supprimer la liste d'étude",
         "duplicateStudySet": "Dupliquer la liste d'étude",
         "studySetSettings": "Paramètres de la liste",
-        "share": "Partager"
+        "share": "Partager",
+        "edit": "Modifier",
+        "more": "Plus",
+        "combineStudySets": "Combiner des listes"
     },
     "viewStudySet": {
         "saved": "Liste d'étude enregistrée",
         "backToStudySets": "Retour à vos listes d'étude",
         "createdBy": "Créée par {{username}}",
         "offlineCopy": "Impossible de joindre Quizaroni pour le moment. Ceci est la copie de cette liste enregistrée sur cet appareil.",
-        "noLabelsSelected": "Aucune étiquette sélectionnée",
         "manageLabels": "Gérer les étiquettes",
         "card_one": "Carte",
         "card_other": "Cartes",
@@ -675,7 +675,6 @@
         "textColorDescription": "Si activé, la couleur du texte du terme et de la définition sera appliquée et visible.",
         "backgroundColorDescription": "Si activé, la couleur d'arrière-plan des cartes sera appliquée et visible.",
         "contentOnlyDescription": "Si activé, les boutons et les étiquettes seront masqués sur toutes les cartes.",
-        "settingStatus": "{{label}} : {{status}}",
         "resetProgress": {
             "menuItem": "Réinitialiser la progression",
             "title": "Réinitialiser la progression de « {{title}} » ?",
@@ -683,7 +682,9 @@
             "confirm": "Réinitialiser",
             "success": "Progression réinitialisée",
             "error": "Impossible de réinitialiser la progression. Réessayez."
-        }
+        },
+        "showMore": "Afficher plus",
+        "showLess": "Afficher moins"
     },
     "publicView": {
         "createdBy": "Créée par {{username}}",

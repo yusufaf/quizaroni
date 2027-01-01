@@ -6,7 +6,12 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from 'theme/useTheme';
 import { cardTextProps } from 'shared/utilities/cardLanguage';
 import { cardTextSx } from 'styles/cardText';
-import { ViewGridCard, GridCardContent, GridCardSection } from './styles';
+import {
+    CARD_BUTTON_SX,
+    GridCardContent,
+    GridCardSection,
+    ViewGridCard,
+} from './styles';
 import type { CardDisplay } from './useCardDisplay';
 import { toggleImportant, type SaveCards } from './useSaveCards';
 import CardMedia from 'components/CardMedia/CardMedia';
@@ -27,7 +32,6 @@ const ViewStudySetCardGrid = ({ card, display, saveCards }: Props) => {
 
     return (
         <ViewGridCard
-            elevation={6}
             sx={{
                 backgroundColor:
                     card.backgroundColor && display.backgroundColorVisible
@@ -39,10 +43,9 @@ const ViewStudySetCardGrid = ({ card, display, saveCards }: Props) => {
                 <GridCardSection>
                     {!contentOnly && (
                         <Typography
-                            variant="subtitle2"
+                            variant="body2"
                             component="p"
-                            color="primary"
-                            fontWeight={600}
+                            color="text.secondary"
                         >
                             {termLabel ?? t('create.term')}
                         </Typography>
@@ -73,10 +76,9 @@ const ViewStudySetCardGrid = ({ card, display, saveCards }: Props) => {
                 <GridCardSection>
                     {!contentOnly && (
                         <Typography
-                            variant="subtitle2"
+                            variant="body2"
                             component="p"
-                            color="primary"
-                            fontWeight={600}
+                            color="text.secondary"
                         >
                             {definitionLabel ?? t('create.definition')}
                         </Typography>
@@ -113,7 +115,7 @@ const ViewStudySetCardGrid = ({ card, display, saveCards }: Props) => {
                     }}
                 >
                     <Tooltip title={t('viewStudySet.playTts')} placement="top">
-                        <IconButton onClick={readAloud} size="small">
+                        <IconButton onClick={readAloud} sx={CARD_BUTTON_SX}>
                             <VolumeUp fontSize="small" />
                         </IconButton>
                     </Tooltip>
@@ -125,7 +127,7 @@ const ViewStudySetCardGrid = ({ card, display, saveCards }: Props) => {
                             aria-label={t('viewStudySet.markImportant')}
                             aria-pressed={!!card.important}
                             onClick={() => saveCards(toggleImportant(card))}
-                            size="small"
+                            sx={CARD_BUTTON_SX}
                         >
                             {card.important ? (
                                 <Star

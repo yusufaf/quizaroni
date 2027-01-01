@@ -632,22 +632,22 @@
         "achievements": "Conquistas"
     },
     "actions": {
-        "editStudySet": "Editar Conjunto de Estudo",
         "download": "Baixar",
         "manageNotifications": "Gerenciar Notificações",
-        "controlMenu": "Menu de Controle",
         "print": "Imprimir",
         "deleteStudySet": "Excluir Conjunto de Estudo",
         "duplicateStudySet": "Duplicar Conjunto de Estudo",
         "studySetSettings": "Configurações do Conjunto",
-        "share": "Compartilhar"
+        "share": "Compartilhar",
+        "edit": "Editar",
+        "more": "Mais",
+        "combineStudySets": "Combinar Conjuntos de Estudo"
     },
     "viewStudySet": {
         "saved": "Conjunto de estudo salvo",
         "backToStudySets": "Voltar para Seus Conjuntos de Estudo",
         "createdBy": "Criado por {{username}}",
         "offlineCopy": "Não foi possível conectar ao Quizaroni agora. Esta é a cópia deste conjunto salva neste dispositivo.",
-        "noLabelsSelected": "Nenhuma etiqueta selecionada",
         "manageLabels": "Gerenciar Etiquetas",
         "card_one": "Cartão",
         "card_other": "Cartões",
@@ -675,7 +675,6 @@
         "textColorDescription": "Se ativado, a cor do texto do termo/definição será aplicada e ficará visível.",
         "backgroundColorDescription": "Se ativado, a cor de fundo dos cartões será aplicada e ficará visível.",
         "contentOnlyDescription": "Se ativado, os botões e etiquetas de todos os cartões serão ocultados.",
-        "settingStatus": "{{label}}: {{status}}",
         "resetProgress": {
             "menuItem": "Redefinir progresso de estudo",
             "title": "Redefinir o progresso de estudo de \"{{title}}\"?",
@@ -683,7 +682,9 @@
             "confirm": "Redefinir progresso",
             "success": "Progresso de estudo redefinido",
             "error": "Não foi possível redefinir o progresso de estudo. Tente novamente."
-        }
+        },
+        "showMore": "Mostrar mais",
+        "showLess": "Mostrar menos"
     },
     "publicView": {
         "createdBy": "Criado por {{username}}",

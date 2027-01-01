@@ -7,8 +7,9 @@ import {
     CategoryTab,
     CategoryTabs,
     SortCardsDropdown,
+    SortControls,
 } from '../styles';
-import { SimpleFlexContainer } from 'styles/AppStyles';
+import { BoldTypography, SimpleFlexContainer } from 'styles/AppStyles';
 import {
     DEFAULT_CATEGORIES,
     SORT_DIRECTIONS,
@@ -18,7 +19,6 @@ import {
 import { SortDirection } from 'shared/types';
 import type { CardSortKey } from 'hooks/useSortViewCards';
 import {
-    Box,
     IconButton,
     InputAdornment,
     InputLabel,
@@ -28,15 +28,12 @@ import {
     ToggleButton,
     ToggleButtonGroup,
     Tooltip,
-    Typography,
 } from '@mui/material';
-import { alpha } from '@mui/material/styles';
 import {
     ArrowUpward,
     ArrowDownward,
     Category,
     Close,
-    CreditCard,
     Search,
     ViewList,
     ViewModule,
@@ -53,8 +50,10 @@ type Props = {
     setSelectedSort: Dispatch<SetStateAction<CardSortKey>>;
     viewMode: string;
     setViewMode: (viewMode: string) => void;
-    cardCount?: number;
+    cardCount: number;
     cardCountVisible?: boolean;
+    // Names the cards section. Without it there is no heading.
+    headingId?: string;
     searchTerm: string;
     setSearchTerm: Dispatch<SetStateAction<string>>;
 };
@@ -71,6 +70,7 @@ const ViewStudysetFilters = ({
     setViewMode,
     cardCount,
     cardCountVisible,
+    headingId,
     searchTerm,
     setSearchTerm,
 }: Props) => {
@@ -131,43 +131,28 @@ const ViewStudysetFilters = ({
     return (
         <CardFiltersContainer>
             <SimpleFlexContainer
-                style={{ gap: '0.5rem 1rem', flexWrap: 'wrap', minWidth: 0 }}
+                style={{
+                    gap: '0.25rem 0.875rem',
+                    flexWrap: 'wrap',
+                    minWidth: 0,
+                }}
             >
-                {cardCountVisible && (
-                    <Box
-                        sx={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.5rem',
-                            padding: '0.5rem 1rem',
-                            borderRadius: '1.5rem',
-                            backgroundColor: (theme) =>
-                                alpha(theme.palette.primary.main, 0.1),
-                            border: (theme) =>
-                                `0.0625rem solid ${alpha(theme.palette.primary.main, 0.3)}`,
-                            width: 'fit-content',
-                            flexShrink: 0,
-                        }}
+                {headingId && (
+                    <BoldTypography
+                        id={headingId}
+                        variant="h6"
+                        component="h2"
+                        sx={{ whiteSpace: 'nowrap' }}
                     >
-                        <CreditCard
-                            sx={{ color: 'primary.main', fontSize: '1.25rem' }}
-                        />
-                        <Typography
-                            variant="subtitle1"
-                            component="p"
-                            sx={{
-                                fontWeight: 600,
-                                color: 'text.primary',
-                            }}
-                        >
-                            {`${cardCount ?? 'N/A'} ${t('viewStudySet.card', { count: cardCount ?? 0 })}`}
-                        </Typography>
-                    </Box>
+                        {cardCountVisible
+                            ? `${cardCount} ${t('viewStudySet.card', { count: cardCount })}`
+                            : t('studysetSettings.cards')}
+                    </BoldTypography>
                 )}
                 {/* Where the row is too narrow, as on a phone, these get a
                     line of their own. */}
                 <SimpleFlexContainer
-                    style={{ gap: '1rem', minWidth: 0, maxWidth: '100%' }}
+                    style={{ gap: '0.25rem', minWidth: 0, maxWidth: '100%' }}
                 >
                     <CategoryTabs
                         value={selectedTab}
@@ -204,7 +189,7 @@ const ViewStudysetFilters = ({
                         endAdornment: searchTerm ? (
                             <InputAdornment position="end">
                                 <IconButton
-                                    size="small"
+                                    edge="end"
                                     aria-label={t('viewStudySet.clearSearch')}
                                     onClick={() => setSearchTerm('')}
                                 >
@@ -214,7 +199,7 @@ const ViewStudysetFilters = ({
                         ) : undefined,
                     }}
                 />
-                <SimpleFlexContainer style={{ minWidth: 0 }}>
+                <SortControls>
                     <IconButton
                         color="primary"
                         onClick={toggleSortDirection}
@@ -255,7 +240,6 @@ const ViewStudysetFilters = ({
                         onChange={handleViewModeChange}
                         value={viewMode}
                         size="small"
-                        sx={{ marginLeft: '1rem' }}
                     >
                         <ToggleButton
                             value={VIEWSET_LAYOUTS.LIST}
@@ -270,7 +254,7 @@ const ViewStudysetFilters = ({
                             <ViewModule />
                         </ToggleButton>
                     </ToggleButtonGroup>
-                </SimpleFlexContainer>
+                </SortControls>
             </CardControls>
         </CardFiltersContainer>
     );

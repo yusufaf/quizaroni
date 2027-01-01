@@ -5,10 +5,7 @@ const sources = import.meta.glob<string>(
         '/src/views/Footer/**/*.{ts,tsx}',
         '/src/views/Landing/**/*.{ts,tsx}',
         '/src/views/NavBar/**/*.{ts,tsx}',
-        '/src/views/ViewStudySet/AIChatPanel/**/*.{ts,tsx}',
-        '/src/views/ViewStudySet/NotesDrawer/**/*.{ts,tsx}',
-        '/src/views/ViewStudySet/SidePanel/**/*.{ts,tsx}',
-        '/src/views/ViewStudySet/StudyModesGrid/**/*.{ts,tsx}',
+        '/src/views/ViewStudySet/**/*.{ts,tsx}',
     ],
     { query: '?raw', import: 'default', eager: true }
 );
@@ -43,7 +40,7 @@ describe('design rules', () => {
 
     it('covers the redesigned screens', () => {
         expect(Object.keys(sources)).toContain(
-            '/src/views/ViewStudySet/StudyModesGrid/StudyModesGrid.tsx'
+            '/src/views/ViewStudySet/ViewStudySet.tsx'
         );
         expect(Object.keys(sources)).toContain(
             '/src/views/NavBar/NavStyles.tsx'
@@ -58,5 +55,11 @@ describe('design rules', () => {
         Object.entries(sources).filter(([path]) => !path.includes('.test.'))
     )('%s follows them', (_path, source) => {
         expect(broken(source)).toEqual([]);
+    });
+
+    it('leaves the set page flat', () => {
+        expect(sources['/src/views/ViewStudySet/styles.tsx']).not.toContain(
+            'boxShadow'
+        );
     });
 });

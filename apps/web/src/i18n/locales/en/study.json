@@ -90,8 +90,22 @@
         "caughtUpSubtitle": "Nothing is due and there are no new cards to learn.",
         "ratePrompt": "How well did you recall this?"
     },
+    "panel": {
+        "review": "Review",
+        "reviewCount_one": "Review {{count}} card",
+        "reviewCount_other": "Review {{count}} cards",
+        "noCards": "No cards in this study set",
+        "noImportant": "No important cards yet",
+        "noImportantHint": "Star cards in the All tab to study them here.",
+        "noCategoryHint": "Add cards to it in Manage Categories to study them here.",
+        "nextReview_one": "Next review: {{count}} card {{when}}",
+        "nextReview_other": "Next review: {{count}} cards {{when}}",
+        "nextReviewToday_one": "Next review: {{count}} card later today",
+        "nextReviewToday_other": "Next review: {{count}} cards later today"
+    },
     "mastery": {
         "label": "Card mastery",
+        "labelWholeSet": "Card mastery (whole set)",
         "new_one": "{{count}} new",
         "new_other": "{{count}} new",
         "learning_one": "{{count}} learning",

@@ -41,7 +41,7 @@ test('a recording is added to a card as a WAV that plays', async ({ page }) => {
     });
 
     await page.goto(`/view/${studysetUUID}`);
-    await page.getByRole('button', { name: 'Edit Study Set' }).click();
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await page
         .getByRole('button', { name: 'Add audio to term, card 1' })
         .click();

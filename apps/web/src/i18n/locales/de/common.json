@@ -631,22 +631,22 @@
         "achievements": "Erfolge"
     },
     "actions": {
-        "editStudySet": "Lernset bearbeiten",
         "download": "Herunterladen",
         "manageNotifications": "Benachrichtigungen verwalten",
-        "controlMenu": "Aktionsmenü",
         "print": "Drucken",
         "deleteStudySet": "Lernset löschen",
         "duplicateStudySet": "Lernset duplizieren",
         "studySetSettings": "Lernset-Einstellungen",
-        "share": "Teilen"
+        "share": "Teilen",
+        "edit": "Bearbeiten",
+        "more": "Mehr",
+        "combineStudySets": "Lernsets kombinieren"
     },
     "viewStudySet": {
         "saved": "Lernset gespeichert",
         "backToStudySets": "Zurück zu deinen Lernsets",
         "createdBy": "Erstellt von {{username}}",
         "offlineCopy": "Quizaroni ist gerade nicht erreichbar. Das ist die auf diesem Gerät gespeicherte Kopie dieses Lernsets.",
-        "noLabelsSelected": "Keine Labels ausgewählt",
         "manageLabels": "Labels verwalten",
         "card_one": "Karte",
         "card_other": "Karten",
@@ -674,7 +674,6 @@
         "textColorDescription": "Wenn aktiviert, wird die Textfarbe für Begriff und Definition angezeigt.",
         "backgroundColorDescription": "Wenn aktiviert, wird die Hintergrundfarbe der Karten angezeigt.",
         "contentOnlyDescription": "Wenn aktiviert, werden Schaltflächen und Labels auf allen Karten ausgeblendet.",
-        "settingStatus": "{{label}}: {{status}}",
         "resetProgress": {
             "menuItem": "Lernfortschritt zurücksetzen",
             "title": "Lernfortschritt für \"{{title}}\" zurücksetzen?",
@@ -682,7 +681,9 @@
             "confirm": "Fortschritt zurücksetzen",
             "success": "Lernfortschritt zurückgesetzt",
             "error": "Lernfortschritt konnte nicht zurückgesetzt werden. Versuche es erneut."
-        }
+        },
+        "showMore": "Mehr anzeigen",
+        "showLess": "Weniger anzeigen"
     },
     "publicView": {
         "createdBy": "Erstellt von {{username}}",

@@ -135,8 +135,10 @@ vi.mock('./ViewStudysetFilters/ViewStudysetFilters', async (importOriginal) => {
         },
     };
 });
+// The class page's.
 vi.mock('./StudyModesGrid/StudyModesGrid', () => ({ default: () => null }));
-vi.mock('./NotesDrawer/NotesDrawer', () => ({ default: () => null }));
+vi.mock('./StudyPanel/StudyPanel', () => ({ default: () => <h2>study panel</h2> }));
+vi.mock('./NotesDrawer/NotesDrawer', () => ({ default: () => <span>notes drawer</span> }));
 vi.mock('./AIChatPanel/AIChatPanel', () => ({ default: () => null }));
 vi.mock('hooks/useFooterOverlap', () => ({ default: () => {} }));
 vi.mock('components/ScrollToTopFab/ScrollToTopFab', () => ({
@@ -604,13 +606,102 @@ describe('ViewStudySet for your own set', () => {
         expect(publicCalls()).toHaveLength(0);
     });
 
-    it('has the title as its only h1, at its usual size', async () => {
+    describe('with its real filters', () => {
+        beforeEach(() => {
+            showRealFilters = true;
+        });
+        afterEach(() => {
+            showRealFilters = false;
+        });
+        const CARDS = [
+            { ...EMPTY_CARD, cardUUID: '1', term: 'Apple', categories: ['Fruit'] },
+        ];
+
+        it('has the title as its only h1, then the panel and the card count', async () => {
+            getStudyset = () =>
+                json(200, { studyset: ownedSet(ID1, { cards: CARDS }) });
+            renderView();
+            await screen.findByText('Owned set');
+            expect(
+                screen
+                    .getAllByRole('heading')
+                    .map((h) => [h.tagName, h.textContent])
+            ).toEqual([
+                ['H1', 'Owned set'],
+                ['H2', 'study panel'],
+                ['H2', '1 viewStudySet.card'],
+            ]);
+            expect(
+                screen.getByRole('region', { name: '1 viewStudySet.card' })
+            ).toBeTruthy();
+        });
+
+        it('keeps a heading for the cards when the count is turned off', async () => {
+            const set = ownedSet(ID1);
+            getStudyset = () =>
+                json(200, {
+                    studyset: {
+                        ...set,
+                        metadata: { ...set.metadata, cardCountVisible: false },
+                    },
+                });
+            renderView();
+            await screen.findByText('Owned set');
+            expect(
+                screen.getByRole('region', { name: 'studysetSettings.cards' })
+            ).toBeTruthy();
+        });
+
+        it('says which cards a tab studies', async () => {
+            getStudyset = () =>
+                json(200, {
+                    studyset: ownedSet(ID1, {
+                        cards: CARDS,
+                        categories: ['Fruit'],
+                    }),
+                });
+            renderView();
+            await screen.findByText('Owned set');
+            expect(screen.queryByText(/^study:scope/)).toBeNull();
+            fireEvent.click(
+                screen.getByRole('tab', { name: 'viewStudySet.important' })
+            );
+            expect(screen.getByText('study:scope.starred')).toBeTruthy();
+            fireEvent.click(screen.getByRole('tab', { name: 'Fruit' }));
+            expect(screen.getByText('study:scope.category')).toBeTruthy();
+        });
+    });
+
+    it('puts studying before the details, and the side panels before the cards', async () => {
+        getStudyset = () =>
+            json(200, {
+                studyset: ownedSet(ID1, {
+                    description: 'About fruit',
+                    cards: [{ ...EMPTY_CARD, cardUUID: '1', term: 'Apple' }],
+                }),
+            });
+        renderView();
+        const inOrder = [
+            await screen.findByText('Owned set'),
+            screen.getByText('study panel'),
+            screen.getByText('About fruit'),
+            screen.getByText('notes drawer'),
+            screen.getByText('Apple'),
+            screen.getByRole('button', { name: 'viewStudySet.updateCards' }),
+        ];
+        for (const [i, element] of inOrder.slice(1).entries()) {
+            expect(
+                inOrder[i]!.compareDocumentPosition(element) &
+                    Node.DOCUMENT_POSITION_FOLLOWING
+            ).toBeTruthy();
+        }
+    });
+
+    it('leaves Update Cards out of an empty set', async () => {
         getStudyset = () => json(200, { studyset: ownedSet(ID1) });
         renderView();
-        const h1 = await screen.findByRole('heading', { level: 1 });
-        await waitFor(() => expect(h1.textContent).toBe('Owned set'));
-        expect(h1.classList.contains('MuiTypography-h5')).toBe(true);
-        expect(screen.getAllByRole('heading')).toEqual([h1]);
+        await screen.findByText('Owned set');
+        expect(screen.queryByText('viewStudySet.updateCards')).toBeNull();
     });
 
     it('calls a set with a blank title untitled', async () => {

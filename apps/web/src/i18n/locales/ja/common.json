@@ -622,22 +622,22 @@
         "achievements": "実績"
     },
     "actions": {
-        "editStudySet": "学習セットを編集",
         "download": "ダウンロード",
         "manageNotifications": "通知の管理",
-        "controlMenu": "操作メニュー",
         "print": "印刷",
         "deleteStudySet": "学習セットを削除",
         "duplicateStudySet": "学習セットを複製",
         "studySetSettings": "学習セットの設定",
-        "share": "共有"
+        "share": "共有",
+        "edit": "編集",
+        "more": "その他",
+        "combineStudySets": "学習セットを組み合わせる"
     },
     "viewStudySet": {
         "saved": "学習セットを保存しました",
         "backToStudySets": "マイ学習セットに戻る",
         "createdBy": "作成者: {{username}}",
         "offlineCopy": "現在Quizaroniに接続できません。このデバイスに保存されたこの学習セットのコピーを表示しています。",
-        "noLabelsSelected": "ラベル未選択",
         "manageLabels": "ラベルの管理",
         "card_other": "カード",
         "noCardsCategory": "選択したカテゴリーに一致するカードがありません。",
@@ -663,7 +663,6 @@
         "textColorDescription": "有効にすると、用語と定義の文字色が適用・表示されます。",
         "backgroundColorDescription": "有効にすると、カードの背景色が適用・表示されます。",
         "contentOnlyDescription": "有効にすると、すべてのカードのボタンとラベルが非表示になります。",
-        "settingStatus": "{{label}}: {{status}}",
         "resetProgress": {
             "menuItem": "学習の進捗をリセット",
             "title": "「{{title}}」の学習の進捗をリセットしますか？",
@@ -671,7 +670,9 @@
             "confirm": "進捗をリセット",
             "success": "学習の進捗をリセットしました",
             "error": "学習の進捗をリセットできませんでした。もう一度お試しください。"
-        }
+        },
+        "showMore": "もっと見る",
+        "showLess": "表示を減らす"
     },
     "publicView": {
         "createdBy": "作成者: {{username}}",

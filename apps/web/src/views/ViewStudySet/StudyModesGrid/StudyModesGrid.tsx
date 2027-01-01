@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { ButtonBase, Tooltip, Box, Typography } from '@mui/material';
 import { LockOutlined } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
@@ -6,13 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import PastaShape from 'shared/components/PastaShape/PastaShape';
 import { STUDY_MODES } from 'shared/constants';
 import { useReviewCounts } from 'shared/hooks/useReviewCounts';
-import {
-    ALL_CARDS,
-    applyCardFilter,
-    cardFilterKey,
-    studyPath,
-    type StudyCardFilter,
-} from 'shared/utilities/studyCardFilter';
+import { studyPath } from 'shared/utilities/studyCardFilter';
 import { resolveStudySettings } from 'shared/utilities/studySettings';
 import { useStudySettingsStore } from 'state/stores/studySettings';
 import type { Card, StudyMode } from 'shared/types';
@@ -24,24 +17,11 @@ type Props = {
     studysetUUID: string;
     // The whole set's cards.
     cards: Card[];
-    // The set page's tab: study modes use only those cards (#424).
-    cardFilter?: StudyCardFilter;
 };
 
-const StudyModesGrid = ({
-    studysetUUID,
-    cards,
-    cardFilter = ALL_CARDS,
-}: Props) => {
+const StudyModesGrid = ({ studysetUUID, cards }: Props) => {
     const { t } = useTranslation('study');
     const navigate = useNavigate();
-    // The Review tile counts what Review would study from this tab (#428).
-    // Keyed on the filter's name: the filter object is new each render.
-    const filterKey = cardFilterKey(cardFilter);
-    const scopedCards = useMemo(
-        () => applyCardFilter(cards, cardFilter),
-        [cards, filterKey]
-    );
     const newLimit = useStudySettingsStore(
         (s) =>
             resolveStudySettings(s.byMode[STUDY_MODES.REVIEW])
@@ -49,14 +29,14 @@ const StudyModesGrid = ({
     );
     const counts = useReviewCounts(
         studysetUUID,
-        scopedCards,
+        cards,
         newLimit
     );
     const isDisabled = cards.length === 0;
 
     const handleModeClick = (modeId: StudyMode) => {
         if (isDisabled) return;
-        navigate(studyPath(studysetUUID, modeId, cardFilter));
+        navigate(studyPath(studysetUUID, modeId));
     };
 
     return (
@@ -139,20 +119,6 @@ const StudyModesGrid = ({
                     );
                 })}
             </StudyModeGrid>
-            {cardFilter.kind !== 'all' && (
-                <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{ mt: '0.75rem', textAlign: 'center' }}
-                >
-                    {cardFilter.kind === 'starred'
-                        ? t('scope.starred')
-                        : t('scope.category', {
-                              category: cardFilter.category,
-                          })}
-                </Typography>
-            )}
-            {/* The whole set, not the tab's cards (#429). */}
             {cards.length > 0 && (
                 <MasteryBreakdown studysetUUID={studysetUUID} cards={cards} />
             )}

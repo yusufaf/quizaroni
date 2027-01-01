@@ -90,8 +90,22 @@
         "caughtUpSubtitle": "No hay nada pendiente ni tarjetas nuevas por aprender.",
         "ratePrompt": "¿Qué tan bien lo recordaste?"
     },
+    "panel": {
+        "review": "Repasar",
+        "reviewCount_one": "Repasar {{count}} tarjeta",
+        "reviewCount_other": "Repasar {{count}} tarjetas",
+        "noCards": "No hay tarjetas en este set de estudio",
+        "noImportant": "Aún no hay tarjetas importantes",
+        "noImportantHint": "Marca tarjetas con una estrella en la pestaña Todos para estudiarlas aquí.",
+        "noCategoryHint": "Agrégalas en Administrar Categorías para estudiarlas aquí.",
+        "nextReview_one": "Próximo repaso: {{count}} tarjeta {{when}}",
+        "nextReview_other": "Próximo repaso: {{count}} tarjetas {{when}}",
+        "nextReviewToday_one": "Próximo repaso: {{count}} tarjeta más tarde hoy",
+        "nextReviewToday_other": "Próximo repaso: {{count}} tarjetas más tarde hoy"
+    },
     "mastery": {
         "label": "Dominio de tarjetas",
+        "labelWholeSet": "Dominio de tarjetas (set completo)",
         "new_one": "{{count}} nueva",
         "new_other": "{{count}} nuevas",
         "learning_one": "{{count}} en aprendizaje",

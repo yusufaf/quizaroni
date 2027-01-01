@@ -13,7 +13,7 @@ const SetChapterLink = ({ studyset }: { studyset: Studyset }) => {
     if (!current) return null;
     const { book, chapter } = current;
     return (
-        <Typography variant="body2" sx={{ mt: 1 }}>
+        <Typography variant="body2">
             <Link
                 component={RouterLink}
                 to={bookPath(book.slug)}

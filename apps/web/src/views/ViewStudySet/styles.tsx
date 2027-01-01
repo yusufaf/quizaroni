@@ -10,140 +10,127 @@ import {
     TextField,
     Typography,
 } from '@mui/material';
-import { styled } from '@mui/system';
-import { alpha } from '@mui/material/styles';
+import { styled } from '@mui/material/styles';
 import {
     BasePage,
     BoldTypography,
     SimpleFlexContainer,
     SpacedFlexContainer,
 } from 'styles/AppStyles';
+import { SET_PAGE_CONTAINER, wide } from './layout';
 
-export const ViewStudysetPage = styled(BasePage, {
-    shouldForwardProp: (prop) => prop !== 'viewMode',
-})<{
-    viewMode?: 'list' | 'grid';
-}>(({ viewMode = 'list', theme }) => ({
-    height: '100%',
+export const ViewStudysetPage = styled(BasePage)(({ theme }) => ({
     display: 'flex',
     flexDirection: 'column',
-    gap: viewMode === 'grid' ? '1.5rem' : '2rem',
-    // Fluid horizontal padding: comfortable on wide screens, tight on small
-    // ones. Overridden by the notes-drawer padding in ViewStudySet.tsx.
-    padding: '0 1rem 2rem 1rem',
-    [theme.breakpoints.up('sm')]: {
-        padding: '0 2rem 2rem 2rem',
-    },
-    [theme.breakpoints.up('lg')]: {
-        padding: '0 clamp(2rem, 8vw, 8rem) 2rem clamp(2rem, 8vw, 8rem)',
-    },
+    gap: '0.75rem',
+    marginTop: '0.5rem',
+    // The side gutters are set in ViewStudySet.tsx, from the side panels.
+    padding: '0 1rem 2rem',
     position: 'relative',
+    [theme.breakpoints.up('sm')]: {
+        gap: '0.875rem',
+        marginTop: '0.875rem',
+    },
 }));
 
-export const ViewFlashsetPaper = styled(Paper)({});
-
-// Wide enough for the set's info at full width with two study mode tiles beside
-// it.
-const SIDE_BY_SIDE = '@container (min-width: 44rem)';
-
-export const ViewStudysetContainer = styled('div')({
-    gridRow: '1',
-    // The header lays itself out by this width, which the notes and AI panels
-    // narrow without changing the viewport (#650).
-    containerType: 'inline-size',
-    minHeight: '20rem',
-    padding: '1rem 1.25rem',
-    borderRadius: '0.75rem',
+// Everything above the cards. Not the whole page: a container would become the
+// frame for the side panels' fixed tabs.
+export const SetTop = styled('div')({
+    ...SET_PAGE_CONTAINER,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 'inherit',
 });
 
-export const ViewStudysetHeader = styled('div')({
-    display: 'grid',
-    // Stack the info and study-modes sections on narrow screens; place them
-    // side by side once there is room so neither gets squeezed.
-    gridTemplateColumns: '1fr',
-    height: '100%',
-    gap: '1.5rem',
-    [SIDE_BY_SIDE]: {
-        gridTemplateColumns: 'minmax(18rem, 26rem) 1fr',
-        gap: '1rem',
-    },
+export const CardsSection = styled('section')({
+    ...SET_PAGE_CONTAINER,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 'inherit',
 });
 
-export const StudysetInfo = styled('div')(({ theme }) => ({
-    height: '100%',
-    overflowY: 'auto',
-    overflowX: 'hidden',
+export const TitleRow = styled('div')(({ theme }) => ({
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'flex-start',
-    position: 'relative',
-    // Divider sits below the info section when stacked, and to its right
-    // once the layout goes side by side.
-    paddingBottom: '1.25rem',
-    '&::after': {
-        content: '""',
-        position: 'absolute',
-        left: 0,
-        bottom: 0,
-        width: '100%',
-        height: '0.125rem',
-        background: `linear-gradient(
-            to right,
-            transparent 0%,
-            ${theme.palette.divider} 20%,
-            ${theme.palette.divider} 80%,
-            transparent 100%
-        )`,
-        borderRadius: '0.125rem',
-    },
-    [SIDE_BY_SIDE]: {
-        paddingRight: '1.25rem',
-        paddingBottom: 0,
-        '&::after': {
-            left: 'auto',
-            right: 0,
-            top: '10%',
-            bottom: 'auto',
-            height: '80%',
-            width: '0.125rem',
-            background: `linear-gradient(
-                to bottom,
-                transparent 0%,
-                ${theme.palette.divider} 20%,
-                ${theme.palette.divider} 80%,
-                transparent 100%
-            )`,
-        },
+    gap: '0.5rem',
+    [wide(theme)]: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '1.5rem',
     },
 }));
 
-export const StudysetDescription = styled(Typography)(({ theme }) => ({
-    flex: 1,
-    margin: '1rem 0',
-    maxHeight: '10rem',
-    overflowY: 'auto',
-    overflowX: 'hidden',
-    '&::-webkit-scrollbar': {
-        width: '0.5rem',
-    },
-    '&::-webkit-scrollbar-thumb': {
-        background: theme.palette.grey[500],
-        borderRadius: '0.25rem',
+export const SetTitle = styled(Typography)(({ theme }) => ({
+    minWidth: 0,
+    maxWidth: '100%',
+    lineHeight: 1.2,
+    overflowWrap: 'anywhere',
+    hyphens: 'auto',
+    [wide(theme)]: { fontSize: theme.typography.pxToRem(28) },
+})) as typeof Typography;
+
+/* Actions Section */
+export const ActionButtons = styled('div')(({ theme }) => ({
+    display: 'flex',
+    flexWrap: 'wrap',
+    flexShrink: 0,
+    maxWidth: '100%',
+    gap: '0.5rem',
+    '& .wide-only': { display: 'none' },
+    [wide(theme)]: {
+        '& .wide-only': { display: 'inline-flex' },
     },
 }));
 
-// A column, so the tiles fill the header's height and the caption and
-// mastery breakdown below them stay inside it instead of overflowing.
+export const ActionButton = styled(Button)(({ theme }) => ({
+    minWidth: '2.75rem',
+    minHeight: '2.75rem',
+    gap: '0.5rem',
+    padding: '0.25rem 0.75rem',
+    backgroundColor: theme.palette.background.paper,
+    '& .MuiButton-startIcon': { margin: 0 },
+    [wide(theme)]: { padding: '0.25rem 1rem' },
+}));
+
+/* Details */
+export const SetDetailsSection = styled('div')({
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.25rem',
+});
+
+export const DetailsRow = styled('div')(({ theme }) => ({
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: '0.25rem',
+    [wide(theme)]: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: '0.25rem 1.125rem',
+    },
+}));
+
+export const LabelsRow = styled('div')({
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: '0.25rem 0.5rem',
+    minWidth: 0,
+    '& .label': {
+        textDecoration: 'underline',
+        textUnderlineOffset: '0.1875rem',
+    },
+});
+
 export const StudyModesSection = styled('section')({
     display: 'flex',
     flexDirection: 'column',
-    // The tile grid picks its columns from this section's width, which the
-    // notes and AI panels narrow without changing the viewport (#529).
+    // The tile grid picks its columns from this section's width (#529).
     containerType: 'inline-size',
-    paddingLeft: 0,
-    [SIDE_BY_SIDE]: {
-        paddingLeft: '1.25rem',
-    },
 });
 
 export const StudyModeGrid = styled('div')({
@@ -225,6 +212,8 @@ export const StudyModeTitle = styled(BoldTypography)({
 
 export const CategoryTab = styled(Tab)({
     textTransform: 'none',
+    minWidth: '3rem',
+    padding: '0.75rem 0.625rem',
 });
 
 export const CategoryTabs = styled(Tabs)({
@@ -233,12 +222,15 @@ export const CategoryTabs = styled(Tabs)({
 });
 
 export const CardFiltersContainer = styled(SpacedFlexContainer)({
-    display: 'flex',
-    alignItems: 'center',
     // Wrap the filter groups onto a second row rather than overflowing when
     // there isn't enough horizontal space (e.g. drawer open / small screens).
     flexWrap: 'wrap',
-    gap: '0.75rem 1rem',
+    gap: '0.5rem 0.875rem',
+    '& .MuiIconButton-root, & .MuiToggleButton-root': {
+        minWidth: '2.75rem',
+        minHeight: '2.75rem',
+    },
+    '& .MuiInputBase-root': { minHeight: '2.75rem' },
 });
 
 // Search, sort and layout stay together when the filters wrap.
@@ -249,57 +241,44 @@ export const CardControls = styled('div')({
     minWidth: 0,
     alignItems: 'center',
     justifyContent: 'flex-end',
-    gap: '0.75rem 1rem',
+    gap: '0.5rem 1rem',
 });
 
 export const CardSearchField = styled(TextField)(({ theme }) => ({
-    flex: '1 1 12rem',
-    [theme.breakpoints.up('sm')]: {
+    flex: '1 1 100%',
+    '& .MuiInputBase-root': {
+        backgroundColor: theme.palette.background.paper,
+    },
+    [wide(theme)]: {
+        flex: '1 1 12rem',
         maxWidth: '20rem',
     },
 }));
 
-export const SortCardsDropdown = styled(FormControl)({
-    width: '14rem',
-});
-
-/* Actions Section */
-export const ActionButtonsRow = styled(Paper)(({ theme }) => ({
-    display: 'flex',
-    flexWrap: 'wrap',
-    maxWidth: '100%',
+export const SortControls = styled(SimpleFlexContainer)(({ theme }) => ({
+    flex: '1 1 auto',
     gap: '0.5rem',
-    borderRadius: '0.75rem',
-    padding: '0.25rem 0.5rem',
-    boxShadow:
-        theme.palette.mode === 'dark'
-            ? 'none'
-            : '0 0.125rem 0.5rem rgba(0, 0, 0, 0.06)',
-    border:
-        theme.palette.mode === 'light'
-            ? '1px solid rgba(0, 0, 0, 0.08)'
-            : 'none',
+    minWidth: 0,
+    [wide(theme)]: { flex: 'none' },
+}));
+
+export const SortCardsDropdown = styled(FormControl)(({ theme }) => ({
+    flex: '1 1 0',
+    minWidth: 0,
+    '& .MuiInputBase-root': {
+        backgroundColor: theme.palette.background.paper,
+    },
+    [wide(theme)]: { flex: 'none', width: '12.5rem' },
 }));
 
 /* Cards */
 
+// The theme gives a card its border.
 export const ViewFlashsetCard = styled(Card)(({ theme }) => ({
-    padding: '1rem 1.25rem 1.25rem 1.25rem',
+    padding: '0.5rem 0.5rem 1rem 1rem',
     borderRadius: '0.75rem',
-    transition: 'all 0.2s ease',
-    boxShadow:
-        theme.palette.mode === 'dark'
-            ? `0 0.25rem 0.75rem ${alpha(theme.palette.primary.main, 0.15)}`
-            : '0 0.25rem 1rem rgba(0, 0, 0, 0.08), 0 0.125rem 0.5rem rgba(0, 0, 0, 0.04)',
-    border:
-        theme.palette.mode === 'light'
-            ? '1px solid rgba(0, 0, 0, 0.06)'
-            : 'none',
-    '&:hover': {
-        boxShadow:
-            theme.palette.mode === 'dark'
-                ? `0 0.375rem 1rem ${alpha(theme.palette.primary.main, 0.25)}`
-                : `0 0.5rem 1.5rem ${alpha(theme.palette.primary.main, 0.12)}, 0 0.25rem 0.75rem rgba(0, 0, 0, 0.08)`,
+    [theme.breakpoints.up('sm')]: {
+        padding: '0.75rem 1rem 1.25rem 1.25rem',
     },
 }));
 
@@ -316,7 +295,11 @@ export const CategoryChip = styled(Chip)({
     maxWidth: '10rem',
 });
 
+export const CARD_BUTTON_SX = { width: '2.75rem', height: '2.75rem' } as const;
+
 export const ViewFlashCardActions = styled('div')({
+    display: 'flex',
+    flexShrink: 0,
     marginLeft: 'auto',
 });
 
@@ -324,8 +307,7 @@ export const ViewCardContainer = styled('div')(({ theme }) => ({
     display: 'flex',
     // Stack term/definition on small screens so neither column gets crushed.
     flexDirection: 'column',
-    gap: '1.5rem',
-    marginTop: '0.5rem',
+    gap: '0.625rem',
     [theme.breakpoints.up('sm')]: {
         flexDirection: 'row',
         gap: '3rem',
@@ -349,12 +331,11 @@ export const NoCardsMessage = styled(BoldTypography)({});
 export const UpdateCardsButton = styled(Button)(({ theme }) => ({
     alignSelf: 'center',
     width: '100%',
-    maxWidth: '20rem',
-    minWidth: '12rem',
-    textTransform: 'none',
-    fontSize: '1rem',
-    [theme.breakpoints.up('md')]: {
-        width: '25%',
+    minHeight: '2.75rem',
+    backgroundColor: theme.palette.background.paper,
+    [theme.breakpoints.up('sm')]: {
+        width: 'auto',
+        minWidth: '13.75rem',
     },
 }));
 
@@ -369,28 +350,13 @@ export const ViewCardsGridContainer = styled('div')({
     display: 'grid',
     // min() keeps a single column from overflowing on very narrow screens.
     gridTemplateColumns: 'repeat(auto-fill, minmax(min(18rem, 100%), 1fr))',
-    gap: '1.5rem',
+    gap: '0.875rem',
 });
 
-export const ViewGridCard = styled(Card)(({ theme }) => ({
+export const ViewGridCard = styled(Card)({
     padding: '1rem',
     borderRadius: '0.75rem',
-    transition: 'all 0.2s ease',
-    boxShadow:
-        theme.palette.mode === 'dark'
-            ? `0 0.25rem 0.75rem ${alpha(theme.palette.primary.main, 0.15)}`
-            : '0 0.25rem 1rem rgba(0, 0, 0, 0.08), 0 0.125rem 0.5rem rgba(0, 0, 0, 0.04)',
-    border:
-        theme.palette.mode === 'light'
-            ? '1px solid rgba(0, 0, 0, 0.06)'
-            : 'none',
-    '&:hover': {
-        boxShadow:
-            theme.palette.mode === 'dark'
-                ? `0 0.375rem 1rem ${alpha(theme.palette.primary.main, 0.25)}`
-                : `0 0.5rem 1.5rem ${alpha(theme.palette.primary.main, 0.12)}, 0 0.25rem 0.75rem rgba(0, 0, 0, 0.08)`,
-    },
-}));
+});
 
 export const GridCardContent = styled('div')({
     display: 'flex',

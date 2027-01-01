@@ -90,8 +90,22 @@
         "caughtUpSubtitle": "Rien à réviser et aucune nouvelle carte à apprendre.",
         "ratePrompt": "Dans quelle mesure vous en êtes-vous souvenu ?"
     },
+    "panel": {
+        "review": "Réviser",
+        "reviewCount_one": "Réviser {{count}} carte",
+        "reviewCount_other": "Réviser {{count}} cartes",
+        "noCards": "Aucune carte dans cette liste d'étude",
+        "noImportant": "Aucune carte importante pour l'instant",
+        "noImportantHint": "Ajoutez une étoile à des cartes dans l'onglet Toutes pour les étudier ici.",
+        "noCategoryHint": "Ajoutez-en dans Gérer les catégories pour les étudier ici.",
+        "nextReview_one": "Prochaine révision : {{count}} carte {{when}}",
+        "nextReview_other": "Prochaine révision : {{count}} cartes {{when}}",
+        "nextReviewToday_one": "Prochaine révision : {{count}} carte plus tard aujourd'hui",
+        "nextReviewToday_other": "Prochaine révision : {{count}} cartes plus tard aujourd'hui"
+    },
     "mastery": {
         "label": "Maîtrise des cartes",
+        "labelWholeSet": "Maîtrise des cartes (toute la liste)",
         "new_one": "{{count}} nouvelle",
         "new_other": "{{count}} nouvelles",
         "learning_one": "{{count}} en apprentissage",

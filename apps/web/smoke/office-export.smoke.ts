@@ -33,8 +33,13 @@ test('a set downloads as Excel, Word and PowerPoint files', async ({
         },
     });
 
+    const openDownload = async () => {
+        await page.getByRole('button', { name: 'More', exact: true }).click();
+        await page.getByRole('menuitem', { name: 'Download' }).click();
+    };
+
     await page.goto(`/view/${studyset.studysetUUID}`);
-    await page.getByRole('button', { name: 'Download', exact: true }).click();
+    await openDownload();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('combobox').click();
     await page.getByRole('option', { name: 'Excel (.xlsx)' }).click();
@@ -57,7 +62,7 @@ test('a set downloads as Excel, Word and PowerPoint files', async ({
         expect(source).toContain(text);
     }
 
-    await page.getByRole('button', { name: 'Download', exact: true }).click();
+    await openDownload();
     await dialog.getByRole('combobox').click();
     await page.getByRole('option', { name: 'Word (.docx)' }).click();
     const [word] = await Promise.all([
@@ -72,7 +77,7 @@ test('a set downloads as Excel, Word and PowerPoint files', async ({
         expect(documentXml).toContain(text);
     }
 
-    await page.getByRole('button', { name: 'Download', exact: true }).click();
+    await openDownload();
     await dialog.getByRole('combobox').click();
     await page.getByRole('option', { name: 'PowerPoint (.pptx)' }).click();
     const [slides] = await Promise.all([

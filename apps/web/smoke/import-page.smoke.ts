@@ -435,7 +435,8 @@ test('an Anki review schedule comes along when chosen', async ({ page }) => {
     await page.getByRole('button', { name: 'Create set' }).click();
     await expect(page).toHaveURL(/\/view\/[0-9a-f-]{36}$/);
 
-    const review = page.getByRole('button', { name: /^1 card due/ });
+    const review = page.getByRole('button', { name: /^Review \d+ cards?$/ });
+    await expect(page.getByText('1 card due', { exact: true })).toBeVisible();
     await expect(review).toBeVisible();
     await page.reload();
     await expect(review).toBeVisible();

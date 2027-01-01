@@ -34,9 +34,6 @@
     "hardcoded: GitHub": 2,
     "hardcoded: LinkedIn": 2
   },
-  "src/views/Landing/sections/Hero.tsx": {
-    "concatenation: Avoid splitting text across multiple translations (<Trans> or t()). Use a single translation with placeholders instead.": 1
-  },
   "src/views/NavBar/NavBar.tsx": {
     "hardcoded: Quizaroni": 1
   },
@@ -76,7 +73,6 @@
   },
   "src/views/ViewStudySet/NotesDrawer/NotesDrawer.tsx": {
     "hardcoded: No notes found": 1,
-    "hardcoded: Search notes...": 1,
     "hardcoded: Try a different search term": 1
   },
   "src/views/ViewStudySet/StudysetSettings/FormatTerminologies.tsx": {

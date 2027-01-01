@@ -29,10 +29,13 @@ const card = (cardUUID: string): Card => ({
 const CARDS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].map(card);
 const counts = vi.mocked(useMasteryCounts);
 
-const renderBreakdown = (cards: Card[] = CARDS) =>
+const renderBreakdown = (
+    cards: Card[] = CARDS,
+    props: { wholeSetLabel?: boolean; reserveSpace?: boolean } = {}
+) =>
     render(
         <ThemeProvider theme={createLightTheme()}>
-            <MasteryBreakdown studysetUUID="A" cards={cards} />
+            <MasteryBreakdown studysetUUID="A" cards={cards} {...props} />
         </ThemeProvider>
     );
 
@@ -100,5 +103,22 @@ describe('MasteryBreakdown (#429)', () => {
         counts.mockReturnValue({ new: 0, learning: 0, review: 0, mastered: 0 });
         const { container } = renderBreakdown([]);
         expect(container.firstChild).toBeNull();
+    });
+
+    it('can say that it covers the whole set', () => {
+        counts.mockReturnValue({ new: 6, learning: 0, review: 0, mastered: 0 });
+        renderBreakdown(CARDS, { wholeSetLabel: true });
+        expect(
+            screen.getByRole('list', { name: 'mastery.labelWholeSet' })
+        ).toBeTruthy();
+    });
+
+    it('can keep the height it loaded at', () => {
+        counts.mockReturnValue({ new: 6, learning: 0, review: 0, mastered: 0 });
+        const { container } = renderBreakdown(CARDS, { reserveSpace: true });
+        const [shown, hidden] = container.querySelectorAll('ul');
+        expect(shown?.getAttribute('role')).toBe('list');
+        expect(hidden && getComputedStyle(hidden).visibility).toBe('hidden');
+        expect(screen.getAllByRole('list')).toHaveLength(1);
     });
 });

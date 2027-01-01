@@ -36,7 +36,6 @@ import {
     ViewFlashsetCard,
     ViewGridCard,
 } from 'views/ViewStudySet/styles';
-import ViewStudysetFilters from 'views/ViewStudySet/ViewStudysetFilters/ViewStudysetFilters';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k }),
@@ -226,29 +225,6 @@ const CASES: [
     ['ViewStudySet.StudyModePaper', () => <StudyModePaper />],
     ['ViewStudySet.ViewFlashsetCard', () => <ViewFlashsetCard />],
     ['ViewStudySet.ViewGridCard', () => <ViewGridCard />],
-    [
-        'ViewStudysetFilters.countPill',
-        () => (
-            <ViewStudysetFilters
-                searchTerm=""
-                setSearchTerm={noop}
-                selectedTab="all"
-                setSelectedTab={noop}
-                categories={undefined}
-                sortDirection="asc"
-                setSortDirection={noop}
-                selectedSort="term"
-                setSelectedSort={noop}
-                viewMode="list"
-                setViewMode={noop}
-                cardCount={3}
-                cardCountVisible
-            />
-        ),
-        (c) =>
-            c.querySelector('[data-testid="CreditCardIcon"]')?.parentElement ??
-            null,
-    ],
 ];
 
 describe.each([

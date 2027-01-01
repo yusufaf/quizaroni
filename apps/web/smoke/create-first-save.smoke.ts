@@ -59,18 +59,15 @@ test('a set keeps its languages', async ({ page }) => {
     await expect(page).toHaveURL(/\/view\/[0-9a-f-]{36}$/);
 
     await page.reload();
-    await page
-        .getByRole('button', { name: 'Study Set Settings', exact: true })
-        .click();
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Study Set Settings' }).click();
     await expect(term).toHaveText('Spanish');
     await definition.click();
     await page.getByRole('option', { name: 'English', exact: true }).click();
     await expect(definition).toHaveText('English');
     await page.getByRole('button', { name: 'close', exact: true }).click();
 
-    await page
-        .getByRole('button', { name: 'Edit Study Set', exact: true })
-        .click();
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await expect(term).toHaveText('Spanish');
     await page.getByRole('button', { name: 'Swap All' }).click();
     await expect(term).toHaveText('English');

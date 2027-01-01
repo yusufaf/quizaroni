@@ -17,6 +17,7 @@ import { useTheme } from 'theme/useTheme';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
+    CARD_BUTTON_SX,
     CategoryChip,
     CategoryChips,
     ViewCardContainer,
@@ -84,7 +85,6 @@ const CardBody = memo(function CardBody({
 
     return (
         <ViewFlashsetCard
-            elevation={6}
             sx={{
                 backgroundColor:
                     card.backgroundColor && display.backgroundColorVisible
@@ -95,7 +95,7 @@ const CardBody = memo(function CardBody({
             {!contentOnly && (
                 <SimpleFlexContainer>
                     {indexVisible && (
-                        <BoldTypography variant="h5" component="h2">
+                        <BoldTypography variant="h6" component="h3">
                             {cardLabel} <CardNumber />
                         </BoldTypography>
                     )}
@@ -123,6 +123,7 @@ const CardBody = memo(function CardBody({
                                 {...attributes}
                                 {...listeners}
                                 sx={{
+                                    ...CARD_BUTTON_SX,
                                     cursor: isDragging ? 'grabbing' : 'grab',
                                 }}
                             >
@@ -133,7 +134,10 @@ const CardBody = memo(function CardBody({
                             title={t('common:viewStudySet.playTts')}
                             placement="top"
                         >
-                            <IconButton onClick={readAloud}>
+                            <IconButton
+                                onClick={readAloud}
+                                sx={CARD_BUTTON_SX}
+                            >
                                 <VolumeUp />
                             </IconButton>
                         </Tooltip>
@@ -142,7 +146,10 @@ const CardBody = memo(function CardBody({
                                 title={t('aiChat.actions.explainCard')}
                                 placement="top"
                             >
-                                <IconButton onClick={explainWithAI}>
+                                <IconButton
+                                    onClick={explainWithAI}
+                                    sx={CARD_BUTTON_SX}
+                                >
                                     <Forum />
                                 </IconButton>
                             </Tooltip>
@@ -157,6 +164,7 @@ const CardBody = memo(function CardBody({
                                 )}
                                 aria-pressed={!!card.important}
                                 onClick={() => saveCards(toggleImportant(card))}
+                                sx={CARD_BUTTON_SX}
                             >
                                 {card.important ? (
                                     <Star
@@ -176,7 +184,11 @@ const CardBody = memo(function CardBody({
             <ViewCardContainer>
                 <ViewCardInfo>
                     {!contentOnly && (
-                        <Typography variant="h6" component="p" color="primary">
+                        <Typography
+                            variant="body2"
+                            component="p"
+                            color="text.secondary"
+                        >
                             {termLabel ?? t('common:create.term')}
                         </Typography>
                     )}
@@ -205,7 +217,11 @@ const CardBody = memo(function CardBody({
                 </ViewCardInfo>
                 <ViewCardInfo>
                     {!contentOnly && (
-                        <Typography variant="h6" component="p" color="primary">
+                        <Typography
+                            variant="body2"
+                            component="p"
+                            color="text.secondary"
+                        >
                             {definitionLabel ?? t('common:create.definition')}
                         </Typography>
                     )}

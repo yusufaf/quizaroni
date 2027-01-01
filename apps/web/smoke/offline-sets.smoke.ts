@@ -317,7 +317,7 @@ test.describe('progress reset', () => {
         await expect(title).toBeVisible();
         await expect(page.getByText(OFFLINE_NOTICE)).toBeVisible();
 
-        await page.getByRole('button', { name: 'Control Menu' }).click();
+        await page.getByRole('button', { name: 'More', exact: true }).click();
         await page
             .getByRole('menuitem', { name: 'Reset study progress' })
             .click();

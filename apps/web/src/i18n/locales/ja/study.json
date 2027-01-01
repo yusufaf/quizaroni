@@ -88,8 +88,19 @@
         "caughtUpSubtitle": "復習期限のカードも新しいカードもありません。",
         "ratePrompt": "どのくらい思い出せましたか？"
     },
+    "panel": {
+        "review": "復習する",
+        "reviewCount_other": "{{count}}枚を復習する",
+        "noCards": "この学習セットにはカードがありません",
+        "noImportant": "重要なカードはまだありません",
+        "noImportantHint": "「すべて」タブでカードに星を付けると、ここで学習できます。",
+        "noCategoryHint": "「カテゴリーの管理」でカードを追加すると、ここで学習できます。",
+        "nextReview_other": "次の復習: {{when}}、{{count}}枚",
+        "nextReviewToday_other": "次の復習: 今日このあと、{{count}}枚"
+    },
     "mastery": {
         "label": "習熟度",
+        "labelWholeSet": "習熟度（セット全体）",
         "new_other": "新規: {{count}}枚",
         "learning_other": "学習中: {{count}}枚",
         "mastered_other": "習得済み: {{count}}枚"

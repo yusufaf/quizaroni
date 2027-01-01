@@ -16,7 +16,7 @@ export const SidePanelTriggers = styled('div')(({ theme }) => ({
         padding: 'calc(0.5rem + env(safe-area-inset-top, 0px)) 0 0.5rem',
         // One line in every language, so triggersScrollPadding holds: the
         // longer second label gives way.
-        '& > button': { minWidth: 0 },
+        '& > button': { minWidth: 0, minHeight: '2.75rem' },
         '& > button:first-of-type': { flexShrink: 0 },
         '& .label': {
             overflow: 'hidden',

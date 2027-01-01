@@ -6,15 +6,17 @@ type Props = {
     name: PastaShapeName;
     /** Width and height, as any CSS length. */
     size?: string;
+    /** Out of 48, the width of the drawing. */
+    strokeWidth?: string;
 };
 
 /** Decoration only: the control or text beside it carries the name. */
-const PastaShape = ({ name, size = '3rem' }: Props) => (
+const PastaShape = ({ name, size = '3rem', strokeWidth = '2.4' }: Props) => (
     <Box
         component="svg"
         viewBox="0 0 48 48"
         fill="none"
-        strokeWidth="2.4"
+        strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"

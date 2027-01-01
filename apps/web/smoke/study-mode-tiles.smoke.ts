@@ -76,7 +76,7 @@ const brokenWords = (page: Page) =>
 const expectWholeWords = async (page: Page, where: string) => {
     await expect
         .poll(async () => (await brokenWords(page)).titles, { message: where })
-        .toBe(5);
+        .toBe(4);
     expect((await brokenWords(page)).broken, where).toEqual([]);
 };
 
