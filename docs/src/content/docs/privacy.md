@@ -25,7 +25,7 @@ If the person who runs quizaroni.com learns that a child under 13 has an account
 - **Your studying:** your review schedule, streaks, goals, achievements and how often you studied each set. Your individual answers stay in your browser.
 - **Invites:** if someone invited you by email, the invite keeps the address it was sent to.
 - **Reports:** if you report a public set, your account, the reason and anything you write.
-- **Image reports:** if you report an image from image search, your account, which image it was and when.
+- **Image reports:** if you're the first to report an image from image search, your account, which image it was and when.
 - **Bans:** if the person who runs quizaroni.com bans your account, when that happened.
 - **Server logs:** a line with your account ID if the person who runs quizaroni.com bans, unbans or deletes your account. If they hide your public sets, the IDs of those sets too.
 
@@ -75,7 +75,7 @@ Searching for free images while you edit a card isn't turned on at quizaroni.com
 - The words you search for go through the Quizaroni server to [Wikimedia Commons](https://commons.wikimedia.org). Wikimedia sees the server's address, not yours, and isn't told who is searching.
 - Your browser loads the previews directly from Wikimedia, so Wikimedia receives your IP address and your browser's details, as it would from any site you visit. It isn't told which Quizaroni page you're on. The [Wikimedia Foundation's privacy policy](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy) then applies.
 - If you add an image to a card, the Quizaroni server downloads it and stores a copy with your set, along with its author and license.
-- Quizaroni doesn't save your searches to your account or write them to its logs. The server keeps recent searches and their results in memory, without your name or account, so it can answer the same search again.
+- Quizaroni doesn't save your searches to your account. If a search fails because the server is down or restarting, its error log can include the words and your IP address. The server also keeps recent searches and their results in memory, without your name or account, so it can answer the same search again.
 
 ## Usage statistics
 
@@ -102,13 +102,13 @@ Quizaroni uses cookies to sign you in, keep you signed in and remember the resul
 - **Wikimedia** is involved only if you use image search, once it's turned on.
 - **Porkbun** forwards emails sent to privacy@quizaroni.com.
 
-When you sign up, the person who runs quizaroni.com gets an email with your name, email address and how you signed up. If you send feedback from the app, they get your message with your name, email address and account ID, so they can reply. If you report a set, they get its title, your reason and anything you wrote. If you report an image from image search, they get a link to the image and the time, but not who reported it.
+When you sign up, the person who runs quizaroni.com gets an email with your name, email address and how you signed up. If you send feedback from the app, they get your message with your name, email address and account ID, so they can reply. If you report a set, they get its title, your reason and anything you wrote. When an image from image search is first reported, they get a link to it and the time, but not who reported it.
 
 Your data may also be shared if the law requires it.
 
 ## Download or delete your data
 
-- **Download:** go to **Profile**, open the **Account** tab and select **Download Data**. Tick **Include studysets in the download** to add your sets. The file has your profile, settings, streaks and achievements, but not everything listed above: images, audio, your review schedule and your sign-ins are left out. To get a copy of those, email [privacy@quizaroni.com](mailto:privacy@quizaroni.com).
+- **Download:** go to **Profile**, open the **Account** tab and select **Download Data**. Tick **Include studysets in the download** to add your sets. The file has your profile, settings, streaks and achievements, but not everything listed above: images, audio, your review schedule, your sign-ins and your reports are left out. To get a copy of those, email [privacy@quizaroni.com](mailto:privacy@quizaroni.com).
 - **Delete:** in the same tab, select **Delete Account**. This deletes your account, study sets, progress and any Drive backup connection.
 
 If the person who runs quizaroni.com deletes your account, for example because you asked by email, the same data is deleted. They can't reach the copy in your browser: to remove it, clear the site data for quizaroni.com there.
