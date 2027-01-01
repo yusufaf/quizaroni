@@ -13,7 +13,7 @@ export default defineConfig({
     base: '/',
     integrations: [
         starlight({
-            title: 'Quizaroni',
+            title: 'Quizaroni Docs',
             description:
                 'Guides for Quizaroni, a free flashcard and quiz study app: studying with it, and running your own server.',
             logo: { src: './src/assets/logo.webp', alt: '' },
