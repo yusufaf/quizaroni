@@ -27,7 +27,7 @@ If the person who runs quizaroni.com learns that a child under 13 has an account
 - **Reports:** if you report a public set, your account, the reason and anything you write.
 - **Image reports:** if you're the first to report an image from image search, your account, which image it was and when.
 - **Bans:** if the person who runs quizaroni.com bans your account, when that happened.
-- **Server logs:** a line with your account ID if the person who runs quizaroni.com bans, unbans or deletes your account. If they hide your public sets, the IDs of those sets too.
+- **Server logs:** a line with your account ID if the person who runs quizaroni.com bans, unbans or deletes your account. If they hide your public sets, the IDs of those sets too. If a request can't be completed, for example while the server restarts, the error log can include your IP address, your browser's details and the address requested, which can contain what you searched for or the code in a link you opened.
 
 Classes are turned off on quizaroni.com, so this policy doesn't cover them.
 
@@ -75,7 +75,7 @@ Searching for free images while you edit a card isn't turned on at quizaroni.com
 - The words you search for go through the Quizaroni server to [Wikimedia Commons](https://commons.wikimedia.org). Wikimedia sees the server's address, not yours, and isn't told who is searching.
 - Your browser loads the previews directly from Wikimedia, so Wikimedia receives your IP address and your browser's details, as it would from any site you visit. It isn't told which Quizaroni page you're on. The [Wikimedia Foundation's privacy policy](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy) then applies.
 - If you add an image to a card, the Quizaroni server downloads it and stores a copy with your set, along with its author and license.
-- Quizaroni doesn't save your searches to your account. If a search fails because the server is down or restarting, its error log can include the words and your IP address. The server also keeps recent searches and their results in memory, without your name or account, so it can answer the same search again.
+- Quizaroni doesn't save your searches to your account. They're logged only if a request fails, as described under [What is stored](#what-is-stored). The server keeps recent searches and their results in memory, without your name or account, so it can answer the same search again.
 
 ## Usage statistics
 
@@ -115,7 +115,7 @@ If the person who runs quizaroni.com deletes your account, for example because y
 
 If your account is banned, you can't sign in to do this yourself. Email [privacy@quizaroni.com](mailto:privacy@quizaroni.com) to get a copy of your data or have it deleted.
 
-Your data is kept until you or the person who runs quizaroni.com deletes it. Deleted data can remain in server backups until those are replaced or removed. If you reported an image from image search, the report stays without your account on it. Copies that other people made of sets you published or shared by link, emails already sent, files in your Google Drive and the address on an invite you received aren't deleted.
+Your data is kept until you or the person who runs quizaroni.com deletes it. Deleted data can remain in server backups until those are replaced or removed. Server logs are kept until newer entries replace them, also after you delete your account. If you reported an image from image search, the report stays without your account on it. Copies that other people made of sets you published or shared by link, emails already sent, files in your Google Drive and the address on an invite you received aren't deleted.
 
 ## Changes and questions
 
