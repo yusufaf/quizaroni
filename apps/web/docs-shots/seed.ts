@@ -14,8 +14,16 @@ type SeedCard = {
     mastered?: boolean;
 };
 
-export const signIn = (page: Page) =>
-    signInOrSignUp(page, { email: 'sam@example.com', name: 'Sam Rivera' });
+/**
+ * Signs in as Sam, who has whatever sets the file already made. Pass another
+ * `login` for an account of its own, where only its sets show.
+ */
+export async function signIn(page: Page, login = 'sam', name = 'Sam Rivera') {
+    // An address per account: sign-ups and session checks are limited by it.
+    const host = [...login].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 250;
+    await page.setExtraHTTPHeaders({ 'x-forwarded-for': `192.0.2.${host}` });
+    await signInOrSignUp(page, { email: `${login}@example.com`, name });
+}
 
 /** Makes a set with its review progress, and returns its id. */
 export async function createSet(
@@ -104,5 +112,43 @@ export const CAPITALS = {
         { term: 'Kenya', definition: 'Nairobi' },
         { term: 'Canada', definition: 'Ottawa' },
         { term: 'Peru', definition: 'Lima' },
+    ],
+} satisfies Parameters<typeof createSet>[1];
+
+export const BIOLOGY = {
+    title: 'Cell biology',
+    description: 'Parts of the cell and what they do',
+    labels: ['Biology'],
+    categories: ['Organelles', 'Transport'],
+    cards: [
+        {
+            term: 'Mitochondrion',
+            definition: 'Makes most of the energy a cell uses',
+            categories: ['Organelles'],
+            due: -1,
+        },
+        {
+            term: 'Ribosome',
+            definition: 'Builds proteins',
+            categories: ['Organelles'],
+            due: -1,
+        },
+        {
+            term: 'Nucleus',
+            definition: "Holds the cell's DNA",
+            categories: ['Organelles'],
+            due: 3,
+        },
+        {
+            term: 'Diffusion',
+            definition: 'Movement from high to low concentration',
+            categories: ['Transport'],
+            due: 5,
+        },
+        {
+            term: 'Osmosis',
+            definition: 'Diffusion of water through a membrane',
+            categories: ['Transport'],
+        },
     ],
 } satisfies Parameters<typeof createSet>[1];

@@ -17,6 +17,8 @@ Under **Appearance**:
 - **Light Theme** and **Dark Theme**: the theme to use in each mode. There are Quizaroni's own themes plus Catppuccin, Nord, Dracula, Gruvbox, Tokyo Night, Rosé Pine, Solarized, and high-contrast and OLED black themes.
 - **Accent Color**: for themes that offer more than one.
 
+![Appearance: Theme Mode is set to System, and Quizaroni Light is ticked under Light Theme.](../../../assets/guide/appearance.png)
+
 The sun and moon button in the top bar switches between your light and dark theme.
 
 ### Language

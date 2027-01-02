@@ -35,6 +35,39 @@ export const DETAIL = { width: 960, height: 1400 };
 async function settle(page: Page) {
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator('.Toastify__toast')).toHaveCount(0);
+    // The same dates every day.
+    await page.evaluate(() => {
+        const texts = document.createTreeWalker(document.body, 4);
+        while (texts.nextNode()) {
+            const text = texts.currentNode;
+            const fixed = text.nodeValue!.replace(
+                /\d+\/\d+\/\d{4},? \d+:\d+ [AP]M/g,
+                '9/14/2026 04:30 PM'
+            );
+            if (fixed !== text.nodeValue) text.nodeValue = fixed;
+        }
+    });
+}
+
+const boxesOf = (subjects: Locator[]) =>
+    Promise.all(
+        subjects.map(async (subject) => (await subject.boundingBox())!)
+    );
+
+/** Where the subjects are once menus and dialogs have stopped moving. */
+async function restingBoxes(page: Page, subjects: Locator[]) {
+    let last = '';
+    await expect
+        .poll(
+            async () => {
+                const before = last;
+                last = JSON.stringify(await boxesOf(subjects));
+                return last === before;
+            },
+            { intervals: [150] }
+        )
+        .toBe(true);
+    return boxesOf(subjects);
 }
 
 /** The whole window. Small in the docs column, so only to show where things are. */
@@ -54,9 +87,7 @@ export async function detailShot(
     { width = 760, pad = 24 } = {}
 ) {
     await settle(page);
-    const boxes = await Promise.all(
-        subjects.map(async (subject) => (await subject.boundingBox())!)
-    );
+    const boxes = await restingBoxes(page, subjects);
     const left = Math.min(...boxes.map((b) => b.x));
     const right = Math.max(...boxes.map((b) => b.x + b.width));
     const top = Math.min(...boxes.map((b) => b.y));

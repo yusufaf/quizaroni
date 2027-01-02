@@ -25,11 +25,15 @@ If your server has [language courses](/guide/textbooks/#language-courses), **Lea
 
 While you search, **For you**, **Learn a language** and **Featured** are hidden, so the results sit right under the search field.
 
+![Explore, with For you at the top, the search field at the right, and public sets under Community with a button for each subject.](../../../assets/guide/explore.png)
+
 ## Study a public set
 
 Without an account, open the set and pick a mode under **Study this set**: **Flashcards**, **Multiple Choice**, **Matching Game** or **Type & Write**. Your progress isn't saved: it's gone once you finish, or close or reload the page. **Review Due** needs an account, because it works from your saved progress.
 
 When you're signed in, select **Save and study** on the set. You get your own copy, which opens with every [study mode](/guide/study-modes/).
+
+![The page of a public set, with its author, Save, Report, and Save and study.](../../../assets/guide/public-set.png)
 
 To keep your progress on a set you studied without an account, [create an account](/guide/getting-started/#create-an-account) or sign in from the set's page. You come back to the set, where you can select **Save and study**. Your progress counts from then on.
 
@@ -85,6 +89,8 @@ A share link opens a set for anyone who has it, without putting the set on **Exp
 1. Open the set and select **Share**.
 2. Select **Create link**.
 3. Select **Copy link** next to **Share link**, and send it to the people you choose.
+
+![The Share dialog with a share link, the Copy link button beside it, and Turn off link at the bottom.](../../../assets/guide/share.png)
 
 Anyone with the link can see the cards, their images and your username, [study the set](#study-a-public-set) and save a copy, even if someone else passed the link on to them. Your notes and labels stay private.
 
