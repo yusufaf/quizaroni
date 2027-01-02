@@ -44,7 +44,7 @@ test('card buttons and color picker', async ({ page }) => {
             page.getByRole('button', { name: 'Delete this card' }).first(),
             term,
         ],
-        { width: 900 }
+        { width: 900, pad: 14 }
     );
     await page
         .getByRole('button', { name: 'Change card background color' })

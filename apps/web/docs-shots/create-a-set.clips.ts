@@ -30,11 +30,12 @@ test('equation', async ({ page }) => {
 
 test('category tabs', async ({ page }) => {
     await signIn(page);
-    const id = await createSet(page, BIOLOGY);
+    // Without a description, so a card's text fits in the view too.
+    const id = await createSet(page, { ...BIOLOGY, description: '' });
     await page.goto(`/view/${id}`);
     await expect(page.getByRole('tab', { name: 'Transport' })).toBeVisible();
     // The cards and the Review button in one view.
-    await page.evaluate(() => scrollTo(0, 260));
+    await page.evaluate(() => scrollTo(0, 275));
     await record(page, 'category-tabs', async (poster) => {
         await beat(page, 1200);
         await page.getByRole('tab', { name: 'Transport' }).click();

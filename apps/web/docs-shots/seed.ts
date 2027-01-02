@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { post, signInOrSignUp } from '../smoke/account';
 
@@ -15,13 +15,13 @@ type SeedCard = {
 };
 
 /**
- * Signs in as Sam, who has whatever sets the file already made. Pass another
- * `login` for an account of its own, where only its sets show.
+ * Signs in as Sam, who has the sets every earlier test in the run made. Pass
+ * another `login` for a picture that lists sets.
  */
 export async function signIn(page: Page, login = 'sam', name = 'Sam Rivera') {
     // An address per account: sign-ups and session checks are limited by it.
-    const host = [...login].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 250;
-    await page.setExtraHTTPHeaders({ 'x-forwarded-for': `192.0.2.${host}` });
+    const [a, b] = createHash('sha256').update(login).digest();
+    await page.setExtraHTTPHeaders({ 'x-forwarded-for': `198.18.${a}.${b}` });
     await signInOrSignUp(page, { email: `${login}@example.com`, name });
 }
 
