@@ -8,6 +8,24 @@ tableOfContents:
 
 The changes you're most likely to notice in each release, newest first. For versions before 0.13.0, see the [releases on GitHub](https://github.com/yusufaf/quizaroni/releases).
 
+## Time to read the answer in Multiple Choice (0.13.1)
+
+January 2027
+
+- **See what you got wrong before you move on.** In [**Multiple Choice**](/guide/study-modes/#multiple-choice), the right answer now stays on screen after a wrong one, until you press Enter or select **Next Card**. After a right answer, the next card still comes up by itself. To move on yourself every time, turn off **Auto-Advance to Next Card** in the settings.
+
+### Fixes in 0.13.1
+
+- In **Multiple Choice**, Enter and the number keys keep working after you click an answer.
+- Opening a note and leaving it unchanged no longer replaces a newer version from another device.
+- **Save note** now closes the note instead of opening it again.
+- Importing cards into a new set no longer leaves an empty card at the top.
+- On phones, the options for [printing a set](/guide/import-and-export/#print-a-set) no longer run off the screen.
+- PDFs now use the word you chose under **Label Terminology**, such as "Item 1" instead of "Card 1".
+- If a set has become too large to save, the message now says so.
+
+[Full list of changes in 0.13.1](https://github.com/yusufaf/quizaroni/releases/tag/v0.13.1)
+
 ## Study without an account, and a new look (0.13.0)
 
 January 2027
