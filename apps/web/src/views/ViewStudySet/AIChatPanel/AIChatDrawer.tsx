@@ -45,6 +45,9 @@ const AIChatDrawer = ({ selectedStudyset, side }: Props) => {
     const [draft, setDraft] = useState('');
     const abortControllerRef = useRef<AbortController | null>(null);
     const loadedSetRef = useRef<string | null>(null);
+    const savedChatRef = useRef<Promise<void>>(Promise.resolve());
+    // The view renders with an empty set while the set loads.
+    const isSetLoaded = !!selectedStudyset.studysetUUID;
 
     // Sync settings from user metadata
     useEffect(() => {
@@ -67,16 +70,18 @@ const AIChatDrawer = ({ selectedStudyset, side }: Props) => {
     useEffect(() => {
         const studysetUUID = selectedStudyset.studysetUUID;
         loadedSetRef.current = null;
-        // The view renders with an empty set while the set loads.
         if (!studysetUUID) return;
         let outdated = false;
-        void loadConversation(studysetUUID).then((messages) => {
-            if (outdated || loadedSetRef.current === studysetUUID) return;
-            loadedSetRef.current = studysetUUID;
-            store.setMessages(messages);
-        });
+        savedChatRef.current = loadConversation(studysetUUID).then(
+            (messages) => {
+                if (outdated || loadedSetRef.current === studysetUUID) return;
+                loadedSetRef.current = studysetUUID;
+                store.setMessages(messages);
+            }
+        );
         return () => {
             outdated = true;
+            loadedSetRef.current = null;
         };
     }, [selectedStudyset.studysetUUID]);
 
@@ -100,6 +105,17 @@ const AIChatDrawer = ({ selectedStudyset, side }: Props) => {
                 return;
             }
 
+            // The loaded chat replaces the messages in the store, so a message
+            // added before then would be lost.
+            await savedChatRef.current;
+            if (signal.aborted) return;
+            // The store holds one chat, now another set's.
+            if (loadedSetRef.current !== selectedStudyset.studysetUUID) {
+                abortControllerRef.current = null;
+                store.setIsStreaming(false);
+                return;
+            }
+
             const newUserMessage = {
                 id: randomUUID(),
                 role: 'user' as const,
@@ -111,7 +127,7 @@ const AIChatDrawer = ({ selectedStudyset, side }: Props) => {
             store.addMessage(newUserMessage);
             store.setError(null);
 
-            const allMessages = [...store.messages, newUserMessage];
+            const allMessages = useAIChatStore.getState().messages;
 
             await streamAIChat({
                 provider: store.provider,
@@ -177,11 +193,11 @@ const AIChatDrawer = ({ selectedStudyset, side }: Props) => {
     // generate key concepts, suggest cards, etc.)
     useEffect(() => {
         const queued = store.queuedPrompt;
-        if (!queued || store.isStreaming) return;
+        if (!queued || store.isStreaming || !isSetLoaded) return;
         store.clearQueuedPrompt();
         store.setMode(queued.mode);
         handleSend(queued.content, { mode: queued.mode });
-    }, [store.queuedPrompt, store.isStreaming, handleSend]);
+    }, [store.queuedPrompt, store.isStreaming, isSetLoaded, handleSend]);
 
     const handleStop = () => {
         if (abortControllerRef.current) {
@@ -264,7 +280,7 @@ const AIChatDrawer = ({ selectedStudyset, side }: Props) => {
                         onSend={(content) => handleSend(content)}
                         onStop={handleStop}
                         isStreaming={store.isStreaming}
-                        disabled={!isReady}
+                        disabled={!isReady || !isSetLoaded}
                     />
                 </>
             )}

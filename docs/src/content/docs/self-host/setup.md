@@ -24,6 +24,8 @@ A new server isn't usable until setup is done. Until then, every page redirects 
    - **How do people become teachers?**: **An admin approves them**, or **They choose it themselves**. This only matters when [classes are on](/self-host/configuration/#qz_classes).
 4. Under **Admin account**, enter your name, email and a password of 8 to 128 characters, then select **Create admin and finish**.
 
+![Step 2 of the setup wizard, Instance settings: the public URL, who can create an account and how people become teachers.](../../../assets/self-host/setup.png)
+
 The page shows **Quizaroni is set up**. Select **Open Quizaroni** and sign in with the admin account.
 
 ## Setup without a browser

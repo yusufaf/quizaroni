@@ -111,6 +111,9 @@ pnpm build   # also fails on broken internal links
 - Name UI elements exactly as the English locale files do, in bold.
 - Every `QZ_*` setting in the server's `--help` needs an entry in
   `docs/src/content/docs/self-host/configuration.md`; a server test checks it.
+- Screenshots and clips are made by a script (`apps/web/docs-shots/`). Fonts
+  look slightly different on each system, so leave remaking them to the
+  maintainer, and say in the PR which pictures your change affects.
 - The site deploys when a release is published, not on merge, so it never
   describes unreleased behaviour.
 

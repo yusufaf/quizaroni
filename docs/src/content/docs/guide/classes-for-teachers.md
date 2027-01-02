@@ -31,7 +31,7 @@ Under **Invite students** you'll find three ways in:
 - **Join link**: the same code as a link. Select **Copy link**.
 - A QR code that students can scan.
 
-![A class page with the Invite students panel: the class code KW5R-B5M2, Copy code and Copy link buttons, a QR code with an Enlarge, print or download button, and the Students can join with this code switch.](../../../assets/guide/class.png)
+![The Invite students panel: the class code, the join link and a QR code, each with its own button, and the switch that turns the code off.](../../../assets/guide/class.png)
 
 ### Show, print or download the QR code
 
@@ -71,6 +71,8 @@ For students who don't have accounts yet:
 3. Check the preview, then select **Create 25 accounts** (the number matches your file).
 4. Select **Print slips**. Each slip has a username and a temporary password.
 
+![The preview of a CSV file with four students. Two have no username, so theirs say “Assigned automatically”. Create 4 accounts is ready.](../../../assets/guide/add-students.png)
+
 :::caution
 The temporary passwords are shown only once. Print the slips before you close the dialog.
 :::
@@ -107,6 +109,8 @@ On the **Sets** tab, select **Add sets**, pick sets from your library and select
 3. Under **Study settings**, choose the **Allowed study modes** and whether to **Shuffle cards**, use a **Time limit (multiple choice)**, set **Max attempts**, **Hide results from students**, or show a **Target accuracy (%)**.
 4. Select **Assign**.
 
+![The New assignment dialog with a set, title and due date. Study settings is open: shuffled, 3 attempts and a target of 80%.](../../../assets/guide/new-assignment.png)
+
 Study runs on each student's device, so these settings guide practice. They aren't a secure test.
 
 An assignment marked **Students can't see this** still has its results, but students can't open it. That happens when its set was removed from the class, the teacher who shared the set left, a moderator hid the set, or the class is archived.
@@ -114,6 +118,8 @@ An assignment marked **Students can't see this** still has its results, but stud
 ### Follow progress
 
 Select **View progress** on an assignment. **Student progress** lists each student's status, best accuracy, time and whether they were late. **Most-missed cards** shows which cards tripped up the most students. Select **Export CSV** to download the results.
+
+![Progress on an assignment: five students, two of whom met the target and three marked Late, above the two cards missed most.](../../../assets/guide/assignment-progress.png)
 
 ### Delete an assigned set
 
@@ -143,6 +149,8 @@ Under **Who can post**, choose **Students can post and comment**, **Students can
 ## Leaderboard
 
 The **Leaderboard** tab ranks students by **Days studied**, **Study time**, **Sessions finished** or **Cards answered**, for **This week** or **All time**. Under **Set**, choose one of the class's sets or **All sets**.
+
+![The Leaderboard tab, ranked by Cards answered. It names the top three students and how many cards each answered.](../../../assets/guide/leaderboard.png)
 
 - Students are only on it if they join it themselves. You see the same leaderboard as they do.
 - It names at most five students, and at most half of those with a score, rounded up. This keeps it from showing who's last, unless only one student has a score. If students are tied and don't all fit, it shows how many there are instead of their names.

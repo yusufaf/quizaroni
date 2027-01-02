@@ -17,7 +17,7 @@ The import page turns a file or pasted text into one or more new study sets.
 4. Check **Set title**. It starts as the title in the file or the file's name. An Anki file with several decks has no **Set title**: each set is named after its deck (see [From Anki](#from-anki)).
 5. Select **Create set**. With more than one set, the button says how many, for example **Create 3 sets**.
 
-![The import page showing the "Preview your cards" step. Four of five cards are ticked, the fifth is flagged "Duplicate of row 3", and the set title "Cell biology" comes from the file's name. The Create set button is at the bottom.](../../../assets/guide/import-page.png)
+![Preview your cards: four of five cards are ticked, and the fourth row is unticked and marked Duplicate of row 2. Create set is at the bottom.](../../../assets/guide/import-page.png)
 
 A single new set opens on its own page. For several, you get a list with a link to each one, **Go to my sets** and **Import more**.
 
@@ -41,6 +41,8 @@ Quizaroni tells you, and you choose for each set:
 On the Quizlet website, open a set you made. Open the **More** menu (three dots), select **Export**, then copy the text. Paste it on the import page.
 
 Quizlet separates term and definition with a tab and cards with a new line, which are the defaults. If you chose other separators in Quizlet, pick the same ones under **Between term and definition** and **Between cards**, or choose **Custom…** and type your own. Each line is split at the first separator, so a definition can contain it.
+
+![Quizlet text pasted on the import page. Between term and definition is set to Tab, and Between cards to New line.](../../../assets/guide/import-quizlet.png)
 
 Images, audio and study progress don't carry over. For how the two apps differ, see [Quizaroni vs Quizlet](/compare/quizlet/).
 
@@ -75,6 +77,8 @@ When a package holds more than one deck, **Decks** lists each deck with its card
 #### Your review schedule from Anki
 
 To keep reviewing each card when Anki would have shown it, tick **Include scheduling information** when you export a deck package. A collection package always includes it. Then tick **Keep my Anki review schedule** on the import page, above the button that creates the set. The option appears only if the file has cards you've reviewed.
+
+![An Anki package with two decks, both ticked. Keep my Anki review schedule is ticked, and 3 cards will be due today.](../../../assets/guide/import-anki.png)
 
 Before you create the set, Quizaroni says how many of its cards will be due today. After a long break from Anki that can be a lot, but a [review session](/guide/spaced-repetition/#review-whats-due) has at most 40 cards unless you change it.
 
@@ -157,7 +161,7 @@ If the import page says the download doesn't include study sets, download it aga
 
 The preview warns you if the cards would give the set two licenses that can't be combined, CC BY-SA 4.0 and CC BY-NC-SA 4.0. Such a set can't be [on Explore](/guide/explore/#publish-a-set) or shared by link, and its credits can't be removed. If it's already on **Explore** or has a share link, saving takes it off and turns the link off. Import the cards into a separate set instead.
 
-![The Import Cards dialog showing the "Preview your cards" step and "Found 3 cards", with a Term and Definition column, every row ticked, and the Import 3 cards button.](../../../assets/guide/import.png)
+![The Import Cards dialog with three cards found, all ticked, and the Import 3 cards button.](../../../assets/guide/import.png)
 
 ## Download a set
 
@@ -165,6 +169,8 @@ The preview warns you if the cards would give the set two licenses that can't be
 2. Choose a format: **TXT** (plain text), **JSON**, **CSV**, **MD** (Markdown), **Anki (.txt)** (a text file for [Anki](#anki)), **Excel (.xlsx)**, **Word (.docx)** or **PowerPoint (.pptx)**.
 3. Tick **Include metadata?** or **Include notes?** if you want them.
 4. Select **Download**.
+
+![The Download Study Set dialog with JSON chosen, a file name, and unticked boxes for metadata and notes.](../../../assets/guide/download.png)
 
 The JSON, Markdown and CSV downloads can be imported into Quizaroni again. Use JSON for the most complete copy: CSV brings back only terms, definitions and any textbook credit. Images aren't in any of the files.
 
@@ -206,6 +212,8 @@ A PowerPoint download can have up to 500 cards. For a bigger set, choose another
 ## Print a set
 
 On the set's page, select **Print**. On a narrow screen, it's under **More**. Pick a layout and what to include, then select **Download PDF**. Choose **Important Only** under **Cards to Print** to print only your starred cards.
+
+![The print window: a preview of the cards on the left, and the layout and other choices on the right, with Download PDF under them.](../../../assets/guide/print.png)
 
 If the set has cards from a [free textbook](/guide/textbooks/), the credit is at the bottom of every page. With more than four books, each page says how many, and the list comes after the cards.
 

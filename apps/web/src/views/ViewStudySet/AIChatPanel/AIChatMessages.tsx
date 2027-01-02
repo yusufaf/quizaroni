@@ -46,6 +46,7 @@ const AIChatMessages = ({
                         variant="contained"
                         startIcon={<Key />}
                         onClick={onGenerateKeyConcepts}
+                        disabled={!studyset.studysetUUID}
                         sx={{ mt: 2 }}
                     >
                         {t('aiChat.actions.generateKeyConcepts')}
@@ -56,6 +57,7 @@ const AIChatMessages = ({
                         variant="contained"
                         startIcon={<AutoFixHigh />}
                         onClick={onGenerateCards}
+                        disabled={!studyset.studysetUUID}
                         sx={{ mt: 2 }}
                     >
                         {t('aiChat.actions.generateCards')}

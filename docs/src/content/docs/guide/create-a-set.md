@@ -16,6 +16,8 @@ A study set is a list of cards. Each card has a **Term** and a **Definition**.
 
 Quizaroni doesn't save as you type: changes are kept only when you select **Save Changes**. After saving, the set's page opens.
 
+![The set editor: title, description, labels and languages at the top, then Card 1 with its term and definition. Save Changes is at the top right.](../../../assets/guide/editor.png)
+
 Saving needs a connection. If a save doesn't go through, Quizaroni says so and keeps your changes in the editor: keep the page open and select **Save Changes** again once you're back online. If Quizaroni can't load the latest version of a set, a notice above the editor says the cards may be out of date. Select **Retry** to load it again. If you've already made changes, the editor keeps showing your version, and saving combines it with the latest one.
 
 Select **Back to Home** to leave a new set or **Back to Viewing Study Set** to return to an existing one. If you have unsaved changes, Quizaroni asks first. Select **Keep editing** to go back to your changes, or **Discard changes** to leave without them. Reloading or closing the tab shows your browser's own warning instead, in browsers that show one.
@@ -32,6 +34,8 @@ Each card has buttons for:
 - **Change card text color** and **Change card background color**: see [Color a card](#color-a-card).
 - **Swap term and definition**.
 - **Duplicate**, and **Delete this card**.
+
+![Card 1 in the editor. The drag handle is at the left, and the color, swap, duplicate and delete buttons are at the right.](../../../assets/guide/card-buttons.png)
 
 Above the list, **Swap All** swaps the term and definition of every card, and **Reverse Cards** reverses their order. Images and audio move with their side of the card. To undo either one, select it again.
 
@@ -56,6 +60,8 @@ Select **Change card text color** or **Change card background color** on the car
 
 The picker stays open so you can compare colors. Press Escape or select outside it to close it.
 
+![The color picker on a card. Two named colors, Transport and Organelles, are above the color field and the hex code.](../../../assets/guide/card-color.png)
+
 To use a color again on other cards, select **Save as a named color**, give it a name and select **Create Named Color**. Close the dialog, and the new color is at the top of the list. **Manage** lets you rename, change or delete your named colors. Cards you already colored keep their color.
 
 **Remove color** takes the color off the card. **Show color in the editor** shows or hides it while you edit, and doesn't change what is saved.
@@ -74,6 +80,11 @@ Put a formula between `\(` and `\)`, written in LaTeX, and Quizaroni shows it as
 | `\[\sum_{k=1}^{n} k\]` | a sum, on its own line |
 
 Select **Insert equation** next to **Term** or **Definition** to add the `\(` and `\)` for you, with the cursor between them. If you select text first, it goes inside. A **Preview** under the box shows how the card will look.
+
+<figure>
+  <video controls muted loop playsinline preload="none" width="1440" height="1102" poster="/clips/equation.webp" src="/clips/equation.mp4" aria-label="Insert equation adds the two markers, a fraction is typed between them, and the Preview shows it as math."></video>
+  <figcaption>Clip, no sound: inserting an equation and typing a fraction.</figcaption>
+</figure>
 
 [KaTeX's list of functions](https://katex.org/docs/supported.html) shows what else you can write. If a card shows your LaTeX instead of math, there's a mistake in it, such as a missing `}`.
 
@@ -145,6 +156,11 @@ Anyone who can open the set can hear its audio. Copies that people save keep it,
 - **Labels** tag whole sets, so you can group them on your home page. Type a label in **Labels** and press Enter.
 - **Categories** tag single cards inside a set. On the set's page, the tabs above the cards filter by category, and study modes then use only those cards.
 
+<figure>
+  <video controls muted loop playsinline preload="none" width="1440" height="1102" poster="/clips/category-tabs.webp" src="/clips/category-tabs.mp4" aria-label="Selecting the Transport tab, then Organelles, changes the cards listed and the number on the Review button."></video>
+  <figcaption>Clip, no sound: choosing a category tab, which also changes what you study.</figcaption>
+</figure>
+
 ### Browse sets by label
 
 1. On your home page, select **Folder View**, the last of the view buttons above your sets. Each label has a folder, and sets without a label are in **Unlabeled**.
@@ -168,6 +184,8 @@ If a set is for learning a language, say which language each side is in. Quizaro
 
 In the editor, select **Save Changes** to keep them. In **Study Set Settings** they're saved right away.
 
+![Studyset Settings with Term language set to Spanish and Definition language set to English.](../../../assets/guide/set-languages.png)
+
 Your own [**Text-to-Speech Voice**](/guide/profile-and-settings/) is used when it speaks the language. Otherwise Quizaroni picks one of your device's voices that does. If there's none, it uses your usual voice. Text in parentheses, such as "dormir (o-ue)", isn't read aloud on a side that has a language.
 
 If the two languages are different, the study modes also get a [**Listen**](/guide/study-modes/#listen-to-a-word) button. It never uses a voice for another language. [Type & Write](/guide/study-modes/#sets-in-two-languages) also checks typed answers by language, with accents and articles in mind.
@@ -189,6 +207,8 @@ On the set's page, select **Edit** to change the title, cards and labels. Select
 - **Duplicate Study Set**: make a copy.
 - **Delete Study Set**: delete the set. This can't be undone. A set that's assigned in a class can't be deleted; see [Delete an assigned set](/guide/classes-for-teachers/#delete-an-assigned-set).
 - **Study Set Settings**: rename **Term** and **Definition** for this set, for example to **Question** and **Answer**, set the languages, and choose how the set's page shows card numbers, colors and notes. **Content Only** shows just the text of each card, without its number, labels and buttons. Select the help icon next to a setting to see what it does.
+
+![The More menu on a set's page, from Download and Duplicate Study Set down to Delete Study Set.](../../../assets/guide/set-menu.png)
 
 To share a set with everyone, [publish it to Explore](/guide/explore/#publish-a-set). To share it only with people you choose, [create a share link](/guide/explore/#share-a-set-by-link).
 

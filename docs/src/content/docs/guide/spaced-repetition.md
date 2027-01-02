@@ -26,11 +26,15 @@ Gaps are always whole days. A card you get wrong comes back tomorrow, not later 
 3. When the session is done, you'll see how many cards are still to do. Select **Study 40 more** (or however many come next) to keep going, or **Back to Set** to stop.
 4. When nothing is left, you'll see **All caught up!**. The set's page then says when the next cards are due.
 
+![Study this set at the top of a set's page: 3 cards due, 2 new cards, the Review 5 cards button, and Card mastery.](../../../assets/guide/study-panel.png)
+
 A session has at most 40 cards, so coming back after a break doesn't mean hundreds in one go. The rest stay due for the next session.
 
 The number of new cards per session is 20. Change it with **New cards per session** in the [study settings](/guide/study-modes/#study-settings). If you set it above 40, a session can hold that many cards.
 
 **Home** shows how many cards are due in each of your sets, and the total above the list. **Review** next to the total opens the set with the most cards due. **Explore** has the same button, under **Due for review**.
+
+![The top of Home: 5 cards due across 2 sets, the set with the most due, and the Review button.](../../../assets/guide/home-due.png)
 
 Sets shared with you in a class aren't counted there. Open the class set to see its due cards on the **Review Due** tile.
 
