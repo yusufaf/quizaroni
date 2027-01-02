@@ -1,6 +1,7 @@
 // @ts-check
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
+import starlightImageZoom from 'starlight-image-zoom';
 import starlightLinksValidator from 'starlight-links-validator';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import starlightPageActions from 'starlight-page-actions';
@@ -34,6 +35,10 @@ export default defineConfig({
                         'data-domains': 'docs.quizaroni.com',
                     },
                 },
+                {
+                    tag: 'script',
+                    attrs: { defer: true, src: '/clips.js' },
+                },
             ],
             customCss: ['./src/styles/custom.css'],
             editLink: { baseUrl: `${REPO}/edit/main/docs/` },
@@ -41,6 +46,8 @@ export default defineConfig({
             lastUpdated: true,
             plugins: [
                 starlightLinksValidator(),
+                // Captions would repeat the alt text over the picture.
+                starlightImageZoom({ showCaptions: false }),
                 // `baseUrl` is left out: with it, this plugin writes its own
                 // llms.txt, which would collide with starlight-llms-txt's.
                 starlightPageActions({

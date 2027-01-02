@@ -13,6 +13,8 @@
         "test": "vp test --run",
         "test:watch": "vp test",
         "test:smoke": "playwright test",
+        "docs:shots": "vp build && playwright test -c playwright.docs.config.ts --project shots --update-snapshots=changed",
+        "docs:clips": "vp build && playwright test -c playwright.docs.config.ts --project clips",
         "typecheck": "tsc --noEmit",
         "lint:i18n": "i18next-cli lint",
         "prepare": "vp config"
