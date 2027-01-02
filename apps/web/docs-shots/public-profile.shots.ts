@@ -30,13 +30,15 @@ test('public profile', async ({ page }) => {
         });
     }
 
-    await page.setViewportSize({ width: 1280, height: 1000 });
+    // Tall enough that filling in the form doesn't scroll it.
+    await page.setViewportSize({ width: 1280, height: 1400 });
     await page.goto('/settings?tab=PublicProfile');
     await page
         .getByLabel('About me')
         .fill('Biology student. I turn my lecture notes into sets.');
     await page.getByLabel('Favorite subject').selectOption('science');
     await page.getByRole('radio', { name: 'Farfalle' }).check();
+    await page.mouse.move(0, 0);
     const heading = page.getByRole('heading', {
         name: 'Your public profile is off',
     });

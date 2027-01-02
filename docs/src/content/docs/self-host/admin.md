@@ -54,7 +54,7 @@ To get an email when a set is reported, set [`QZ_REPORT_NOTIFY_EMAIL`](/self-hos
 
 ## Reported profiles
 
-Shown once someone has reported a [public profile](/self-host/configuration/#qz_profiles). Each profile is listed with its reasons, what people wrote, and its username and about text, both as they were when it was reported and as they are now. A profile stays in the list after its owner turns it off or changes it. The page doesn't show who reported it.
+Shown once someone has reported a [public profile](/guide/public-profile/). Each profile is listed with its reasons, what people wrote, and its username and about text, both as they were when it was reported and as they are now. A profile stays in the list after its owner turns it off or changes it. The page doesn't show who reported it.
 
 For each profile, select one of these:
 
