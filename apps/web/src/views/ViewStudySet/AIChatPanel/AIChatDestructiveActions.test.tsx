@@ -91,7 +91,8 @@ const storageKey = 'quizaroni-ai-keys';
 
 const renderActions = (
     setting: boolean | undefined,
-    target: 'chat' | 'key'
+    target: 'chat' | 'key',
+    selectedStudyset = studyset
 ) => {
     const user = {
         ...DEFAULT_USER_RESPONSE.user,
@@ -113,7 +114,10 @@ const renderActions = (
                 {target === 'key' ? (
                     <AISettingsTab userData={user} />
                 ) : (
-                    <AIChatDrawer selectedStudyset={studyset} side="left" />
+                    <AIChatDrawer
+                        selectedStudyset={selectedStudyset}
+                        side="left"
+                    />
                 )}
                 <GlobalConfirmDialog />
             </QueryClientProvider>
@@ -278,6 +282,24 @@ describe('message sent before the saved chat loads', () => {
         expect(
             useAIChatStore.getState().messages.map((m) => m.content)
         ).toEqual(expected);
+    });
+});
+
+describe('while the study set loads', () => {
+    it('holds a queued prompt and disables the input', async () => {
+        vi.mocked(getApiKey).mockResolvedValue('fake-key');
+        useAIChatStore
+            .getState()
+            .setQueuedPrompt({ mode: 'chat', content: 'A queued prompt' });
+        renderActions(true, 'chat', {} as Studyset);
+
+        const input = await screen.findByPlaceholderText<HTMLTextAreaElement>(
+            'aiChat.input.placeholder'
+        );
+        expect(input.disabled).toBe(true);
+        expect(useAIChatStore.getState().queuedPrompt).not.toBeNull();
+        expect(useAIChatStore.getState().isStreaming).toBe(false);
+        expect(useAIChatStore.getState().messages).toEqual([]);
     });
 });
 
