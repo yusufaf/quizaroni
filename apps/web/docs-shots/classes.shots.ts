@@ -125,6 +125,7 @@ test('leaderboard', async ({ page }) => {
     await page.getByRole('button', { name: 'Cards answered' }).click();
     const board = page.getByRole('table', { name: 'Leaderboard' });
     await expect(board.getByText('35 cards')).toBeVisible();
+    await board.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await detailShot(
         page,
         ['guide', 'leaderboard.png'],

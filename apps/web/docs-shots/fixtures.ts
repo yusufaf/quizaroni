@@ -109,12 +109,19 @@ export async function detailShot(
     const view = page.viewportSize()!;
     const x = Math.round((left + right - width) / 2);
     const y = Math.max(0, Math.round(top - pad));
+    const height = Math.round(bottom + pad) - y;
+    // Playwright would cut the picture short without saying so.
+    if (y + height > view.height) {
+        throw new Error(
+            `${name.join('/')}: ends ${y + height - view.height} px below the window`
+        );
+    }
     await expect.soft(page).toHaveScreenshot(name, {
         clip: {
             x: Math.min(Math.max(0, x), view.width - width),
             y,
             width,
-            height: Math.round(bottom + pad) - y,
+            height,
         },
     });
 }
