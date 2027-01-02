@@ -274,6 +274,23 @@ describe('the avatar', () => {
         expect(svg).not.toContain('stored');
     });
 
+    test('goes when a picture is saved without naming its preset', async () => {
+        const h = await start();
+        const ada = await authorOf(h, 'ada');
+        await pickAvatar(h, ada);
+        expect((await profileOf(h, 'ada')).hasAvatar).toBe(true);
+        // As a web app from before presets were saved does.
+        await okJson(
+            apiRequest(h, '/api/users/update-metadata', {
+                cookie: ada.cookie,
+                body: {
+                    updates: { avatar: { type: 'dicebear', value: 'data:,x' } },
+                },
+            })
+        );
+        expect((await profileOf(h, 'ada')).hasAvatar).toBe(false);
+    });
+
     test('is missing without a preset', async () => {
         const h = await start();
         const ada = await authorOf(h, 'ada');

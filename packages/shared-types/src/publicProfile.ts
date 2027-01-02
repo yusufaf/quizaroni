@@ -15,9 +15,10 @@ export const PROFILE_PINNED_MAX = 3;
 
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 // A scheme, www., or a name with a common ending. Not every ending: "math.It"
-// is a missing space, not a link.
+// is a missing space, not a link. With a path after it, like "t.me/ada", any
+// two letters count.
 const LINK =
-    /:\/\/|\bwww\.|[\p{L}\p{N}-]\.(?:com|net|org|edu|gov|io|gg|tv|app|dev|xyz|info|ly|link|site|online|shop|be)(?![\p{L}\p{N}])/iu;
+    /:\/\/|\bwww\.|[\p{L}\p{N}-]\.(?:com|net|org|edu|gov|io|gg|tv|app|dev|xyz|info|ly|link|site|online|shop|be)(?![\p{L}\p{N}])|[\p{L}\p{N}-]\.[a-z]{2}\/[\p{L}\p{N}]/iu;
 
 export type ProfileAboutProblem = 'too_long' | 'email' | 'link';
 

@@ -312,6 +312,9 @@ describe('links and emails in the about text', () => {
         'Example.COM',
         'discord.gg/abc',
         'youtu.be/abc',
+        't.me/ada',
+        'text wa.me/15551234567',
+        'instagr.am/ada',
         'ftp://files',
         'my site: ada-sets.io.',
     ])('%p is a link', (text) => {
@@ -331,6 +334,8 @@ describe('links and emails in the about text', () => {
         'Biology @ night, chemistry by day',
         'Sets for A.P. U.S. History...',
         'Mathe.Immer.',
+        'I like math.And/or history',
+        'Ask.Me anything',
         '9/10 would study again: 3.14',
         'me.community',
         'x'.repeat(160),
