@@ -301,6 +301,20 @@ describe('while the study set loads', () => {
         expect(useAIChatStore.getState().isStreaming).toBe(false);
         expect(useAIChatStore.getState().messages).toEqual([]);
     });
+
+    it.each([
+        ['keyConcepts', 'aiChat.actions.generateKeyConcepts'],
+        ['suggestCards', 'aiChat.actions.generateCards'],
+    ] as const)('disables the %s button', async (mode, name) => {
+        vi.mocked(getApiKey).mockResolvedValue('fake-key');
+        useAIChatStore.getState().setMode(mode);
+        renderActions(true, 'chat', {} as Studyset);
+
+        const button = await screen.findByRole<HTMLButtonElement>('button', {
+            name,
+        });
+        expect(button.disabled).toBe(true);
+    });
 });
 
 describe('clear AI chat', () => {
