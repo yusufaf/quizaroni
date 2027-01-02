@@ -57,6 +57,7 @@ const shared = {
     onColorChange: vi.fn(),
     onDragEnd: vi.fn(),
     onFileAttached: vi.fn(),
+    onUploadStart: vi.fn(() => vi.fn()),
     setActionsStack: vi.fn(),
     setCreatedSetCards: vi.fn(),
     updateCardValue: vi.fn(),

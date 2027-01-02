@@ -75,10 +75,11 @@ vi.mock('theme/useTheme', () => ({ useTheme: () => ({ muiTheme }) }));
 vi.mock('hooks/useBrowserTitle', () => ({ default: () => undefined }));
 type OnFileUploaded = (file: CardFileMetadata, attached: boolean) => void;
 const uploads = vi.hoisted(() => new Map<string, unknown>());
+const uploadFile = vi.hoisted(() => vi.fn());
 vi.mock('hooks/useFileUpload', () => ({
     default: (props: { cardUUID: string; onFileUploaded: unknown }) => {
         uploads.set(props.cardUUID, props.onFileUploaded);
-        return { uploadFile: vi.fn() };
+        return { uploadFile: () => uploadFile(props.onFileUploaded) };
     },
 }));
 vi.mock('components/ScrollToTopFab/ScrollToTopFab', () => ({
@@ -351,6 +352,57 @@ describe('CreateSet card editor', () => {
         fireEvent.click(screen.getAllByTitle('create.addCardBelow')[0]!);
         expect(terms()[1]).toBe('');
         undo('Z');
+        expect(terms()).toEqual(['term a', 'term b', 'term c']);
+    });
+
+    const startUpload = (input: Element) => {
+        const upload = Promise.withResolvers<CardFileMetadata>();
+        uploadFile.mockImplementationOnce(async (done: OnFileUploaded) =>
+            done(await upload.promise, false)
+        );
+        const file = new File(['image'], 'leaf.png', { type: 'image/png' });
+        fireEvent.change(input, { target: { files: [file] } });
+        return upload;
+    };
+
+    it('undoes a later blank card but keeps the uploading card and its image (#918)', async () => {
+        renderCreateSet();
+        fireEvent.click(screen.getByText('create.addCard'));
+        const inputs = document.querySelectorAll('input[type="file"]');
+        const upload = startUpload(inputs[inputs.length - 2]!);
+        fireEvent.click(screen.getAllByTitle('create.addCardBelow')[0]!);
+        undo();
+        expect(terms()).toEqual(['term a', 'term b', 'term c', '']);
+        undo();
+        expect(terms()).toEqual(['term a', 'term b', 'term c', '']);
+
+        const file: CardFileMetadata = {
+            association: 'term',
+            key: 'leaf',
+            name: 'leaf.png',
+            signedURL: '/leaf.png',
+            size: 5,
+        };
+        await act(async () => upload.resolve(file));
+        expect(screen.getByAltText(file.name)).toBeTruthy();
+        save();
+        const { cards } = lastCall(mutations.update.mutate)[0].updates as {
+            cards: Card[];
+        };
+        expect(cards[3]!.files).toEqual([file]);
+    });
+
+    it('can undo a blank addition again once both uploads fail (#918)', async () => {
+        renderCreateSet();
+        fireEvent.click(screen.getAllByTitle('create.addCardBelow')[0]!);
+        const inputs = document.querySelectorAll('input[type="file"]');
+        const term = startUpload(inputs[2]!);
+        const definition = startUpload(inputs[3]!);
+        await act(async () => definition.reject(new Error('failed')));
+        undo();
+        expect(terms()).toEqual(['term a', '', 'term b', 'term c']);
+        await act(async () => term.reject(new Error('failed')));
+        undo();
         expect(terms()).toEqual(['term a', 'term b', 'term c']);
     });
 

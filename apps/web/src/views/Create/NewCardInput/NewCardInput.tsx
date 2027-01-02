@@ -124,6 +124,8 @@ type Props = {
     onColorChange: (event: any, property: string, place: CardPlace) => void;
     /** The server already added this upload to the stored card. */
     onFileAttached: (cardUUID: UUID, file: CardFileMetadata) => void;
+    /** Returns the callback to run when this upload succeeds or fails. */
+    onUploadStart: (cardUUID: UUID) => () => void;
     setActionsStack: Dispatch<SetStateAction<TODO[]>>;
     setCreatedSetCards: Dispatch<SetStateAction<Card[]>>;
     slot: SortSlot;
@@ -143,6 +145,7 @@ const CardBody = memo(function CardBody({
     isLast,
     onColorChange,
     onFileAttached,
+    onUploadStart,
     setActionsStack,
     setCreatedSetCards,
     slot,
@@ -284,6 +287,7 @@ const CardBody = memo(function CardBody({
     const handleFileUpload = useCallback(
         async (files: File[], association: CardSide, kind: UploadKind) => {
             const count = files.length;
+            const finishUpload = onUploadStart(cardUUID);
             try {
                 await uploadFile(files, association);
                 toast.success(
@@ -301,9 +305,11 @@ const CardBody = memo(function CardBody({
                     toast.error(t('create.audioRefused'));
                 } else toast.error(t('create.audioUploadFailed'));
                 return false;
+            } finally {
+                finishUpload();
             }
         },
-        [uploadFile, t]
+        [cardUUID, onUploadStart, uploadFile, t]
     );
 
     const addFiles = useCallback(
@@ -729,6 +735,7 @@ const CardBody = memo(function CardBody({
                     }
                     onExited={handleImageSearchExited}
                     onImageAdded={onFileUploaded}
+                    onUploadStart={onUploadStart}
                     open={imageSearch.open}
                     studysetUUID={studysetUUID}
                 />

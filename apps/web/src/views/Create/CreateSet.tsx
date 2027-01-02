@@ -275,16 +275,36 @@ const CreateSet = (props: Props) => {
     // #endregion
 
     /* ==== Actions Stack ==== */
+    // A card can have several uploads in flight, even on the same side.
+    // Give each one its own entry so finishing one only releases that one.
+    const [pendingUploads, setPendingUploads] = useState<{ cardUUID: UUID }[]>(
+        []
+    );
+    const onUploadStart = useCallback((cardUUID: UUID) => {
+        const upload = { cardUUID };
+        setPendingUploads((current) => [...current, upload]);
+        return () =>
+            setPendingUploads((current) => current.filter((u) => u !== upload));
+    }, []);
+
     const handleUndoAction = useCallback(() => {
         const newActionsStack = [...actionsStack];
         const lastAction = newActionsStack.pop();
         if (!lastAction) {
             return;
         }
+        // The file isn't on the card yet. Keep the undo entry too, so a
+        // failed upload can still be followed by undoing the blank card.
+        if (
+            lastAction.actionType === 'addCard' &&
+            pendingUploads.some((u) => u.cardUUID === lastAction.cardUUID)
+        ) {
+            return;
+        }
         const { undoCallback } = lastAction;
         undoCallback(createdSetCards, setCreatedSetCards);
         setActionsStack(newActionsStack);
-    }, [createdSetCards, actionsStack]);
+    }, [createdSetCards, actionsStack, pendingUploads]);
 
     /* */
     useEffect(() => {
@@ -721,6 +741,7 @@ const CreateSet = (props: Props) => {
                     onColorChange={onColorChange}
                     onDragEnd={handleDragEnd}
                     onFileAttached={onFileAttached}
+                    onUploadStart={onUploadStart}
                     setActionsStack={setActionsStack}
                     setCreatedSetCards={setCreatedSetCards}
                     updateCardValue={updateCardValue}

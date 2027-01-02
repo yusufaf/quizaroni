@@ -133,6 +133,7 @@ const Editor = ({ files }: { files: CardFileMetadata[] }) => {
             isLast
             onColorChange={vi.fn()}
             onFileAttached={vi.fn()}
+            onUploadStart={() => vi.fn()}
             setActionsStack={vi.fn()}
             setCreatedSetCards={vi.fn()}
             updateCardValue={(_, key, value) =>

@@ -208,6 +208,7 @@ export const addCard = ({
 
     const newActionsStack = [...actionsStack].concat({
         actionType: 'addCard',
+        cardUUID: cardToAdd.cardUUID,
         undoCallback: (cards: Card[], setStateCallback: TODO) => {
             // There's no redo. Only remove this card if it is still blank,
             // including files, colours and any other edits.

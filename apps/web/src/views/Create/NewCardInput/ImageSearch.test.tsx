@@ -82,6 +82,8 @@ let importBodies: Record<string, unknown>[];
 let reports: Reply[];
 let reportBodies: unknown[];
 const onFileAttached = vi.fn();
+const finishUpload = vi.fn();
+const onUploadStart = vi.fn(() => finishUpload);
 const setCreatedSetCards = vi.fn();
 
 beforeEach(() => {
@@ -143,6 +145,7 @@ const renderCard = async () => {
                     isLast
                     onColorChange={vi.fn()}
                     onFileAttached={onFileAttached}
+                    onUploadStart={onUploadStart}
                     setActionsStack={vi.fn()}
                     setCreatedSetCards={setCreatedSetCards}
                     updateCardValue={vi.fn()}
@@ -357,6 +360,7 @@ it('adds once when clicked twice, and retries under the same id', async () => {
     fireEvent.click(other);
     await waitFor(() => expect(status()).toBe('imageSearch.busy'));
     expect(importBodies).toHaveLength(1);
+    expect(finishUpload).toHaveBeenCalledTimes(1);
 
     fireEvent.click(button);
     await waitFor(() => expect(onFileAttached).toHaveBeenCalledTimes(1));
@@ -378,9 +382,12 @@ it('still adds an image when the dialog is closed meanwhile', async () => {
     await waitFor(() => expect(importBodies).toHaveLength(1));
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(onUploadStart).toHaveBeenCalledWith(card.cardUUID);
+    expect(finishUpload).not.toHaveBeenCalled();
 
     finish();
     await waitFor(() => expect(onFileAttached).toHaveBeenCalledTimes(1));
+    expect(finishUpload).toHaveBeenCalledTimes(1);
     expect(toast.success).toHaveBeenCalledWith('imageSearch.added');
 });
 

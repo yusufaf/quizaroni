@@ -43,6 +43,7 @@ type Props = {
     /** After the closing animation, when focus can move. */
     onExited: () => void;
     onImageAdded: (file: CardFileMetadata, attached: boolean) => void;
+    onUploadStart: (cardUUID: UUID) => () => void;
     open: boolean;
     studysetUUID: UUID;
 };
@@ -125,6 +126,7 @@ const ImageSearchDialog = ({
     onClose,
     onExited,
     onImageAdded,
+    onUploadStart,
     open,
     studysetUUID,
 }: Props) => {
@@ -211,6 +213,7 @@ const ImageSearchDialog = ({
         const choice = `${association}:${pageId}`;
         const importId = importIds.get(choice) ?? randomUUID();
         importIds.set(choice, importId);
+        const finishUpload = onUploadStart(cardUUID);
         try {
             const { attached, ...file } = await importImage({
                 pageId,
@@ -236,6 +239,7 @@ const ImageSearchDialog = ({
                 );
             }
         } finally {
+            finishUpload();
             setAddingId(undefined);
         }
     };
