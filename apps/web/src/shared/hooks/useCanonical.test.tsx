@@ -49,7 +49,7 @@ describe('useCanonical', () => {
     });
 
     it.each([
-        '/profile',
+        '/settings',
         '/login',
         '/create/abc',
         '/view/abc/extra',

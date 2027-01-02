@@ -1,6 +1,6 @@
 ---
 title: Admin panel and tools
-description: Invite people, show your organization's name and logo, read the outbox, approve teachers, handle reports, manage users and moderate Explore.
+description: Invite people, show your organization's name and logo, read the outbox, approve teachers, handle reports, manage users and moderate Explore and public profiles.
 sidebar:
   label: Admin panel
   order: 9
@@ -51,6 +51,24 @@ If nobody has reported an account's sets, use `quizaroni hide <set> --owner` wit
 **Not public** next to a title means nobody can open the set's public page right now: it's off **Explore** and has no share link, or publishing is off.
 
 To get an email when a set is reported, set [`QZ_REPORT_NOTIFY_EMAIL`](/self-host/email/#report-notices).
+
+## Reported profiles
+
+Shown once someone has reported a [public profile](/self-host/configuration/#qz_profiles). Each profile is listed with its reasons, what people wrote, and its username and about text, both as they were when it was reported and as they are now. A profile stays in the list after its owner turns it off or changes it. The page doesn't show who reported it.
+
+For each profile, select one of these:
+
+- **Take down** hides the profile. The person keeps their username, and it stays on their sets. To undo it, find the person under [**Users**](#users) and select **Allow profile again**. **Remove username** is there too, in case the name also has to go.
+- **Remove username** is for an offensive name. The person's sets go back to **Anonymous** and their profile turns off. You're asked to confirm, because nothing on this page undoes it. They can't sign in with the name anymore, so tell them to use their email address. It isn't offered for admin accounts, or for accounts without an email address of their own, whose username is the only way to sign in.
+- **Dismiss** leaves the profile as it is.
+
+Each of them deletes all of the profile's reports, and no history is kept.
+
+**Take down** and **Remove username** also block the name: once the person no longer has it, nobody can choose it, including them, even after the account is deleted. If they changed their username before you acted, an earlier name from the reports is blocked too, unless it's no longer kept for them. **Allow profile again** lifts the blocks from **Take down**, but a removed username stays blocked.
+
+If the username changed after you opened the page, nothing happens and the page shows the new one. Check the profile again, then choose.
+
+To get an email when a profile is reported, set [`QZ_REPORT_NOTIFY_EMAIL`](/self-host/email/#report-notices).
 
 ## Reported images
 
@@ -113,7 +131,7 @@ Some things stay:
 
 The person can create a new account if registration is open or they have an invite, even if they were banned. To keep an account out, ban it instead.
 
-The server log keeps a line for each ban, unban and deletion, with your account id and theirs.
+The server log keeps a line for each ban, unban and deletion, and for each profile you take down, allow again or remove the username of, with your account id and theirs.
 
 ## Command-line tools
 

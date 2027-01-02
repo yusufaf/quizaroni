@@ -10,6 +10,8 @@ export * from './mathText';
 export * from './termPreviews';
 export * from './userMetadata';
 export * from './username';
+export * from './avatars';
+export * from './publicProfile';
 export * from './classes';
 export * from './progress';
 export * from './reporting';

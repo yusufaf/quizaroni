@@ -46,9 +46,9 @@ The top bar has:
 - **Create Study Set**: start a new set.
 - **Import**: turn a file or pasted text into new sets, once you're signed in. On phones it's in the side menu.
 
-On the right are icons that show whether your progress is synced, sign you out (**Logout**), and switch between light and dark. Last is your profile picture, or your initial if you haven't set one. It opens a menu with **Profile**, where your settings and account live.
+On the right are icons that show whether your progress is synced, sign you out (**Logout**), and switch between light and dark. Last is your profile picture, or your initial if you haven't set one. It opens a menu with **Settings**, where your account is too.
 
-![The top bar with the menu under the profile picture open. Profile is first, then Help & docs and What's new.](../../../assets/guide/profile-menu.png)
+![The top bar with the menu under the profile picture open. Settings is first, then Help & docs and What's new.](../../../assets/guide/profile-menu.png)
 
 While you have no sets, **Home** shows **Create Your First Study Set** and **Import Cards**. Later, **Import Cards** stays above your sets.
 

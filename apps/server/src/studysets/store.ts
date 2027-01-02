@@ -632,11 +632,12 @@ export function attachCardFile(
     );
 }
 
-// Renames the author on every set the user owns; updatedAt stays as it was.
+// Renames the author on every set the user owns, null for Anonymous; updatedAt
+// stays as it was.
 export function restampAuthor(
     tx: Pick<Db, 'update'>,
     ownerId: string,
-    username: string
+    username: string | null
 ): number {
     return tx
         .update(studyset)

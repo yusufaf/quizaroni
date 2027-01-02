@@ -8,7 +8,7 @@ import {
     USERNAME_MAX_LENGTH,
     validateBulkStudentRows,
 } from '@quizaroni/shared-types';
-import { eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { hashPassword } from '../auth/auth';
 import type { Db } from '../db';
 import { isUniqueViolation } from '../db/errors';
@@ -23,6 +23,7 @@ import {
 import { isTeacher } from '../teachers/teachers';
 import { DEFAULT_USER_METADATA, type JsonObject } from '../users/metadata';
 import { placeholderEmail } from '../users/placeholder-email';
+import { usernameTaken } from '../users/usernames';
 import { canManage, memberRole } from './classes';
 
 type Reader = Pick<Db, 'select'>;
@@ -81,16 +82,6 @@ export function pickUsername(
             base.slice(0, USERNAME_MAX_LENGTH - suffix.length) + suffix;
         if (!isTaken(candidate)) return candidate;
     }
-}
-
-function usernameTaken(db: Reader, username: string): boolean {
-    return (
-        db
-            .select({ userId: userProfile.userId })
-            .from(userProfile)
-            .where(sql`${userProfile.username} = ${username} COLLATE NOCASE`)
-            .get() !== undefined
-    );
 }
 
 function takenErrors(

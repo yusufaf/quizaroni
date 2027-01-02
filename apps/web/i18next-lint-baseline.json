@@ -49,13 +49,6 @@
   "src/views/Profile/Profile.tsx": {
     "hardcoded: AI Settings": 1
   },
-  "src/views/Profile/ProfileCard.tsx": {
-    "hardcoded: Change profile picture": 2,
-    "hardcoded: Profile": 1
-  },
-  "src/views/Profile/ProfileDropdown.tsx": {
-    "hardcoded: Profile": 1
-  },
   "src/views/Study/FlashcardsStudy.tsx": {
     "hardcoded: Click to flip": 1
   },

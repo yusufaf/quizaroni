@@ -167,6 +167,7 @@ describe('listing users', () => {
             studysets: 3,
             listedSets: 2,
             bannedAt: null,
+            profileTakenDown: false,
         });
         expect(page.users.find((u) => u.id === adminId)).toMatchObject({
             role: 'admin',

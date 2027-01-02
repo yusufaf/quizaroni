@@ -67,6 +67,26 @@
         "dismissed": "Se descartaron las denuncias de {{title}}.",
         "failed": "No se pudo completar la acción. Actualiza la página e inténtalo de nuevo."
     },
+    "profileReports": {
+        "title": "Perfiles denunciados",
+        "intro": "Perfiles públicos que se han denunciado. Elijas lo que elijas, se eliminan todas las denuncias del perfil.",
+        "empty": "No hay perfiles denunciados.",
+        "turnedOff": "Desactivado desde entonces",
+        "whenReported": "Cuando se denunció",
+        "now": "Ahora",
+        "noUsername": "Sin nombre de usuario",
+        "noAbout": "Sin texto de presentación",
+        "takeDown": "Retirar",
+        "takeDownFor": "Retirar el perfil de {{name}}",
+        "removeUsername": "Quitar nombre de usuario",
+        "removeUsernameFor": "Quitar nombre de usuario {{name}}",
+        "confirmTitle": "¿Quitar el nombre de usuario {{name}}?",
+        "confirmBody": "Sus sets vuelven a mostrar \"Anónimo\" y su perfil se desactiva. Nadie podrá volver a usar este nombre, tampoco esta persona.",
+        "confirmSignIn": "Ya no podrá iniciar sesión con él. Dile que use su correo electrónico: {{email}}",
+        "takenDown": "El perfil de {{name}} está retirado. Puedes volver a permitirlo en Usuarios.",
+        "usernameRemoved": "Se quitó el nombre de usuario {{name}}.",
+        "changed": "El nombre de usuario de esta persona ha cambiado desde entonces. Revisa el perfil de nuevo antes de elegir."
+    },
     "imageReports": {
         "title": "Imágenes denunciadas",
         "intro": "Imágenes que alguien denunció en la búsqueda de imágenes. Cada una sigue oculta en este servidor hasta que la vuelvas a mostrar. Los enlaces pueden abrir imágenes explícitas.",
@@ -171,6 +191,11 @@
         "bannedDone": "Se bloqueó a {{target}}.",
         "unbannedDone": "{{target}} puede volver a iniciar sesión.",
         "unbanFailed": "No se pudo desbloquear a este usuario. Inténtalo de nuevo.",
+        "profileTakenDown": "Perfil retirado",
+        "allowProfile": "Volver a permitir el perfil",
+        "allowProfileFor": "Volver a permitir el perfil de {{target}}",
+        "allowProfileDone": "{{target}} puede volver a tener un perfil público.",
+        "allowProfileFailed": "No se pudo volver a permitir este perfil. Inténtalo de nuevo.",
         "banDialog": {
             "title": "¿Bloquear a {{target}}?",
             "body": "Se cierra su sesión en todas partes y no puede volver a iniciarla. Su cuenta y sus sets se conservan, y puedes desbloquear a esta persona en cualquier momento.",

@@ -10,6 +10,7 @@ import { INVALID_JSON, readJsonBody } from '../http/json-body';
 import { FixedWindowLimiter } from '../http/rate-limit';
 import type { SessionEnv } from '../http/session';
 import { logHiddenSets } from '../moderation/moderation';
+import { allowProfile } from '../profiles/reports';
 import { banUser, unbanUser } from '../users/ban';
 import {
     accountDeletionSummary,
@@ -165,6 +166,15 @@ export function adminUserRoutes(deps: {
         console.log(`Admin ${c.get('userId')} banned account ${id}.`);
         logHiddenSets(result.hiddenSets);
         return c.json({ status: 'banned', hidden: result.hiddenSets.length });
+    });
+
+    routes.post('/:userId/allow-profile', (c) => {
+        const id = c.req.param('userId');
+        if (!allowProfile(db, id)) return notFound(c);
+        console.log(
+            `Admin ${c.get('userId')} allowed the public profile of account ${id} again.`
+        );
+        return c.json({ status: 'allowed' });
     });
 
     routes.post('/:userId/unban', (c) => {

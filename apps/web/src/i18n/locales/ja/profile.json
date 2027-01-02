@@ -184,6 +184,7 @@
         "downloadFailed": "データのダウンロードに失敗しました"
     },
     "profilePictureDialog": {
+        "change": "プロフィール画像を変更",
         "title": "プロフィール画像を選択",
         "presetAvatars": "プリセットアバター",
         "uploadCustomImage": "カスタム画像をアップロード",

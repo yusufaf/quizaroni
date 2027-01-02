@@ -67,6 +67,26 @@
         "dismissed": "Die Meldungen zu {{title}} wurden verworfen.",
         "failed": "Das hat nicht geklappt. Lade die Seite neu und versuche es erneut."
     },
+    "profileReports": {
+        "title": "Gemeldete Profile",
+        "intro": "Öffentliche Profile, die gemeldet wurden. Egal, was du wählst: Alle Meldungen zum Profil werden gelöscht.",
+        "empty": "Keine gemeldeten Profile.",
+        "turnedOff": "Inzwischen ausgeschaltet",
+        "whenReported": "Als es gemeldet wurde",
+        "now": "Jetzt",
+        "noUsername": "Kein Benutzername",
+        "noAbout": "Kein Text über die Person",
+        "takeDown": "Sperren",
+        "takeDownFor": "Profil von {{name}} sperren",
+        "removeUsername": "Benutzernamen entfernen",
+        "removeUsernameFor": "Benutzernamen entfernen: {{name}}",
+        "confirmTitle": "Benutzernamen {{name}} entfernen?",
+        "confirmBody": "Bei den Lernsets dieser Person steht wieder „Anonym“ und ihr Profil wird ausgeschaltet. Niemand kann diesen Namen wieder verwenden, auch sie selbst nicht.",
+        "confirmSignIn": "Damit kann sich die Person nicht mehr anmelden. Sag ihr, dass sie stattdessen ihre E-Mail-Adresse verwenden soll: {{email}}",
+        "takenDown": "Das Profil von {{name}} ist gesperrt. Unter „Benutzer“ kannst du es wieder erlauben.",
+        "usernameRemoved": "Der Benutzername {{name}} ist entfernt.",
+        "changed": "Der Benutzername dieser Person hat sich inzwischen geändert. Sieh dir das Profil noch einmal an, bevor du entscheidest."
+    },
     "imageReports": {
         "title": "Gemeldete Bilder",
         "intro": "Bilder, die jemand in der Bildersuche gemeldet hat. Jedes bleibt auf diesem Server ausgeblendet, bis du es wieder anzeigst. Die Links können explizite Bilder öffnen.",
@@ -160,6 +180,11 @@
         "bannedDone": "{{target}} wurde gesperrt.",
         "unbannedDone": "{{target}} kann sich wieder anmelden.",
         "unbanFailed": "Diese Person konnte nicht entsperrt werden. Versuche es erneut.",
+        "profileTakenDown": "Profil gesperrt",
+        "allowProfile": "Profil wieder erlauben",
+        "allowProfileFor": "Profil wieder erlauben: {{target}}",
+        "allowProfileDone": "{{target}} kann wieder ein öffentliches Profil haben.",
+        "allowProfileFailed": "Dieses Profil konnte nicht wieder erlaubt werden. Versuche es erneut.",
         "banDialog": {
             "title": "{{target}} sperren?",
             "body": "Die Person wird überall abgemeldet und kann sich nicht mehr anmelden. Ihr Konto und ihre Lernsets bleiben erhalten, und du kannst sie jederzeit entsperren.",

@@ -47,7 +47,17 @@ vi.mock('views/Create/CreateSet', () => ({
         );
     },
 }));
-vi.mock('views/Profile/Profile', () => ({ default: () => 'profile page' }));
+vi.mock('views/Profile/Profile', () => ({
+    default: function SettingsStub() {
+        const { pathname, search, hash } = useLocation();
+        return (
+            <>
+                settings page
+                <span>at:{pathname + search + hash}</span>
+            </>
+        );
+    },
+}));
 vi.mock('views/ViewStudySet/ViewStudySet', () => ({
     default: () => 'view page',
 }));
@@ -143,10 +153,30 @@ describe('AppRoutes', () => {
     });
 
     it('still sends a logged-out visitor from a protected route to login', async () => {
-        renderAt('/profile');
+        renderAt('/settings');
 
         expect(await screen.findByText('login page')).toBeTruthy();
-        expect(screen.queryByText('profile page')).toBeNull();
+        expect(screen.queryByText('settings page')).toBeNull();
+    });
+
+    // Drive backup emails sent before 0.14.0 link to /profile.
+    it('sends the old /profile address to /settings, query and hash included', async () => {
+        auth.isAuthenticated = true;
+        renderAt('/profile?tab=Account&drive=connected#backup');
+
+        expect(
+            await screen.findByText(
+                'at:/settings?tab=Account&drive=connected#backup'
+            )
+        ).toBeTruthy();
+    });
+
+    it('remembers the tab when /profile is opened logged out', async () => {
+        renderAt('/profile?tab=Account');
+
+        expect(
+            await screen.findByText('from:/settings?tab=Account')
+        ).toBeTruthy();
     });
 
     it.each([

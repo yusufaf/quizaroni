@@ -310,7 +310,7 @@ const CustomizationTab = ({ userData }: Props) => {
                     {dateFormatLoading && <CircularProgress size={24} />}{' '}
                 </SimpleFlexContainer>
             </ActionColumn>
-            <ActionColumn>
+            <ActionColumn sx={{ width: '100%' }}>
                 <ActionHeader>
                     <AccessTimeIcon />
                     <Typography variant="h6" component="h2">
@@ -325,7 +325,7 @@ const CustomizationTab = ({ userData }: Props) => {
                         name={LOADING_IDS.TIME_FORMAT}
                         sx={{
                             height: '2.5rem',
-                            minWidth: '14rem',
+                            minWidth: 'min(14rem, 100%)',
                         }}
                     >
                         <MenuItem value={TIME_FORMATS.TWELVE_HOUR}>
@@ -416,7 +416,7 @@ const CustomizationTab = ({ userData }: Props) => {
                     )}{' '}
                 </SimpleFlexContainer>
             </ActionColumn>
-            <ActionColumn>
+            <ActionColumn sx={{ width: '100%' }}>
                 <ActionHeader>
                     <RecordVoiceOver />
                     <Typography variant="h6" component="h2">
@@ -432,7 +432,7 @@ const CustomizationTab = ({ userData }: Props) => {
                         name={LOADING_IDS.TTS_VOICE}
                         sx={{
                             height: '2.5rem',
-                            minWidth: '16rem',
+                            minWidth: 'min(16rem, 100%)',
                         }}
                     >
                         <MenuItem value="">

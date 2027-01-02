@@ -28,6 +28,12 @@ import {
     logHiddenSets,
     unpublishSet,
 } from '../moderation/moderation';
+import {
+    dismissProfileReports,
+    listReportedProfiles,
+    removeUsername,
+    takeDownProfile,
+} from '../profiles/reports';
 import { deleteReports, listReportedSets } from '../reports/reports';
 import {
     approveTeacher,
@@ -43,6 +49,11 @@ const CreateInviteSchema = z.strictObject({
     email: z.string().optional(),
     days: z.number().int().min(1).max(INVITE_DAYS_MAX).optional(),
     maxUses: z.number().int().min(1).max(INVITE_USES_MAX).optional(),
+});
+
+// The username the admin was looking at; null if there was none.
+const ProfileActionSchema = z.strictObject({
+    username: z.string().nullable(),
 });
 
 export function adminRoutes(deps: {
@@ -125,6 +136,68 @@ export function adminRoutes(deps: {
 
     routes.post('/reports/:studysetUUID/dismiss', (c) =>
         deleteReports(db, c.req.param('studysetUUID'))
+            ? c.json({ status: 'dismissed' })
+            : c.json({ message: 'Not found' }, 404)
+    );
+
+    // On even while public profiles are off, like the actions below.
+    routes.get('/profile-reports', (c) =>
+        c.json({ reports: listReportedProfiles(db) })
+    );
+
+    for (const [action, run] of [
+        ['take-down', takeDownProfile],
+        ['remove-username', removeUsername],
+    ] as const) {
+        routes.post(`/profile-reports/:userId/${action}`, async (c) => {
+            const body = await readJsonBody(c);
+            const parsed =
+                body === INVALID_JSON
+                    ? undefined
+                    : ProfileActionSchema.safeParse(body);
+            if (!parsed?.success) {
+                return c.json({ message: 'Invalid request' }, 400);
+            }
+            const userId = c.req.param('userId');
+            const status = run(db, { userId, ...parsed.data });
+            switch (status) {
+                case 'not_found':
+                    return c.json({ message: 'Not found' }, 404);
+                case 'changed':
+                    return c.json(
+                        {
+                            code: 'USERNAME_CHANGED',
+                            message: 'The username has changed since.',
+                        },
+                        409
+                    );
+                case 'admin':
+                    return c.json(
+                        {
+                            code: 'ADMIN_ACCOUNT',
+                            message: 'Admin accounts cannot be changed here.',
+                        },
+                        403
+                    );
+                case 'no_email':
+                    return c.json(
+                        {
+                            code: 'USERNAME_NEEDED',
+                            message: 'This account signs in with its username.',
+                        },
+                        403
+                    );
+                default:
+                    console.log(
+                        `Admin ${c.get('userId')} ${status === 'removed' ? 'removed the username' : 'took down the public profile'} of account ${userId}.`
+                    );
+                    return c.json({ status });
+            }
+        });
+    }
+
+    routes.post('/profile-reports/:userId/dismiss', (c) =>
+        dismissProfileReports(db, c.req.param('userId'))
             ? c.json({ status: 'dismissed' })
             : c.json({ message: 'Not found' }, 404)
     );

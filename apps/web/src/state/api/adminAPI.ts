@@ -15,6 +15,7 @@ import {
 import { validate } from 'shared/validation';
 import {
     AdminUsersResponseSchema,
+    AllowProfileResponseSchema,
     BanUserResponseSchema,
     CreateInviteResponseSchema,
     DeleteUserResponseSchema,
@@ -22,8 +23,10 @@ import {
     ListInvitesResponseSchema,
     OutboxResponseSchema,
     ImageDecisionResponseSchema,
+    ProfileDecisionResponseSchema,
     ReportDecisionResponseSchema,
     ReportedImagesResponseSchema,
+    ReportedProfilesResponseSchema,
     ReportedSetsResponseSchema,
     RevokeInviteResponseSchema,
     TeacherDecisionResponseSchema,
@@ -54,6 +57,10 @@ export type ReportedSet = z.infer<
     typeof ReportedSetsResponseSchema
 >['reports'][number];
 
+export type ReportedProfile = z.infer<
+    typeof ReportedProfilesResponseSchema
+>['reports'][number];
+
 export type AdminUser = z.infer<
     typeof AdminUsersResponseSchema
 >['users'][number];
@@ -68,6 +75,7 @@ const INVITES_KEY = ['admin', 'invites'];
 const OUTBOX_KEY = ['admin', 'outbox'];
 const TEACHER_REQUESTS_KEY = ['admin', 'teacherRequests'];
 const REPORTS_KEY = ['admin', 'reports'];
+const PROFILE_REPORTS_KEY = ['admin', 'profile-reports'];
 const IMAGE_REPORTS_KEY = ['admin', 'image-reports'];
 const USERS_KEY = ['admin', 'users'];
 const USER_DELETION_KEY = ['admin', 'userDeletion'];
@@ -313,6 +321,67 @@ export const useDismissReports = () =>
         takesDown: false,
     });
 
+export const useReportedProfiles = () =>
+    useQuery({
+        queryKey: PROFILE_REPORTS_KEY,
+        queryFn: async () =>
+            validate({
+                schema: ReportedProfilesResponseSchema,
+                data: await fetchJson(
+                    `${BASE_API_URL}/admin/profile-reports`,
+                    { credentials: 'same-origin' }
+                ),
+                type: 'response',
+                context: 'ReportedProfiles',
+                reThrow: true,
+            }).reports,
+    });
+
+/** The username the admin is looking at: the server refuses if it changed. */
+type ProfileTarget = { userId: string; username: string | null };
+
+const useProfileDecision = (url: (userId: string) => string) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async ({ userId, username }: ProfileTarget) =>
+            validate({
+                schema: ProfileDecisionResponseSchema,
+                data: await fetchJson(url(encodeURIComponent(userId)), {
+                    ...(await getCommonPostRequestProps()),
+                    body: JSON.stringify({ username }),
+                }),
+                type: 'response',
+                context: 'ProfileDecision',
+                reThrow: true,
+            }),
+        onSettled: () => {
+            // Public sets show whether their author has a profile.
+            for (const queryKey of [
+                PROFILE_REPORTS_KEY,
+                USERS_KEY,
+                ...PUBLIC_SET_KEYS,
+            ]) {
+                void queryClient.invalidateQueries({ queryKey });
+            }
+        },
+    });
+};
+
+export const useTakeDownProfile = () =>
+    useProfileDecision(
+        (id) => `${BASE_API_URL}/admin/profile-reports/${id}/take-down`
+    );
+
+export const useRemoveUsername = () =>
+    useProfileDecision(
+        (id) => `${BASE_API_URL}/admin/profile-reports/${id}/remove-username`
+    );
+
+export const useDismissProfileReports = () =>
+    useProfileDecision(
+        (id) => `${BASE_API_URL}/admin/profile-reports/${id}/dismiss`
+    );
+
 export const useReportedImages = () =>
     useQuery({
         queryKey: IMAGE_REPORTS_KEY,
@@ -437,6 +506,7 @@ export const useDeleteUser = () => {
             for (const queryKey of [
                 USERS_KEY,
                 REPORTS_KEY,
+                PROFILE_REPORTS_KEY,
                 TEACHER_REQUESTS_KEY,
                 OUTBOX_KEY,
                 ...PUBLIC_SET_KEYS,
@@ -505,5 +575,27 @@ export const useUnbanUser = () => {
                 reThrow: true,
             }),
         onSettled: () => queryClient.invalidateQueries({ queryKey: USERS_KEY }),
+    });
+};
+
+export const useAllowProfile = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (userId: string) =>
+            validate({
+                schema: AllowProfileResponseSchema,
+                data: await fetchJson(
+                    `${BASE_API_URL}/admin/users/${encodeURIComponent(userId)}/allow-profile`,
+                    { ...(await getCommonPostRequestProps()), body: '{}' }
+                ),
+                type: 'response',
+                context: 'AllowProfile',
+                reThrow: true,
+            }),
+        onSettled: () => {
+            for (const queryKey of [USERS_KEY, ...PUBLIC_SET_KEYS]) {
+                void queryClient.invalidateQueries({ queryKey });
+            }
+        },
     });
 };

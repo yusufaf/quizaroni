@@ -60,7 +60,7 @@ const Where = () => <p data-testid="search">{useLocation().search}</p>;
 const show = (search = '?tab=Account') =>
     render(
         <QueryClientProvider client={new QueryClient()}>
-            <MemoryRouter initialEntries={[`/profile${search}`]}>
+            <MemoryRouter initialEntries={[`/settings${search}`]}>
                 <DriveBackupSection userData={DEFAULT_USER_DATA} />
                 <DriveBackupBanner />
                 <Where />
@@ -230,6 +230,6 @@ describe('DriveBackupBanner', () => {
         const link = await screen.findByRole('link', {
             name: 'home.driveBackupFix',
         });
-        expect(link.getAttribute('href')).toBe('/profile?tab=Account');
+        expect(link.getAttribute('href')).toBe('/settings?tab=Account');
     });
 });

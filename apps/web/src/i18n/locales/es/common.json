@@ -25,7 +25,7 @@
         "create": "Crear",
         "createStudySet": "Crear Set de Estudio",
         "import": "Importar",
-        "profile": "Perfil",
+        "settings": "Configuración",
         "logout": "Cerrar Sesión",
         "login": "Iniciar Sesión",
         "signup": "Registrarse",
@@ -50,7 +50,7 @@
         "login": "Iniciar Sesión",
         "signUp": "Registrarse",
         "explore": "Explorar",
-        "profile": "Perfil",
+        "settings": "Configuración",
         "classes": "Clases",
         "joinClass": "Unirse a una clase",
         "class": "Clase",
@@ -1024,7 +1024,7 @@
         "filesLeftOut_other": "{{count}} archivos de imagen y audio no se restaurarán",
         "emptySetsLeftOut_one": "{{count}} set no tiene tarjetas y no se restaurará",
         "emptySetsLeftOut_other": "{{count}} sets no tienen tarjetas y no se restaurarán",
-        "downloadNoSets": "Esta descarga de cuenta no incluye sets de estudio. En la cuenta de la que procede, ve a Perfil > Cuenta > Descargar datos, marca «Incluir los sets de estudio en la descarga» y vuelve a descargarla.",
+        "downloadNoSets": "Esta descarga de cuenta no incluye sets de estudio. En la cuenta de la que procede, ve a Configuración > Cuenta > Descargar datos, marca «Incluir los sets de estudio en la descarga» y vuelve a descargarla.",
         "downloadEmpty": "Ninguno de los sets de estudio de esta descarga de cuenta tiene tarjetas.",
         "splitNotice_one": "Es demasiado grande para un solo set, así que se dividirá en {{count}} set.",
         "splitNotice_other": "Es demasiado grande para un solo set, así que se dividirá en {{count}} sets.",
@@ -1351,6 +1351,7 @@
             "offensive": "Contenido de odio, violento o sexual",
             "personal": "Comparte información personal de alguien",
             "copyright": "Infracción de derechos de autor",
+            "impersonation": "Se hace pasar por otra persona",
             "other": "Otra cosa"
         },
         "detailsLabel": "Detalles (opcional)",
@@ -1882,7 +1883,7 @@
             "failed": "No se pudo unir a la clase. Inténtalo de nuevo.",
             "inviteInvalid": "Este enlace de invitación no es válido. Puede que haya caducado, se haya agotado o se haya revocado.",
             "tooManyAnonymous": "Hubo demasiados intentos desde tu red, así que ahora no podemos mostrar esta clase. Inicia sesión o regístrate y lo intentaremos de nuevo.",
-            "notTeacher": "Solo los docentes aprobados pueden unirse como codocentes. Primero solicita acceso de docente desde tu perfil.",
+            "notTeacher": "Solo los docentes aprobados pueden unirse como codocentes. Primero solicita acceso de docente desde tu configuración.",
             "coTeacherInvite": "Te invitan a dar esta clase como codocente."
         },
         "slips": {

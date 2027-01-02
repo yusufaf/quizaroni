@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import { createLightTheme } from 'shared/theme/themes';
 import { DEFAULT_USER_DATA } from 'shared/constants';
@@ -15,8 +21,12 @@ vi.mock('react-toastify', () => ({
     toast: { success: vi.fn(), error: vi.fn() },
 }));
 
+const saveMetadata = vi.hoisted(() => vi.fn());
 vi.mock('state/api/usersAPI', () => ({
-    useUpdateUserMetadata: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useUpdateUserMetadata: () => ({
+        mutateAsync: saveMetadata,
+        isPending: false,
+    }),
     useUploadProfilePicture: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
@@ -63,6 +73,22 @@ describe('ProfilePictureDialog', () => {
         const checks = within(group).getAllByTestId('CheckIcon');
         expect(checks).toHaveLength(1);
         expect(radios[1]!.closest('label')!.contains(checks[0]!)).toBe(true);
+    });
+
+    it('saves which preset was picked along with the picture', async () => {
+        renderDialog();
+        fireEvent.click(screen.getByRole('radio', { name: 'Lorelei 4' }));
+        fireEvent.click(screen.getByRole('button', { name: 'common:buttons.save' }));
+        await waitFor(() => expect(saveMetadata).toHaveBeenCalled());
+        expect(saveMetadata).toHaveBeenCalledWith({
+            updates: {
+                avatar: {
+                    type: 'dicebear',
+                    value: expect.stringMatching(/^data:image\/svg/),
+                    preset: 'lorelei-3',
+                },
+            },
+        });
     });
 
     it('generates avatar URLs once, not on every render', () => {

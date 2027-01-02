@@ -1,11 +1,17 @@
 import { foldForSearch, searchTokens } from '@quizaroni/shared-types';
-import { and, count, desc, eq, inArray } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import {
     SOCIAL_PROVIDER_IDS,
     type SocialProviderId,
 } from '../auth/provider-ids';
 import type { Db } from '../db';
-import { account, studyset, user, userProfile } from '../db/schema';
+import {
+    account,
+    publicProfile,
+    studyset,
+    user,
+    userProfile,
+} from '../db/schema';
 import { matchesTokens } from '../public/explore';
 import { OPEN_TO_ANYONE } from '../studysets/gate';
 import { isPlaceholderEmail } from '../users/placeholder-email';
@@ -31,6 +37,8 @@ export type AdminUserView = {
      */
     listedSets: number;
     bannedAt: string | null;
+    /** An admin took down their public profile. */
+    profileTakenDown: boolean;
 };
 
 export type UserCursor = { createdAt: number; id: string };
@@ -46,9 +54,7 @@ const encodeCursor = (at: UserCursor): string => `${at.createdAt}_${at.id}`;
 
 export function parseUserCursor(value: string): UserCursor | undefined {
     const match = /^(\d{1,16})_(.+)$/.exec(value);
-    return match
-        ? { createdAt: Number(match[1]), id: match[2]! }
-        : undefined;
+    return match ? { createdAt: Number(match[1]), id: match[2]! } : undefined;
 }
 
 const publicEmail = (email: string): string | null =>
@@ -88,9 +94,14 @@ export function listUsers(
                 createdAt: user.createdAt,
                 bannedAt: user.bannedAt,
                 username: userProfile.username,
+                profileTakenDown:
+                    sql<boolean>`${publicProfile.hiddenAt} is not null`.mapWith(
+                        Boolean
+                    ),
             })
             .from(user)
             .leftJoin(userProfile, eq(userProfile.userId, user.id))
+            .leftJoin(publicProfile, eq(publicProfile.userId, user.id))
             .orderBy(desc(user.createdAt), desc(user.id))
             .all()
             .map((row) => ({
@@ -155,7 +166,9 @@ export function listUsers(
             })),
             total: matches.length,
             ...(last &&
-                rest.length > page.length && { nextCursor: encodeCursor(last) }),
+                rest.length > page.length && {
+                    nextCursor: encodeCursor(last),
+                }),
         };
     });
 }

@@ -41,6 +41,7 @@ import {
 import { useTeacherStatus } from 'state/api/teacherAPI';
 import BrandingSection from './BrandingSection';
 import ReportedImagesSection from './ReportedImagesSection';
+import ReportedProfilesSection from './ReportedProfilesSection';
 import ReportsSection from './ReportsSection';
 import UsersSection from './UsersSection';
 
@@ -465,6 +466,7 @@ const Admin = () => {
                 </Stack>
                 <TeacherRequestsSection />
                 <ReportsSection />
+                <ReportedProfilesSection />
                 <ReportedImagesSection />
                 <Stack
                     spacing={2}

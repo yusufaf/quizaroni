@@ -12,6 +12,7 @@ import {
     account,
     classroom,
     classroomMember,
+    heldUsername,
     provisionedAccount,
     teacher,
     user,
@@ -289,6 +290,33 @@ describe('createStudentAccounts', () => {
         });
         expect(hashed).toEqual([]);
         expect(studentCount()).toBe(1);
+    });
+
+    test('a reserved or held username is reported as taken', async () => {
+        db.insert(heldUsername)
+            .values({ name: 'old_name', userId: 'stranger', createdAt: T0 })
+            .run();
+        const result = await create([
+            { name: 'A', username: 'Support' },
+            { name: 'B', username: 'OLD_name' },
+        ]);
+        expect(result).toEqual({
+            status: 'invalid',
+            errors: [
+                { row: 0, field: 'username', reason: 'taken' },
+                { row: 1, field: 'username', reason: 'taken' },
+            ],
+        });
+        expect(studentCount()).toBe(1);
+    });
+
+    test('a generated username skips a reserved one', async () => {
+        const result = await create([{ name: 'Admin' }]);
+        expect(
+            typeof result === 'object' && result.status === 'created'
+                ? result.students.map((s) => s.username)
+                : result
+        ).toEqual(['admin2']);
     });
 
     test('a duplicate username in the file is reported', async () => {

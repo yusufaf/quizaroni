@@ -14,7 +14,7 @@ const AIChatSetupBanner = () => {
                     <Button
                         color="inherit"
                         size="small"
-                        onClick={() => navigate('/profile?tab=AI')}
+                        onClick={() => navigate('/settings?tab=AI')}
                     >
                         {t('aiChat.setup.goToSettings')}
                     </Button>

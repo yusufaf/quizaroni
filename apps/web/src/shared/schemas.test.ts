@@ -387,6 +387,16 @@ describe('self-host file URLs', () => {
         }
     });
 
+    it('keeps a known avatar preset and drops any other', () => {
+        const avatar = { type: 'dicebear', value: 'data:image/svg+xml,x' };
+        const parse = (preset: unknown) =>
+            AvatarMetadataSchema.parse({ ...avatar, preset }).preset;
+        expect(parse('lorelei-3')).toBe('lorelei-3');
+        expect(parse('lorelei-8')).toBeUndefined();
+        expect(parse(3)).toBeUndefined();
+        expect(AvatarMetadataSchema.parse(avatar)).toEqual(avatar);
+    });
+
     it('accepts an uploaded avatar path', () => {
         expect(
             AvatarMetadataSchema.safeParse({

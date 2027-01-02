@@ -115,7 +115,7 @@
             "issue": "#514"
         }
     },
-    "profile-accessibility": {
+    "settings-accessibility": {
         "label": {
             "max": 1,
             "issue": "#502"

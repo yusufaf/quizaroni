@@ -627,10 +627,10 @@ test.describe('signed in', () => {
         await scan(page, testInfo, 'matching');
     });
 
-    test('profile-accessibility', async ({ page }, testInfo) => {
-        await page.goto('/profile?tab=Accessibility');
+    test('settings-accessibility', async ({ page }, testInfo) => {
+        await page.goto('/settings?tab=Accessibility');
         await expect(page.getByRole('slider')).toBeVisible();
-        await scan(page, testInfo, 'profile-accessibility');
+        await scan(page, testInfo, 'settings-accessibility');
     });
 
     test('classes', async ({ page }, testInfo) => {

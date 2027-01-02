@@ -11,6 +11,7 @@ import type { ImageDeps } from '../images/routes';
 import type { TextbookDeps } from '../textbooks/routes';
 import type { ReportDeps } from '../reports/routes';
 import { createApp } from '../app';
+import type { ProfilesSetting } from '../config';
 import type { JoinLimits } from '../classes/routes';
 import { type AccountLimits, NO_LIMITS } from '../studysets/quota';
 import { StreamHub } from '../classes/stream-hub';
@@ -64,6 +65,7 @@ export async function createRouteHarness(
         mailTransport?: MailTransport;
         limits?: Partial<AccountLimits>;
         publish?: boolean;
+        profiles?: ProfilesSetting;
         minAge?: number;
         classes?: boolean;
         stream?: boolean;
@@ -138,6 +140,7 @@ export async function createRouteHarness(
         feedback: o.feedback,
         reports: o.reports,
         publish: o.publish ?? true,
+        profiles: o.profiles,
         classes: o.classes ?? false,
         stream: o.stream ?? false,
         leaderboards: o.leaderboards ?? false,

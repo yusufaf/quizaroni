@@ -67,6 +67,26 @@
         "dismissed": "Les signalements de {{title}} ont été ignorés.",
         "failed": "L'action a échoué. Actualisez la page et réessayez."
     },
+    "profileReports": {
+        "title": "Profils signalés",
+        "intro": "Profils publics qui ont été signalés. Quel que soit votre choix, tous les signalements du profil sont supprimés.",
+        "empty": "Aucun profil signalé.",
+        "turnedOff": "Désactivé depuis",
+        "whenReported": "Au moment du signalement",
+        "now": "Maintenant",
+        "noUsername": "Aucun nom d'utilisateur",
+        "noAbout": "Aucun texte de présentation",
+        "takeDown": "Retirer",
+        "takeDownFor": "Retirer le profil de {{name}}",
+        "removeUsername": "Supprimer le nom d'utilisateur",
+        "removeUsernameFor": "Supprimer le nom d'utilisateur {{name}}",
+        "confirmTitle": "Supprimer le nom d'utilisateur {{name}} ?",
+        "confirmBody": "Ses listes affichent de nouveau « Anonyme » et son profil est désactivé. Plus personne ne pourra utiliser ce nom, y compris cette personne.",
+        "confirmSignIn": "Cette personne ne pourra plus s'en servir pour se connecter. Dites-lui d'utiliser son adresse e-mail : {{email}}",
+        "takenDown": "Le profil de {{name}} est retiré. Vous pouvez l'autoriser à nouveau dans Utilisateurs.",
+        "usernameRemoved": "Le nom d'utilisateur {{name}} est supprimé.",
+        "changed": "Le nom d'utilisateur de cette personne a changé entre-temps. Vérifiez à nouveau le profil avant de choisir."
+    },
     "imageReports": {
         "title": "Images signalées",
         "intro": "Images signalées dans la recherche d'images. Chacune reste masquée sur ce serveur tant que vous ne l'affichez pas de nouveau. Les liens peuvent ouvrir des images explicites.",
@@ -160,6 +180,11 @@
         "bannedDone": "{{target}} : compte banni.",
         "unbannedDone": "{{target}} peut de nouveau se connecter.",
         "unbanFailed": "Impossible de débannir cet utilisateur. Réessayez.",
+        "profileTakenDown": "Profil retiré",
+        "allowProfile": "Autoriser à nouveau le profil",
+        "allowProfileFor": "Autoriser à nouveau le profil de {{target}}",
+        "allowProfileDone": "{{target}} peut de nouveau avoir un profil public.",
+        "allowProfileFailed": "Impossible d'autoriser à nouveau ce profil. Réessayez.",
         "banDialog": {
             "title": "Bannir {{target}} ?",
             "body": "Cette personne est déconnectée partout et ne peut plus se connecter. Son compte et ses listes sont conservés, et vous pouvez la débannir à tout moment.",

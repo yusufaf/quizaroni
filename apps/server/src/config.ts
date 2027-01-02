@@ -18,6 +18,8 @@ export type ServerConfig = {
     textbooks: boolean;
     driveBackup: boolean;
     publish: boolean;
+    /** Who can have a public profile, before the other settings are applied (profiles/access.ts). */
+    profiles: ProfilesSetting;
     /** Youngest age that can sign up, in years; 0 means nobody is asked. */
     minAge: number;
     classes: boolean;
@@ -55,6 +57,9 @@ const DEV_DEFAULTS: ConfigDefaults = {
     webDir: resolve(import.meta.dir, '../../web/dist'),
     openBrowser: false,
 };
+export const PROFILES_SETTINGS = ['off', 'teachers', 'everyone'] as const;
+export type ProfilesSetting = (typeof PROFILES_SETTINGS)[number];
+export const DEFAULT_PROFILES: ProfilesSetting = 'off';
 const LOCAL_HOSTS = new Set(['127.0.0.1', '0.0.0.0', '::', '::1', 'localhost']);
 
 export const USAGE = `Usage: quizaroni-server [command] [options]
@@ -83,6 +88,7 @@ Options (each can also be set with the QZ_* environment variable shown):
   --textbooks <bool>   Let users make study sets from free open textbooks; anyone can read the textbook pages (QZ_TEXTBOOKS, default false)
   --drive-backup <bool>  Let users back up their study sets to their own Google Drive every week; needs QZ_GOOGLE_CLIENT_ID and QZ_GOOGLE_CLIENT_SECRET (QZ_DRIVE_BACKUP, default false)
   --publish <bool>     Let users publish sets to Explore and share them by public link; off hides published sets until it's on again (QZ_PUBLISH, default true)
+  --profiles <who>     Who can turn on a public profile page, still in development: off, teachers or everyone; needs --publish, and teachers also needs --classes and admin-approved teachers (QZ_PROFILES, default ${DEFAULT_PROFILES})
   --min-age <number>   Ask for birth month and year at sign-up and refuse anyone younger than this, 0 for off (QZ_MIN_AGE, default 0)
   --classes <bool>     Turn on classrooms, still in development: teacher roles and approvals (QZ_CLASSES, default false)
   --stream <bool>      Turn on the class stream, still in development: posts, comments and live updates; needs --classes (QZ_STREAM, default false)
@@ -110,7 +116,7 @@ Email (env only, optional; without it, reset and invite messages go to the admin
                         Address to email when someone creates an account (needs SMTP; off when unset)
   QZ_FEEDBACK_EMAIL     Address that gets feedback users send from the app; replies go to the user (needs SMTP; off when unset)
   QZ_REPORT_NOTIFY_EMAIL
-                        Address to email when someone reports a public set or an image from image search (needs SMTP; off when unset)
+                        Address to email when someone reports a public set, a public profile or an image from image search (needs SMTP; off when unset)
 
 Sign in with Google, GitHub or Microsoft (env only, optional; each provider needs both its id and its secret):
   QZ_GOOGLE_CLIENT_ID      OAuth client id from Google Cloud Console
@@ -146,6 +152,7 @@ const ENV_NAMES = {
     textbooks: 'QZ_TEXTBOOKS',
     'drive-backup': 'QZ_DRIVE_BACKUP',
     publish: 'QZ_PUBLISH',
+    profiles: 'QZ_PROFILES',
     'min-age': 'QZ_MIN_AGE',
     classes: 'QZ_CLASSES',
     stream: 'QZ_STREAM',
@@ -187,6 +194,7 @@ function parseFlags(argv: string[]): Partial<Record<OptionName, string>> {
                 textbooks: { type: 'string' },
                 'drive-backup': { type: 'string' },
                 publish: { type: 'string' },
+                profiles: { type: 'string' },
                 'min-age': { type: 'string' },
                 classes: { type: 'string' },
                 stream: { type: 'string' },
@@ -236,6 +244,15 @@ function parseMinAge({ value, source }: Setting): number {
         );
     }
     return age;
+}
+
+function parseProfiles({ value, source }: Setting): ProfilesSetting {
+    const normalized = value.trim().toLowerCase();
+    const known = PROFILES_SETTINGS.find((name) => name === normalized);
+    if (known) return known;
+    throw new ConfigError(
+        `${source} must be one of ${PROFILES_SETTINGS.join(', ')} (got "${value}")`
+    );
 }
 
 const TRUE_VALUES = new Set(['true', '1', 'yes']);
@@ -452,6 +469,7 @@ export function loadConfig(
     const textbooks = setting('textbooks');
     const driveBackup = setting('drive-backup');
     const publish = setting('publish');
+    const profiles = setting('profiles');
     const minAge = setting('min-age');
     const classes = setting('classes');
     const stream = setting('stream');
@@ -477,6 +495,7 @@ export function loadConfig(
         textbooks: textbooks ? parseBoolean(textbooks) : false,
         driveBackup: driveBackup ? parseBoolean(driveBackup) : false,
         publish: publish ? parseBoolean(publish) : true,
+        profiles: profiles ? parseProfiles(profiles) : DEFAULT_PROFILES,
         minAge: minAge ? parseMinAge(minAge) : 0,
         classes: classes ? parseBoolean(classes) : false,
         stream: stream ? parseBoolean(stream) : false,

@@ -67,6 +67,26 @@
         "dismissed": "The reports on {{title}} are dismissed.",
         "failed": "Couldn't do that. Refresh and try again."
     },
+    "profileReports": {
+        "title": "Reported profiles",
+        "intro": "Public profiles that people have reported. Whatever you choose, all of the profile's reports are deleted.",
+        "empty": "No reported profiles.",
+        "turnedOff": "Turned off since",
+        "whenReported": "When it was reported",
+        "now": "Now",
+        "noUsername": "No username",
+        "noAbout": "Nothing written about them",
+        "takeDown": "Take down",
+        "takeDownFor": "Take down the profile of {{name}}",
+        "removeUsername": "Remove username",
+        "removeUsernameFor": "Remove username {{name}}",
+        "confirmTitle": "Remove the username {{name}}?",
+        "confirmBody": "Their sets go back to Anonymous and their profile turns off. Nobody can use this name again, including them.",
+        "confirmSignIn": "They can't sign in with it anymore. Tell them to use their email instead: {{email}}",
+        "takenDown": "The profile of {{name}} is taken down. You can allow it again under Users.",
+        "usernameRemoved": "The username {{name}} is removed.",
+        "changed": "This person's username has changed since. Check the profile again before you choose."
+    },
     "imageReports": {
         "title": "Reported images",
         "intro": "Images that people reported in image search. Each one stays hidden on this server unless you show it again. The links can open explicit images.",
@@ -171,6 +191,11 @@
         "bannedDone": "{{target}} is banned.",
         "unbannedDone": "{{target}} can sign in again.",
         "unbanFailed": "Could not unban this user. Try again.",
+        "profileTakenDown": "Profile taken down",
+        "allowProfile": "Allow profile again",
+        "allowProfileFor": "Allow profile again for {{target}}",
+        "allowProfileDone": "{{target}} can have a public profile again.",
+        "allowProfileFailed": "Could not allow this profile again. Try again.",
         "banDialog": {
             "title": "Ban {{target}}?",
             "body": "They're signed out everywhere and can't sign in. Their account and study sets are kept, and you can unban them at any time.",

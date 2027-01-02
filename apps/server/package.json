@@ -15,6 +15,12 @@
         "bun": ">=1.4.4"
     },
     "dependencies": {
+        "@dicebear/adventurer": "^9.4.3",
+        "@dicebear/avataaars": "^9.4.3",
+        "@dicebear/bottts": "^9.4.3",
+        "@dicebear/core": "^9.4.3",
+        "@dicebear/lorelei": "^9.4.3",
+        "@dicebear/thumbs": "^9.4.3",
         "@hono/bun": "^1.0.1",
         "@quizaroni/shared-types": "workspace:*",
         "better-auth": "1.7.32",

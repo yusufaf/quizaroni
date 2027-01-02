@@ -24,10 +24,10 @@ If the person who runs quizaroni.com learns that a child under 13 has an account
 - **Your content:** your study sets, with their cards, notes, labels, images and audio, including recordings you make in the app. The microphone is used only while you record, and a recording is sent to the server only when you add it to a card.
 - **Your studying:** your review schedule, streaks, goals, achievements and how often you studied each set. Your individual answers stay in your browser.
 - **Invites:** if someone invited you by email, the invite keeps the address it was sent to.
-- **Reports:** if you report a public set, your account, the reason and anything you write.
+- **Reports:** if you report a public set or a public profile, your account, the reason and anything you write. A report on a profile also keeps its username and about text as they were at that moment. It's deleted once it's handled, or when either account is deleted.
 - **Image reports:** if you're the first to report an image from image search, your account, which image it was and when.
 - **Bans:** if the person who runs quizaroni.com bans your account, when that happened.
-- **Server logs:** a line with your account ID if the person who runs quizaroni.com bans, unbans or deletes your account. If they hide your public sets, the IDs of those sets too. If a request can't be completed, for example while the server restarts, the error log can include your IP address, your browser's details, the address requested and the address of the page you were on. Those addresses can contain what you searched for or the code in a link you opened.
+- **Server logs:** a line with your account ID if the person who runs quizaroni.com bans, unbans or deletes your account. The same if they take down your public profile, allow it again or remove your username. If they hide your public sets, the IDs of those sets too. If a request can't be completed, for example while the server restarts, the error log can include your IP address, your browser's details, the address requested and the address of the page you were on. Those addresses can contain what you searched for or the code in a link you opened.
 
 Classes are turned off on quizaroni.com, so this policy doesn't cover them.
 
@@ -102,20 +102,20 @@ Quizaroni uses cookies to sign you in, keep you signed in and remember the resul
 - **Wikimedia** is involved only if you use image search, once it's turned on.
 - **Porkbun** forwards emails sent to privacy@quizaroni.com.
 
-When you sign up, the person who runs quizaroni.com gets an email with your name, email address and how you signed up. If you send feedback from the app, they get your message with your name, email address and account ID, so they can reply. If you report a set, they get its title, your reason and anything you wrote. When an image from image search is first reported, they get a link to it and the time, but not who reported it.
+When you sign up, the person who runs quizaroni.com gets an email with your name, email address and how you signed up. If you send feedback from the app, they get your message with your name, email address and account ID, so they can reply. If you report a set, they get its title, your reason and anything you wrote. If you're the first to report a profile, they get its username and about text, your reason and anything you wrote. When an image from image search is first reported, they get a link to it and the time, but not who reported it.
 
 Your data may also be shared if the law requires it.
 
 ## Download or delete your data
 
-- **Download:** go to **Profile**, open the **Account** tab and select **Download Data**. Tick **Include studysets in the download** to add your sets. The file has your profile, settings, streaks and achievements, but not everything listed above: images, audio, your review schedule, your sign-ins and your reports are left out. To get a copy of those, email [privacy@quizaroni.com](mailto:privacy@quizaroni.com).
+- **Download:** go to **Settings**, open the **Account** tab and select **Download Data**. Tick **Include studysets in the download** to add your sets. The file has your profile, settings, streaks and achievements, but not everything listed above: images, audio, your review schedule, your sign-ins and your reports are left out. To get a copy of those, email [privacy@quizaroni.com](mailto:privacy@quizaroni.com).
 - **Delete:** in the same tab, select **Delete Account**. This deletes your account, study sets, progress and any Drive backup connection.
 
 If the person who runs quizaroni.com deletes your account, for example because you asked by email, the same data is deleted. They can't reach the copy in your browser: to remove it, clear the site data for quizaroni.com there.
 
 If your account is banned, you can't sign in to do this yourself. Email [privacy@quizaroni.com](mailto:privacy@quizaroni.com) to get a copy of your data or have it deleted.
 
-Your data is kept until you or the person who runs quizaroni.com deletes it. Deleted data can remain in server backups until those are replaced or removed. Server logs are kept until newer entries replace them, also after you delete your account, and can remain in backups in the same way. If you reported an image from image search, the report stays without your account on it. Copies that other people made of sets you published or shared by link, emails already sent, files in your Google Drive and the address on an invite you received aren't deleted.
+Your data is kept until you or the person who runs quizaroni.com deletes it. Deleted data can remain in server backups until those are replaced or removed. Server logs are kept until newer entries replace them, also after you delete your account, and can remain in backups in the same way. If you reported an image from image search, the report stays without your account on it. If the person who runs quizaroni.com took down your public profile or removed your username, the name stays blocked so that nobody else can use it, without your account on it. Copies that other people made of sets you published or shared by link, emails already sent, files in your Google Drive and the address on an invite you received aren't deleted.
 
 ## Changes and questions
 

@@ -4,6 +4,7 @@ import { drizzle } from 'drizzle-orm/bun-sqlite';
 import { closeDatabase, type Db, openMemoryDatabase } from '../db';
 import * as schema from '../db/schema';
 import { featuredCount } from '../moderation/moderation';
+import { findProfile } from '../profiles/access';
 import { featuredSummaries, loadIndex, sitemapSets } from './explore';
 
 const LISTED_INDEX = 'USING INDEX studyset_listed_idx';
@@ -46,6 +47,22 @@ test.each([
     ['the sitemap', (db: Db) => sitemapSets(db, 10)],
 ])('%s reads only listed sets, already in order', (_name, run) => {
     expect(plansOf(run)).toEqual([[expect.stringContaining(LISTED_INDEX)]]);
+});
+
+test("a person's sets are found by their owner or in order, never by a full scan", () => {
+    const plans = plansOf((db) =>
+        loadIndex(db, { ownerId: 'ada', except: ['a'] })
+    );
+    expect(plans).toHaveLength(1);
+    expect(plans[0]![0]).toMatch(
+        /USING INDEX studyset_(owner_created|listed)_idx/
+    );
+});
+
+test('a profile is found by its username, without a scan', () => {
+    const plans = plansOf((db) => findProfile(db, 'teachers', 'ada'));
+    expect(plans).toHaveLength(1);
+    expect(plans[0]!.join('\n')).not.toMatch(/^SCAN /m);
 });
 
 test('Featured reads only listed sets, then sorts them', () => {

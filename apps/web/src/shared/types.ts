@@ -1,6 +1,7 @@
 import { DATE_FORMATS, DOWNLOAD_FILE_TYPES, TIME_FORMATS } from './constants/';
 import { LabelsDialogTab } from 'components/ManageLabelsDialog/constants';
 import type {
+    AvatarPresetId,
     Card,
     StudysetBase,
     Timestamp,
@@ -107,6 +108,8 @@ export type DownloadSetFormat =
 export type AvatarMetadata = {
     type: 'dicebear' | 'upload';
     value: string;
+    /** Which preset it is, for the server to draw on a public profile. */
+    preset?: AvatarPresetId;
 };
 
 // #region Notification Types

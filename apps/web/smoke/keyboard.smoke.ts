@@ -250,20 +250,20 @@ test.describe('signed in', () => {
             `/edit/${setId}`,
             `/combine/${setId}`,
             '/import',
-            '/profile',
+            '/settings',
             '/classes',
             '/admin',
             `/study/${setId}/flashcards`,
         ]);
     });
 
-    test('Home, the set page and Profile each have one h1', async ({
+    test('Home, the set page and Settings each have one h1', async ({
         page,
     }) => {
         for (const [path, name] of [
             ['/', 'Home'],
             [`/view/${setId}`, SET_TITLE],
-            ['/profile', 'Profile'],
+            ['/settings', 'Settings'],
         ] as const) {
             await page.goto(path);
             const h1 = page.getByRole('heading', { level: 1 });

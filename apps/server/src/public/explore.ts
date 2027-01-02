@@ -9,9 +9,10 @@ import {
     type SubjectId,
     truncateText,
 } from '@quizaroni/shared-types';
-import { and, desc, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { studyset } from '../db/schema';
+import { authorProfiles, type ProfilesMode } from '../profiles/access';
 import { LISTED } from '../studysets/gate';
 import { toSummary } from './views';
 
@@ -123,6 +124,27 @@ export function decodeCursor(cursor: string, key: string): DecodedCursor {
     return { ok: true, position: { publishedAt: p, studysetUUID: u } };
 }
 
+export type ReadCursor =
+    | { ok: true; after?: CursorPosition }
+    | { ok: false; message: string };
+
+/** The position a page starts after, or why its cursor is refused. */
+export function readCursor(
+    cursor: string | undefined,
+    key: string
+): ReadCursor {
+    if (!cursor) return { ok: true };
+    const decoded = decodeCursor(cursor, key);
+    if (decoded.ok) return { ok: true, after: decoded.position };
+    return {
+        ok: false,
+        message:
+            decoded.reason === 'filterMismatch'
+                ? 'Invalid cursor for these filters'
+                : 'Invalid cursor',
+    };
+}
+
 // Keyset pagination over entries already in feed order. A cursor past the
 // end gives an empty last page, never page 1 again.
 export function paginate<T extends CursorPosition>(
@@ -145,6 +167,16 @@ export function paginate<T extends CursorPosition>(
     return { page, next };
 }
 
+type ParsedLimit = { ok: true; limit: number } | { ok: false; message: string };
+
+export function parseLimit(value: string | undefined): ParsedLimit {
+    if (value === undefined) return { ok: true, limit: EXPLORE_DEFAULT_LIMIT };
+    if (!/^\d+$/.test(value) || Number(value) < 1) {
+        return { ok: false, message: 'limit must be a positive integer' };
+    }
+    return { ok: true, limit: Math.min(Number(value), EXPLORE_MAX_LIMIT) };
+}
+
 export type ParsedExploreQuery =
     | { ok: true; filters: ExploreFilters; limit: number; cursor?: string }
     | { ok: true; featured: true; limit: number }
@@ -158,13 +190,9 @@ export function parseExploreQuery(
         return { ok: false, message: `Unsupported sort: ${sort}` };
     }
 
-    let limit = EXPLORE_DEFAULT_LIMIT;
-    if (params?.limit !== undefined) {
-        if (!/^\d+$/.test(params.limit) || Number(params.limit) < 1) {
-            return { ok: false, message: 'limit must be a positive integer' };
-        }
-        limit = Math.min(Number(params.limit), EXPLORE_MAX_LIMIT);
-    }
+    const parsedLimit = parseLimit(params?.limit);
+    if (!parsedLimit.ok) return parsedLimit;
+    const { limit } = parsedLimit;
 
     const featured = params?.featured || undefined;
     if (featured !== undefined) {
@@ -212,8 +240,13 @@ export function parseExploreQuery(
     };
 }
 
-// The listed sets in feed order, without their cards.
-export function loadIndex(db: Db): { entries: IndexEntry[]; truncated: boolean } {
+// The listed sets in feed order, without their cards: everyone's, or one
+// person's. Their filter is in the query, since the cap would otherwise drop
+// their older sets on a big server.
+export function loadIndex(
+    db: Db,
+    of?: { ownerId: string; except: readonly string[] }
+): { entries: IndexEntry[]; truncated: boolean } {
     const rows = db
         .select({
             studysetUUID: studyset.studysetUUID,
@@ -223,7 +256,13 @@ export function loadIndex(db: Db): { entries: IndexEntry[]; truncated: boolean }
             description: sql<string>`substr(${studyset.description}, 1, ${SEARCH_PREFIX_CHARS})`,
         })
         .from(studyset)
-        .where(LISTED)
+        .where(
+            and(
+                LISTED,
+                of && eq(studyset.ownerId, of.ownerId),
+                of && notInArray(studyset.studysetUUID, [...of.except])
+            )
+        )
         .orderBy(desc(studyset.publishedAt), desc(studyset.studysetUUID))
         .limit(EXPLORE_INDEX_MAX + 1)
         .all();
@@ -261,24 +300,48 @@ export function sitemapSets(
         .all();
 }
 
+type SummaryOptions = {
+    /** Leaves out sets of anyone else. */
+    ownerId?: string;
+    /** Who can have a public profile to link the author to; omitted means nobody. */
+    profiles?: ProfilesMode;
+};
+
 // Re-reads the page's sets under LISTED; one hidden or deleted in between
 // (by the CLI or hand-run SQL) is skipped.
-export function summariesFor(db: Db, ids: string[]): ExploreSetSummary[] {
+export function summariesFor(
+    db: Db,
+    ids: readonly string[],
+    { ownerId, profiles = 'off' }: SummaryOptions = {}
+): ExploreSetSummary[] {
     if (ids.length === 0) return [];
     const rows = db
         .select()
         .from(studyset)
-        .where(and(inArray(studyset.studysetUUID, ids), LISTED))
+        .where(
+            and(
+                inArray(studyset.studysetUUID, [...ids]),
+                LISTED,
+                ownerId === undefined
+                    ? undefined
+                    : eq(studyset.ownerId, ownerId)
+            )
+        )
         .all();
+    const authorOf = authorProfiles(db, profiles, rows);
     const byId = new Map(rows.map((row) => [row.studysetUUID, row]));
     return ids.flatMap((id) => {
         const row = byId.get(id);
-        return row ? [toSummary(row)] : [];
+        return row ? [toSummary(row, authorOf(row))] : [];
     });
 }
 
-export function featuredSummaries(db: Db, limit: number): ExploreSetSummary[] {
-    return db
+export function featuredSummaries(
+    db: Db,
+    limit: number,
+    profiles: ProfilesMode = 'off'
+): ExploreSetSummary[] {
+    const rows = db
         .select()
         .from(studyset)
         .where(and(LISTED, isNotNull(studyset.featuredAt)))
@@ -288,6 +351,7 @@ export function featuredSummaries(db: Db, limit: number): ExploreSetSummary[] {
             desc(studyset.studysetUUID)
         )
         .limit(limit)
-        .all()
-        .map(toSummary);
+        .all();
+    const authorOf = authorProfiles(db, profiles, rows);
+    return rows.map((row) => toSummary(row, authorOf(row)));
 }

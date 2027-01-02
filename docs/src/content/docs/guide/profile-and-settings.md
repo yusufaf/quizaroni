@@ -1,11 +1,11 @@
 ---
-title: Profile and settings
+title: Settings
 description: Themes, language, accessibility, your username, streaks and deleting your account.
 sidebar:
   order: 9
 ---
 
-Open your settings from your profile picture in the top bar: select **Profile**. If you haven't set a picture, it shows your initial instead. The settings are split into tabs.
+Select your profile picture in the top bar, then **Settings**. If you haven't set a picture, it shows your initial instead. On a phone, select **Settings** in the bottom bar. The settings are split into tabs. On a narrow screen, swipe the row of tabs sideways to see them all.
 
 ## Customization
 
@@ -56,7 +56,7 @@ Your streak shows as a flame in the top bar. Select it to open the **Achievement
 
 ### Change your username
 
-Under **Change Username**, type a new **Username**: 3 to 32 letters, numbers or underscores, not starting with a number.
+Under **Change Username**, type a new **Username**: 3 to 32 letters, numbers or underscores, not starting with a number. A few names that could pass for the people who run the server, such as `admin` and `support`, count as taken.
 
 ### Change your password
 
@@ -83,7 +83,7 @@ Deleting your account can't be undone. Download your data first if you want a co
 
 ## Profile picture
 
-Select your picture at the top of **Profile** to pick one of the **Preset Avatars**, or upload your own: PNG, JPEG or WebP. Quizaroni removes the location and other hidden information from a picture you upload. Your picture also shows in the top bar, or in the bottom bar and menu on a phone.
+Select your picture in **Settings** to pick one of the **Preset Avatars**, or upload your own: PNG, JPEG or WebP. Quizaroni removes the location and other hidden information from a picture you upload. Your picture also shows in the top bar, or in the bottom bar and menu on a phone.
 
 ## Settings as JSON
 

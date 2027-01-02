@@ -79,19 +79,23 @@ describe('MobileBottomNav', () => {
         ).toBeTruthy();
     });
 
-    it('shows Profile when authenticated', () => {
+    it('shows Settings when authenticated', () => {
         setup('/');
-        expect(screen.getByRole('link', { name: 'nav.profile' })).toBeTruthy();
+        expect(
+            screen
+                .getByRole('link', { name: 'nav.settings' })
+                .getAttribute('href')
+        ).toBe('/settings');
         expect(screen.queryByRole('link', { name: 'nav.login' })).toBeNull();
     });
 
-    it('shows Login (not Profile) when logged out', () => {
+    it('shows Login (not Settings) when logged out', () => {
         isAuthenticated = false;
         setup('/');
         const loginLink = screen.getByRole('link', { name: 'nav.login' });
         expect(loginLink).toBeTruthy();
         expect(loginLink.getAttribute('href')).toBe('/login');
-        expect(screen.queryByRole('link', { name: 'nav.profile' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'nav.settings' })).toBeNull();
     });
 
     it('marks only the active tab with aria-current', () => {

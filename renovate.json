@@ -8,6 +8,11 @@
       "groupName": "vite-plus",
       "separateMajorMinor": false,
       "automerge": false
+    },
+    {
+      "description": "The web app and the server draw the same preset avatars, each with its own DiceBear packages, so all of them must be one version or a public profile shows another picture than the account",
+      "matchPackageNames": ["@dicebear/**"],
+      "groupName": "dicebear"
     }
   ]
 }
