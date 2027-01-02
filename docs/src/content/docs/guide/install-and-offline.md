@@ -24,6 +24,8 @@ What needs a connection: creating, editing or deleting sets, importing, **Explor
 
 The cloud icon in the top bar shows whether everything is synced. When you're offline it shows **Offline mode**.
 
+![The top bar without a connection. The cloud icon is crossed out and its label says Offline mode.](../../../assets/guide/offline.png)
+
 :::caution
 If you sign out while progress is still waiting to sync, it's removed from the device. Quizaroni warns you first.
 :::

@@ -34,4 +34,6 @@ On a set's page, select **AI Study Assistant**: a tab on the edge of the screen,
 - **Key Concepts**: select **Generate Key Concepts** for a summary.
 - **Suggest Cards**: select **Generate Cards**, then add the ones you want to the set.
 
+![The AI Study Assistant open beside a set's page. Chat is chosen, and a question about two cards has been answered.](../../../assets/guide/ai-assistant.png)
+
 Chats are kept in this browser, per set. Each person can send 15 requests a minute.

@@ -63,6 +63,15 @@ vi.mock('shared/ai/aiKeyStorage', async (importOriginal) => ({
     getApiKey: vi.fn(async () => null),
 }));
 
+vi.mock('shared/ai/aiChatStorage', async (importOriginal) => {
+    const original =
+        await importOriginal<typeof import('shared/ai/aiChatStorage')>();
+    return {
+        ...original,
+        loadConversation: vi.fn(original.loadConversation),
+    };
+});
+
 vi.mock('shared/ai/aiService', async (importOriginal) => ({
     ...(await importOriginal<typeof import('shared/ai/aiService')>()),
     streamAIChat: vi.fn(async () => {}),
@@ -82,7 +91,8 @@ const storageKey = 'quizaroni-ai-keys';
 
 const renderActions = (
     setting: boolean | undefined,
-    target: 'chat' | 'key'
+    target: 'chat' | 'key',
+    selectedStudyset = studyset
 ) => {
     const user = {
         ...DEFAULT_USER_RESPONSE.user,
@@ -98,18 +108,23 @@ const renderActions = (
         defaultOptions: { queries: { staleTime: Infinity } },
     });
     client.setQueryData(['user'], { user });
-    return render(
+    const tree = (shownSet: Studyset) => (
         <ThemeProvider theme={createLightTheme()}>
             <QueryClientProvider client={client}>
                 {target === 'key' ? (
                     <AISettingsTab userData={user} />
                 ) : (
-                    <AIChatDrawer selectedStudyset={studyset} side="left" />
+                    <AIChatDrawer selectedStudyset={shownSet} side="left" />
                 )}
                 <GlobalConfirmDialog />
             </QueryClientProvider>
         </ThemeProvider>
     );
+    const view = render(tree(selectedStudyset));
+    return {
+        ...view,
+        showSet: (shownSet: Studyset) => view.rerender(tree(shownSet)),
+    };
 };
 
 const openClearChat = async () => {
@@ -196,9 +211,7 @@ describe('typed draft', () => {
         fireEvent.change(await input(), { target: { value: 'Half a ques' } });
 
         act(() => useAIChatStore.getState().setOpen(false));
-        await waitFor(() =>
-            expect(screen.queryByRole('dialog')).toBeNull()
-        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
         act(() => useAIChatStore.getState().setOpen(true));
         expect((await input()).value).toBe('Half a ques');
@@ -221,9 +234,7 @@ describe('suggested cards', () => {
         expect(box.checked).toBe(false);
 
         act(() => useAIChatStore.getState().setOpen(false));
-        await waitFor(() =>
-            expect(screen.queryByRole('dialog')).toBeNull()
-        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
         act(() => useAIChatStore.getState().setOpen(true));
         expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(
             false
@@ -240,9 +251,7 @@ describe('answer in progress', () => {
         const [request] = vi.mocked(streamAIChat).mock.calls[0]!;
 
         act(() => useAIChatStore.getState().setOpen(false));
-        await waitFor(() =>
-            expect(screen.queryByRole('dialog')).toBeNull()
-        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
         expect(request.signal.aborted).toBe(false);
         await act(async () => {
             request.onChunk('The answer');
@@ -254,6 +263,102 @@ describe('answer in progress', () => {
                 (await loadConversation(studysetUUID)).map((m) => m.content)
             ).toEqual(['An outgoing message', 'The answer'])
         );
+    });
+});
+
+describe('message sent before the saved chat loads', () => {
+    it('is kept after the saved messages', async () => {
+        vi.mocked(getApiKey).mockResolvedValue('fake-key');
+        let finishLoad: (messages: typeof savedMessages) => void = () => {};
+        vi.mocked(loadConversation).mockImplementationOnce(
+            () => new Promise((resolve) => (finishLoad = resolve))
+        );
+        renderActions(true, 'chat');
+        await sendChat();
+        await act(async () => finishLoad(savedMessages));
+
+        await waitFor(() => expect(streamAIChat).toHaveBeenCalledTimes(1));
+        const expected = ['A saved message', 'An outgoing message'];
+        const [request] = vi.mocked(streamAIChat).mock.calls[0]!;
+        expect(request.messages.map((m) => m.content)).toEqual(expected);
+        expect(
+            useAIChatStore.getState().messages.map((m) => m.content)
+        ).toEqual(expected);
+    });
+});
+
+describe('message sent just before switching sets', () => {
+    const otherSet = {
+        studysetUUID: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        cards: [],
+    } as unknown as Studyset;
+
+    afterEach(() => clearConversation(otherSet.studysetUUID));
+
+    it.each(['stays open', 'is remounted'])(
+        'is not sent with the other chat when the panel %s',
+        async (panel) => {
+            vi.mocked(getApiKey).mockResolvedValue('fake-key');
+            await saveConversation(otherSet.studysetUUID, savedMessages);
+            const { showSet, unmount } = renderActions(true, 'chat');
+            await screen.findByPlaceholderText('aiChat.input.placeholder');
+
+            let finishKeyRead: (key: string) => void = () => {};
+            vi.mocked(getApiKey).mockImplementationOnce(
+                () => new Promise((resolve) => (finishKeyRead = resolve))
+            );
+            await sendChat();
+            if (panel === 'stays open') {
+                showSet(otherSet);
+            } else {
+                unmount();
+                renderActions(true, 'chat', otherSet);
+            }
+            await waitFor(() =>
+                expect(useAIChatStore.getState().messages).toEqual(
+                    savedMessages
+                )
+            );
+            await act(async () => finishKeyRead('fake-key'));
+
+            await waitFor(() =>
+                expect(useAIChatStore.getState().isStreaming).toBe(false)
+            );
+            expect(streamAIChat).not.toHaveBeenCalled();
+            expect(useAIChatStore.getState().messages).toEqual(savedMessages);
+        }
+    );
+});
+
+describe('while the study set loads', () => {
+    it('holds a queued prompt and disables the input', async () => {
+        vi.mocked(getApiKey).mockResolvedValue('fake-key');
+        useAIChatStore
+            .getState()
+            .setQueuedPrompt({ mode: 'chat', content: 'A queued prompt' });
+        renderActions(true, 'chat', {} as Studyset);
+
+        const input = await screen.findByPlaceholderText<HTMLTextAreaElement>(
+            'aiChat.input.placeholder'
+        );
+        expect(input.disabled).toBe(true);
+        expect(useAIChatStore.getState().queuedPrompt).not.toBeNull();
+        expect(useAIChatStore.getState().isStreaming).toBe(false);
+        expect(useAIChatStore.getState().messages).toEqual([]);
+    });
+
+    it.each([
+        ['keyConcepts', 'aiChat.actions.generateKeyConcepts'],
+        ['suggestCards', 'aiChat.actions.generateCards'],
+    ] as const)('disables the %s button', async (mode, name) => {
+        vi.mocked(getApiKey).mockResolvedValue('fake-key');
+        useAIChatStore.getState().setMode(mode);
+        renderActions(true, 'chat', {} as Studyset);
+
+        const button = await screen.findByRole<HTMLButtonElement>('button', {
+            name,
+        });
+        expect(button.disabled).toBe(true);
     });
 });
 

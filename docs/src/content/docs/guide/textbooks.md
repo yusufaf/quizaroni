@@ -30,6 +30,8 @@ The book's page shows each chapter's progress, such as "41 of 88 cards studied �
 - **Review … due cards** appears when another chapter has cards due. It opens the one with the most in **Review Due**.
 - When nothing is new or due, the page says when your next review is.
 
+![The page for Biology 2e. Chapter 1 has a check mark, chapter 2 says 30 of 71 cards studied, and Continue opens chapter 2.](../../../assets/guide/textbook-progress.png)
+
 You can study the chapters in any order. When a review leaves nothing to do in a chapter, **Next: …** opens the one after it. After the last chapter, **Back to …** opens the book. A chapter's set also says which chapter it is, with a link back to the book.
 
 A set still counts for its chapter if you rename it, change some of its cards or save it from someone else. If you have several sets for a chapter, the page shows the one you studied last. A set that combines several chapters doesn't count for any of them.
@@ -59,6 +61,8 @@ Some books are language courses. Their chapters are lessons, and each lesson is 
 - The lesson's page shows both languages side by side. Select the speaker button next to a word to hear it. It uses your device's voices, so you may need to [add one](/guide/add-a-voice/).
 - The set you make already has its **Term language** and **Definition language**, so [Type & Write](/guide/study-modes/#sets-in-two-languages) checks your answers by language.
 - Everything else works as it does for chapters. The buttons say lesson instead, such as **Add several lessons**.
+
+![A lesson of a Spanish course. Each Spanish word has a speaker button, with its English translation beside it.](../../../assets/guide/textbook-lesson.png)
 
 The words and translations are the book's own. Entries that don't work as cards, such as unfinished sentences, are left out, and the course's page says how many. The [AI assistant](/guide/ai-assistant/) works with these sets.
 

@@ -38,6 +38,8 @@ For each set, select one of these:
 - **Unpublish** takes the set off **Explore**, stops its public link and turns off its share link. The owner can publish it again or create a new link.
 - **Dismiss** leaves the set as it is.
 
+![A reported set with its owner, the reason “Spam or advertising”, one comment, and the Hide, Unpublish and Dismiss buttons.](../../../assets/self-host/report.png)
+
 Each of them deletes all of the set's reports, and no history is kept. If the set is still public, or becomes public again, the same people can report it again.
 
 **Hide all by owner** appears when the set's owner has other public sets, on **Explore** or shared by link. It takes down all the sets they have public now, in one step, and deletes the reports on those sets. Classes that use them lose access too. If the owner already took the reported set off **Explore**, or it came off because it has too few complete cards, and it has no share link, it isn't hidden and stays in the list: select **Hide** on it too. The owner can still publish other sets, within the [limits](/self-host/configuration/#qz_max_published_sets).
@@ -70,6 +72,8 @@ Show whose server this is, such as a school or district. The name and logo appea
 1. Under **Organization**, enter an **Organization name** of up to 60 characters.
 2. Optionally, select **Choose logo** and pick a PNG, JPEG or WebP image. SVG files don't work. Large images are shrunk for you.
 3. Check the preview for the light and dark themes, then select **Save**.
+
+![The Organization section with a school’s name and logo filled in, and a preview of both in the light and dark themes.](../../../assets/self-host/organization.png)
 
 Use the version of the logo made for light backgrounds, because dark themes put it on a white background. A square or wide logo with little empty space around it is easiest to read.
 

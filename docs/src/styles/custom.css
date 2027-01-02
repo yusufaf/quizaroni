@@ -17,3 +17,21 @@
     --sl-color-accent: #23242a;
     --sl-color-accent-high: #23242a;
 }
+
+/* Screenshots and clips are always light, so they need an edge in both themes. */
+.sl-markdown-content :is(img, video) {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+}
+
+.sl-markdown-content video {
+    display: block;
+    height: auto;
+    width: 100%;
+}
+
+.sl-markdown-content figcaption {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+    margin-top: 0.5rem;
+}

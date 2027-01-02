@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.13.1](https://github.com/yusufaf/quizaroni/compare/v0.13.0...v0.13.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **web:** don't save a note field that was left untouched ([#931](https://github.com/yusufaf/quizaroni/issues/931)) ([@yusufaf](https://github.com/yusufaf)) ([f00ed53](https://github.com/yusufaf/quizaroni/commit/f00ed5360cda85e010a30f0c8cd12f42e2142b7d))
+* **web:** drop the empty starter card when importing into a new set ([#930](https://github.com/yusufaf/quizaroni/issues/930)) ([@yusufaf](https://github.com/yusufaf)) ([9e019f6](https://github.com/yusufaf/quizaroni/commit/9e019f67b3d9b903af48c8541f31253ee5392473))
+* **web:** keep the note field closed after clicking Save note ([#926](https://github.com/yusufaf/quizaroni/issues/926)) (@Beehtrix) ([8b7a34d](https://github.com/yusufaf/quizaroni/commit/8b7a34dd1d769da858e57380b4da5a5dbcb3763b))
+* **web:** say so when an existing set is too large to save ([#933](https://github.com/yusufaf/quizaroni/issues/933)) ([@yusufaf](https://github.com/yusufaf)) ([a48832a](https://github.com/yusufaf/quizaroni/commit/a48832a7e58914fd60995f19f1e5b10b02c93050))
+* **web:** stack print dialog options above preview on phones ([#923](https://github.com/yusufaf/quizaroni/issues/923)) ([@minutechreview](https://github.com/minutechreview)) ([e0d0c13](https://github.com/yusufaf/quizaroni/commit/e0d0c135c60d1dcf0a1a0186e6e1e2e461899779))
+* **web:** use the chosen label terminology in PDF exports ([#925](https://github.com/yusufaf/quizaroni/issues/925)) (@Hk4Fun) ([83a10f5](https://github.com/yusufaf/quizaroni/commit/83a10f54182664397405e8478a1fa651cc161770))
+* **web:** wait for Next Card in Multiple Choice and accept Enter after a click ([#932](https://github.com/yusufaf/quizaroni/issues/932)) ([@yusufaf](https://github.com/yusufaf)) ([cca6176](https://github.com/yusufaf/quizaroni/commit/cca6176a0b7345ba194a4f8007b6485053c143c4))
+
 ## [0.13.0](https://github.com/yusufaf/quizaroni/compare/v0.12.0...v0.13.0) (2027-01-01)
 
 

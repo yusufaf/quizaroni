@@ -48,7 +48,11 @@ The top bar has:
 
 On the right are icons that show whether your progress is synced, sign you out (**Logout**), and switch between light and dark. Last is your profile picture, or your initial if you haven't set one. It opens a menu with **Profile**, where your settings and account live.
 
+![The top bar with the menu under the profile picture open. Profile is first, then Help & docs and What's new.](../../../assets/guide/profile-menu.png)
+
 While you have no sets, **Home** shows **Create Your First Study Set** and **Import Cards**. Later, **Import Cards** stays above your sets.
+
+![Home with three study sets in a table. Above them it says 5 cards are due across 2 sets, next to a Review button.](../../../assets/guide/home.png)
 
 **Help & docs**, in that menu (the side menu on phones) and at the bottom of the page, opens these docs in a new tab. **What's new**, next to it, lists [what changed in each release](/whats-new/).
 
