@@ -20,7 +20,10 @@ export type TextbookSummary = {
 /** Whether the server has textbooks, and the language courses among them. */
 export type TextbookStatus = {
     enabled: boolean;
-    courses: Pick<TextbookSummary, 'slug' | 'title'>[];
+    courses: (Pick<TextbookSummary, 'slug' | 'title'> & {
+        /** The language being learned. Missing from an older server. */
+        termLanguage?: string;
+    })[];
 };
 
 export type TextbookList = {

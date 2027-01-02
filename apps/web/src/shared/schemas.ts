@@ -1141,7 +1141,14 @@ export const TextbookStatusResponseSchema = z.object({
     enabled: z.boolean(),
     // Missing from an older server's answer.
     courses: z
-        .array(z.object({ slug: z.string(), title: z.string() }))
+        .array(
+            z.object({
+                slug: z.string(),
+                title: z.string(),
+                // Missing from an older server's answer.
+                termLanguage: z.string().optional().catch(undefined),
+            })
+        )
         .catch([]),
 });
 

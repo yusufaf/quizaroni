@@ -107,7 +107,11 @@ export function textbookRoutes(
             coursesRetryAt = Date.now() + STATUS_RETRY_MS;
             return [];
         }
-        return list.languageBooks.map(({ slug, title }) => ({ slug, title }));
+        return list.languageBooks.map(({ slug, title, languages }) => ({
+            slug,
+            title,
+            termLanguage: languages?.termLanguage,
+        }));
     };
     routes.get('/status', async (c) =>
         c.json({

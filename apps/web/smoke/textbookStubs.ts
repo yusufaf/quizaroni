@@ -61,7 +61,13 @@ export async function stubTextbooks(page: Page) {
         );
     await answer('/status', {
         enabled: true,
-        courses: [{ slug: course.slug, title: course.title }],
+        courses: [
+            {
+                slug: course.slug,
+                title: course.title,
+                termLanguage: course.languages.termLanguage,
+            },
+        ],
     });
     await answer('', {
         books: [{ ...header, chapters: 24, cards: 72, skipped: 3 }],

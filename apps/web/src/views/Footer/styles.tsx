@@ -24,12 +24,6 @@ export const FooterLeft = styled('div')({
     gap: '0.25rem 1rem',
 });
 
-export const FooterRight = styled('div')({
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.5rem',
-});
-
 // These render as external links. `styled()` erases IconButton's polymorphic
 // `component` overload, so the anchor form is pinned with a thin wrapper that
 // carries the right prop types (href/target/rel) through to the styled version.

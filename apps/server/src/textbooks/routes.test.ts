@@ -66,7 +66,9 @@ test('names the language courses with the status', async () => {
     };
     expect(await (await get('/status')).json()).toEqual({
         enabled: true,
-        courses: [{ slug: 'spanish', title: 'Book spanish' }],
+        courses: [
+            { slug: 'spanish', title: 'Book spanish', termLanguage: 'es' },
+        ],
     });
 });
 

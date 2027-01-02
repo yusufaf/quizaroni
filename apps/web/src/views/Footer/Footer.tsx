@@ -3,10 +3,9 @@ import {
     FooterPaper,
     StyledFooter,
     FooterLeft,
-    FooterRight,
     SocialIconButton,
 } from './styles';
-import { GitHub, LinkedIn } from '@mui/icons-material';
+import { GitHub } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import {
     docsLinkProps,
@@ -57,31 +56,16 @@ const Footer = () => {
                         </Link>
                     )}
                 </FooterLeft>
-                <FooterRight>
-                    <Typography variant="body2" sx={{ mr: 1 }}>
-                        {t('footer.socials')}
-                    </Typography>
-                    <Tooltip title="GitHub">
-                        <SocialIconButton
-                            href="https://github.com/yusufaf/quizaroni"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="GitHub"
-                        >
-                            <GitHub />
-                        </SocialIconButton>
-                    </Tooltip>
-                    <Tooltip title="LinkedIn">
-                        <SocialIconButton
-                            href="https://www.linkedin.com/in/yusuf-afzal/"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="LinkedIn"
-                        >
-                            <LinkedIn />
-                        </SocialIconButton>
-                    </Tooltip>
-                </FooterRight>
+                <Tooltip title="GitHub">
+                    <SocialIconButton
+                        href="https://github.com/yusufaf/quizaroni"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="GitHub"
+                    >
+                        <GitHub />
+                    </SocialIconButton>
+                </Tooltip>
             </FooterPaper>
         </StyledFooter>
     );
