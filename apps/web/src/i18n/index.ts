@@ -9,6 +9,7 @@ import enCommon from './locales/en/common.json';
 import enAuth from './locales/en/auth.json';
 import enStudy from './locales/en/study.json';
 import enProfile from './locales/en/profile.json';
+import enPublicProfile from './locales/en/publicProfile.json';
 import enAi from './locales/en/ai.json';
 import enExplore from './locales/en/explore.json';
 import enAdmin from './locales/en/admin.json';
@@ -51,6 +52,7 @@ i18n.use(LanguageDetector)
                 auth: enAuth,
                 study: enStudy,
                 profile: enProfile,
+                publicProfile: enPublicProfile,
                 ai: enAi,
                 explore: enExplore,
                 admin: enAdmin,

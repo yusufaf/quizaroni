@@ -17,6 +17,7 @@ import { useGetPublicStudyset } from 'state/api/studysetsAPI';
 import SetCredit from 'components/SetCredit/SetCredit';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import CardMedia from 'components/CardMedia/CardMedia';
+import CreatedBy from 'shared/components/AuthorLink/CreatedBy';
 import AccountLinks from 'shared/components/AccountLinks/AccountLinks';
 import { publicCardFiles } from 'shared/utilities/publicStudyset';
 import ReportSetButton from 'shared/components/ReportSetButton/ReportSetButton';
@@ -101,9 +102,13 @@ const PublicStudySet = ({ showSignupCta = true }: Props) => {
                         color="text.secondary"
                         sx={{ mt: 0.5 }}
                     >
-                        {t('publicView.createdBy', {
-                            username: studyset.username,
-                        })}
+                        <CreatedBy
+                            username={studyset.username}
+                            hasProfile={studyset.authorProfile !== undefined}
+                            text={(username) =>
+                                t('publicView.createdBy', { username })
+                            }
+                        />
                     </Typography>
                 )}
                 {studyset.description && (

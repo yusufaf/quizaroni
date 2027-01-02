@@ -36,6 +36,7 @@ const GuestStudyMode = lazy(() => import('views/Study/GuestStudyMode'));
 const PublicStudySet = lazy(
     () => import('views/PublicStudySet/PublicStudySet')
 );
+const PublicProfile = lazy(() => import('views/PublicProfile/PublicProfile'));
 const Admin = lazy(() => import('views/Admin/Admin'));
 const Classes = lazy(() => import('views/Classes/Classes'));
 const ClassPage = lazy(() => import('views/Classes/ClassPage'));
@@ -183,6 +184,8 @@ const AppRoutes = () => {
                     path="/textbooks/:slug/:chapter"
                     element={<ChapterPage />}
                 />
+
+                <Route path="/u/:username" element={<PublicProfile />} />
 
                 {/* Class join and invite links: show the class before
                     sign-up. */}

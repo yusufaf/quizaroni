@@ -86,7 +86,7 @@ When `false`, **Publish to Explore** is gone, sets already published drop out of
 
 ### `QZ_PROFILES`
 
-Flag: `--profiles <who>`. Default `off`. Who can turn on a public profile page, which shows their username and their sets on **Explore** to anyone. Still in development.
+Flag: `--profiles <who>`. Default `everyone`. Who can turn on a [public profile](/guide/public-profile/), a page that shows their username and their sets on **Explore** to anyone.
 
 - `off`: nobody. Profiles already turned on are hidden, and come back if you change this again.
 - `teachers`: only teachers. This needs `QZ_CLASSES`, and **An admin approves them** as the answer to **How do people become teachers?** during [setup](/self-host/setup/), or [`QZ_TEACHER_POLICY`](#qz_teacher_policy) left at `admin_approved`. If people choose it themselves, any student could have a profile, so this counts as `off`.
@@ -94,7 +94,7 @@ Flag: `--profiles <who>`. Default `off`. Who can turn on a public profile page, 
 
 A profile is off until its owner turns it on, whatever you choose here. Accounts that a teacher made for students can't have one.
 
-This needs `QZ_PUBLISH`. If another setting means nobody can have a profile, the server says so in its log when it starts.
+This needs `QZ_PUBLISH`: with publishing off, there are no profiles either. If you choose `teachers` and another setting means nobody can have one, the server says so in its log when it starts.
 
 `off` doesn't hide usernames: a published set still shows who made it.
 

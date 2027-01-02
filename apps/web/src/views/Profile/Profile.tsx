@@ -7,6 +7,7 @@ import CustomizationTab from './CustomizationTab';
 import JsonSettingsTab from './JsonSettingsTab';
 import AchievementsTab from './AchievementsTab';
 import ProfileCard from './ProfileCard';
+import PublicProfileTab from './PublicProfileTab';
 import AISettingsTab from './AISettingsTab';
 import {
     ProfileContainer,
@@ -16,13 +17,12 @@ import {
     ProfileTabs,
 } from './ProfileStyles';
 import { useGetUser } from 'state/api/usersAPI';
-import {
-    DEFAULT_USER_RESPONSE,
-    QUERY_PARAMS,
-} from 'shared/constants';
+import { DEFAULT_USER_RESPONSE, QUERY_PARAMS } from 'shared/constants';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { useTranslation } from 'react-i18next';
+import { PUBLIC_PROFILE_TAB } from 'shared/utilities/profilePaths';
 import { useAIChatEnabled } from 'state/api/aiAPI';
+import { useOwnPublicProfile } from 'state/api/publicProfileAPI';
 
 const TABS = {
     CUSTOMIZATION: 'Customization',
@@ -30,20 +30,27 @@ const TABS = {
     ACCESSIBILITY: 'Accessibility',
     ACCOUNT: 'Account',
     JSON: 'JSON',
+    PUBLIC_PROFILE: PUBLIC_PROFILE_TAB,
     AI: 'AI',
 };
 
-const tabsFor = (aiEnabled: boolean | undefined) =>
+// Two tabs the server can switch off. Undefined while it hasn't said yet.
+const tabsFor = (
+    aiEnabled: boolean | undefined,
+    profilesEnabled: boolean | undefined
+) =>
     new Set<string>(
-        Object.values(TABS).filter(
-            (tab) => tab !== TABS.AI || aiEnabled === true
-        )
+        Object.values(TABS).filter((tab) => {
+            if (tab === TABS.AI) return aiEnabled === true;
+            if (tab === TABS.PUBLIC_PROFILE) return profilesEnabled === true;
+            return true;
+        })
     );
 
 type Props = {};
 
 const Profile = (props: Props) => {
-    const { t } = useTranslation();
+    const { t } = useTranslation(['common', 'publicProfile']);
     const {
         data: {
             user: userData = DEFAULT_USER_RESPONSE.user,
@@ -52,7 +59,12 @@ const Profile = (props: Props) => {
 
     useBrowserTitle(t('pageTitles.settings'));
     const aiEnabled = useAIChatEnabled();
-    const validTabs = tabsFor(aiEnabled);
+    const ownProfile = useOwnPublicProfile();
+    // If it can't be loaded the tab is there to say so.
+    const profilesEnabled = ownProfile.data
+        ? ownProfile.data.availability !== 'server_off'
+        : ownProfile.isError || undefined;
+    const validTabs = tabsFor(aiEnabled, profilesEnabled);
 
     const [searchParams, setSearchParams] = useSearchParams();
     const urlTab = searchParams.get(QUERY_PARAMS.PROFILE_TAB);
@@ -60,9 +72,10 @@ const Profile = (props: Props) => {
         urlTab && validTabs.has(urlTab) ? urlTab : TABS.CUSTOMIZATION;
 
     // Backfill URL param on first load so the tab is reflected in the URL.
-    // Waits for the AI status, so a fresh load of ?tab=AI keeps its tab.
+    // Waits for what the server allows, so a fresh load of ?tab=AI keeps its
+    // tab.
     useEffect(() => {
-        if (aiEnabled === undefined) return;
+        if (aiEnabled === undefined || profilesEnabled === undefined) return;
         if (!urlTab || !validTabs.has(urlTab)) {
             setSearchParams(
                 (prev) => {
@@ -73,7 +86,7 @@ const Profile = (props: Props) => {
                 { replace: true }
             );
         }
-    }, [aiEnabled]);
+    }, [aiEnabled, profilesEnabled]);
 
     const onTabChange = (_e: SyntheticEvent, newTab: string) => {
         setSearchParams(
@@ -121,6 +134,12 @@ const Profile = (props: Props) => {
                                 label={t('profile.account')}
                                 value={TABS.ACCOUNT}
                             />
+                            {profilesEnabled === true && (
+                                <ProfileTab
+                                    label={t('publicProfile:settings.tab')}
+                                    value={TABS.PUBLIC_PROFILE}
+                                />
+                            )}
                             {aiEnabled === true && (
                                 <ProfileTab
                                     label="AI Settings"
@@ -143,6 +162,9 @@ const Profile = (props: Props) => {
                         )}
                         {selectedProfileTab === TABS.ACCOUNT && (
                             <AccountTab userData={userData} />
+                        )}
+                        {selectedProfileTab === TABS.PUBLIC_PROFILE && (
+                            <PublicProfileTab userData={userData} />
                         )}
                         {selectedProfileTab === TABS.AI && (
                             <AISettingsTab userData={userData} />

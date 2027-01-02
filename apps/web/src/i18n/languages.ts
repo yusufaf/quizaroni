@@ -55,6 +55,7 @@ export const NAMESPACES = [
     'auth',
     'study',
     'profile',
+    'publicProfile',
     'ai',
     'explore',
     'admin',

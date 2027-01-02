@@ -270,28 +270,17 @@ test('says once setup is done when the teacher policy keeps profiles off', async
     }
 }, 30_000);
 
-test('says at startup whether public profiles are on', async () => {
-    const dirs = layout();
-    const admin = {
-        QZ_ADMIN_EMAIL: 'admin@example.com',
-        QZ_ADMIN_PASSWORD: 'correct-horse-1',
-    };
-    const on = start(dirs, { ...admin, QZ_PROFILES: 'everyone' });
-    try {
-        await on.out.waitFor(/Public profiles are on for everyone/);
-    } finally {
-        await on.stop();
-    }
-    const blocked = start(dirs, {
-        QZ_PROFILES: 'everyone',
+test('warns at startup when QZ_PROFILES=teachers means nobody', async () => {
+    const server = start(layout(), {
+        QZ_PROFILES: 'teachers',
         QZ_PUBLISH: 'false',
     });
     try {
-        await blocked.err.waitFor(
-            /QZ_PROFILES is everyone but publishing is off \(QZ_PUBLISH\)/
+        await server.err.waitFor(
+            /QZ_PROFILES is teachers but publishing is off \(QZ_PUBLISH\)/
         );
     } finally {
-        await blocked.stop();
+        await server.stop();
     }
 }, 30_000);
 

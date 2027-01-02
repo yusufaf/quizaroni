@@ -10,6 +10,7 @@ import {
     fetchJson,
     getCommonPostRequestProps,
 } from './apiClient';
+import { refreshPublicProfile } from './publicProfileAPI';
 import { SOCIAL_PROVIDERS } from 'shared/auth/session/providers';
 import { downloadObjectAsJSON } from 'shared/utilities/general';
 import { validate } from 'shared/validation';
@@ -123,8 +124,9 @@ export const useUpdateUserMetadata = ({
                 context: 'UpdateUserMetadata',
             });
         },
-        onSuccess: () => {
+        onSuccess: (_data, { updates }) => {
             queryClient.invalidateQueries({ queryKey: ['user'] });
+            if (updates.avatar) refreshPublicProfile(queryClient);
         },
     });
 };
@@ -149,15 +151,10 @@ export const useUpdateUsername = () => {
         },
         onSuccess: () => {
             // Every view that shows the user's name as a set's author.
-            for (const queryKey of [
-                ['user'],
-                ['studysets'],
-                ['public-studyset'],
-                ['explore-feed'],
-                ['explore-featured'],
-            ]) {
+            for (const queryKey of [['user'], ['studysets']]) {
                 queryClient.invalidateQueries({ queryKey });
             }
+            refreshPublicProfile(queryClient);
         },
     });
 };

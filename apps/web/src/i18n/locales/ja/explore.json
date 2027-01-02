@@ -10,7 +10,7 @@
         "jumpBackIn": "学習を再開",
         "favorite": "お気に入り",
         "revisit": "もう一度復習",
-        "previews": "このセットの用語",
+        "previews_other": "プレビュー、用語{{count}}件中{{shown}}件",
         "untitled": "無題のセット",
         "cardCount_other": "カード{{count}}枚",
         "due": {

@@ -17,8 +17,8 @@ vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k }),
 }));
 
-const Editor = ({ dirty }: { dirty: boolean }) => {
-    const { blocker, allowLeaving } = useUnsavedChangesGuard(dirty);
+const Editor = ({ dirty, param }: { dirty: boolean; param?: string }) => {
+    const { blocker, allowLeaving } = useUnsavedChangesGuard(dirty, { param });
     const navigate = useNavigate();
     return (
         <>
@@ -46,7 +46,7 @@ const Editor = ({ dirty }: { dirty: boolean }) => {
 };
 
 // Like the app: one catch-all data route, with the pages in descendant Routes.
-const renderEditor = (dirty: boolean) => {
+const renderEditor = (dirty: boolean, param?: string) => {
     const router = createMemoryRouter(
         [
             {
@@ -56,7 +56,7 @@ const renderEditor = (dirty: boolean) => {
                         <Route path="/" element="home page" />
                         <Route
                             path="/edit/:id"
-                            element={<Editor dirty={dirty} />}
+                            element={<Editor dirty={dirty} param={param} />}
                         />
                     </Routes>
                 ),
@@ -202,4 +202,18 @@ describe('useUnsavedChangesGuard', () => {
         expect(await screen.findByText('other page')).toBeTruthy();
         loadHome();
     });
+});
+
+it('with a param, also asks before that part of the query changes', () => {
+    const router = renderEditor(true, 'tab');
+    click('same page');
+    expect(dialog()).toBeTruthy();
+    expect(router.state.location.search).toBe('');
+});
+
+it('with a param, lets the rest of the query change', async () => {
+    const router = renderEditor(true, 'other');
+    click('same page');
+    expect(dialog()).toBeNull();
+    expect(router.state.location.search).toBe('?tab=x');
 });

@@ -2,7 +2,9 @@ import { LocalOffer } from '@mui/icons-material';
 import { Button, Chip, Skeleton, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import SetCredit from 'components/SetCredit/SetCredit';
+import CreatedBy from 'shared/components/AuthorLink/CreatedBy';
 import type { Studyset } from 'shared/types';
+import { useOwnPublicProfile } from 'state/api/publicProfileAPI';
 import SetChapterLink from 'views/Textbooks/SetChapterLink';
 import ClampedText from './ClampedText';
 import { DetailsRow, LabelsRow, SetDetailsSection } from './styles';
@@ -24,6 +26,10 @@ const SetDetails = ({
 }: Props) => {
     const { t } = useTranslation();
     const { description, username, labels = [], credits } = studyset;
+    // Sets here are the reader's own.
+    const { data: profile } = useOwnPublicProfile();
+    const hasProfile =
+        profile?.enabled === true && profile.availability === 'ok';
 
     return (
         <SetDetailsSection>
@@ -49,7 +55,17 @@ const SetDetails = ({
                         {isLoading ? (
                             <Skeleton width="9rem" />
                         ) : (
-                            t('viewStudySet.createdBy', { username })
+                            username && (
+                                <CreatedBy
+                                    username={username}
+                                    hasProfile={hasProfile}
+                                    text={(name) =>
+                                        t('viewStudySet.createdBy', {
+                                            username: name,
+                                        })
+                                    }
+                                />
+                            )
                         )}
                     </Typography>
                 )}

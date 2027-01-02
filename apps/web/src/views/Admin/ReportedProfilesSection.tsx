@@ -9,6 +9,7 @@ import {
     Typography,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import AuthorLink from 'shared/components/AuthorLink/AuthorLink';
 import {
     errorCodeOf,
     type ReportedProfile,
@@ -83,7 +84,15 @@ const ReportedProfileItem = ({
                         component="h3"
                         sx={{ overflowWrap: 'anywhere' }}
                     >
-                        {name}
+                        {profile.enabled &&
+                        !profile.takenDown &&
+                        user.username !== null ? (
+                            <AuthorLink username={user.username}>
+                                {name}
+                            </AuthorLink>
+                        ) : (
+                            name
+                        )}
                     </Typography>
                     {!profile.enabled && (
                         <Chip

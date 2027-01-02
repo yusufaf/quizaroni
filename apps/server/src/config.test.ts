@@ -46,7 +46,7 @@ describe('loadConfig', () => {
             textbooks: false,
             driveBackup: false,
             publish: true,
-            profiles: 'off',
+            profiles: 'everyone',
             minAge: 0,
             classes: false,
             stream: false,
@@ -84,7 +84,7 @@ describe('loadConfig', () => {
             textbooks: false,
             driveBackup: false,
             publish: true,
-            profiles: 'off',
+            profiles: 'everyone',
             minAge: 0,
             classes: false,
             stream: false,
@@ -133,7 +133,7 @@ describe('loadConfig', () => {
             textbooks: false,
             driveBackup: false,
             publish: true,
-            profiles: 'off',
+            profiles: 'everyone',
             minAge: 0,
             classes: false,
             stream: false,
@@ -707,8 +707,8 @@ describe('minimum age', () => {
 });
 
 describe('profiles setting', () => {
-    test('is off by default', () => {
-        expect(loadConfig([], {}, CWD).profiles).toBe('off');
+    test('is everyone by default', () => {
+        expect(loadConfig([], {}, CWD).profiles).toBe('everyone');
     });
 
     test('can be set from env or flags, flags winning', () => {

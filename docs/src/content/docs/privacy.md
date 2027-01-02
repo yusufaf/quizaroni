@@ -3,7 +3,7 @@ title: Privacy policy
 description: What quizaroni.com stores about you, who else receives it, and how to download or delete it.
 ---
 
-This policy covers the Quizaroni service at [quizaroni.com](https://quizaroni.com), run by Yusuf Afzal. [Usage statistics](#usage-statistics) also covers this documentation site, docs.quizaroni.com. It was last changed on December 31, 2026.
+This policy covers the Quizaroni service at [quizaroni.com](https://quizaroni.com), run by Yusuf Afzal. [Usage statistics](#usage-statistics) also covers this documentation site, docs.quizaroni.com. It was last changed on January 1, 2027.
 
 Quizaroni is open source, and anyone can run their own server. If you use Quizaroni at another address, the person who runs that server is responsible for your data, and this policy doesn't apply.
 
@@ -20,6 +20,7 @@ If the person who runs quizaroni.com learns that a child under 13 has an account
 ## What is stored
 
 - **Your account:** your name, email address, username, profile picture and settings. If you use a password, only a hash of it is stored, never the password itself.
+- **Your public profile:** what you write under **About me**, your favorite subject and pasta, the sets in your trophy case, and when you first turned it on. If you change your username after that, up to three earlier ones, so that nobody else can take them.
 - **Your sign-ins:** for each signed-in browser, the IP address, the browser's identification text (user agent), and when the session started and ends.
 - **Your content:** your study sets, with their cards, notes, labels, images and audio, including recordings you make in the app. The microphone is used only while you record, and a recording is sent to the server only when you add it to a card.
 - **Your studying:** your review schedule, streaks, goals, achievements and how often you studied each set. Your individual answers stay in your browser.
@@ -36,6 +37,8 @@ Quizaroni also keeps a copy of your sets and progress in your browser, so you ca
 ## What other people can see
 
 Your study sets are private unless you publish them or create a share link. Anyone can see a published set, hear its audio and see the username on it, without signing in. If you create a share link for a set, anyone who has the link can do the same until you turn it off. Your notes and labels aren't shown either way.
+
+If you turn on a public profile, anyone can see it without signing in: your username, your avatar if it's one of the presets, what you write under **About me**, your favorite subject and pasta, and your published sets. It's off until you turn it on, and never shows your name, email address, an uploaded photo or sets you didn't publish. Search engines are asked not to list it. See [Public profiles](/guide/public-profile/).
 
 When you add an image, Quizaroni removes hidden information from it before storing it, such as where the photo was taken, the camera and any comments. Three things can remain:
 

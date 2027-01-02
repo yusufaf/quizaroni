@@ -16,6 +16,17 @@ describe('redactUrl: /join paths', () => {
     });
 });
 
+describe('redactUrl: public profiles', () => {
+    test.each([
+        ['https://h/u/turtles', 'https://h/u'],
+        ['/U/turtles/?x=1#y', '/u?x=1#y'],
+        ['/u', '/u'],
+        ['/users', '/users'],
+    ])('%s -> %s', (input, expected) => {
+        expect(redactUrl(input)).toBe(expected);
+    });
+});
+
 describe('redactUrl: textbooks', () => {
     test.each([
         ['https://h/textbooks/algae-2e', 'https://h/textbooks'],

@@ -18,6 +18,7 @@ import {
     type ConfigDefaults,
     ConfigError,
     cookieWarning,
+    DEFAULT_PROFILES,
     hasAdminEnv,
     loadConfig,
     parseAdminBootstrap,
@@ -69,7 +70,7 @@ import { Mailer } from './mail/mailer';
 import { createSignupNotifier } from './mail/signup-notice';
 import { smtpTransport } from './mail/smtp';
 import { isModerationCommand, runModeration } from './moderation/cli';
-import { profilesMode, profilesWarning } from './profiles/access';
+import { profilesWarning } from './profiles/access';
 import { ensureAuthSecret, getSetting, SETTING } from './settings';
 import {
     bootstrapAdmin,
@@ -253,20 +254,16 @@ const profileSettings = {
     publish: config.publish,
     classes: config.classes,
 };
-const reportProfiles = () => {
-    const mode = profilesMode(db, profileSettings);
+const warnAboutProfiles = () => {
+    // Whoever turns publishing off expects the default to go with it.
+    if (config.profiles === DEFAULT_PROFILES) return;
     const problem = profilesWarning(db, profileSettings);
     if (problem) console.warn(problem);
-    else if (mode !== 'off') {
-        console.log(
-            `Public profiles are on for ${mode} (QZ_PROFILES): still in development.`
-        );
-    }
 };
 const setup = new SetupGate(db, setupToken, () => {
     clearSetupToken(config.dataDir);
     // The wizard just set the teacher policy, which the setting can depend on.
-    reportProfiles();
+    warnAboutProfiles();
 });
 
 const mailer = new Mailer(db, smtp ? smtpTransport(smtp) : undefined);
@@ -458,7 +455,7 @@ console.log(
         ? 'Publishing to Explore is on (QZ_PUBLISH).'
         : 'Publishing to Explore is off (QZ_PUBLISH=false): published sets stay hidden until it is on again.'
 );
-if (setup.isComplete()) reportProfiles();
+if (setup.isComplete()) warnAboutProfiles();
 const quotaText =
     config.storageQuotaBytes === 0
         ? 'no storage limit'

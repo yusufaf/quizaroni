@@ -3,7 +3,10 @@ import { describe, it, expect, vi } from 'vite-plus/test';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ExploreSetSummary, TextbookCredit } from '@quizaroni/shared-types';
+import type {
+    ExploreSetSummary,
+    TextbookCredit,
+} from '@quizaroni/shared-types';
 import { createLightTheme } from 'shared/theme/themes';
 import ExploreSetCard from './ExploreSetCard';
 
@@ -118,6 +121,15 @@ describe('ExploreSetCard', () => {
         unmount();
         renderCard({ subject: 'astrology' as ExploreSetSummary['subject'] });
         expect(screen.getByText('common:subjects.other')).toBeTruthy();
+    });
+
+    it("links to the author's public profile only while it's on", () => {
+        renderCard();
+        expect(screen.getByText('@turtles').closest('a')).toBeNull();
+        cleanup();
+        renderCard({ authorProfile: { username: 'turtles', hasAvatar: true } });
+        const link = screen.getByRole('link', { name: '@turtles' });
+        expect(link.getAttribute('href')).toBe('/u/turtles');
     });
 
     it('lists the term previews', () => {

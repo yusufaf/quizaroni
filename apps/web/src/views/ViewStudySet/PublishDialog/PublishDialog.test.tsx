@@ -31,12 +31,28 @@ vi.mock('react-toastify', () => ({
     },
 }));
 
+const account = vi.hoisted(() => ({
+    username: 'turtles' as string | null,
+    profile: undefined as
+        | { availability: string; everEnabled: boolean }
+        | undefined,
+}));
+vi.mock('state/api/usersAPI', () => ({
+    useGetUser: () => ({ data: { user: { username: account.username } } }),
+}));
+vi.mock('state/api/publicProfileAPI', () => ({
+    useOwnPublicProfile: () => ({ data: account.profile }),
+}));
+
 const publishMock = vi.fn();
 const unpublishMock = vi.fn();
 let publishPending = false;
 vi.mock('state/api/studysetsAPI', async () => ({
     ...(await vi.importActual('state/api/studysetsAPI')),
-    usePublishStudyset: () => ({ mutate: publishMock, isPending: publishPending }),
+    usePublishStudyset: () => ({
+        mutate: publishMock,
+        isPending: publishPending,
+    }),
     useUnpublishStudyset: () => ({ mutate: unpublishMock, isPending: false }),
 }));
 
@@ -65,6 +81,76 @@ describe('PublishDialog', () => {
         publishMock.mockReset();
         unpublishMock.mockReset();
         publishPending = false;
+        account.username = 'turtles';
+        account.profile = undefined;
+    });
+
+    it('says which name the set is shown under', () => {
+        renderDialog();
+        expect(screen.getByText('turtles').parentElement?.textContent).toBe(
+            'publicProfile:publish.shownAs turtles'
+        );
+        cleanup();
+        account.username = null;
+        renderDialog();
+        expect(screen.getByText('explore:community.anonymous')).toBeTruthy();
+    });
+
+    describe('offers a public profile', () => {
+        const publishIt = (studyset?: Studyset) => {
+            publishMock.mockImplementation((_input, { onSuccess }) =>
+                onSuccess()
+            );
+            const { onClose } = renderDialog(studyset);
+            fireEvent.change(subjectSelect(), { target: { value: 'math' } });
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: /^publish\.(publish|update)$/,
+                })
+            );
+            return { onClose };
+        };
+        const invite = () => screen.queryByText('publicProfile:publish.invite');
+
+        it.each(['ok', 'needs_username'])(
+            'after a first publish by someone who never had one (%s)',
+            (availability) => {
+                account.profile = { availability, everEnabled: false };
+                const { onClose } = publishIt();
+                expect(invite()).toBeTruthy();
+                expect(screen.getByRole('status').textContent).toContain(
+                    'publicProfile:publish.published'
+                );
+                expect(onClose).not.toHaveBeenCalled();
+                fireEvent.click(
+                    screen.getByRole('button', { name: 'buttons.close' })
+                );
+                expect(onClose).toHaveBeenCalled();
+            }
+        );
+
+        it.each([
+            { availability: 'ok', everEnabled: true },
+            { availability: 'server_off', everEnabled: false },
+            { availability: 'made_by_teacher', everEnabled: false },
+            { availability: 'taken_down', everEnabled: false },
+        ])('but not to someone with $availability, $everEnabled', (profile) => {
+            account.profile = profile;
+            const { onClose } = publishIt();
+            expect(invite()).toBeNull();
+            expect(onClose).toHaveBeenCalled();
+        });
+
+        it('but not when only the subject changed', () => {
+            account.profile = { availability: 'ok', everEnabled: false };
+            const { onClose } = publishIt(
+                makeStudyset({
+                    metadata: { publiclyViewable: true },
+                } as Partial<Studyset>)
+            );
+            expect(invite()).toBeNull();
+            expect(onClose).toHaveBeenCalled();
+        });
     });
 
     it('shows the disclosure and every subject, and needs a subject to publish', () => {
@@ -72,9 +158,13 @@ describe('PublishDialog', () => {
 
         expect(screen.getByText('publish.disclosure')).toBeTruthy();
         for (const id of SUBJECT_IDS) {
-            expect(screen.getByRole('option', { name: `subjects.${id}` })).toBeTruthy();
+            expect(
+                screen.getByRole('option', { name: `subjects.${id}` })
+            ).toBeTruthy();
         }
-        const publishButton = screen.getByRole('button', { name: 'publish.publish' });
+        const publishButton = screen.getByRole('button', {
+            name: 'publish.publish',
+        });
         expect((publishButton as HTMLButtonElement).disabled).toBe(true);
 
         fireEvent.change(subjectSelect(), { target: { value: 'math' } });
@@ -98,10 +188,14 @@ describe('PublishDialog', () => {
         const { onClose } = renderDialog();
 
         fireEvent.change(subjectSelect(), { target: { value: 'math' } });
-        fireEvent.click(screen.getByRole('button', { name: 'publish.publish' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'publish.publish' })
+        );
 
         expect(
-            screen.getByText('publish.errors.notEnoughCards {"required":4,"actual":2}')
+            screen.getByText(
+                'publish.errors.notEnoughCards {"required":4,"actual":2}'
+            )
         ).toBeTruthy();
         expect(onClose).not.toHaveBeenCalled();
     });
@@ -117,18 +211,23 @@ describe('PublishDialog', () => {
             { code: 'publishRateLimited' },
             'publish.errors.publishRateLimited',
         ],
-    ] as const)('shows a publish limit (%i) and stays open', (status, error, text) => {
-        publishMock.mockImplementation((_vars, options) =>
-            options.onError(new PublishStudysetError(status, [error]))
-        );
-        const { onClose } = renderDialog();
+    ] as const)(
+        'shows a publish limit (%i) and stays open',
+        (status, error, text) => {
+            publishMock.mockImplementation((_vars, options) =>
+                options.onError(new PublishStudysetError(status, [error]))
+            );
+            const { onClose } = renderDialog();
 
-        fireEvent.change(subjectSelect(), { target: { value: 'math' } });
-        fireEvent.click(screen.getByRole('button', { name: 'publish.publish' }));
+            fireEvent.change(subjectSelect(), { target: { value: 'math' } });
+            fireEvent.click(
+                screen.getByRole('button', { name: 'publish.publish' })
+            );
 
-        expect(screen.getByText(text)).toBeTruthy();
-        expect(onClose).not.toHaveBeenCalled();
-    });
+            expect(screen.getByText(text)).toBeTruthy();
+            expect(onClose).not.toHaveBeenCalled();
+        }
+    );
 
     it('offers Unpublish for a published set', () => {
         renderDialog(
@@ -139,7 +238,9 @@ describe('PublishDialog', () => {
         );
 
         expect(subjectSelect().value).toBe('math');
-        fireEvent.click(screen.getByRole('button', { name: 'publish.unpublish' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'publish.unpublish' })
+        );
         expect(unpublishMock).toHaveBeenCalledWith(
             { studysetUUID: ID },
             expect.anything()
@@ -159,7 +260,9 @@ describe('PublishDialog', () => {
                 metadata: { publiclyViewable: true } as Studyset['metadata'],
             })
         );
-        fireEvent.click(screen.getByRole('button', { name: 'publish.unpublish' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'publish.unpublish' })
+        );
         expect(toast.success).toHaveBeenCalledWith(text, expect.anything());
     });
 
@@ -173,7 +276,9 @@ describe('PublishDialog', () => {
         );
 
         const update = screen.getByRole('button', { name: 'publish.update' });
-        const unpublish = screen.getByRole('button', { name: 'publish.unpublish' });
+        const unpublish = screen.getByRole('button', {
+            name: 'publish.unpublish',
+        });
         expect((update as HTMLButtonElement).disabled).toBe(true);
         expect((unpublish as HTMLButtonElement).disabled).toBe(true);
     });

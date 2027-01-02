@@ -1,6 +1,6 @@
 import { keyframes } from '@emotion/react';
 import styled from '@emotion/styled';
-import { IconButton } from '@mui/material';
+import { Box, IconButton } from '@mui/material';
 import { TypographyStyle } from '@mui/material/styles';
 import { Link } from 'react-router-dom';
 import {
@@ -183,7 +183,7 @@ export const TileMeta = styled('p')(({ theme }) => ({
     color: theme.palette.text.secondary,
 }));
 
-export const TileFooter = styled('div')({
+export const TileFooter = styled(Box)({
     marginTop: 'auto',
     display: 'flex',
     alignItems: 'center',

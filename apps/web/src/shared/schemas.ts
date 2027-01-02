@@ -13,6 +13,7 @@ import {
     readTextbookCredits,
     PROFILE_REPORT_REASONS,
     REPORT_REASONS,
+    PASTA_IDS,
     SUBJECT_IDS,
 } from '@quizaroni/shared-types';
 import type { AvatarPresetId, PublishError } from '@quizaroni/shared-types';
@@ -333,10 +334,17 @@ export const PublicCardSchema = z.object({
     files: z.array(PublicCardFileSchema),
 });
 
+// Only on sets whose author has a public profile.
+const AuthorProfileSchema = z.object({
+    username: z.string(),
+    hasAvatar: z.boolean(),
+});
+
 export const PublicStudysetSchema = z.object({
     title: z.string(),
     description: z.string(),
     username: z.string().nullable(),
+    authorProfile: AuthorProfileSchema.optional(),
     subject: z.string().nullable(),
     publishedAt: TimestampSchema.nullable(),
     updatedAt: TimestampSchema.nullable(),
@@ -361,6 +369,7 @@ export const ExploreSetSummarySchema = z.object({
     termCount: z.number(),
     previews: z.array(z.object({ term: z.string(), definition: z.string() })),
     username: z.string().nullable(),
+    authorProfile: AuthorProfileSchema.optional(),
     publishedAt: z.string(),
     updatedAt: z.string().nullable(),
     credits: TextbookCreditsSchema,
@@ -372,6 +381,44 @@ export const ExploreFeedResponseSchema = z.object({
     nextCursor: z.string().nullable(),
     total: z.number().optional(),
     featured: z.literal(true).optional(),
+});
+
+// A subject or pasta this version doesn't know counts as none.
+const ProfileContentSchema = z.object({
+    about: z.string(),
+    favoriteSubject: z.enum(SUBJECT_IDS).nullable().catch(null),
+    favoritePasta: z.enum(PASTA_IDS).nullable().catch(null),
+});
+
+export const PublicProfileResponseSchema = z.object({
+    profile: ProfileContentSchema.extend({
+        username: z.string(),
+        hasAvatar: z.boolean(),
+        setCount: z.number(),
+        pinnedSets: z.array(ExploreSetSummarySchema),
+    }),
+});
+
+export const ProfileSetsResponseSchema = z.object({
+    items: z.array(ExploreSetSummarySchema),
+    nextCursor: z.string().nullable(),
+    total: z.number().optional(),
+});
+
+export const OwnPublicProfileResponseSchema = z.object({
+    profile: ProfileContentSchema.extend({
+        availability: z.enum([
+            'ok',
+            'server_off',
+            'made_by_teacher',
+            'teachers_only',
+            'taken_down',
+            'needs_username',
+        ]),
+        enabled: z.boolean(),
+        everEnabled: z.boolean(),
+        pinnedSets: z.array(z.string()),
+    }),
 });
 
 export const DeleteStudysetRequestSchema = StudysetUUIDPayloadSchema;

@@ -1,23 +1,21 @@
-import { Avatar } from '@mui/material';
-import { publisherOf, type ExploreSetSummary } from '@quizaroni/shared-types';
+import type { ExploreSetSummary } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
+import AuthorLink from 'shared/components/AuthorLink/AuthorLink';
+import PublicAvatar from 'shared/components/PublicAvatar/PublicAvatar';
 import ReportSetButton from 'shared/components/ReportSetButton/ReportSetButton';
 import SavePublicSetButton from 'shared/components/SavePublicSetButton/SavePublicSetButton';
 import { formatRelativeDate, toSubjectId } from './communityFeed';
 import {
     CardByline,
     TileArticle,
-    TileDescription,
     TileEyebrow,
     TileFooter,
     TileFooterEnd,
     TileLink,
     TileMeta,
-    TilePreviewItem,
-    TilePreviewList,
-    TilePreviewTerm,
     TileTitle,
 } from './ExploreStyles';
+import SetCardPreviews from './SetCardPreviews';
 
 type Props = { item: ExploreSetSummary };
 
@@ -28,16 +26,22 @@ const ExploreSetCard = ({ item }: Props) => {
     const {
         studysetUUID,
         title,
-        description,
         subject,
         termCount,
-        previews,
         username,
+        authorProfile,
         publishedAt,
-        credits = [],
     } = item;
     const locale = i18n?.language ?? 'en';
     const displayTitle = title.trim() || t('tile.untitled');
+
+    const avatar = (
+        <PublicAvatar
+            username={username}
+            hasAvatar={authorProfile?.hasAvatar}
+            sx={{ width: 24, height: 24, fontSize: '0.75rem' }}
+        />
+    );
 
     return (
         <TileArticle interactive>
@@ -47,47 +51,27 @@ const ExploreSetCard = ({ item }: Props) => {
             <TileTitle lines={2}>
                 <TileLink to={`/view/${studysetUUID}`}>{displayTitle}</TileLink>
             </TileTitle>
-            {/* role="list": WebKit drops list semantics, and with them the
-                label, from a ul with list-style: none. */}
-            {previews.length > 0 ? (
-                <TilePreviewList role="list" aria-label={t('tile.previews')}>
-                    {previews.map(({ term, definition }, i) => (
-                        <TilePreviewItem key={i} lines={2}>
-                            <TilePreviewTerm>{term}</TilePreviewTerm>
-                            {definition && ` — ${definition}`}
-                        </TilePreviewItem>
-                    ))}
-                </TilePreviewList>
-            ) : (
-                description && <TileDescription>{description}</TileDescription>
-            )}
-            {/* Text only: the title's link covers the whole card. */}
-            {credits[0] && (
-                <TileDescription>
-                    {credits.length === 1
-                        ? t('common:setCredit.short', {
-                              title: credits[0].title,
-                              publisher: publisherOf(credits[0]),
-                          })
-                        : t('common:setCredit.books', {
-                              number: credits.length,
-                          })}
-                </TileDescription>
-            )}
+            <SetCardPreviews item={item} />
             <TileFooter>
                 <CardByline>
-                    <Avatar
-                        component="span"
-                        aria-hidden="true"
-                        sx={{ width: 24, height: 24, fontSize: '0.75rem' }}
-                    >
-                        {username
-                            ? Array.from(username)[0]?.toUpperCase()
-                            : null}
-                    </Avatar>
-                    <span>
-                        {username ? `@${username}` : t('community.anonymous')}
-                    </span>
+                    {authorProfile ? (
+                        // Above the title's link, which covers the card.
+                        <AuthorLink
+                            username={authorProfile.username}
+                            sx={{ position: 'relative', zIndex: 1, gap: 1 }}
+                        >
+                            {avatar}@{authorProfile.username}
+                        </AuthorLink>
+                    ) : (
+                        <>
+                            {avatar}
+                            <span>
+                                {username
+                                    ? `@${username}`
+                                    : t('community.anonymous')}
+                            </span>
+                        </>
+                    )}
                 </CardByline>
                 <TileFooterEnd>
                     <TileMeta>

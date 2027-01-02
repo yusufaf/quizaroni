@@ -59,7 +59,7 @@ const DEV_DEFAULTS: ConfigDefaults = {
 };
 export const PROFILES_SETTINGS = ['off', 'teachers', 'everyone'] as const;
 export type ProfilesSetting = (typeof PROFILES_SETTINGS)[number];
-export const DEFAULT_PROFILES: ProfilesSetting = 'off';
+export const DEFAULT_PROFILES: ProfilesSetting = 'everyone';
 const LOCAL_HOSTS = new Set(['127.0.0.1', '0.0.0.0', '::', '::1', 'localhost']);
 
 export const USAGE = `Usage: quizaroni-server [command] [options]
@@ -88,7 +88,7 @@ Options (each can also be set with the QZ_* environment variable shown):
   --textbooks <bool>   Let users make study sets from free open textbooks; anyone can read the textbook pages (QZ_TEXTBOOKS, default false)
   --drive-backup <bool>  Let users back up their study sets to their own Google Drive every week; needs QZ_GOOGLE_CLIENT_ID and QZ_GOOGLE_CLIENT_SECRET (QZ_DRIVE_BACKUP, default false)
   --publish <bool>     Let users publish sets to Explore and share them by public link; off hides published sets until it's on again (QZ_PUBLISH, default true)
-  --profiles <who>     Who can turn on a public profile page, still in development: off, teachers or everyone; needs --publish, and teachers also needs --classes and admin-approved teachers (QZ_PROFILES, default ${DEFAULT_PROFILES})
+  --profiles <who>     Who can turn on a public profile page with their sets on Explore: off, teachers or everyone; needs --publish, and teachers also needs --classes and admin-approved teachers (QZ_PROFILES, default ${DEFAULT_PROFILES})
   --min-age <number>   Ask for birth month and year at sign-up and refuse anyone younger than this, 0 for off (QZ_MIN_AGE, default 0)
   --classes <bool>     Turn on classrooms, still in development: teacher roles and approvals (QZ_CLASSES, default false)
   --stream <bool>      Turn on the class stream, still in development: posts, comments and live updates; needs --classes (QZ_STREAM, default false)

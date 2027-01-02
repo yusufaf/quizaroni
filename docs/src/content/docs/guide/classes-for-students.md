@@ -54,6 +54,12 @@ To see one set's leaderboard, open the set from the class's **Sets** tab and sel
 
 To stop, select **Leave leaderboard**. That deletes what was stored for this class's leaderboard. You can do this even if your teacher has turned the leaderboard off.
 
+## What classmates can see
+
+Classmates see your name, not your username. If you turn on a [public profile](/guide/public-profile/), nothing in the class links to it, but your teachers can see your username and could find it.
+
+The preset avatars are made for each account. A classmate who knows how to program could work out which public profile is yours from its avatar. To rule that out, use a photo or no picture: your profile then shows only the first letter of your username.
+
 ## Leave a class
 
 Open the class and select **Leave class**.

@@ -5,6 +5,7 @@ import type auth from './locales/en/auth.json';
 import type common from './locales/en/common.json';
 import type explore from './locales/en/explore.json';
 import type profile from './locales/en/profile.json';
+import type publicProfile from './locales/en/publicProfile.json';
 import type study from './locales/en/study.json';
 
 declare module 'i18next' {
@@ -17,6 +18,7 @@ declare module 'i18next' {
             common: typeof common;
             explore: typeof explore;
             profile: typeof profile;
+            publicProfile: typeof publicProfile;
             study: typeof study;
         };
     }

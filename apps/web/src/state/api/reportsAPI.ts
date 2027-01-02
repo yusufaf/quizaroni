@@ -1,5 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
-import type { ReportReason } from '@quizaroni/shared-types';
+import type {
+    ProfileReportReason,
+    ReportReason,
+} from '@quizaroni/shared-types';
 import { ReportSetResponseSchema } from 'shared/schemas';
 import { validate } from 'shared/validation';
 import {
@@ -14,19 +17,32 @@ export type ReportSetInput = {
     details?: string;
 };
 
-export const useReportSet = () =>
+export type ReportProfileInput = {
+    username: string;
+    reason: ProfileReportReason;
+    details?: string;
+};
+
+const useReport = <T>(url: string, context: string) =>
     useMutation({
-        mutationFn: async (input: ReportSetInput) => {
-            const data = await fetchJson(`${BASE_API_URL}/reports`, {
-                ...(await getCommonPostRequestProps()),
-                body: JSON.stringify(input),
-            });
-            return validate({
+        mutationFn: async (input: T) =>
+            validate({
                 schema: ReportSetResponseSchema,
-                data,
+                data: await fetchJson(url, {
+                    ...(await getCommonPostRequestProps()),
+                    body: JSON.stringify(input),
+                }),
                 type: 'response',
-                context: 'ReportSet',
+                context,
                 reThrow: true,
-            });
-        },
+            }),
     });
+
+export const useReportSet = () =>
+    useReport<ReportSetInput>(`${BASE_API_URL}/reports`, 'ReportSet');
+
+export const useReportProfile = () =>
+    useReport<ReportProfileInput>(
+        `${BASE_API_URL}/reports/profile`,
+        'ReportProfile'
+    );

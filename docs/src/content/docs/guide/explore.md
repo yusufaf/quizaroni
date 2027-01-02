@@ -35,6 +35,8 @@ When you're signed in, select **Save and study** on the set. You get your own co
 
 ![The page of a public set, with its author, Save, Report, and Save and study.](../../../assets/guide/public-set.png)
 
+If the author has a [public profile](/guide/public-profile/), their name on the set is a link to it. There you'll find all their public sets.
+
 To keep your progress on a set you studied without an account, [create an account](/guide/getting-started/#create-an-account) or sign in from the set's page. You come back to the set, where you can select **Save and study**. Your progress counts from then on.
 
 ## Save a set
@@ -66,7 +68,10 @@ Publishing puts one of your sets in **Explore** and gives it a public link.
 
 1. Open the set and select **More**, then **Publish to Explore**.
 2. Under **Subject**, choose the subject that fits it best.
-3. Select **Publish**. You'll see **Published to Explore**.
+3. Check **Shown as**. That's your username, or **Anonymous** if you don't have one.
+4. Select **Publish**. You'll see that the set is on **Explore**.
+
+If you never had a [public profile](/guide/public-profile/), the dialog then offers **Set up public profile**. Select **Close** to skip it.
 
 A set needs a **Subject** and at least 4 cards with both a term and a definition before you can publish it. Anyone can find a published set in **Explore** and search engines. Your notes and labels stay private.
 

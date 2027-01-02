@@ -143,7 +143,13 @@ const ForYouTile = ({ tile, index }: Props) => {
             {/* role="list": WebKit drops list semantics, and with them the
                 label, from a ul with list-style: none. */}
             {hasPreviews && (
-                <TilePreviewList role="list" aria-label={t('tile.previews')}>
+                <TilePreviewList
+                    role="list"
+                    aria-label={t('tile.previews', {
+                        shown: previews.length,
+                        count: cards?.length ?? previews.length,
+                    })}
+                >
                     {previews.map(({ term, definition }, i) => (
                         <TilePreviewItem key={i}>
                             <TilePreviewTerm>{term}</TilePreviewTerm>

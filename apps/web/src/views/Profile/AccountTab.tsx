@@ -14,14 +14,12 @@ import {
 } from './ProfileStyles';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { toast } from 'react-toastify';
 import { isValidUsername } from '@quizaroni/shared-types';
 import { User } from 'shared/types';
-import { isHttpStatus } from 'state/api/apiClient';
-import { useUpdateUsername } from 'state/api/usersAPI';
 import DownloadDataDialog from './DownloadDataDialog';
 import DriveBackupSection from './DriveBackupSection';
 import TeacherSection from './TeacherSection';
+import { useChangeUsername } from './useChangeUsername';
 import { useTranslation } from 'react-i18next';
 
 type Props = {
@@ -42,7 +40,7 @@ const AccountTab = ({ userData }: Props) => {
     const [showDownloadDialog, setShowDownloadDialog] =
         useState<boolean>(false);
     const [enteredNewUsername, setEnteredNewUsername] = useState<string>('');
-    const { mutateAsync: updateUsername, isPending } = useUpdateUsername();
+    const { changeUsername, isPending } = useChangeUsername();
 
     const trimmedUsername = enteredNewUsername.trim();
     const isUsernameValid = isValidUsername(trimmedUsername);
@@ -57,24 +55,7 @@ const AccountTab = ({ userData }: Props) => {
     }, [searchParams, setSearchParams]);
 
     const handleChangeUsername = async () => {
-        try {
-            const result = await updateUsername({ username: trimmedUsername });
-            setEnteredNewUsername('');
-            toast.success(
-                t('account.usernameChanged', { username: trimmedUsername })
-            );
-            if (!result.studysetsRenameComplete) {
-                toast.warning(t('account.oldUsernameRemains'));
-            }
-        } catch (err) {
-            if (isHttpStatus(err, 409)) {
-                toast.error(t('account.usernameTaken'));
-            } else if (isHttpStatus(err, 400)) {
-                toast.error(t('account.usernameRule'));
-            } else {
-                toast.error(t('account.usernameChangeFailed'));
-            }
-        }
+        if (await changeUsername(trimmedUsername)) setEnteredNewUsername('');
     };
 
     const toggleDeleteDialog = () => {

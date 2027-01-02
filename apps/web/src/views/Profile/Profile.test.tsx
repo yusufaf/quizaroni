@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { DEFAULT_USER_RESPONSE } from 'shared/constants';
@@ -8,6 +8,9 @@ import Profile from './Profile';
 const ai = vi.hoisted(() => ({
     enabled: vi.fn<() => boolean | undefined>(),
 }));
+const profile = vi.hoisted(() => ({
+    current: {} as { data?: { availability: string }; isError?: boolean },
+}));
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k }),
@@ -15,6 +18,12 @@ vi.mock('react-i18next', () => ({
 vi.mock('state/api/aiAPI', () => ({ useAIChatEnabled: ai.enabled }));
 vi.mock('state/api/usersAPI', () => ({
     useGetUser: () => ({ data: DEFAULT_USER_RESPONSE }),
+}));
+vi.mock('state/api/publicProfileAPI', () => ({
+    useOwnPublicProfile: () => profile.current,
+}));
+vi.mock('./PublicProfileTab', () => ({
+    default: () => <div>public profile panel</div>,
 }));
 vi.mock('./ProfileCard', () => ({ default: () => null }));
 vi.mock('./CustomizationTab', () => ({
@@ -28,8 +37,8 @@ vi.mock('./AISettingsTab', () => ({ default: () => <div>ai panel</div> }));
 
 const Location = () => <div data-testid="search">{useLocation().search}</div>;
 
-const tree = () => (
-    <MemoryRouter initialEntries={['/settings?tab=AI']}>
+const tree = (tab = 'AI') => (
+    <MemoryRouter initialEntries={[`/settings?tab=${tab}`]}>
         <Routes>
             <Route
                 path="/settings"
@@ -45,6 +54,10 @@ const tree = () => (
 );
 
 const search = () => screen.getByTestId('search').textContent;
+
+beforeEach(() => {
+    profile.current = { data: { availability: 'server_off' } };
+});
 
 it('Settings has one h1', () => {
     ai.enabled.mockReturnValue(false);
@@ -81,5 +94,37 @@ describe('Profile AI tab', () => {
         rerender(tree());
         await waitFor(() => expect(screen.getByText('ai panel')).toBeTruthy());
         expect(search()).toBe('?tab=AI');
+    });
+});
+
+describe('Public Profile tab', () => {
+    const tab = () =>
+        screen.queryByRole('tab', { name: 'publicProfile:settings.tab' });
+
+    beforeEach(() => {
+        ai.enabled.mockReturnValue(false);
+    });
+
+    it.each(['ok', 'taken_down', 'teachers_only', 'needs_username'])(
+        'is there when the server allows profiles (%s)',
+        (availability) => {
+            profile.current = { data: { availability } };
+            render(tree('PublicProfile'));
+            expect(tab()).toBeTruthy();
+            expect(screen.getByText('public profile panel')).toBeTruthy();
+        }
+    );
+
+    it('is gone when the server has them off, and its link falls back', async () => {
+        render(tree('PublicProfile'));
+        expect(tab()).toBeNull();
+        await waitFor(() => expect(search()).toBe('?tab=Customization'));
+    });
+
+    it('keeps its link while the answer loads', () => {
+        profile.current = {};
+        render(tree('PublicProfile'));
+        expect(tab()).toBeNull();
+        expect(search()).toBe('?tab=PublicProfile');
     });
 });
