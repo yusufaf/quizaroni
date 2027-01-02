@@ -8,9 +8,18 @@
     const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const visible = new Map();
     const stoppedByReader = new Set();
-    // A `pause` event doesn't say who paused, so the script signs its own.
+    let startedByReader = null;
+    // `play` and `pause` events don't say who caused them, so the script marks
+    // its own.
+    const playedByScript = new Set();
     const pausedByScript = new Set();
 
+    const play = (clip) => {
+        if (!clip.paused) return;
+        playedByScript.add(clip);
+        // Refused when the browser blocks autoplay, or when a pause comes first.
+        clip.play().catch(() => playedByScript.delete(clip));
+    };
     const pause = (clip) => {
         // Pausing a paused clip fires no event, which would leave the mark behind.
         if (clip.paused) return;
@@ -18,29 +27,48 @@
         clip.pause();
     };
 
-    const update = () => {
-        if (lessMotion.matches || navigator.connection?.saveData) return;
+    const mostVisible = () => {
+        if (lessMotion.matches || navigator.connection?.saveData) return null;
         let best = null;
         for (const clip of clips) {
             const ratio = visible.get(clip) ?? 0;
             if (ratio < MIN_VISIBLE || stoppedByReader.has(clip)) continue;
             if (!best || ratio > visible.get(best)) best = clip;
         }
-        for (const clip of clips) if (clip !== best) pause(clip);
-        // Refused when the browser blocks autoplay, or when a pause comes first.
-        if (best?.paused) best.play().catch(() => {});
+        return best;
+    };
+
+    const update = () => {
+        if (startedByReader && !visible.get(startedByReader)) {
+            startedByReader = null;
+        }
+        const current = startedByReader ?? mostVisible();
+        for (const clip of clips) if (clip !== current) pause(clip);
+        if (current) play(current);
     };
 
     for (const clip of clips) {
-        clip.addEventListener('pause', () => {
-            if (!pausedByScript.delete(clip)) stoppedByReader.add(clip);
+        clip.addEventListener('play', () => {
+            if (playedByScript.delete(clip)) return;
+            stoppedByReader.delete(clip);
+            startedByReader = clip;
+            update();
         });
-        clip.addEventListener('play', () => stoppedByReader.delete(clip));
+        clip.addEventListener('pause', () => {
+            if (pausedByScript.delete(clip)) return;
+            // Some browsers pause videos in a tab nobody is looking at.
+            if (document.hidden) return;
+            stoppedByReader.add(clip);
+            if (startedByReader === clip) startedByReader = null;
+        });
     }
 
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) update();
+    });
     lessMotion.addEventListener('change', () => {
-        if (lessMotion.matches) clips.forEach(pause);
-        else update();
+        startedByReader = null;
+        update();
     });
 
     const observer = new IntersectionObserver(

@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync, statSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { CLIP_WINDOW } from './server';
@@ -36,7 +38,9 @@ export async function record(
     act: (poster: () => void) => Promise<void>
 ) {
     mkdirSync(OUT, { recursive: true });
-    const raw = `${OUT}${name}.webm`;
+    // Outside the docs, so a failed run leaves nothing to commit by accident.
+    const rawDir = mkdtempSync(join(tmpdir(), 'qz-clip-'));
+    const raw = join(rawDir, `${name}.webm`);
     await page.evaluate(() => document.fonts.ready);
     await page.screencast.showActions({
         duration: 400,
@@ -67,7 +71,7 @@ export async function record(
         ...['-ss', posterAt.toFixed(2), '-i', raw, '-frames:v', '1'],
         ...['-vf', crop, '-quality', '85', `${OUT}${name}.webp`],
     ]);
-    rmSync(raw);
+    rmSync(rawDir, { recursive: true });
     const kb = Math.round(statSync(`${OUT}${name}.mp4`).size / 1024);
     if (kb > MAX_KB) throw new Error(`${name}.mp4 is ${kb} KB, over ${MAX_KB}`);
 }

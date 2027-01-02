@@ -52,7 +52,7 @@ Turn on **Enable Timed Mode** in the settings to get a countdown on each card.
 
 ## Matching Game
 
-The game deals up to eight pairs at a time. A bigger set is played in rounds: clear the board and the next one appears, until you've matched every card. Select a term, then the definition that goes with it. If two tiles say the same thing, either one counts. The exception is when that side of the cards has different images: those tiles don't count as the same, and the game doesn't show the images. The timer counts up, so try to beat your time. The timer and score run across all the rounds, and **Round 2 of 5** above the board shows where you are.
+The game deals up to eight pairs at a time. A bigger set is played in rounds: clear the board and the next one appears, until you've matched every card. Select a term, then the definition that goes with it. A right pair turns green with a check mark. After a wrong one, both tiles are cleared so you can try again. If two tiles say the same thing, either one counts. The exception is when that side of the cards has different images: those tiles don't count as the same, and the game doesn't show the images. The timer counts up, so try to beat your time. The timer and score run across all the rounds, and **Round 2 of 5** above the board shows where you are.
 
 <figure>
   <video controls muted loop playsinline preload="none" width="1440" height="1102" poster="/clips/matching.webp" src="/clips/matching.mp4" aria-label="A wrong pair is cleared. Two right pairs turn green with a check mark."></video>
