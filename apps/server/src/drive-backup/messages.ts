@@ -2,7 +2,10 @@ import type { Problem } from './backups';
 
 type Mail = { to: string; subject: string; text: string };
 
-const accountTab = (publicUrl: string) => `${publicUrl}/settings?tab=Account`;
+// /profile is the address of Settings before 0.14.0. Right after an upgrade a
+// browser can still run the older web app, which doesn't know /settings.
+export const accountTab = (publicUrl: string) =>
+    `${publicUrl}/profile?tab=Account`;
 
 export function connectedMessage(o: { to: string; publicUrl: string }): Mail {
     return {

@@ -310,7 +310,7 @@ const CustomizationTab = ({ userData }: Props) => {
                     {dateFormatLoading && <CircularProgress size={24} />}{' '}
                 </SimpleFlexContainer>
             </ActionColumn>
-            <ActionColumn>
+            <ActionColumn sx={{ width: '100%' }}>
                 <ActionHeader>
                     <AccessTimeIcon />
                     <Typography variant="h6" component="h2">
@@ -416,7 +416,7 @@ const CustomizationTab = ({ userData }: Props) => {
                     )}{' '}
                 </SimpleFlexContainer>
             </ActionColumn>
-            <ActionColumn>
+            <ActionColumn sx={{ width: '100%' }}>
                 <ActionHeader>
                     <RecordVoiceOver />
                     <Typography variant="h6" component="h2">

@@ -79,7 +79,7 @@ const RequireAuth = ({ children, authenticated }: RequireAuthProps) => {
     );
 };
 
-// The page's address before 0.14.0. Drive backup emails link to it, tab and all.
+// The page's address before 0.14.0. The server's Drive backup links still use it.
 const OldSettingsAddress = () => {
     const { search, hash } = useLocation();
     return <Navigate to={{ pathname: '/settings', search, hash }} replace />;
