@@ -10,6 +10,7 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { VisuallyHidden } from 'shared/components/VisuallyHidden/VisuallyHidden';
+import { PlainList } from 'shared/styles/AppStyles';
 import { useProfileSets } from 'state/api/publicProfileAPI';
 import { dedupeFeedItems } from 'views/Explore/communityFeed';
 import { TileArticle } from 'views/Explore/ExploreStyles';
@@ -27,9 +28,6 @@ type Props = {
 const FEW = 4;
 
 const gridSx = {
-    listStyle: 'none',
-    m: 0,
-    p: 0,
     display: 'grid',
     gap: { xs: '0.625rem', sm: '1rem' },
     gridTemplateColumns: 'repeat(auto-fill, minmax(min(21rem, 100%), 1fr))',
@@ -108,7 +106,7 @@ const ProfileSets = ({ username, count, hasTrophies, canSave }: Props) => {
             return isError ? (
                 loadFailed
             ) : (
-                <Box component="ul" role="list" aria-busy="true" sx={gridSx}>
+                <PlainList role="list" aria-busy="true" sx={gridSx}>
                     {Array.from({ length: Math.min(count, 3) }, (_, i) => (
                         <li key={i} aria-hidden="true">
                             <Skeleton
@@ -118,7 +116,7 @@ const ProfileSets = ({ username, count, hasTrophies, canSave }: Props) => {
                             />
                         </li>
                     ))}
-                </Box>
+                </PlainList>
             );
         }
         if (shown === 0) {
@@ -130,7 +128,7 @@ const ProfileSets = ({ username, count, hasTrophies, canSave }: Props) => {
         }
         return (
             <>
-                <Box component="ul" role="list" ref={listRef} sx={gridSx}>
+                <PlainList role="list" ref={listRef} sx={gridSx}>
                     {items.map((item) => (
                         <Box
                             component="li"
@@ -146,7 +144,7 @@ const ProfileSets = ({ username, count, hasTrophies, canSave }: Props) => {
                             </TileArticle>
                         </Box>
                     ))}
-                </Box>
+                </PlainList>
                 {isFetchNextPageError
                     ? loadFailed
                     : hasNextPage && (

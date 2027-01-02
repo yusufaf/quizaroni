@@ -21,6 +21,13 @@ export const MainContent = styled('main')({
     flex: 1,
 });
 
+/** Give it role="list" too: WebKit drops the list semantics with the bullets. */
+export const PlainList = styled('ul')({
+    listStyle: 'none',
+    margin: 0,
+    padding: 0,
+});
+
 export const FlexRow = styled('div')({
     display: 'flex',
 });

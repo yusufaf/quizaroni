@@ -3,6 +3,7 @@ import { Box, type Theme, Typography, useMediaQuery } from '@mui/material';
 import type { ExploreSetSummary } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import { useDisplayFont } from 'shared/hooks/useDisplayFont';
+import { PlainList } from 'shared/styles/AppStyles';
 import { fontScale } from 'views/ViewStudySet/layout';
 import PastaShelf from './PastaShelf';
 import SetCardContent from './SetCardContent';
@@ -55,13 +56,9 @@ const TrophyCase = ({ username, sets, canSave }: Props) => {
                 </Typography>
             </Box>
             {/* Side by side where three fit, otherwise one stack. */}
-            <Box
-                component="ul"
+            <PlainList
                 role="list"
                 sx={(theme) => ({
-                    listStyle: 'none',
-                    m: 0,
-                    p: 0,
                     mx: '0.625rem',
                     display: 'grid',
                     gridTemplateColumns: 'minmax(0, 1fr)',
@@ -106,7 +103,7 @@ const TrophyCase = ({ username, sets, canSave }: Props) => {
                         />
                     </li>
                 ))}
-            </Box>
+            </PlainList>
             <PastaShelf />
         </Box>
     );

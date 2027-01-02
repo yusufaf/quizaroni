@@ -85,7 +85,7 @@ beforeEach(() => {
     vi.stubGlobal(
         'fetch',
         vi.fn(async (input: string, init: RequestInit = {}) => {
-            const { pathname } = new URL(input, 'http://h');
+            const pathname = new URL(input, 'http://h').pathname.toLowerCase();
             if (init.method === 'POST') {
                 sent.push({
                     url: pathname,

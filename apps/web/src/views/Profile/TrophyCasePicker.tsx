@@ -11,6 +11,7 @@ import {
 import { PROFILE_PINNED_MAX } from '@quizaroni/shared-types';
 import { useTranslation } from 'react-i18next';
 import { VisuallyHidden } from 'shared/components/VisuallyHidden/VisuallyHidden';
+import { PlainList } from 'shared/styles/AppStyles';
 
 export type PickableSet = { studysetUUID: string; title: string };
 
@@ -26,7 +27,7 @@ const TrophyCasePicker = ({ sets, value, onChange }: Props) => {
     const { t } = useTranslation(['publicProfile', 'explore']);
     const headingId = useId();
     const hintId = useId();
-    const listRef = useRef<HTMLOListElement>(null);
+    const listRef = useRef<HTMLUListElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const [query, setQuery] = useState('');
     const [message, setMessage] = useState('');
@@ -106,14 +107,11 @@ const TrophyCasePicker = ({ sets, value, onChange }: Props) => {
                     : t('settings.trophyHint', { max: PROFILE_PINNED_MAX })}
             </Typography>
             {picked.length > 0 && (
-                <Box
-                    component="ol"
+                <PlainList
+                    as="ol"
                     role="list"
                     ref={listRef}
                     sx={{
-                        listStyle: 'none',
-                        m: 0,
-                        p: 0,
                         border: 1,
                         borderColor: 'text.secondary',
                         borderRadius: '0.625rem',
@@ -190,7 +188,7 @@ const TrophyCasePicker = ({ sets, value, onChange }: Props) => {
                             </Box>
                         );
                     })}
-                </Box>
+                </PlainList>
             )}
             {sets.length > 0 && (
                 <Autocomplete<PickableSet>

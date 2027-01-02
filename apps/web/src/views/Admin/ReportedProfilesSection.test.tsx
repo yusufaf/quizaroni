@@ -15,6 +15,7 @@ import {
     within,
 } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import type { ReportedProfile } from 'state/api/adminAPI';
 import ReportedProfilesSection from './ReportedProfilesSection';
 
@@ -81,7 +82,9 @@ const show = (report: unknown, act?: () => Response) => {
     });
     render(
         <QueryClientProvider client={client}>
-            <ReportedProfilesSection />
+            <MemoryRouter>
+                <ReportedProfilesSection />
+            </MemoryRouter>
         </QueryClientProvider>
     );
     return client;
@@ -137,6 +140,21 @@ describe('ReportedProfilesSection', () => {
             await screen.findByText('profileReports.turnedOff')
         ).toBeTruthy();
     });
+
+    it.each([
+        [{}, '/u/nice'],
+        [{ enabled: false }, null],
+        [{ takenDown: true }, null],
+    ])(
+        'links the name only to a profile that opens (%j)',
+        async (profile, to) => {
+            show({ ...REPORT, profile: { ...REPORT.profile, ...profile } });
+            const name = await screen.findByRole('heading', { name: '@nice' });
+            expect(
+                within(name).queryByRole('link')?.getAttribute('href') ?? null
+            ).toBe(to);
+        }
+    );
 
     it.each([
         [TAKE_DOWN, 'take-down', 'profileReports.takenDown:{"name":"@nice"}'],

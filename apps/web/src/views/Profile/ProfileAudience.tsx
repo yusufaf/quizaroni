@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { VisibilityOutlined } from '@mui/icons-material';
 import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { PlainList } from 'shared/styles/AppStyles';
 import { useClasses } from 'state/api/classesAPI';
 
 type Props = {
@@ -51,13 +52,9 @@ const ProfileAudience = ({ isOn, publicSets, otherSets }: Props) => {
             >
                 {t(isOn ? 'settings.seeTitleOn' : 'settings.seeTitleOff')}
             </Typography>
-            <Box
-                component="ul"
+            <PlainList
                 role="list"
                 sx={{
-                    listStyle: 'none',
-                    m: 0,
-                    p: 0,
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 1,
@@ -80,7 +77,7 @@ const ProfileAudience = ({ isOn, publicSets, otherSets }: Props) => {
                         <span>{text}</span>
                     </Box>
                 ))}
-            </Box>
+            </PlainList>
             <Typography>
                 <strong>{t('settings.neverLabel')}</strong> {neverShown}
             </Typography>

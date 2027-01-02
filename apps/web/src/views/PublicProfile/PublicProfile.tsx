@@ -9,6 +9,7 @@ import { PUBLIC_PROFILE_SETTINGS } from 'shared/utilities/profilePaths';
 import { isHttpStatus } from 'state/api/apiClient';
 import {
     useOwnPublicProfile,
+    useProfileSets,
     usePublicProfile,
 } from 'state/api/publicProfileAPI';
 import { useGetUser } from 'state/api/usersAPI';
@@ -101,6 +102,8 @@ const PublicProfile = () => {
         isAuthenticated &&
         user.data?.user?.username?.toLowerCase() === username.toLowerCase();
     const { data: profile, error, refetch } = usePublicProfile(username);
+    // ProfileSets shows these. Asked for here so they load at the same time.
+    useProfileSets(username);
     const isGone = !profile && isHttpStatus(error, 404);
     // Only someone's own page says why it isn't there.
     const own = useOwnPublicProfile({ enabled: isOwn && isGone });
