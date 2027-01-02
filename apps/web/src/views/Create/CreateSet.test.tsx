@@ -483,6 +483,68 @@ describe('CreateSet card editor', () => {
         ]);
     });
 
+    // An upload to it may still be running, and its progress is kept by its id.
+    it('keeps the blank cards of a saved set when importing', () => {
+        renderCreateSet();
+        const inputs = screen.getAllByPlaceholderText('create.enterTerm');
+        fireEvent.change(inputs[2] as Element, { target: { value: '' } });
+        fireEvent.change(
+            screen.getAllByPlaceholderText(
+                'create.enterDefinition'
+            )[2] as Element,
+            { target: { value: '' } }
+        );
+        act(() => captured.setShowImportModal!(true));
+        act(() =>
+            captured.onImportCards!([
+                { ...cards[0], cardUUID: 'd', term: 'term d' },
+            ])
+        );
+        expect(terms()).toEqual(['term a', 'term b', '', 'term d']);
+    });
+
+    describe('importing into a new set (#777)', () => {
+        const importTwo = () => {
+            act(() => captured.setShowImportModal!(true));
+            act(() => captured.onImportCards!(cards.slice(0, 2)));
+        };
+        const loaded = studysetResult.data;
+
+        beforeEach(() => {
+            router.params = {};
+            studysetResult.data = undefined;
+        });
+
+        afterEach(() => {
+            router.params = { id: 'set-1' };
+            studysetResult.data = loaded;
+        });
+
+        it('drops the empty starter card', () => {
+            renderCreateSet();
+            expect(terms()).toEqual(['']);
+            importTwo();
+            expect(terms()).toEqual(['term a', 'term b']);
+        });
+
+        it('keeps the starter card when nothing is imported', () => {
+            renderCreateSet();
+            act(() => captured.setShowImportModal!(true));
+            act(() => captured.onImportCards!([]));
+            expect(terms()).toEqual(['']);
+        });
+
+        it('keeps a card the user had started', () => {
+            renderCreateSet();
+            fireEvent.change(
+                screen.getByPlaceholderText('create.enterDefinition'),
+                { target: { value: 'started' } }
+            );
+            importTwo();
+            expect(terms()).toEqual(['', 'term a', 'term b']);
+        });
+    });
+
     it('hints both copies of a duplicate and renumbers after a delete', async () => {
         renderCreateSet();
         const definitions = () =>

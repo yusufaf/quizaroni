@@ -144,20 +144,25 @@ const NotesDrawer = (props: Props) => {
       cardUUID,
       noteUUID,
       currentValue,
+      openedValue,
       editedValue,
     }: {
       cardUUID: UUID;
       noteUUID: UUID;
       currentValue: string;
+      openedValue: string;
       editedValue: string;
     }) => {
       handleEditingNoteToggle(noteUUID);
       const { byNote, discardFailed } = useNoteEdits.getState();
+      // Not compared with the current text alone: that can change while the
+      // field is open, and an untouched field must not overwrite it.
+      const isTouched = editedValue !== openedValue;
       // The set can still hold unsaved text while another save is running, so
       // matching it doesn't mean the text was saved.
       if (
-        editedValue !== currentValue ||
-        editedValue === failedText(byNote[noteUUID])
+        editedValue === failedText(byNote[noteUUID]) ||
+        (isTouched && editedValue !== currentValue)
       ) {
         editNote({
           studysetUUID,
@@ -165,7 +170,7 @@ const NotesDrawer = (props: Props) => {
           noteUUID,
           text: editedValue,
         });
-      } else {
+      } else if (isTouched) {
         discardFailed(noteUUID);
       }
     },

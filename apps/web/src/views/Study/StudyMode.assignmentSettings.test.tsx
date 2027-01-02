@@ -231,7 +231,14 @@ const answerMultipleChoice = (id: string, wrong = false) => {
 const playMultipleChoice = (wrong: string[] = []) => {
     for (const id of active()!.cards.map((c) => c.cardUUID)) {
         answerMultipleChoice(id, wrong.includes(id));
-        advance(2000);
+        // A wrong answer waits for the student.
+        if (wrong.includes(id)) {
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: /^actions\.(nextCard|finish)$/,
+                })
+            );
+        } else advance(2000);
     }
 };
 

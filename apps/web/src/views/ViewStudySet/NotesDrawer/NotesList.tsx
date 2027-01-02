@@ -102,11 +102,12 @@ const NoteList = ({
                                 isEditing={isEditing}
                                 value={unsaved ?? note.text ?? 'EMPTY'}
                                 placeholder={EMPTY_NOTE_PLACEHOLDER}
-                                onBlur={(editedValue: any) =>
+                                onBlur={(editedValue, openedValue) =>
                                     handleEditNoteBlur({
                                         cardUUID: card.cardUUID,
                                         noteUUID,
                                         currentValue: note.text,
+                                        openedValue,
                                         editedValue,
                                     })
                                 }
