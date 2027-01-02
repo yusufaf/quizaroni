@@ -33,8 +33,11 @@ const OWN_PROFILE_URL = `${BASE_API_URL}/public-profile`;
 const publicUrl = (username: string) =>
     `${BASE_API_URL}/public/profiles/${encodeURIComponent(username)}`;
 
+// The browser keeps showing the old picture while the address stays the same.
+let avatarVersion = 0;
+
 export const publicAvatarUrl = (username: string) =>
-    `${publicUrl(username)}/avatar`;
+    `${publicUrl(username)}/avatar${avatarVersion ? `?v=${avatarVersion}` : ''}`;
 
 // A profile that isn't there won't be there a second later either.
 const retry = (failures: number, error: unknown) =>
@@ -123,6 +126,12 @@ export const refreshPublicProfile = (queryClient: QueryClient) => {
     for (const queryKey of [OWN_PROFILE_KEY, ...PUBLIC_KEYS]) {
         void queryClient.invalidateQueries({ queryKey });
     }
+};
+
+/** After this account's picture changed. */
+export const refreshPublicAvatar = (queryClient: QueryClient) => {
+    avatarVersion += 1;
+    refreshPublicProfile(queryClient);
 };
 
 export type ProfileDraft = ProfileContent & { pinnedSets: string[] };

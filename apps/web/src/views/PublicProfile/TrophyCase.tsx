@@ -69,27 +69,25 @@ const TrophyCase = ({ username, sets, canSave }: Props) => {
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '0.25rem',
-                        padding: '0.75rem 1rem',
+                        padding: {
+                            xs: '0.75rem 1rem',
+                            lg: '0.875rem 1.25rem 0.75rem',
+                        },
                         background: theme.palette.background.paper,
                         border: `1px solid ${theme.palette.text.secondary}`,
                         borderBottom: 0,
-                        '&:not(:first-of-type)': {
+                        borderRadius: `${RADIUS} ${RADIUS} 0 0`,
+                    },
+                    [theme.breakpoints.down('lg')]: {
+                        '& > li:not(:first-of-type)': {
                             borderTopColor: theme.palette.divider,
-                        },
-                        '&:first-of-type': {
-                            borderRadius: `${RADIUS} ${RADIUS} 0 0`,
+                            borderRadius: 0,
                         },
                     },
                     [theme.breakpoints.up('lg')]: {
                         mx: '1rem',
                         gap: '1rem',
                         gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                        '& > li, & > li:first-of-type, & > li:not(:first-of-type)':
-                            {
-                                padding: '0.875rem 1.25rem 0.75rem',
-                                borderRadius: `${RADIUS} ${RADIUS} 0 0`,
-                                borderTopColor: theme.palette.text.secondary,
-                            },
                     },
                 })}
             >

@@ -272,6 +272,8 @@ test('says once setup is done when the teacher policy keeps profiles off', async
 
 test('warns at startup when QZ_PROFILES=teachers means nobody', async () => {
     const server = start(layout(), {
+        QZ_ADMIN_EMAIL: 'admin@example.com',
+        QZ_ADMIN_PASSWORD: 'correct-horse-1',
         QZ_PROFILES: 'teachers',
         QZ_PUBLISH: 'false',
     });
@@ -689,7 +691,9 @@ test('says nothing about sign-up notices when they are off', async () => {
     const server = start(dirs);
     let output: { stdout: string; stderr: string };
     try {
-        await server.out.waitFor(/Sign-in with Google, GitHub, Microsoft or OIDC is not/);
+        await server.out.waitFor(
+            /Sign-in with Google, GitHub, Microsoft or OIDC is not/
+        );
     } finally {
         output = await server.stop();
     }

@@ -10,7 +10,7 @@ import {
     fetchJson,
     getCommonPostRequestProps,
 } from './apiClient';
-import { refreshPublicProfile } from './publicProfileAPI';
+import { refreshPublicAvatar, refreshPublicProfile } from './publicProfileAPI';
 import { SOCIAL_PROVIDERS } from 'shared/auth/session/providers';
 import { downloadObjectAsJSON } from 'shared/utilities/general';
 import { validate } from 'shared/validation';
@@ -126,7 +126,7 @@ export const useUpdateUserMetadata = ({
         },
         onSuccess: (_data, { updates }) => {
             queryClient.invalidateQueries({ queryKey: ['user'] });
-            if (updates.avatar) refreshPublicProfile(queryClient);
+            if (updates.avatar) refreshPublicAvatar(queryClient);
         },
     });
 };
