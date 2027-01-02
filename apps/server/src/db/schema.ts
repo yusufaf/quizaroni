@@ -4,6 +4,7 @@ import type {
     ClassInviteRole,
     ClassRole,
     PastaId,
+    ProfileReportReason,
     ReportReason,
     StreamPolicy,
     StreamPostKind,
@@ -153,9 +154,11 @@ export const publicProfile = sqliteTable('public_profile', {
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
 });
 
-// Names that aren't free although no account uses them, so nobody takes over
-// the address of someone else's profile. A held name waits for its owner. A
-// blocked one is closed to everyone, and outlives the account.
+// Names nobody else can take, so nobody takes over the address of someone
+// else's profile. A held name waits for its owner. A blocked one is closed to
+// everyone, can still be in use, and outlives the account. Blocked with a user,
+// it came from a takedown and allowing the profile again lifts it; without one
+// it stays.
 export const heldUsername = sqliteTable(
     'held_username',
     {
@@ -652,6 +655,30 @@ export const studysetReport = sqliteTable(
     (t) => [
         primaryKey({ columns: [t.studysetUUID, t.reporterId] }),
         index('studyset_report_reporter_idx').on(t.reporterId),
+    ]
+);
+
+// One user's open report on a public profile (#936). Like a set's, a row exists
+// only while the report is open. It keeps the username and about text as they
+// were, because the person can change both before an admin looks.
+export const profileReport = sqliteTable(
+    'profile_report',
+    {
+        userId: text('user_id')
+            .notNull()
+            .references(() => user.id, { onDelete: 'cascade' }),
+        reporterId: text('reporter_id')
+            .notNull()
+            .references(() => user.id, { onDelete: 'cascade' }),
+        reason: text('reason').$type<ProfileReportReason>().notNull(),
+        details: text('details'),
+        username: text('username').notNull(),
+        about: text('about').notNull(),
+        createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    },
+    (t) => [
+        primaryKey({ columns: [t.userId, t.reporterId] }),
+        index('profile_report_reporter_idx').on(t.reporterId),
     ]
 );
 

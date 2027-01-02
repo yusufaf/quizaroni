@@ -333,7 +333,7 @@ export function createApp({
 
     app.route(
         '/api/reports',
-        reportRoutes({ db, auth, mailer, publish, ...reports })
+        reportRoutes({ db, auth, mailer, publish, profiles, ...reports })
     );
 
     app.all('/api/*', (c) => c.json({ message: 'Not found' }, 404));

@@ -4,7 +4,7 @@ import { heldUsername, publicProfile, userProfile } from '../db/schema';
 import { isAdminUser } from '../teachers/teachers';
 
 type Reader = Pick<Db, 'select'>;
-type Writer = Pick<Db, 'select' | 'insert' | 'delete'>;
+type Writer = Pick<Db, 'select' | 'insert' | 'update' | 'delete'>;
 
 // Names that look like they speak for the server. Only the exact name.
 export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
@@ -79,6 +79,10 @@ function holdUsername(tx: Writer, userId: string, name: string, now: Date) {
         .values({ name, userId, createdAt: now })
         .onConflictDoNothing()
         .run();
+    freeOldest(tx, userId);
+}
+
+function freeOldest(tx: Writer, userId: string) {
     const extra = tx
         .select({ id: heldUsername.id })
         .from(heldUsername)
@@ -94,6 +98,63 @@ function holdUsername(tx: Writer, userId: string, name: string, now: Date) {
 
 const heldBy = (userId: string) =>
     and(eq(heldUsername.userId, userId), eq(heldUsername.blocked, false));
+
+const sameName = (a: string, b: string | null) =>
+    a.toLowerCase() === b?.toLowerCase();
+
+// Closes the account's current name to everyone, and those of `names` it still
+// holds. It can go on using the current one, but not come back to it. With
+// `forGood`, allowing the profile again doesn't lift it.
+export function blockUsernames(
+    tx: Writer,
+    o: {
+        userId: string;
+        current: string | null;
+        names: readonly string[];
+        forGood: boolean;
+        now: Date;
+    }
+): void {
+    const { userId, current, now } = o;
+    const block = { blocked: true, userId: o.forGood ? null : userId };
+    const rows = tx
+        .select({ id: heldUsername.id, name: heldUsername.name })
+        .from(heldUsername)
+        .where(eq(heldUsername.userId, userId))
+        .all();
+    const ids = rows
+        .filter((row) =>
+            [...o.names, current].some((name) => sameName(row.name, name))
+        )
+        .map((row) => row.id);
+    tx.update(heldUsername).set(block).where(inArray(heldUsername.id, ids)).run();
+    if (current !== null && !rows.some((row) => sameName(row.name, current))) {
+        tx.insert(heldUsername)
+            .values({ name: current, createdAt: now, ...block })
+            .run();
+    }
+}
+
+/** Undoes a takedown's blocks: old names are held again, the current one is just in use. */
+export function unblockUsernames(
+    tx: Writer,
+    userId: string,
+    current: string | null
+): void {
+    const rows = tx
+        .update(heldUsername)
+        .set({ blocked: false })
+        .where(
+            and(eq(heldUsername.userId, userId), eq(heldUsername.blocked, true))
+        )
+        .returning({ id: heldUsername.id, name: heldUsername.name })
+        .all();
+    const inUse = rows.find((row) => sameName(row.name, current));
+    if (inUse) {
+        tx.delete(heldUsername).where(eq(heldUsername.id, inUse.id)).run();
+    }
+    freeOldest(tx, userId);
+}
 
 /** When the account goes, its held names are free; blocked ones stay. */
 export function releaseHeldUsernames(
