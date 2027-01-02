@@ -63,6 +63,15 @@ vi.mock('shared/ai/aiKeyStorage', async (importOriginal) => ({
     getApiKey: vi.fn(async () => null),
 }));
 
+vi.mock('shared/ai/aiChatStorage', async (importOriginal) => {
+    const original =
+        await importOriginal<typeof import('shared/ai/aiChatStorage')>();
+    return {
+        ...original,
+        loadConversation: vi.fn(original.loadConversation),
+    };
+});
+
 vi.mock('shared/ai/aiService', async (importOriginal) => ({
     ...(await importOriginal<typeof import('shared/ai/aiService')>()),
     streamAIChat: vi.fn(async () => {}),
@@ -196,9 +205,7 @@ describe('typed draft', () => {
         fireEvent.change(await input(), { target: { value: 'Half a ques' } });
 
         act(() => useAIChatStore.getState().setOpen(false));
-        await waitFor(() =>
-            expect(screen.queryByRole('dialog')).toBeNull()
-        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
         act(() => useAIChatStore.getState().setOpen(true));
         expect((await input()).value).toBe('Half a ques');
@@ -221,9 +228,7 @@ describe('suggested cards', () => {
         expect(box.checked).toBe(false);
 
         act(() => useAIChatStore.getState().setOpen(false));
-        await waitFor(() =>
-            expect(screen.queryByRole('dialog')).toBeNull()
-        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
         act(() => useAIChatStore.getState().setOpen(true));
         expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(
             false
@@ -240,9 +245,7 @@ describe('answer in progress', () => {
         const [request] = vi.mocked(streamAIChat).mock.calls[0]!;
 
         act(() => useAIChatStore.getState().setOpen(false));
-        await waitFor(() =>
-            expect(screen.queryByRole('dialog')).toBeNull()
-        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
         expect(request.signal.aborted).toBe(false);
         await act(async () => {
             request.onChunk('The answer');
@@ -254,6 +257,27 @@ describe('answer in progress', () => {
                 (await loadConversation(studysetUUID)).map((m) => m.content)
             ).toEqual(['An outgoing message', 'The answer'])
         );
+    });
+});
+
+describe('message sent before the saved chat loads', () => {
+    it('is kept after the saved messages', async () => {
+        vi.mocked(getApiKey).mockResolvedValue('fake-key');
+        let finishLoad: (messages: typeof savedMessages) => void = () => {};
+        vi.mocked(loadConversation).mockImplementationOnce(
+            () => new Promise((resolve) => (finishLoad = resolve))
+        );
+        renderActions(true, 'chat');
+        await sendChat();
+        await act(async () => finishLoad(savedMessages));
+
+        await waitFor(() => expect(streamAIChat).toHaveBeenCalledTimes(1));
+        const expected = ['A saved message', 'An outgoing message'];
+        const [request] = vi.mocked(streamAIChat).mock.calls[0]!;
+        expect(request.messages.map((m) => m.content)).toEqual(expected);
+        expect(
+            useAIChatStore.getState().messages.map((m) => m.content)
+        ).toEqual(expected);
     });
 });
 

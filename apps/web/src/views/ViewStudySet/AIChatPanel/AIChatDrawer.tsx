@@ -45,6 +45,7 @@ const AIChatDrawer = ({ selectedStudyset, side }: Props) => {
     const [draft, setDraft] = useState('');
     const abortControllerRef = useRef<AbortController | null>(null);
     const loadedSetRef = useRef<string | null>(null);
+    const savedChatRef = useRef<Promise<void>>(Promise.resolve());
 
     // Sync settings from user metadata
     useEffect(() => {
@@ -70,11 +71,13 @@ const AIChatDrawer = ({ selectedStudyset, side }: Props) => {
         // The view renders with an empty set while the set loads.
         if (!studysetUUID) return;
         let outdated = false;
-        void loadConversation(studysetUUID).then((messages) => {
-            if (outdated || loadedSetRef.current === studysetUUID) return;
-            loadedSetRef.current = studysetUUID;
-            store.setMessages(messages);
-        });
+        savedChatRef.current = loadConversation(studysetUUID).then(
+            (messages) => {
+                if (outdated || loadedSetRef.current === studysetUUID) return;
+                loadedSetRef.current = studysetUUID;
+                store.setMessages(messages);
+            }
+        );
         return () => {
             outdated = true;
         };
@@ -100,6 +103,11 @@ const AIChatDrawer = ({ selectedStudyset, side }: Props) => {
                 return;
             }
 
+            // The loaded chat replaces the messages in the store, so a message
+            // added before then would be lost.
+            await savedChatRef.current;
+            if (signal.aborted) return;
+
             const newUserMessage = {
                 id: randomUUID(),
                 role: 'user' as const,
@@ -111,7 +119,7 @@ const AIChatDrawer = ({ selectedStudyset, side }: Props) => {
             store.addMessage(newUserMessage);
             store.setError(null);
 
-            const allMessages = [...store.messages, newUserMessage];
+            const allMessages = useAIChatStore.getState().messages;
 
             await streamAIChat({
                 provider: store.provider,
