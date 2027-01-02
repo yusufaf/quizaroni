@@ -40,7 +40,7 @@ Sign-in only works at the address in `QZ_PUBLIC_URL`, so decide on it before you
    kill_timeout = '10s'
 
    [build]
-     image = 'ghcr.io/yusufaf/quizaroni:0.13.1'
+     image = 'ghcr.io/yusufaf/quizaroni:0.14.0'
 
    [env]
      QZ_PUBLIC_URL = 'https://my-quizaroni.fly.dev'
