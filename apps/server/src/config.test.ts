@@ -46,6 +46,7 @@ describe('loadConfig', () => {
             textbooks: false,
             driveBackup: false,
             publish: true,
+            profiles: 'off',
             minAge: 0,
             classes: false,
             stream: false,
@@ -83,6 +84,7 @@ describe('loadConfig', () => {
             textbooks: false,
             driveBackup: false,
             publish: true,
+            profiles: 'off',
             minAge: 0,
             classes: false,
             stream: false,
@@ -131,6 +133,7 @@ describe('loadConfig', () => {
             textbooks: false,
             driveBackup: false,
             publish: true,
+            profiles: 'off',
             minAge: 0,
             classes: false,
             stream: false,
@@ -155,6 +158,7 @@ describe('loadConfig', () => {
                 QZ_INSECURE_COOKIES: '',
                 QZ_AI_CHAT: '',
                 QZ_PUBLISH: '',
+                QZ_PROFILES: '',
                 QZ_CLASSES: '',
                 QZ_STREAM: '',
                 QZ_STORAGE_QUOTA_MB: '',
@@ -702,6 +706,26 @@ describe('minimum age', () => {
     );
 });
 
+describe('profiles setting', () => {
+    test('is off by default', () => {
+        expect(loadConfig([], {}, CWD).profiles).toBe('off');
+    });
+
+    test('can be set from env or flags, flags winning', () => {
+        expect(loadConfig([], { QZ_PROFILES: ' Teachers ' }, CWD).profiles).toBe('teachers');
+        expect(loadConfig(['--profiles', 'everyone'], {}, CWD).profiles).toBe('everyone');
+        expect(
+            loadConfig(['--profiles', 'off'], { QZ_PROFILES: 'everyone' }, CWD).profiles
+        ).toBe('off');
+    });
+
+    test.each(['true', 'students'])('rejects %p, naming the source', (value) => {
+        expect(
+            configError(() => loadConfig([], { QZ_PROFILES: value }, CWD)).message
+        ).toBe(`QZ_PROFILES must be one of off, teachers, everyone (got "${value}")`);
+    });
+});
+
 describe('classes toggle', () => {
     test('is off by default', () => {
         expect(loadConfig([], {}, CWD).classes).toBe(false);
@@ -839,6 +863,11 @@ describe('USAGE', () => {
     test('documents the minimum age', () => {
         expect(USAGE).toContain('--min-age');
         expect(USAGE).toContain('QZ_MIN_AGE');
+    });
+
+    test('documents the profiles setting', () => {
+        expect(USAGE).toContain('--profiles');
+        expect(USAGE).toContain('QZ_PROFILES');
     });
 
     test('documents the classes toggle', () => {

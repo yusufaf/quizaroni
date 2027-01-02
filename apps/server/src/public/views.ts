@@ -1,4 +1,5 @@
 import {
+    type AuthorProfile,
     buildTermPreviews,
     type ExploreSetSummary,
     isShareToken,
@@ -54,6 +55,7 @@ export type PublicStudyset = {
     title: string;
     description: string;
     username: string | null;
+    authorProfile?: AuthorProfile;
     subject: string | null;
     publishedAt: string | null;
     updatedAt: string | null;
@@ -85,7 +87,8 @@ const textOf = (value: unknown) => (typeof value === 'string' ? value : '');
 // URLs carry its token instead of the set's id, so they stop with the link.
 export function toPublicStudyset(
     row: Row,
-    ref: string = row.studysetUUID
+    ref: string = row.studysetUUID,
+    author?: AuthorProfile
 ): PublicStudyset {
     const urlOf = (key: string) =>
         isShareToken(ref) ? sharedFileURL(ref, key) : fileURL(key);
@@ -93,6 +96,7 @@ export function toPublicStudyset(
         title: row.title,
         description: row.description,
         username: row.username || null,
+        ...(author && { authorProfile: author }),
         subject: row.subject ?? null,
         publishedAt: row.publishedAt?.toISOString() ?? null,
         updatedAt: row.updatedAt.toISOString(),
@@ -132,7 +136,8 @@ export function toSummary(
         | 'updatedAt'
         | 'credits'
         | 'metadata'
-    >
+    >,
+    author?: AuthorProfile
 ): ExploreSetSummary {
     return {
         studysetUUID: row.studysetUUID,
@@ -146,6 +151,7 @@ export function toSummary(
             SUMMARY_PREVIEW_CHARS
         ),
         username: row.username || null,
+        ...(author && { authorProfile: author }),
         publishedAt: row.publishedAt?.toISOString() ?? '',
         updatedAt: row.updatedAt.toISOString(),
         ...(row.credits && { credits: row.credits }),

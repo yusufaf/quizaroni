@@ -1,4 +1,5 @@
 import type { Timestamp, UUID } from './primitives';
+import type { AuthorProfile } from './publicProfile';
 import type { SetLanguages } from './setLanguages';
 import type { SubjectId } from './subjects';
 import type { TermPreview } from './termPreviews';
@@ -15,6 +16,8 @@ export type ExploreSetSummary = {
     termCount: number;
     previews: TermPreview[];
     username: string | null;
+    /** Only when the author has a public profile to link to. */
+    authorProfile?: AuthorProfile;
     credits?: TextbookCredit[];
     languages?: SetLanguages;
     publishedAt: Timestamp;

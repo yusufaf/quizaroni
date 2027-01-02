@@ -3,9 +3,11 @@ import type {
     AssignmentStudySettings,
     ClassInviteRole,
     ClassRole,
+    PastaId,
     ReportReason,
     StreamPolicy,
     StreamPostKind,
+    SubjectId,
     TextbookCredit,
 } from '@quizaroni/shared-types';
 import {
@@ -126,6 +128,52 @@ export const userProfile = sqliteTable(
         uniqueIndex('user_profile_username_unique').on(
             sql`${t.username} COLLATE NOCASE`
         ),
+    ]
+);
+
+// What a person chose to show at /u/<username> (#935). A missing row means they
+// never saved one. Who can see it is decided in profiles/access.ts.
+export const publicProfile = sqliteTable('public_profile', {
+    userId: text('user_id')
+        .primaryKey()
+        .references(() => user.id, { onDelete: 'cascade' }),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull().default(false),
+    // Kept after the profile is turned off: from then on, old usernames are
+    // held for the account (users/usernames.ts).
+    firstEnabledAt: integer('first_enabled_at', { mode: 'timestamp_ms' }),
+    about: text('about').notNull(),
+    favoriteSubject: text('favorite_subject').$type<SubjectId>(),
+    favoritePasta: text('favorite_pasta').$type<PastaId>(),
+    // The trophy case, in order. No FK: every read checks the sets again.
+    pinnedSets: text('pinned_sets', { mode: 'json' })
+        .$type<string[]>()
+        .notNull(),
+    // Set while an admin has it taken down.
+    hiddenAt: integer('hidden_at', { mode: 'timestamp_ms' }),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+});
+
+// Names that aren't free although no account uses them, so nobody takes over
+// the address of someone else's profile. A held name waits for its owner. A
+// blocked one is closed to everyone, and outlives the account.
+export const heldUsername = sqliteTable(
+    'held_username',
+    {
+        id: integer('id').primaryKey(),
+        name: text('name').notNull(),
+        userId: text('user_id').references(() => user.id, {
+            onDelete: 'set null',
+        }),
+        blocked: integer('blocked', { mode: 'boolean' })
+            .notNull()
+            .default(false),
+        createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    },
+    (t) => [
+        uniqueIndex('held_username_name_unique').on(
+            sql`${t.name} COLLATE NOCASE`
+        ),
+        index('held_username_user_idx').on(t.userId),
     ]
 );
 

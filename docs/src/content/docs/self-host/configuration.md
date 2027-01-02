@@ -84,6 +84,20 @@ Flag: `--publish <bool>`. Default `true`. Let people publish their sets to **Exp
 
 When `false`, **Publish to Explore** is gone, sets already published drop out of **Explore** and search engines, and public links and [share links](/guide/explore/#share-a-set-by-link) say **This set isn't available**. Nobody can create a share link. Turning it off unpublishes nothing: turn it back on and the sets are listed again and their links work. A set whose owner edits it below the publishing minimum while it's off still comes off **Explore**, as it would with publishing on. The [moderation commands](/self-host/admin/#command-line-tools) work either way.
 
+### `QZ_PROFILES`
+
+Flag: `--profiles <who>`. Default `off`. Who can turn on a public profile page, which shows their username and their sets on **Explore** to anyone. Still in development.
+
+- `off`: nobody. Profiles already turned on are hidden, and come back if you change this again.
+- `teachers`: only teachers. This needs `QZ_CLASSES`, and **An admin approves them** as the answer to **How do people become teachers?** during [setup](/self-host/setup/), or [`QZ_TEACHER_POLICY`](#qz_teacher_policy) left at `admin_approved`. If people choose it themselves, any student could have a profile, so this counts as `off`.
+- `everyone`: anyone with an account.
+
+A profile is off until its owner turns it on, whatever you choose here. Accounts that a teacher made for students can't have one.
+
+This needs `QZ_PUBLISH`. If another setting means nobody can have a profile, the server says so in its log when it starts.
+
+`off` doesn't hide usernames: a published set still shows who made it.
+
 ### `QZ_MIN_AGE`
 
 Flag: `--min-age <number>`. Default `0` (off). A whole number up to 99. **Create an account** first asks for birth month and year, and refuses anyone younger than this. That browser can't try again for a day.

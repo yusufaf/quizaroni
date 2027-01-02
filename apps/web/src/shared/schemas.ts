@@ -7,13 +7,14 @@ import {
     ASSIGNMENT_TIME_PER_CARD_MAX,
     ASSIGNMENT_TIME_PER_CARD_MIN,
     DEFAULT_ASSIGNMENT_SETTINGS,
+    isAvatarPresetId,
     readImageCredit,
     readTextbookCredit,
     readTextbookCredits,
     REPORT_REASONS,
     SUBJECT_IDS,
 } from '@quizaroni/shared-types';
-import type { PublishError } from '@quizaroni/shared-types';
+import type { AvatarPresetId, PublishError } from '@quizaroni/shared-types';
 import { SOCIAL_PROVIDERS } from 'shared/auth/session/providers';
 import { DEFAULT_PRINT_CONFIG } from 'shared/constants';
 import {
@@ -171,6 +172,10 @@ export const NamedColorSchema = z.object({
 export const AvatarMetadataSchema = z.object({
     type: z.enum(['dicebear', 'upload']),
     value: FileURLSchema,
+    preset: z
+        .custom<AvatarPresetId>(isAvatarPresetId)
+        .optional()
+        .catch(undefined),
 });
 
 export const EmailNotificationSettingsSchema = z.object({

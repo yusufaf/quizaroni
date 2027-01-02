@@ -69,6 +69,7 @@ import { Mailer } from './mail/mailer';
 import { createSignupNotifier } from './mail/signup-notice';
 import { smtpTransport } from './mail/smtp';
 import { isModerationCommand, runModeration } from './moderation/cli';
+import { profilesMode, profilesWarning } from './profiles/access';
 import { ensureAuthSecret, getSetting, SETTING } from './settings';
 import {
     bootstrapAdmin,
@@ -247,9 +248,26 @@ if (isSetupComplete(db)) {
 } else {
     setupToken = issueSetupToken(config.dataDir);
 }
-const setup = new SetupGate(db, setupToken, () =>
-    clearSetupToken(config.dataDir)
-);
+const profileSettings = {
+    setting: config.profiles,
+    publish: config.publish,
+    classes: config.classes,
+};
+const reportProfiles = () => {
+    const mode = profilesMode(db, profileSettings);
+    const problem = profilesWarning(db, profileSettings);
+    if (problem) console.warn(problem);
+    else if (mode !== 'off') {
+        console.log(
+            `Public profiles are on for ${mode} (QZ_PROFILES): still in development.`
+        );
+    }
+};
+const setup = new SetupGate(db, setupToken, () => {
+    clearSetupToken(config.dataDir);
+    // The wizard just set the teacher policy, which the setting can depend on.
+    reportProfiles();
+});
 
 const mailer = new Mailer(db, smtp ? smtpTransport(smtp) : undefined);
 
@@ -364,6 +382,7 @@ const app = createApp({
         maxPublishedSets: config.maxPublishedSets,
     },
     publish: config.publish,
+    profiles: config.profiles,
     classes: config.classes,
     stream: config.stream,
     leaderboards: config.leaderboards,
@@ -439,6 +458,7 @@ console.log(
         ? 'Publishing to Explore is on (QZ_PUBLISH).'
         : 'Publishing to Explore is off (QZ_PUBLISH=false): published sets stay hidden until it is on again.'
 );
+if (setup.isComplete()) reportProfiles();
 const quotaText =
     config.storageQuotaBytes === 0
         ? 'no storage limit'

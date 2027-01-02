@@ -54,7 +54,7 @@ Your streak shows as a flame in the top bar. Select it to open the **Achievement
 
 ### Change your username
 
-Under **Change Username**, type a new **Username**: 3 to 32 letters, numbers or underscores, not starting with a number.
+Under **Change Username**, type a new **Username**: 3 to 32 letters, numbers or underscores, not starting with a number. A few names that could pass for the people who run the server, such as `admin` and `support`, count as taken.
 
 ### Change your password
 

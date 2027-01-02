@@ -25,6 +25,8 @@ import { TIMED_OUT, within } from './http/within';
 import { type TextbookDeps, textbookRoutes } from './textbooks/routes';
 import { TextbookSource } from './textbooks/source';
 import type { Mailer } from './mail/mailer';
+import { type ProfileSettings, profilesMode } from './profiles/access';
+import { ownProfileRoutes } from './profiles/routes';
 import { progressRoutes } from './progress/routes';
 import { sitemapSets } from './public/explore';
 import { publicRoutes } from './public/routes';
@@ -91,6 +93,8 @@ export type AppDeps = {
     reports?: ReportDeps;
     /** Publishing to Explore (QZ_PUBLISH); omitted means off. While off, no set is listed anywhere; rows keep their state. */
     publish?: boolean;
+    /** Who can have a public profile (QZ_PROFILES); omitted means nobody. */
+    profiles?: ProfileSettings['setting'];
     /** Classrooms, still in development; omitted means off. */
     classes?: boolean;
     /** The class stream, still in development; needs classes. Omitted means off. */
@@ -168,6 +172,7 @@ export function createApp({
     feedback = {},
     reports = {},
     publish = false,
+    profiles: profilesSetting = 'off',
     classes = false,
     stream = false,
     leaderboards = false,
@@ -181,6 +186,9 @@ export function createApp({
     const streamOn = classes && stream;
     const leaderboardsOn = classes && leaderboards;
     const quota = new AccountQuota(files, limits);
+    // Read each time: the setup wizard sets the teacher policy.
+    const profiles = () =>
+        profilesMode(db, { setting: profilesSetting, publish, classes });
 
     app.get('/api/health', (c) => {
         try {
@@ -228,7 +236,9 @@ export function createApp({
         fileRoutes({ db, auth, files, uploads, quota, classes, publish })
     );
 
-    app.route('/api/public', publicRoutes({ db, publish }));
+    app.route('/api/public', publicRoutes({ db, publish, profiles }));
+
+    app.route('/api/public-profile', ownProfileRoutes({ db, auth, profiles }));
 
     app.route('/api/instance', instanceRoutes({ db }));
 
@@ -500,6 +510,16 @@ export function createApp({
             });
         });
     }
+
+    // The same page whether or not the profile exists, and never in search
+    // results. React Router ignores the letter case of an address.
+    app.on('GET', ['/u/*', '/U/*'], async (c) => {
+        const html = await readShell();
+        if (html === null) return c.text('Web app not built', 503);
+        return sendShell(c, hiddenShell(rebrandShell(html, auth().publicUrl)), {
+            'X-Robots-Tag': 'noindex',
+        });
+    });
 
     app.use('*', web.serveStatic(setCacheHeaders));
 

@@ -46,6 +46,7 @@ const QZ_VARS = [
     'QZ_INSECURE_COOKIES',
     'QZ_AI_CHAT',
     'QZ_PUBLISH',
+    'QZ_PROFILES',
     'QZ_CLASSES',
     'QZ_STREAM',
     'QZ_OPEN_BROWSER',
@@ -255,6 +256,80 @@ describe.skipIf(!BINARY)('standalone binary', () => {
             await server.stop();
         }
         expect(await healthcheck(port)).toBe(1);
+    }, 60_000);
+
+    test('draws the avatar of a public profile', async () => {
+        const email = 'admin@example.com';
+        const password = 'correct-horse-1';
+        const server = run(
+            ['--open-browser', 'false', '--data-dir', join(tmp, 'avatar data')],
+            {
+                QZ_ADMIN_EMAIL: email,
+                QZ_ADMIN_PASSWORD: password,
+                QZ_PROFILES: 'everyone',
+            }
+        );
+        try {
+            const [, url, publicUrl] = await server.waitFor(LISTENING);
+            let cookie = '';
+            const post = async (path: string, body: unknown) => {
+                const res = await fetch(`${url}${path}`, {
+                    method: 'POST',
+                    headers: {
+                        Origin: publicUrl ?? '',
+                        'Content-Type': 'application/json',
+                        ...(cookie ? { Cookie: cookie } : {}),
+                    },
+                    body: JSON.stringify(body),
+                });
+                expect(res.status).toBe(200);
+                return res;
+            };
+            const signIn = await post('/api/auth/sign-in/email', {
+                email,
+                password,
+            });
+            cookie = signIn.headers
+                .getSetCookie()
+                .map((c) => c.split(';')[0])
+                .join('; ');
+            await post('/api/users/update-username', { username: 'pasta' });
+            await post('/api/public-profile/turn-on', {
+                about: '',
+                favoriteSubject: null,
+                favoritePasta: null,
+                pinnedSets: [],
+            });
+            const pictures = new Set<string>();
+            for (const style of [
+                'adventurer',
+                'avataaars',
+                'bottts',
+                'lorelei',
+                'thumbs',
+            ]) {
+                await post('/api/users/update-metadata', {
+                    updates: {
+                        avatar: {
+                            type: 'dicebear',
+                            value: 'data:,',
+                            preset: `${style}-1`,
+                        },
+                    },
+                });
+                const picture = await fetch(
+                    `${url}/api/public/profiles/pasta/avatar`
+                );
+                expect(picture.status).toBe(200);
+                expect(picture.headers.get('content-type')).toContain(
+                    'image/svg+xml'
+                );
+                pictures.add(await picture.text());
+            }
+            expect(pictures.size).toBe(5);
+        } finally {
+            await server.stop();
+        }
     }, 60_000);
 
     test('moderation subcommands run alongside the server', async () => {

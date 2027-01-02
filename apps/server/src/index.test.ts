@@ -46,6 +46,7 @@ const CLEAN_ENV = {
     QZ_INSECURE_COOKIES: '',
     QZ_AI_CHAT: '',
     QZ_PUBLISH: '',
+    QZ_PROFILES: '',
     QZ_CLASSES: '',
     QZ_STREAM: '',
     QZ_OPEN_BROWSER: '',
@@ -233,6 +234,65 @@ test('accepts a data dir with spaces and does not open a browser', async () => {
     }
     expect(output.stdout).not.toContain('Opening');
     expectDataDirClean(dirs);
+}, 30_000);
+
+test('says once setup is done when the teacher policy keeps profiles off', async () => {
+    const dirs = layout();
+    const server = start(dirs, {
+        QZ_PROFILES: 'teachers',
+        QZ_CLASSES: 'true',
+    });
+    try {
+        const [, url] = await server.out.waitFor(LISTENING);
+        const [, token] = await server.out.waitFor(/setup token: (\S+)/);
+        expect(server.err.text()).not.toContain('QZ_PROFILES');
+        const done = await fetch(`${url}/setup`, {
+            method: 'POST',
+            body: new URLSearchParams({
+                token: token!,
+                publicUrl: 'https://quiz.example.org',
+                registrationMode: 'invite_only',
+                teacherPolicy: 'self_declared',
+                name: 'Ada Admin',
+                email: 'ada@example.com',
+                password: 'correct-horse-1',
+                confirmPassword: 'correct-horse-1',
+                step: 'admin',
+                action: 'next',
+            }),
+        });
+        expect(done.status).toBe(200);
+        await server.err.waitFor(
+            /QZ_PROFILES is teachers but anyone can become a teacher/
+        );
+    } finally {
+        await server.stop();
+    }
+}, 30_000);
+
+test('says at startup whether public profiles are on', async () => {
+    const dirs = layout();
+    const admin = {
+        QZ_ADMIN_EMAIL: 'admin@example.com',
+        QZ_ADMIN_PASSWORD: 'correct-horse-1',
+    };
+    const on = start(dirs, { ...admin, QZ_PROFILES: 'everyone' });
+    try {
+        await on.out.waitFor(/Public profiles are on for everyone/);
+    } finally {
+        await on.stop();
+    }
+    const blocked = start(dirs, {
+        QZ_PROFILES: 'everyone',
+        QZ_PUBLISH: 'false',
+    });
+    try {
+        await blocked.err.waitFor(
+            /QZ_PROFILES is everyone but publishing is off \(QZ_PUBLISH\)/
+        );
+    } finally {
+        await blocked.stop();
+    }
 }, 30_000);
 
 test('headless setup from QZ_ADMIN_* never shows the wizard', async () => {

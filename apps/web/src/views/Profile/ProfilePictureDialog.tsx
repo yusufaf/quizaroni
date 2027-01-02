@@ -66,6 +66,7 @@ const ProfilePictureDialog = ({ open, onClose, userData }: Props) => {
         setSelectedAvatar({
             type: 'dicebear',
             value: avatarUrl,
+            preset: preset.id,
         });
         setError(null);
     };

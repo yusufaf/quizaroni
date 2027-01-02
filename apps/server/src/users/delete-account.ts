@@ -21,6 +21,7 @@ import {
     type HandedOverSet,
     handOverAssignedSets,
 } from './hand-over';
+import { releaseHeldUsernames } from './usernames';
 
 export type DeleteAccountResult =
     | {
@@ -177,6 +178,7 @@ export function deleteAccountData(
                 .where(eq(studyset.ownerId, userId))
                 .all()
                 .map((row) => row.id);
+            releaseHeldUsernames(tx, userId);
             tx.delete(user).where(eq(user.id, userId)).run();
             return { status: 'deleted', studysetIds, handedOver };
         },

@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import type { Db } from '../db';
 import { isUniqueViolation } from '../db/errors';
 import { user, userProfile } from '../db/schema';
+import { exportOwnProfile, type ProfileExport } from '../profiles/own';
 import {
     listStudysets,
     restampAuthor,
@@ -23,6 +24,7 @@ import {
     UNSAFE_KEYS,
     withUserMetadataDefaults,
 } from './metadata';
+import { claimUsername } from './usernames';
 
 // The shape the Lambdas returned (the Dynamo row minus its keys), so the web
 // client's schemas accept it unchanged.
@@ -42,6 +44,8 @@ export type UserDataExport = {
     version: 1;
     exportedAt: string;
     user: UserView & { name: string; role: string };
+    /** Only once the person has saved one. */
+    publicProfile?: ProfileExport;
     studysets?: Omit<StudysetView, 'shareToken'>[];
 };
 
@@ -52,7 +56,7 @@ export class MetadataTooLargeError extends Error {
     }
 }
 
-type Conn = Pick<Db, 'select' | 'insert' | 'update'>;
+type Conn = Pick<Db, 'select' | 'insert' | 'update' | 'delete'>;
 type ProfileRow = typeof userProfile.$inferSelect;
 type UserRow = typeof user.$inferSelect;
 
@@ -285,7 +289,10 @@ export function updateUsername(
     try {
         // The author name on the user's sets changes in the same transaction,
         // so a taken name rolls both back.
-        const updated = writeProfile(db, userId, now, (tx) => {
+        const updated = writeProfile(db, userId, now, (tx, { username: current }) => {
+            if (!claimUsername(tx, { userId, current, next: username, now })) {
+                return undefined;
+            }
             tx.update(userProfile)
                 .set({ username, updatedAt: now })
                 .where(eq(userProfile.userId, userId))
@@ -295,7 +302,7 @@ export function updateUsername(
                 studysetsUpdated: restampAuthor(tx, userId, username),
             };
         });
-        return { status: 'ok', ...updated };
+        return updated ? { status: 'ok', ...updated } : { status: 'taken' };
     } catch (err) {
         // The NOCASE unique index decides races; the transaction rolled back.
         if (isUniqueViolation(err)) return { status: 'taken' };
@@ -313,11 +320,13 @@ export function buildUserDataExport(
     const now = options.now ?? new Date();
     const view = getUserView(db, userId, now);
     const { account } = selectRows(db, userId);
+    const publicProfile = exportOwnProfile(db, userId);
     return {
         format: 'quizaroni-user-data',
         version: 1,
         exportedAt: now.toISOString(),
         user: { ...view, name: account.name, role: account.role },
+        ...(publicProfile && { publicProfile }),
         ...(options.includeStudysets
             ? {
                   // People pass this file on; a live link would go with it.

@@ -6,16 +6,17 @@ import {
     lorelei,
     thumbs,
 } from '@dicebear/collection';
-
-export type AvatarStyle =
-    | 'adventurer'
-    | 'avataaars'
-    | 'bottts'
-    | 'lorelei'
-    | 'thumbs';
+import {
+    AVATAR_PRESET_IDS,
+    AVATAR_SIZE,
+    type AvatarPresetId,
+    type AvatarStyle,
+    avatarSeed,
+    avatarStyleOf,
+} from '@quizaroni/shared-types';
 
 export type AvatarPreset = {
-    id: string;
+    id: AvatarPresetId;
     style: AvatarStyle;
     seed: string;
     label: string;
@@ -43,7 +44,7 @@ export const generateAvatarDataUri = (
         STYLE_MAP[style] as Parameters<typeof createAvatar>[0],
         {
             seed,
-            size: 512,
+            size: AVATAR_SIZE,
         }
     );
     return avatar.toDataUri();
@@ -62,30 +63,17 @@ export const generateDiceBearUrl = (
 /**
  * Get preset avatar options for user
  */
-export const getAvatarPresets = (userUUID: string): AvatarPreset[] => {
-    const styles: AvatarStyle[] = [
-        'adventurer',
-        'avataaars',
-        'bottts',
-        'lorelei',
-        'thumbs',
-    ];
-    const presets: AvatarPreset[] = [];
-
-    styles.forEach((style) => {
-        // Generate 8 variants per style using different seeds (40 total)
-        for (let i = 0; i < 8; i++) {
-            presets.push({
-                id: `${style}-${i}`,
-                style,
-                seed: `${userUUID}-${style}-${i}`,
-                label: `${style.charAt(0).toUpperCase() + style.slice(1)} ${i + 1}`,
-            });
-        }
+export const getAvatarPresets = (userUUID: string): AvatarPreset[] =>
+    AVATAR_PRESET_IDS.map((id) => {
+        const style = avatarStyleOf(id);
+        const number = Number(id.slice(style.length + 1)) + 1;
+        return {
+            id,
+            style,
+            seed: avatarSeed(userUUID, id),
+            label: `${style.charAt(0).toUpperCase() + style.slice(1)} ${number}`,
+        };
     });
-
-    return presets;
-};
 
 /**
  * Compress and resize image before upload
