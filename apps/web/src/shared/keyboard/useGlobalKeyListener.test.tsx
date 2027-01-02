@@ -16,6 +16,9 @@ function Harness({ shortcuts }: { shortcuts: Shortcut[] }) {
     return (
         <>
             <input data-testid="field" />
+            <input data-testid="radio" type="radio" />
+            <input data-testid="checkbox" type="checkbox" />
+            <input data-testid="slider" type="range" />
             <button data-testid="button" />
             <button data-testid="disabled" disabled />
             <a data-testid="link" href="/x">
@@ -153,6 +156,30 @@ describe('useGlobalKeyListener', () => {
             binding([' ', 'Enter', 'ArrowRight'], fn),
         ]);
         const notPrevented = fireEvent.keyDown(getByTestId(target), { key });
+        expect(fn).toHaveBeenCalledTimes(times);
+        expect(notPrevented).toBe(times === 0);
+    });
+
+    it.each([
+        ['radio', 'Enter', 1],
+        ['radio', '2', 1],
+        ['radio', 'ArrowDown', 0],
+        ['radio', ' ', 0],
+        ['checkbox', 'Enter', 1],
+        ['checkbox', 'ArrowDown', 1],
+        ['checkbox', ' ', 0],
+        ['slider', '2', 1],
+        ['slider', 'ArrowDown', 0],
+        ['slider', 'Home', 0],
+    ])('on a clicked %s, "%s" fires %i shortcut(s)', (target, key, times) => {
+        const fn = vi.fn();
+        const { getByTestId } = setup([
+            binding(['Enter', '2', 'ArrowDown', ' ', 'Home'], fn),
+        ]);
+        fireEvent.pointerDown(getByTestId(target));
+        const notPrevented = fireEvent.keyDown(getByTestId(target), {
+            key,
+        });
         expect(fn).toHaveBeenCalledTimes(times);
         expect(notPrevented).toBe(times === 0);
     });

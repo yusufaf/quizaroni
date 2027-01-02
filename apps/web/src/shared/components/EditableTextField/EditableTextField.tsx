@@ -6,7 +6,7 @@ type Props = {
     style?: object;
     value: string;
     placeholder?: string;
-    onBlur: (editedValue: string) => void;
+    onBlur: (editedValue: string, openedValue: string) => void;
 };
 
 // Mounted for each edit, so it starts from the current value.
@@ -16,6 +16,8 @@ const EditField = ({
     placeholder,
     onBlur,
 }: Omit<Props, 'isEditing'>) => {
+    // `value` can change while the field is open.
+    const [openedValue] = useState(value);
     const [editedValue, setEditedValue] = useState(value);
 
     const handleChange = (event) => {
@@ -23,7 +25,7 @@ const EditField = ({
     };
 
     const handleOnBlur = () => {
-        onBlur(editedValue);
+        onBlur(editedValue, openedValue);
     };
 
     return (
