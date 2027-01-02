@@ -4,6 +4,7 @@ import { styled } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
 import { useLanguageCourses } from 'state/api/textbooksAPI';
+import { languageFlag } from './languageFlags';
 
 const CourseList = styled('ul')(({ theme }) => ({
     display: 'flex',
@@ -33,13 +34,14 @@ const LearnLanguage = () => {
             {/* role="list": WebKit drops the list semantics with
                 list-style: none. */}
             <CourseList role="list" aria-labelledby={headingId}>
-                {courses.map(({ slug, title }) => (
+                {courses.map(({ slug, title, termLanguage }) => (
                     <li key={slug}>
                         <Button
                             component={RouterLink}
                             to={`/textbooks/${slug}`}
                             variant="outlined"
                             lang="en"
+                            startIcon={languageFlag(termLanguage)}
                         >
                             {title}
                         </Button>
