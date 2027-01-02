@@ -261,6 +261,8 @@ describe('your own profile', () => {
     it.each([
         ['ok', 'Your public profile is off'],
         ['taken_down', 'Your public profile was taken down'],
+        ['teachers_only', "You can't have a public profile"],
+        ['made_by_teacher', "You can't have a public profile"],
         ['server_off', "This profile isn't available"],
     ])('says why it is not there (%s)', async (availability, heading) => {
         answers['/api/public/profiles/turtles'] = { status: 404 };
@@ -283,6 +285,21 @@ describe('a profile that is not there', () => {
             expect.stringMatching(/public-profile$/),
             expect.anything()
         );
+    });
+
+    it('goes away for someone who already had it open', async () => {
+        const client = new QueryClient();
+        client.setQueryData(['public-profile', 'turtles'], PROFILE);
+        render(tree(client));
+        expect(await title("This profile isn't available")).toBeTruthy();
+        expect(screen.queryByText('I make sets.')).toBeNull();
+    });
+
+    it('names the browser tab, also while it loads', async () => {
+        show();
+        expect(document.title).toBe('Quizaroni | turtles');
+        await title("This profile isn't available");
+        expect(document.title).toBe("Quizaroni | This profile isn't available");
     });
 
     it('waits to know whose it is before saying so', async () => {

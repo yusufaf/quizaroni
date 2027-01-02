@@ -84,6 +84,7 @@ const PUBLIC_SET_KEYS = [
     ['explore-feed'],
     ['explore-featured'],
     ['public-studyset'],
+    ['public-profile'],
 ];
 
 export const useInvites = () =>

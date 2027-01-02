@@ -35,20 +35,18 @@ it('names the preset of a picture chosen before there were profiles', async () =
     });
 });
 
-it('saves nothing when the name is already right', async () => {
-    const { id, value } = pictureOf(ME, 7);
-    const result = check({ type: 'dicebear', value, preset: id });
-    await waitFor(() => expect(result.current).toBe(true));
+it('keeps a saved name when DiceBear now draws the picture differently', () => {
+    const { id } = pictureOf(ME, 7);
+    const value = 'data:image/svg+xml,drawn-by-an-older-version';
+    expect(check({ type: 'dicebear', value, preset: id }).current).toBe(true);
     expect(mutate).not.toHaveBeenCalled();
 });
 
-it("drops a name that came with another account's picture", async () => {
-    const { id, value } = pictureOf('22222222-2222-4222-8222-222222222222', 7);
-    const result = check({ type: 'dicebear', value, preset: id });
+it("doesn't name another account's picture", async () => {
+    const { value } = pictureOf('22222222-2222-4222-8222-222222222222', 7);
+    const result = check({ type: 'dicebear', value });
     await waitFor(() => expect(result.current).toBe(false));
-    expect(mutate).toHaveBeenCalledExactlyOnceWith({
-        updates: { avatar: { type: 'dicebear', value } },
-    });
+    expect(mutate).not.toHaveBeenCalled();
 });
 
 it.each([undefined, { type: 'upload', value: 'https://h/me.png' } as const])(

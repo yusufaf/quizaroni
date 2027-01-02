@@ -5,6 +5,7 @@ import SetCredit from 'components/SetCredit/SetCredit';
 import CreatedBy from 'shared/components/AuthorLink/CreatedBy';
 import type { Studyset } from 'shared/types';
 import { useOwnPublicProfile } from 'state/api/publicProfileAPI';
+import { useGetUser } from 'state/api/usersAPI';
 import SetChapterLink from 'views/Textbooks/SetChapterLink';
 import ClampedText from './ClampedText';
 import { DetailsRow, LabelsRow, SetDetailsSection } from './styles';
@@ -26,10 +27,13 @@ const SetDetails = ({
 }: Props) => {
     const { t } = useTranslation();
     const { description, username, labels = [], credits } = studyset;
-    // Sets here are the reader's own.
+    // Sets here are the reader's own, but an imported one can carry another name.
     const { data: profile } = useOwnPublicProfile();
+    const { data: userData } = useGetUser();
     const hasProfile =
-        profile?.enabled === true && profile.availability === 'ok';
+        profile?.enabled === true &&
+        profile.availability === 'ok' &&
+        username === userData?.user?.username;
 
     return (
         <SetDetailsSection>

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AvatarMetadata, User } from 'shared/types';
+import type { User } from 'shared/types';
 import { useUpdateUserMetadata } from 'state/api/usersAPI';
 
 /**
  * Whether visitors see this account's picture. The server draws it from a
  * preset's name, which pictures chosen before there were profiles don't carry,
- * so this finds the preset by comparing pictures and saves its name. It
- * compares even when a name is saved: one imported with another account's
- * settings belongs to a different picture here. Undefined while it looks.
+ * so this finds the preset by comparing pictures and saves its name. A saved
+ * name is trusted: DiceBear may draw it differently by now. Undefined while it
+ * looks.
  */
 export const usePresetAvatar = ({ userUUID, metadata }: User) => {
     const avatar = metadata.avatar;
@@ -21,7 +21,7 @@ export const usePresetAvatar = ({ userUUID, metadata }: User) => {
     const preset = avatar?.preset;
 
     useEffect(() => {
-        if (!value) return;
+        if (!value || preset) return;
         let current = true;
         void (async () => {
             const { generateDiceBearUrl, getAvatarPresets } =
@@ -32,11 +32,13 @@ export const usePresetAvatar = ({ userUUID, metadata }: User) => {
             );
             setFound({ value, matches: match !== undefined });
             // Once per picture, so a failed save isn't tried over and over.
-            if (match?.id === preset || savedFor.current === value) return;
+            if (!match || savedFor.current === value) return;
             savedFor.current = value;
-            const updated: AvatarMetadata = { type: 'dicebear', value };
-            if (match) updated.preset = match.id;
-            mutate({ updates: { avatar: updated } });
+            mutate({
+                updates: {
+                    avatar: { type: 'dicebear', value, preset: match.id },
+                },
+            });
         })();
         return () => {
             current = false;
@@ -44,5 +46,6 @@ export const usePresetAvatar = ({ userUUID, metadata }: User) => {
     }, [mutate, preset, userUUID, value]);
 
     if (!value) return false;
+    if (preset) return true;
     return found?.value === value ? found.matches : undefined;
 };

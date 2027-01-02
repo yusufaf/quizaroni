@@ -27,7 +27,6 @@ type MessageProps = {
 
 const Message = ({ title, body, action, to }: MessageProps) => {
     const displayFont = useDisplayFont();
-    useBrowserTitle(title);
 
     return (
         <Box
@@ -104,12 +103,59 @@ const PublicProfile = () => {
     const { data: profile, error, refetch } = usePublicProfile(username);
     // ProfileSets shows these. Asked for here so they load at the same time.
     useProfileSets(username);
-    const isGone = !profile && isHttpStatus(error, 404);
+    // Even with a copy from before it was turned off.
+    const isGone = isHttpStatus(error, 404);
     // Only someone's own page says why it isn't there.
     const own = useOwnPublicProfile({ enabled: isOwn && isGone });
-    useBrowserTitle(profile?.username ?? 'Quizaroni');
+    const isCheckingOwner =
+        (isAuthenticated && user.isLoading) || own.isLoading;
+
+    const whyGone = (): MessageProps => {
+        const toSettings = {
+            action: t('page.edit'),
+            to: PUBLIC_PROFILE_SETTINGS,
+        };
+        const toExplore = { action: t('page.goExplore'), to: '/explore' };
+        switch (isOwn ? own.data?.availability : undefined) {
+            case 'ok':
+                return {
+                    title: t('page.offTitle'),
+                    body: t('page.offBody'),
+                    ...toSettings,
+                    action: t('page.setUp'),
+                };
+            case 'taken_down':
+                return {
+                    title: t('settings.downTitle'),
+                    body: t('settings.downBody'),
+                    ...toSettings,
+                };
+            case 'made_by_teacher':
+                return {
+                    title: t('settings.cantTitle'),
+                    body: t('settings.madeByTeacher'),
+                    ...toExplore,
+                };
+            case 'teachers_only':
+                return {
+                    title: t('settings.cantTitle'),
+                    body: t('settings.teachersOnly'),
+                    ...toExplore,
+                };
+            default:
+                return {
+                    title: t('page.goneTitle'),
+                    body: t('page.goneBody'),
+                    ...toExplore,
+                };
+        }
+    };
+    const gone = isGone && !isCheckingOwner ? whyGone() : undefined;
+    useBrowserTitle(gone?.title ?? profile?.username ?? username);
 
     const body = () => {
+        if (gone) return <Message {...gone} />;
+        if (isGone) return <Loading />;
         if (profile) {
             const hasTrophies = profile.pinnedSets.length > 0;
             const others = profile.setCount - profile.pinnedSets.length;
@@ -136,40 +182,6 @@ const PublicProfile = () => {
                         />
                     )}
                 </>
-            );
-        }
-        if (isGone) {
-            if ((isAuthenticated && user.isLoading) || own.isLoading) {
-                return <Loading />;
-            }
-            const availability = own.data?.availability;
-            if (isOwn && availability === 'taken_down') {
-                return (
-                    <Message
-                        title={t('settings.downTitle')}
-                        body={t('settings.downBody')}
-                        action={t('page.edit')}
-                        to={PUBLIC_PROFILE_SETTINGS}
-                    />
-                );
-            }
-            if (isOwn && availability === 'ok') {
-                return (
-                    <Message
-                        title={t('page.offTitle')}
-                        body={t('page.offBody')}
-                        action={t('page.setUp')}
-                        to={PUBLIC_PROFILE_SETTINGS}
-                    />
-                );
-            }
-            return (
-                <Message
-                    title={t('page.goneTitle')}
-                    body={t('page.goneBody')}
-                    action={t('page.goExplore')}
-                    to="/explore"
-                />
             );
         }
         if (error) {
