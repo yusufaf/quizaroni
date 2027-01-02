@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.14.0](https://github.com/yusufaf/quizaroni/compare/v0.13.1...v0.14.0) (2027-01-02)
+
+
+### Features
+
+* add public profile pages and turn them on ([#954](https://github.com/yusufaf/quizaroni/issues/954)) ([@yusufaf](https://github.com/yusufaf)) ([79c35c4](https://github.com/yusufaf/quizaroni/commit/79c35c4bbd71bdd067228d3d2c94c8de3a9eaebf))
+* report public profiles and take them down ([#952](https://github.com/yusufaf/quizaroni/issues/952)) ([@yusufaf](https://github.com/yusufaf)) ([5bc597d](https://github.com/yusufaf/quizaroni/commit/5bc597d4a0cf25ee2a986c522265d0e12fd5b8a1))
+* **server:** add opt-in public profiles behind QZ_PROFILES ([#945](https://github.com/yusufaf/quizaroni/issues/945)) ([@yusufaf](https://github.com/yusufaf)) ([4b1360d](https://github.com/yusufaf/quizaroni/commit/4b1360da63b4312147def5bffc285e0796f9c166))
+* show a flag on each Learn a language button ([#955](https://github.com/yusufaf/quizaroni/issues/955)) ([@yusufaf](https://github.com/yusufaf)) ([53c7ab8](https://github.com/yusufaf/quizaroni/commit/53c7ab8a74609e420f08effb642b277db062b47d))
+* **web:** rename Profile to Settings and fit it on phones ([#941](https://github.com/yusufaf/quizaroni/issues/941)) ([@yusufaf](https://github.com/yusufaf)) ([dcfe74f](https://github.com/yusufaf/quizaroni/commit/dcfe74f344f3d862586bb8d0b86e0664f996de74))
+
+
+### Bug Fixes
+
+* **web:** keep an AI chat message sent before the saved chat loads ([#948](https://github.com/yusufaf/quizaroni/issues/948)) ([@yusufaf](https://github.com/yusufaf)) ([40765b8](https://github.com/yusufaf/quizaroni/commit/40765b87456fe6359f5cd17ac375d4c50a2d152d))
+* **web:** keep multi-line notes in Markdown downloads and untick notes on close ([#958](https://github.com/yusufaf/quizaroni/issues/958)) ([@yusufaf](https://github.com/yusufaf)) ([8fdc740](https://github.com/yusufaf/quizaroni/commit/8fdc7403798fa453cd3161e0dcf680cb35b96cff)), refs [#956](https://github.com/yusufaf/quizaroni/issues/956) [#957](https://github.com/yusufaf/quizaroni/issues/957)
+* **web:** remove the personal LinkedIn link from the footer ([#929](https://github.com/yusufaf/quizaroni/issues/929)) ([#953](https://github.com/yusufaf/quizaroni/issues/953)) ([@yusufaf](https://github.com/yusufaf)) ([43eb254](https://github.com/yusufaf/quizaroni/commit/43eb254ddbb617b8e5938d23ee906063bcd86ed1))
+
 ## [0.13.1](https://github.com/yusufaf/quizaroni/compare/v0.13.0...v0.13.1) (2027-01-02)
 
 
