@@ -1274,6 +1274,7 @@
             "offensive": "Contenu haineux, violent ou sexuel",
             "personal": "Divulgue les informations personnelles de quelqu'un",
             "copyright": "Violation du droit d'auteur",
+            "impersonation": "Se fait passer pour quelqu'un d'autre",
             "other": "Autre chose"
         },
         "detailsLabel": "Détails (facultatif)",

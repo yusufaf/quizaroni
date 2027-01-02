@@ -1273,6 +1273,7 @@
             "offensive": "Hasserfüllte, gewalttätige oder sexuelle Inhalte",
             "personal": "Gibt persönliche Daten einer Person preis",
             "copyright": "Urheberrechtsverletzung",
+            "impersonation": "Gibt sich als jemand anderes aus",
             "other": "Etwas anderes"
         },
         "detailsLabel": "Details (optional)",

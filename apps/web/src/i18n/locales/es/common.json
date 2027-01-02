@@ -1352,6 +1352,7 @@
             "offensive": "Contenido de odio, violento o sexual",
             "personal": "Comparte información personal de alguien",
             "copyright": "Infracción de derechos de autor",
+            "impersonation": "Se hace pasar por otra persona",
             "other": "Otra cosa"
         },
         "detailsLabel": "Detalles (opcional)",

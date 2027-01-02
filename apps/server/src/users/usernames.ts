@@ -127,7 +127,10 @@ export function blockUsernames(
             [...o.names, current].some((name) => sameName(row.name, name))
         )
         .map((row) => row.id);
-    tx.update(heldUsername).set(block).where(inArray(heldUsername.id, ids)).run();
+    tx.update(heldUsername)
+        .set(block)
+        .where(inArray(heldUsername.id, ids))
+        .run();
     if (current !== null && !rows.some((row) => sameName(row.name, current))) {
         tx.insert(heldUsername)
             .values({ name: current, createdAt: now, ...block })

@@ -11,6 +11,7 @@ import {
     readImageCredit,
     readTextbookCredit,
     readTextbookCredits,
+    PROFILE_REPORT_REASONS,
     REPORT_REASONS,
     SUBJECT_IDS,
 } from '@quizaroni/shared-types';
@@ -1222,6 +1223,49 @@ export const ReportedSetsResponseSchema = z.object({
     ),
 });
 
+const ProfileReportReasonSchema = z.enum(PROFILE_REPORT_REASONS);
+
+export const ReportedProfilesResponseSchema = z.object({
+    reports: z.array(
+        z.object({
+            user: z.object({
+                id: z.string(),
+                name: z.string(),
+                username: z.string().nullable(),
+                email: z.string().nullable(),
+                isAdmin: z.boolean(),
+            }),
+            profile: z.object({
+                about: z.string(),
+                enabled: z.boolean(),
+                takenDown: z.boolean(),
+            }),
+            reported: z.array(
+                z.object({ username: z.string(), about: z.string() })
+            ),
+            reportCount: z.number().int(),
+            reasons: z.array(
+                z.object({
+                    reason: ProfileReportReasonSchema,
+                    count: z.number().int(),
+                })
+            ),
+            details: z.array(
+                z.object({
+                    reason: ProfileReportReasonSchema,
+                    text: z.string(),
+                    createdAt: TimestampSchema,
+                })
+            ),
+            latestReportedAt: TimestampSchema,
+        })
+    ),
+});
+
+export const ProfileDecisionResponseSchema = z.object({
+    status: z.enum(['taken_down', 'removed', 'dismissed']),
+});
+
 export const ReportedImagesResponseSchema = z.object({
     images: z.array(
         z.object({
@@ -1262,6 +1306,7 @@ export const AdminUsersResponseSchema = z.object({
             studysets: z.number().int(),
             listedSets: z.number().int(),
             bannedAt: TimestampSchema.nullable(),
+            profileTakenDown: z.boolean().default(false),
         })
     ),
     total: z.number().int(),
@@ -1275,6 +1320,10 @@ export const BanUserResponseSchema = z.object({
 
 export const UnbanUserResponseSchema = z.object({
     status: z.literal('unbanned'),
+});
+
+export const AllowProfileResponseSchema = z.object({
+    status: z.literal('allowed'),
 });
 
 export const UserDeletionInfoSchema = z.object({

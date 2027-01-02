@@ -1,4 +1,7 @@
-import type { ProfileReportReason, ReportReason } from '@quizaroni/shared-types';
+import type {
+    ProfileReportReason,
+    ReportReason,
+} from '@quizaroni/shared-types';
 import { cappedNotices, type NoticeLimit } from '../mail/capped-notices';
 import type { Mailer } from '../mail/mailer';
 import { oneLine } from '../mail/signup-notice';

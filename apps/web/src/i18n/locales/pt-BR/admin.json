@@ -67,6 +67,26 @@
         "dismissed": "As denúncias de {{title}} foram descartadas.",
         "failed": "Não foi possível concluir a ação. Atualize a página e tente novamente."
     },
+    "profileReports": {
+        "title": "Perfis denunciados",
+        "intro": "Perfis públicos que foram denunciados. Seja qual for a sua escolha, todas as denúncias do perfil são excluídas.",
+        "empty": "Nenhum perfil denunciado.",
+        "turnedOff": "Desativado desde então",
+        "whenReported": "Quando foi denunciado",
+        "now": "Agora",
+        "noUsername": "Sem nome de usuário",
+        "noAbout": "Sem texto de apresentação",
+        "takeDown": "Retirar do ar",
+        "takeDownFor": "Retirar do ar o perfil de {{name}}",
+        "removeUsername": "Remover nome de usuário",
+        "removeUsernameFor": "Remover nome de usuário {{name}}",
+        "confirmTitle": "Remover o nome de usuário {{name}}?",
+        "confirmBody": "Os conjuntos dessa pessoa voltam a mostrar \"Anônimo\" e o perfil dela é desativado. Ninguém poderá usar esse nome de novo, nem ela.",
+        "confirmSignIn": "Ela não poderá mais entrar com ele. Diga a ela para usar o e-mail: {{email}}",
+        "takenDown": "O perfil de {{name}} foi retirado do ar. Você pode permiti-lo de novo em Usuários.",
+        "usernameRemoved": "O nome de usuário {{name}} foi removido.",
+        "changed": "O nome de usuário dessa pessoa mudou desde então. Confira o perfil de novo antes de escolher."
+    },
     "imageReports": {
         "title": "Imagens denunciadas",
         "intro": "Imagens que alguém denunciou na busca de imagens. Cada uma continua oculta neste servidor até que você a mostre de novo. Os links podem abrir imagens explícitas.",
@@ -160,6 +180,11 @@
         "bannedDone": "{{target}}: conta banida.",
         "unbannedDone": "{{target}} pode entrar de novo.",
         "unbanFailed": "Não foi possível remover o banimento. Tente novamente.",
+        "profileTakenDown": "Perfil retirado do ar",
+        "allowProfile": "Permitir perfil de novo",
+        "allowProfileFor": "Permitir perfil de novo: {{target}}",
+        "allowProfileDone": "{{target}} pode ter um perfil público de novo.",
+        "allowProfileFailed": "Não foi possível permitir este perfil de novo. Tente novamente.",
         "banDialog": {
             "title": "Banir {{target}}?",
             "body": "A pessoa sai de todos os dispositivos e não pode mais entrar. A conta e os conjuntos dela são mantidos, e você pode remover o banimento a qualquer momento.",

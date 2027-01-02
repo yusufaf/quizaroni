@@ -132,6 +132,7 @@ const routeFetch = (
             return json({ enabled: o.publish ?? true });
         }
         if (url === '/api/admin/reports') return json({ reports });
+        if (url === '/api/admin/profile-reports') return json({ reports: [] });
         if (url === '/api/admin/image-reports') return json({ images });
         if (url.startsWith('/api/admin/image-reports/')) {
             if (o.imageAction) return o.imageAction();
@@ -457,6 +458,21 @@ describe('Admin reported images', () => {
         fireEvent.click(await button('show'));
         expect(await screen.findByText('reports.failed')).toBeTruthy();
         expect(screen.getByText('imageReports.reported')).toBeTruthy();
+    });
+});
+
+describe('Admin reported profiles', () => {
+    it('has no section while nobody has reported one', async () => {
+        routeFetch();
+        renderAdmin();
+        await screen.findByText('reports.empty');
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                '/api/admin/profile-reports',
+                expect.anything()
+            )
+        );
+        expect(screen.queryByText('profileReports.title')).toBeNull();
     });
 });
 

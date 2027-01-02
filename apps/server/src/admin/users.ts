@@ -54,9 +54,7 @@ const encodeCursor = (at: UserCursor): string => `${at.createdAt}_${at.id}`;
 
 export function parseUserCursor(value: string): UserCursor | undefined {
     const match = /^(\d{1,16})_(.+)$/.exec(value);
-    return match
-        ? { createdAt: Number(match[1]), id: match[2]! }
-        : undefined;
+    return match ? { createdAt: Number(match[1]), id: match[2]! } : undefined;
 }
 
 const publicEmail = (email: string): string | null =>
@@ -96,7 +94,10 @@ export function listUsers(
                 createdAt: user.createdAt,
                 bannedAt: user.bannedAt,
                 username: userProfile.username,
-                profileTakenDown: sql<boolean>`${publicProfile.hiddenAt} is not null`.mapWith(Boolean),
+                profileTakenDown:
+                    sql<boolean>`${publicProfile.hiddenAt} is not null`.mapWith(
+                        Boolean
+                    ),
             })
             .from(user)
             .leftJoin(userProfile, eq(userProfile.userId, user.id))
@@ -165,7 +166,9 @@ export function listUsers(
             })),
             total: matches.length,
             ...(last &&
-                rest.length > page.length && { nextCursor: encodeCursor(last) }),
+                rest.length > page.length && {
+                    nextCursor: encodeCursor(last),
+                }),
         };
     });
 }

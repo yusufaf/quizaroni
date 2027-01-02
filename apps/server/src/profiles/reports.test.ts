@@ -1,11 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import {
-    heldUsername,
-    profileReport,
-    studyset,
-    user,
-} from '../db/schema';
+import { heldUsername, profileReport, studyset, user } from '../db/schema';
 import { fakeTransport } from '../auth/testing';
 import {
     ADMIN_EMAIL,
@@ -440,7 +435,8 @@ describe('removing a username', () => {
     test('is refused for an account that signs in with it', async () => {
         await start();
         const ada = await authorOf(h, 'ada');
-        h.db.update(user)
+        h.db
+            .update(user)
             .set({ email: placeholderEmail(ada.id) })
             .where(eq(user.id, ada.id))
             .run();
@@ -453,7 +449,8 @@ describe('removing a username', () => {
     test('is refused for an admin and for an account without one', async () => {
         await start();
         const ada = await authorOf(h, 'ada');
-        h.db.update(user)
+        h.db
+            .update(user)
             .set({ role: 'admin' })
             .where(eq(user.id, ada.id))
             .run();

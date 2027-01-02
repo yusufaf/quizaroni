@@ -1208,6 +1208,7 @@
             "offensive": "ヘイト、暴力的、または性的なコンテンツ",
             "personal": "他人の個人情報を公開している",
             "copyright": "著作権侵害",
+            "impersonation": "他の人になりすましている",
             "other": "その他"
         },
         "detailsLabel": "詳細（任意）",

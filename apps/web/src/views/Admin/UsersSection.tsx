@@ -17,7 +17,12 @@ import { useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { EXPLORE_QUERY_MAX_CHARS } from '@quizaroni/shared-types';
 import { VisuallyHidden } from 'shared/components/VisuallyHidden/VisuallyHidden';
-import { type AdminUser, useAdminUsers, useUnbanUser } from 'state/api/adminAPI';
+import {
+    type AdminUser,
+    useAdminUsers,
+    useAllowProfile,
+    useUnbanUser,
+} from 'state/api/adminAPI';
 import { activeQuery, SEARCH_DEBOUNCE_MS } from 'views/Explore/searchQuery';
 import BanUserDialog from './BanUserDialog';
 import DeleteUserDialog from './DeleteUserDialog';
@@ -32,11 +37,7 @@ type ItemProps = {
     onDelete: (button: HTMLElement) => void;
 };
 
-const UserItem = ({
-    user,
-    onBan,
-    onDelete,
-}: ItemProps) => {
+const UserItem = ({ user, onBan, onDelete }: ItemProps) => {
     const { t } = useTranslation(NAMESPACES);
     const { name, username, email, methods, studysets, listedSets } = user;
     const isAdmin = user.role === 'admin';
@@ -52,6 +53,19 @@ const UserItem = ({
             toast.success(t('users.unbannedDone', { target: label }));
         } catch {
             toast.error(t('users.unbanFailed'));
+        }
+    };
+
+    const allowProfile = useAllowProfile();
+    const headingRef = useRef<HTMLHeadingElement>(null);
+    const onAllowProfile = async () => {
+        try {
+            await allowProfile.mutateAsync(user.id);
+            // The button goes once the list reloads.
+            headingRef.current?.focus();
+            toast.success(t('users.allowProfileDone', { target: label }));
+        } catch {
+            toast.error(t('users.allowProfileFailed'));
         }
     };
 
@@ -80,6 +94,7 @@ const UserItem = ({
                     <Typography
                         variant="subtitle1"
                         component="h3"
+                        ref={headingRef}
                         tabIndex={-1}
                         sx={{ overflowWrap: 'anywhere', outline: 'none' }}
                     >
@@ -89,6 +104,12 @@ const UserItem = ({
                     {isBanned && (
                         <Chip size="small" label={t('users.banned')} />
                     )}
+                    {user.profileTakenDown && (
+                        <Chip
+                            size="small"
+                            label={t('users.profileTakenDown')}
+                        />
+                    )}
                 </Stack>
                 <Typography
                     variant="body2"
@@ -97,39 +118,66 @@ const UserItem = ({
                 >
                     {details.join(' · ')}
                 </Typography>
-                {!isAdmin && (
-                    <Stack direction="row" spacing={1}>
-                        {/* One button for both, so it keeps the focus when
+                <Stack
+                    direction="row"
+                    spacing={1}
+                    flexWrap="wrap"
+                    useFlexGap
+                    sx={{ '&:empty': { display: 'none' } }}
+                >
+                    {!isAdmin && (
+                        <>
+                            {/* One button for both, so it keeps the focus when
                             the ban changes; aria-disabled for that too. */}
+                            <Button
+                                size="small"
+                                variant="outlined"
+                                aria-label={t(
+                                    isBanned
+                                        ? 'users.unbanFor'
+                                        : 'users.banFor',
+                                    { target: label }
+                                )}
+                                aria-disabled={unban.isPending}
+                                onClick={(e) => {
+                                    if (unban.isPending) return;
+                                    if (isBanned) void onUnban();
+                                    else onBan(e.currentTarget);
+                                }}
+                            >
+                                {t(isBanned ? 'users.unban' : 'users.ban')}
+                            </Button>
+                            <Button
+                                size="small"
+                                variant="outlined"
+                                color="error"
+                                aria-label={t('users.deleteFor', {
+                                    target: label,
+                                })}
+                                onClick={(e) => onDelete(e.currentTarget)}
+                            >
+                                {t('users.delete')}
+                            </Button>
+                        </>
+                    )}
+                    {user.profileTakenDown && (
                         <Button
                             size="small"
                             variant="outlined"
-                            aria-label={t(
-                                isBanned ? 'users.unbanFor' : 'users.banFor',
-                                { target: label }
-                            )}
-                            aria-disabled={unban.isPending}
-                            onClick={(e) => {
-                                if (unban.isPending) return;
-                                if (isBanned) void onUnban();
-                                else onBan(e.currentTarget);
-                            }}
-                        >
-                            {t(isBanned ? 'users.unban' : 'users.ban')}
-                        </Button>
-                        <Button
-                            size="small"
-                            variant="outlined"
-                            color="error"
-                            aria-label={t('users.deleteFor', {
+                            aria-label={t('users.allowProfileFor', {
                                 target: label,
                             })}
-                            onClick={(e) => onDelete(e.currentTarget)}
+                            aria-disabled={allowProfile.isPending}
+                            onClick={() => {
+                                if (!allowProfile.isPending) {
+                                    void onAllowProfile();
+                                }
+                            }}
                         >
-                            {t('users.delete')}
+                            {t('users.allowProfile')}
                         </Button>
-                    </Stack>
-                )}
+                    )}
+                </Stack>
             </Stack>
         </Paper>
     );
@@ -207,9 +255,9 @@ const UsersSection = () => {
         pendingFocusRef.current = null;
         if (pending.query !== query) return;
         const added =
-            listRef.current?.children[pending.index]?.querySelector<HTMLElement>(
-                'h3'
-            );
+            listRef.current?.children[
+                pending.index
+            ]?.querySelector<HTMLElement>('h3');
         if (added) added.focus();
         else if (!hasNextPage && !isFetchNextPageError) {
             headingRef.current?.focus();
@@ -246,8 +294,7 @@ const UsersSection = () => {
     const counts = query
         ? t('explore:community.showingQueryOf', { shown, total, query })
         : t('explore:community.showingOf', { shown, total });
-    const summary =
-        shown === 0 && query ? t('users.empty', { query }) : counts;
+    const summary = shown === 0 && query ? t('users.empty', { query }) : counts;
     let status = '';
     if (isPlaceholderData) status = t('loading');
     else if (data === undefined) status = isError ? '' : t('loading');

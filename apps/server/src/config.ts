@@ -116,7 +116,7 @@ Email (env only, optional; without it, reset and invite messages go to the admin
                         Address to email when someone creates an account (needs SMTP; off when unset)
   QZ_FEEDBACK_EMAIL     Address that gets feedback users send from the app; replies go to the user (needs SMTP; off when unset)
   QZ_REPORT_NOTIFY_EMAIL
-                        Address to email when someone reports a public set or an image from image search (needs SMTP; off when unset)
+                        Address to email when someone reports a public set, a public profile or an image from image search (needs SMTP; off when unset)
 
 Sign in with Google, GitHub or Microsoft (env only, optional; each provider needs both its id and its secret):
   QZ_GOOGLE_CLIENT_ID      OAuth client id from Google Cloud Console

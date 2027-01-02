@@ -1,7 +1,4 @@
-import type {
-    ProfileContent,
-    ProfileReportReason,
-} from '@quizaroni/shared-types';
+import type { ProfileReportReason } from '@quizaroni/shared-types';
 import { asc, count, desc, eq, inArray, min } from 'drizzle-orm';
 import type { Db } from '../db';
 import { profileReport, publicProfile, user, userProfile } from '../db/schema';
@@ -9,13 +6,17 @@ import { restampAuthor } from '../studysets/store';
 import { isPlaceholderEmail } from '../users/placeholder-email';
 import { blockUsernames, unblockUsernames } from '../users/usernames';
 import { findProfile, type ProfilesMode } from './access';
-import { contentOf } from './own';
 
 const LIST_MAX = 200;
 
 export type ProfileReportResult =
     | { status: 'not_found' | 'own_profile' | 'already_reported' }
-    | { status: 'created'; firstOpen: boolean; username: string; about: string };
+    | {
+          status: 'created';
+          firstOpen: boolean;
+          username: string;
+          about: string;
+      };
 
 export function createProfileReport(
     db: Db,
@@ -73,7 +74,7 @@ export type ReportedProfileView = {
         isAdmin: boolean;
     };
     /** The profile as it is now, whether or not anyone can open it. */
-    profile: ProfileContent & { enabled: boolean; takenDown: boolean };
+    profile: { about: string; enabled: boolean; takenDown: boolean };
     /** What the reporters saw, newest first, each version once. */
     reported: { username: string; about: string }[];
     reportCount: number;
@@ -134,7 +135,7 @@ export function listReportedProfiles(db: Db): ReportedProfileView[] {
                 const key = JSON.stringify([username, about]);
                 if (!reported.has(key)) reported.set(key, { username, about });
             }
-            const content = person.content ?? undefined;
+            const { content } = person;
             return [
                 {
                     user: {
@@ -147,7 +148,7 @@ export function listReportedProfiles(db: Db): ReportedProfileView[] {
                         isAdmin: person.role === 'admin',
                     },
                     profile: {
-                        ...contentOf(content),
+                        about: content?.about ?? '',
                         enabled: content?.enabled ?? false,
                         takenDown: content?.hiddenAt != null,
                     },

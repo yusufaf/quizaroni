@@ -1351,6 +1351,7 @@
             "offensive": "Hateful, violent or sexual content",
             "personal": "Shares someone's personal information",
             "copyright": "Copyright infringement",
+            "impersonation": "Pretends to be someone else",
             "other": "Something else"
         },
         "detailsLabel": "Details (optional)",

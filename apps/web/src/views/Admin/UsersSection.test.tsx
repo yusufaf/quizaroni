@@ -59,6 +59,7 @@ const person = (id: string, o: Partial<AdminUser> = {}): AdminUser => ({
     studysets: 2,
     listedSets: 0,
     bannedAt: null,
+    profileTakenDown: false,
     ...o,
 });
 
@@ -88,6 +89,7 @@ const routeFetch = (
         remove?: () => Response;
         ban?: () => Response;
         unban?: () => Response;
+        allowProfile?: () => Response;
         providers?: string[];
     } = {}
 ) =>
@@ -106,6 +108,9 @@ const routeFetch = (
         }
         if (url.pathname === '/api/admin/users/u-bea/ban') {
             return o.ban?.() ?? json({ status: 'banned', hidden: 0 });
+        }
+        if (url.pathname === '/api/admin/users/u-bea/allow-profile') {
+            return o.allowProfile?.() ?? json({ status: 'allowed' });
         }
         if (url.pathname === '/api/admin/users/u-bea/unban') {
             return o.unban?.() ?? json({ status: 'unbanned' });
@@ -687,6 +692,61 @@ describe('banning a user', () => {
         release.resolve();
         await waitFor(() =>
             expect(toast.error).toHaveBeenCalledWith('users.unbanFailed')
+        );
+    });
+});
+
+describe('allowing a profile again', () => {
+    const ALLOW_BEA = 'users.allowProfileFor:{"target":"Bea (@bea)"}';
+    const allow = () => screen.findByRole('button', { name: ALLOW_BEA });
+
+    it('is offered only where a profile was taken down', async () => {
+        routeFetch();
+        renderSection();
+        await screen.findByRole('button', { name: DELETE_BEA });
+        expect(screen.queryByRole('button', { name: ALLOW_BEA })).toBeNull();
+        expect(screen.queryByText('users.profileTakenDown')).toBeNull();
+    });
+
+    it('brings it back and keeps the focus in the row', async () => {
+        let down = true;
+        routeFetch({
+            users: () =>
+                json({ users: [{ ...BEA, profileTakenDown: down }], total: 1 }),
+            allowProfile: () => {
+                down = false;
+                return json({ status: 'allowed' });
+            },
+        });
+        renderSection();
+        fireEvent.click(await allow());
+        await waitFor(() =>
+            expect(toast.success).toHaveBeenCalledWith(
+                'users.allowProfileDone:{"target":"Bea (@bea)"}'
+            )
+        );
+        await waitFor(() =>
+            expect(screen.queryByText('users.profileTakenDown')).toBeNull()
+        );
+        expect(document.activeElement).toBe(
+            screen.getByRole('heading', { name: 'Bea (@bea)' })
+        );
+    });
+
+    it('is offered for an admin, whose other buttons are not', async () => {
+        routeFetch({
+            users: () =>
+                json({
+                    users: [{ ...BEA, role: 'admin', profileTakenDown: true }],
+                    total: 1,
+                }),
+            allowProfile: () => json({}, 500),
+        });
+        renderSection();
+        fireEvent.click(await allow());
+        expect(screen.queryByRole('button', { name: DELETE_BEA })).toBeNull();
+        await waitFor(() =>
+            expect(toast.error).toHaveBeenCalledWith('users.allowProfileFailed')
         );
     });
 });
