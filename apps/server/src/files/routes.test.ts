@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { session } from '../db/schema';
@@ -29,6 +29,7 @@ import {
     rowOf,
     studysetPost,
 } from '../testing/studysets';
+import { canReadCardFile } from './routes';
 import { stripImageMetadata } from './strip-metadata';
 
 let current: RouteHarness | undefined;
@@ -78,6 +79,28 @@ const pngOfSize = (size: number) => {
 };
 
 describe('upload and view', () => {
+    test('owner access checks do not load the card list', async () => {
+        const h = await harness();
+        const { cookie } = await signUp(h);
+        const set = await setWithCard(h, cookie);
+        const owner = userIdOf(h);
+        const select = spyOn(h.db, 'select');
+        try {
+            expect(
+                canReadCardFile(h.db, owner, `${set}/image`, {
+                    classes: false,
+                    publish: true,
+                })
+            ).toBe(true);
+            for (const [fields] of select.mock.calls) {
+                expect(fields).toBeDefined();
+                expect(fields).not.toHaveProperty('cards');
+            }
+        } finally {
+            select.mockRestore();
+        }
+    });
+
     test('an uploaded image is attached to its card and served to the owner', async () => {
         const h = await harness();
         const { cookie } = await signUp(h);

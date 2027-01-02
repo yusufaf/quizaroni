@@ -9,7 +9,7 @@ import { studyset } from '../db/schema';
 import { INVALID_JSON, readJsonBody } from '../http/json-body';
 import { sessionUnlessRead, type SessionEnv } from '../http/session';
 import { publicFileKeys } from '../public/views';
-import { canReadStudyset, type ReadRules } from '../studysets/access';
+import { readAccess, type ReadRules } from '../studysets/access';
 import type { AccountQuota } from '../studysets/quota';
 import { message } from '../studysets/respond';
 import { sharedRow } from '../studysets/share-link';
@@ -36,7 +36,7 @@ const JSON_BODY_LIMIT = 16 * 1024;
 const PART_NUMBER = /^\d{1,2}$/;
 
 // The one read check for card files: the set's owner, or anyone who may
-// read the set (canReadStudyset) for an image one of its cards shows.
+// read the set (readAccess) for an image one of its cards shows.
 export function canReadCardFile(
     db: Db,
     userId: string | undefined,
@@ -44,15 +44,17 @@ export function canReadCardFile(
     o: ReadRules
 ): boolean {
     const setId = key.split('/')[0]!;
+    const access = readAccess(db, userId, setId, o);
+    if (!access) return false;
+    if (access === 'owner') return true;
+
     const row = db
-        .select({ ownerId: studyset.ownerId, cards: studyset.cards })
+        .select({ cards: studyset.cards })
         .from(studyset)
         .where(eq(studyset.studysetUUID, setId))
         .get();
-    if (!row) return false;
-    if (userId !== undefined && row.ownerId === userId) return true;
     return (
-        canReadStudyset(db, userId, setId, o) &&
+        !!row &&
         publicFileKeys({ studysetUUID: setId, cards: row.cards }).has(key)
     );
 }
