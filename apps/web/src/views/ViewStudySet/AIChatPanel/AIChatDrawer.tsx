@@ -81,6 +81,7 @@ const AIChatDrawer = ({ selectedStudyset, side }: Props) => {
         );
         return () => {
             outdated = true;
+            loadedSetRef.current = null;
         };
     }, [selectedStudyset.studysetUUID]);
 
@@ -108,6 +109,12 @@ const AIChatDrawer = ({ selectedStudyset, side }: Props) => {
             // added before then would be lost.
             await savedChatRef.current;
             if (signal.aborted) return;
+            // The store holds one chat, now another set's.
+            if (loadedSetRef.current !== selectedStudyset.studysetUUID) {
+                abortControllerRef.current = null;
+                store.setIsStreaming(false);
+                return;
+            }
 
             const newUserMessage = {
                 id: randomUUID(),

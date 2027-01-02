@@ -108,21 +108,23 @@ const renderActions = (
         defaultOptions: { queries: { staleTime: Infinity } },
     });
     client.setQueryData(['user'], { user });
-    return render(
+    const tree = (shownSet: Studyset) => (
         <ThemeProvider theme={createLightTheme()}>
             <QueryClientProvider client={client}>
                 {target === 'key' ? (
                     <AISettingsTab userData={user} />
                 ) : (
-                    <AIChatDrawer
-                        selectedStudyset={selectedStudyset}
-                        side="left"
-                    />
+                    <AIChatDrawer selectedStudyset={shownSet} side="left" />
                 )}
                 <GlobalConfirmDialog />
             </QueryClientProvider>
         </ThemeProvider>
     );
+    const view = render(tree(selectedStudyset));
+    return {
+        ...view,
+        showSet: (shownSet: Studyset) => view.rerender(tree(shownSet)),
+    };
 };
 
 const openClearChat = async () => {
@@ -283,6 +285,49 @@ describe('message sent before the saved chat loads', () => {
             useAIChatStore.getState().messages.map((m) => m.content)
         ).toEqual(expected);
     });
+});
+
+describe('message sent just before switching sets', () => {
+    const otherSet = {
+        studysetUUID: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        cards: [],
+    } as unknown as Studyset;
+
+    afterEach(() => clearConversation(otherSet.studysetUUID));
+
+    it.each(['stays open', 'is remounted'])(
+        'is not sent with the other chat when the panel %s',
+        async (panel) => {
+            vi.mocked(getApiKey).mockResolvedValue('fake-key');
+            await saveConversation(otherSet.studysetUUID, savedMessages);
+            const { showSet, unmount } = renderActions(true, 'chat');
+            await screen.findByPlaceholderText('aiChat.input.placeholder');
+
+            let finishKeyRead: (key: string) => void = () => {};
+            vi.mocked(getApiKey).mockImplementationOnce(
+                () => new Promise((resolve) => (finishKeyRead = resolve))
+            );
+            await sendChat();
+            if (panel === 'stays open') {
+                showSet(otherSet);
+            } else {
+                unmount();
+                renderActions(true, 'chat', otherSet);
+            }
+            await waitFor(() =>
+                expect(useAIChatStore.getState().messages).toEqual(
+                    savedMessages
+                )
+            );
+            await act(async () => finishKeyRead('fake-key'));
+
+            await waitFor(() =>
+                expect(useAIChatStore.getState().isStreaming).toBe(false)
+            );
+            expect(streamAIChat).not.toHaveBeenCalled();
+            expect(useAIChatStore.getState().messages).toEqual(savedMessages);
+        }
+    );
 });
 
 describe('while the study set loads', () => {
