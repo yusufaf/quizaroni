@@ -5,7 +5,7 @@ import { BIOLOGY, createSet, signIn } from './seed';
 test('appearance', async ({ page }) => {
     await signIn(page, 'sam-settings');
     await page.setViewportSize({ width: 1280, height: 1400 });
-    await page.goto('/profile');
+    await page.goto('/settings');
     await detailShot(
         page,
         ['guide', 'appearance.png'],
@@ -54,7 +54,7 @@ test('AI assistant', async ({ page }) => {
     await post(page, 'users/update-metadata', {
         updates: { aiProvider: 'openai', aiModel: 'gpt-4o-mini' },
     });
-    await page.goto('/profile');
+    await page.goto('/settings');
     await page.getByRole('tab', { name: 'AI Settings' }).click();
     await page.getByLabel('API Key').first().fill('sample');
     await page.getByRole('button', { name: 'Save Key' }).click();
