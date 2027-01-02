@@ -34,7 +34,7 @@ test('a student with no account joins a class from its link', async ({
     await page.locator('#login-password').fill(ADMIN.pass);
     await page.getByRole('button', { name: 'Log in', exact: true }).click();
     await page.waitForURL('/');
-    await page.goto('/profile?tab=Account');
+    await page.goto('/settings?tab=Account');
     // Smoke files share one server, so an earlier file may have turned
     // teacher features on already.
     const turnOn = page.getByRole('button', {

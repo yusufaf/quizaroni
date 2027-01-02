@@ -16,7 +16,7 @@ const DriveBackupBanner = () => {
             action={
                 <Button
                     component={Link}
-                    to="/profile?tab=Account"
+                    to="/settings?tab=Account"
                     color="inherit"
                     size="small"
                 >

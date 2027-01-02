@@ -97,7 +97,7 @@ async function setup(o: { enabled?: boolean; maxBytes?: number } = {}) {
             );
             expect(res.status).toBe(302);
             const to = res.headers.get('location')!;
-            expect(to).toStartWith(`${PUBLIC_URL}/profile?tab=Account&drive=`);
+            expect(to).toStartWith(`${PUBLIC_URL}/settings?tab=Account&drive=`);
             return to.split('drive=')[1];
         },
         async connect() {

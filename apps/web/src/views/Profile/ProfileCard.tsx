@@ -2,16 +2,17 @@ import { AddPhotoAlternate as AddPhotoIcon } from '@mui/icons-material';
 import { Skeleton, Tooltip, Typography } from '@mui/material/';
 import { lazy, Suspense, useState } from 'react';
 import {
+    ChangePictureBadge,
     ProfilePicture,
+    ProfilePictureButton,
     ProfilePictureImage,
-    ProfilePictureContainer,
     StyledProfileCard,
-    UploadImageButton,
     UserInfoContainer,
     UserInfoHeading,
+    UsernameContainer,
 } from './ProfileStyles';
 // Lazy-loaded so DiceBear (avatar generation) only downloads when the user
-// opens the avatar dialog, not on every Profile page view.
+// opens the avatar dialog, not on every Settings page view.
 const ProfilePictureDialog = lazy(() => import('./ProfilePictureDialog'));
 import { useGetAllStudysets } from 'state/api/studysetsAPI';
 import { User } from 'shared/types';
@@ -25,7 +26,7 @@ type Props = {
 };
 
 const ProfileCard = ({ userData }: Props) => {
-    const { t } = useTranslation();
+    const { t } = useTranslation(['common', 'profile']);
     const [dialogOpen, setDialogOpen] = useState(false);
     const { data: studysetsResponse, isLoading: isGetAllStudysetsLoading } =
         useGetAllStudysets();
@@ -47,37 +48,41 @@ const ProfileCard = ({ userData }: Props) => {
     return (
         <>
             <StyledProfileCard elevation={6}>
-                <ProfilePictureContainer>
-                    <Tooltip title="Change profile picture">
-                        <ProfilePicture onClick={handleOpenDialog}>
+                <Tooltip title={t('profile:profilePictureDialog.change')}>
+                    <ProfilePictureButton
+                        aria-label={t('profile:profilePictureDialog.change')}
+                        onClick={handleOpenDialog}
+                    >
+                        <ProfilePicture>
                             {isGetAllStudysetsLoading ? (
                                 <Skeleton
+                                    component="span"
                                     variant="circular"
                                     width="100%"
                                     height="100%"
                                 />
                             ) : hasAvatar ? (
-                                <ProfilePictureImage
-                                    src={avatarSrc}
-                                    alt="Profile"
-                                />
+                                <ProfilePictureImage src={avatarSrc} alt="" />
                             ) : (
                                 <Typography
-                                    variant="h3"
                                     component="span"
-                                    sx={{ color: '#fff' }}
+                                    sx={{
+                                        color: '#fff',
+                                        fontSize: {
+                                            xs: '1.5rem',
+                                            md: '3rem',
+                                        },
+                                    }}
                                 >
                                     {initial}
                                 </Typography>
                             )}
                         </ProfilePicture>
-                    </Tooltip>
-                    <Tooltip title="Change profile picture">
-                        <UploadImageButton onClick={handleOpenDialog}>
+                        <ChangePictureBadge>
                             <AddPhotoIcon />
-                        </UploadImageButton>
-                    </Tooltip>
-                </ProfilePictureContainer>
+                        </ChangePictureBadge>
+                    </ProfilePictureButton>
+                </Tooltip>
                 {isGetAllStudysetsLoading ? (
                     <>
                         {[1, 2, 3, 4, 5].map((i) => (
@@ -89,14 +94,22 @@ const ProfileCard = ({ userData }: Props) => {
                     </>
                 ) : (
                     <>
-                        <UserInfoContainer>
-                            <UserInfoHeading>
+                        <UsernameContainer
+                            sx={
+                                userData.username
+                                    ? undefined
+                                    : { display: { xs: 'none', md: 'flex' } }
+                            }
+                        >
+                            <UserInfoHeading
+                                sx={{ display: { xs: 'none', md: 'block' } }}
+                            >
                                 {t('profile.username')}
                             </UserInfoHeading>
                             <Typography>
                                 {userData.username || 'N/A'}
                             </Typography>
-                        </UserInfoContainer>
+                        </UsernameContainer>
                         <UserInfoContainer>
                             <UserInfoHeading>
                                 {t('profile.studySetsCreated')}

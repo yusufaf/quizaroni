@@ -18,7 +18,7 @@ import { BottomNavPaper } from './NavStyles';
  *
  * Selection is derived entirely from the URL via getBottomNavValue - there
  * is no onChange - so it can never desync from the current route (back
- * button, RequireAuth redirects, StreakBadge's /profile?tab=... link).
+ * button, RequireAuth redirects, StreakBadge's /settings?tab=... link).
  */
 const MobileBottomNav = () => {
     const { t } = useTranslation();
@@ -120,9 +120,9 @@ const MobileBottomNav = () => {
                 <BottomNavigationAction
                     value={BOTTOM_NAV_VALUES.ACCOUNT}
                     component={RouterLink}
-                    to={authenticated ? '/profile' : ROUTES.LOGIN}
+                    to={authenticated ? '/settings' : ROUTES.LOGIN}
                     state={authenticated ? undefined : setReturnState(location)}
-                    label={authenticated ? t('nav.profile') : t('nav.login')}
+                    label={authenticated ? t('nav.settings') : t('nav.login')}
                     icon={
                         authenticated ? (
                             <UserAvatar

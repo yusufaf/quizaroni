@@ -108,7 +108,7 @@ Your data may also be shared if the law requires it.
 
 ## Download or delete your data
 
-- **Download:** go to **Profile**, open the **Account** tab and select **Download Data**. Tick **Include studysets in the download** to add your sets. The file has your profile, settings, streaks and achievements, but not everything listed above: images, audio, your review schedule, your sign-ins and your reports are left out. To get a copy of those, email [privacy@quizaroni.com](mailto:privacy@quizaroni.com).
+- **Download:** go to **Settings**, open the **Account** tab and select **Download Data**. Tick **Include studysets in the download** to add your sets. The file has your profile, settings, streaks and achievements, but not everything listed above: images, audio, your review schedule, your sign-ins and your reports are left out. To get a copy of those, email [privacy@quizaroni.com](mailto:privacy@quizaroni.com).
 - **Delete:** in the same tab, select **Delete Account**. This deletes your account, study sets, progress and any Drive backup connection.
 
 If the person who runs quizaroni.com deletes your account, for example because you asked by email, the same data is deleted. They can't reach the copy in your browser: to remove it, clear the site data for quizaroni.com there.

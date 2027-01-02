@@ -61,7 +61,11 @@ describe('ProfileDropdown', () => {
         session = { user: { role: 'user' } };
         renderMenu();
         expect(screen.queryByRole('menuitem', { name: 'menuItem' })).toBeNull();
-        expect(screen.getByRole('menuitem', { name: 'Profile' })).toBeTruthy();
+        expect(
+            screen
+                .getByRole('menuitem', { name: 'nav.settings' })
+                .getAttribute('href')
+        ).toBe('/settings');
     });
 
     it('hides Feedback while the server takes none', () => {

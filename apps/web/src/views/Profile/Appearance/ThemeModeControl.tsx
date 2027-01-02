@@ -43,7 +43,11 @@ const ThemeModeControl = () => {
                     }
                 >
                     {THEME_MODE_PREFS.map((mode) => (
-                        <ToggleButton key={mode} value={mode} sx={{ gap: 1 }}>
+                        <ToggleButton
+                            key={mode}
+                            value={mode}
+                            sx={{ columnGap: 1, flexWrap: 'wrap' }}
+                        >
                             {ICONS[mode]}
                             {t(LABELS[mode])}
                         </ToggleButton>

@@ -29,10 +29,10 @@ vi.mock('./AISettingsTab', () => ({ default: () => <div>ai panel</div> }));
 const Location = () => <div data-testid="search">{useLocation().search}</div>;
 
 const tree = () => (
-    <MemoryRouter initialEntries={['/profile?tab=AI']}>
+    <MemoryRouter initialEntries={['/settings?tab=AI']}>
         <Routes>
             <Route
-                path="/profile"
+                path="/settings"
                 element={
                     <>
                         <Profile />
@@ -46,11 +46,11 @@ const tree = () => (
 
 const search = () => screen.getByTestId('search').textContent;
 
-it('Profile has one h1', () => {
+it('Settings has one h1', () => {
     ai.enabled.mockReturnValue(false);
     render(tree());
     const h1s = screen.getAllByRole('heading', { level: 1 });
-    expect(h1s.map((h) => h.textContent)).toEqual(['pageTitles.profile']);
+    expect(h1s.map((h) => h.textContent)).toEqual(['pageTitles.settings']);
 });
 
 describe('Profile AI tab', () => {

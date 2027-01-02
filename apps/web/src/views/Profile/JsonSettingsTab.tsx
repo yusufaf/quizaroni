@@ -41,8 +41,10 @@ const EditorContainer = styled(Box)(({ theme }) => ({
 
 const EditorHeader = styled(Box)({
     display: 'flex',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: '0.5rem 1rem',
 });
 
 export const StyledTextarea = styled('textarea')<{ hasError: boolean }>(
@@ -93,6 +95,7 @@ export const ErrorList = styled(Box)(({ theme }) => ({
 
 const ButtonRow = styled(Box)({
     display: 'flex',
+    flexWrap: 'wrap',
     gap: '0.75rem',
     alignItems: 'center',
 });

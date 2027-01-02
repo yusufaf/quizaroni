@@ -163,7 +163,7 @@ const NavBar = (props: Props) => {
                                     <StreakBadge
                                         onClick={() =>
                                             navigate(
-                                                `/profile?${QUERY_PARAMS.PROFILE_TAB}=Achievements`
+                                                `/settings?${QUERY_PARAMS.PROFILE_TAB}=Achievements`
                                             )
                                         }
                                     />

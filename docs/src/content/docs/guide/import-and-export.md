@@ -134,7 +134,7 @@ A set you downloaded as JSON also works. It brings back each card's categories, 
 
 Use this to move your sets to another account, or between quizaroni.com and a server you host yourself.
 
-1. In the old account, go to **Profile**, open the **Account** tab and select **Download Data**. Tick **Include studysets in the download**, then select **Download Data**.
+1. In the old account, go to **Settings**, open the **Account** tab and select **Download Data**. Tick **Include studysets in the download**, then select **Download Data**.
 2. In the new account, drop the file on the import page.
 3. Under **Study sets**, untick any sets you don't want. **Select all sets** ticks or unticks them all. To see a set's cards, choose it under **Set to preview**.
 4. Select **Create set**, or for example **Create 12 sets**.
@@ -211,7 +211,7 @@ If the set has cards from a [free textbook](/guide/textbooks/), the credit is at
 
 ## Download all your data
 
-To get a copy of everything in your account, go to **Profile**, open the **Account** tab and select **Download Data**. Tick **Include studysets in the download** to add your sets. You get one JSON file. The import page can [restore the sets from it](#from-a-quizaroni-account-download).
+To get a copy of everything in your account, go to **Settings**, open the **Account** tab and select **Download Data**. Tick **Include studysets in the download** to add your sets. You get one JSON file. The import page can [restore the sets from it](#from-a-quizaroni-account-download).
 
 ## Back up to Google Drive
 
@@ -221,7 +221,7 @@ Available when your server has Google Drive backup turned on. It's off by defaul
 
 Quizaroni can save a copy of your study sets to your own Google Drive every week, so you still have them if you lose access to your account.
 
-1. Go to **Profile** and open the **Account** tab.
+1. Go to **Settings** and open the **Account** tab.
 2. Under **Google Drive backup**, select **Connect Google Drive**.
 3. Choose a Google account and allow access. Quizaroni can only reach the files it saves there, not the rest of your Drive.
 

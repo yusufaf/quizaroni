@@ -11,7 +11,7 @@ Available when your server has Classes turned on. Admins: see [`QZ_CLASSES`](/se
 
 ## Turn on teacher features
 
-1. Go to **Profile** and open the **Account** tab. You can also get there from the link next to **Do you teach?** on the **Classes** page.
+1. Go to **Settings** and open the **Account** tab. You can also get there from the link next to **Do you teach?** on the **Classes** page.
 2. Under **Teacher**, select **Ask to be a teacher**. An admin approves the request under **Teacher requests**.
 
 Some servers let you switch it on yourself. Then the button reads **Turn on teacher features**.

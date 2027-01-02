@@ -46,7 +46,7 @@ import { setReturnState } from 'shared/utilities/setReturnState';
 
 /**
  * Mobile-only secondary menu. Primary destinations (Home, Explore, Create,
- * Profile/Login) live in MobileBottomNav; this drawer covers what the bottom
+ * Settings/Login) live in MobileBottomNav; this drawer covers what the bottom
  * bar has no room for: import, feedback (when the server takes it), dark mode,
  * and the full auth block (login/signup/logout), which previously had no
  * mobile entry point at all.
@@ -123,14 +123,14 @@ const NavDrawer = () => {
                         <ListItem disablePadding>
                             <ListItemButton
                                 component={NavLink}
-                                to="/profile"
+                                to="/settings"
                                 onClick={handleCloseDrawer}
                                 sx={activeNavLinkSx}
                             >
                                 <ListItemIcon sx={{ minWidth: '2rem' }}>
                                     <UserAvatar size={1.5} />
                                 </ListItemIcon>
-                                <ListItemText primary={t('nav.profile')} />
+                                <ListItemText primary={t('nav.settings')} />
                             </ListItemButton>
                         </ListItem>
                     )}

@@ -2,7 +2,7 @@ import type { Problem } from './backups';
 
 type Mail = { to: string; subject: string; text: string };
 
-const accountTab = (publicUrl: string) => `${publicUrl}/profile?tab=Account`;
+const accountTab = (publicUrl: string) => `${publicUrl}/settings?tab=Account`;
 
 export function connectedMessage(o: { to: string; publicUrl: string }): Mail {
     return {

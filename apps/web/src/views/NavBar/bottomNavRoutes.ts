@@ -29,7 +29,7 @@ export const getBottomNavValue = (pathname: string): BottomNavValue | false => {
         return BOTTOM_NAV_VALUES.CREATE;
     }
     if (
-        path.startsWith('/profile') ||
+        path.startsWith('/settings') ||
         path.startsWith('/login') ||
         path.startsWith('/signup')
     ) {

@@ -19,7 +19,7 @@ const TeacherHint = () => {
             ) : (
                 <>
                     {t('classes.teacherHint.question')}{' '}
-                    <Link component={RouterLink} to="/profile?tab=Account">
+                    <Link component={RouterLink} to="/settings?tab=Account">
                         {kind === 'turnOn'
                             ? t('classes.teacherHint.turnOn')
                             : t('classes.teacherHint.ask')}

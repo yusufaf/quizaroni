@@ -188,6 +188,7 @@
         "downloadFailed": "Failed to download your data"
     },
     "profilePictureDialog": {
+        "change": "Change profile picture",
         "title": "Choose Profile Picture",
         "presetAvatars": "Preset Avatars",
         "uploadCustomImage": "Upload Custom Image",

@@ -87,7 +87,7 @@ const LocationProbe = () => {
     return <p data-testid="location">{`${pathname}${search}`}</p>;
 };
 
-const renderTab = (initialEntries = ['/profile?tab=Account']) =>
+const renderTab = (initialEntries = ['/settings?tab=Account']) =>
     render(
         <MemoryRouter initialEntries={initialEntries}>
             <ThemeProvider theme={createLightTheme()}>
@@ -241,14 +241,14 @@ describe('AccountTab delete account', () => {
     });
 
     it('opens the dialog when returning from a provider sign-in and drops the params', async () => {
-        renderTab(['/profile?tab=Account&deleteAccount=1']);
+        renderTab(['/settings?tab=Account&deleteAccount=1']);
         expect(screen.getByRole('dialog')).toBeTruthy();
         expect(
             screen.queryByText('deleteAccountDialog.errors.reauthFailed')
         ).toBeNull();
         await waitFor(() =>
             expect(screen.getByTestId('location').textContent).toBe(
-                '/profile?tab=Account'
+                '/settings?tab=Account'
             )
         );
         expect(screen.getByRole('dialog')).toBeTruthy();
@@ -256,14 +256,14 @@ describe('AccountTab delete account', () => {
 
     it('says the re-authentication failed when the provider sent back an error', async () => {
         renderTab([
-            '/profile?tab=Account&deleteAccount=1&error=access_denied&error_description=nope',
+            '/settings?tab=Account&deleteAccount=1&error=access_denied&error_description=nope',
         ]);
         expect(
             screen.getByText('deleteAccountDialog.errors.reauthFailed')
         ).toBeTruthy();
         await waitFor(() =>
             expect(screen.getByTestId('location').textContent).toBe(
-                '/profile?tab=Account'
+                '/settings?tab=Account'
             )
         );
         expect(
@@ -272,7 +272,7 @@ describe('AccountTab delete account', () => {
     });
 
     it('stays closed without the return param, even with an error', () => {
-        renderTab(['/profile?tab=Account&error=x']);
+        renderTab(['/settings?tab=Account&error=x']);
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 });

@@ -63,7 +63,7 @@ export function driveBackupRoutes(deps: {
     routes.get('/callback', async (c) => {
         const back = (result: ConnectResult | 'cancelled') =>
             c.redirect(
-                `${deps.auth().publicUrl}/profile?tab=Account&drive=${result}`,
+                `${deps.auth().publicUrl}/settings?tab=Account&drive=${result}`,
                 302
             );
         const found = await deps.auth().auth.api.getSession({
