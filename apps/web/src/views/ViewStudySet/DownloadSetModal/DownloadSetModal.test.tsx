@@ -106,6 +106,92 @@ it('downloads a JSON set that imports back with its card data', () => {
     ]);
 });
 
+describe('notes', () => {
+    const modal = (open: boolean, cards: Card[] = [card]) => (
+        <ThemeProvider theme={createLightTheme()}>
+            <DownloadSetModal
+                open={open}
+                onClose={vi.fn()}
+                studyset={
+                    {
+                        title: 'French',
+                        description: '',
+                        labels: [],
+                        cards,
+                    } as unknown as Studyset
+                }
+            />
+        </ThemeProvider>
+    );
+    const notesBox = () =>
+        screen.getByLabelText<HTMLInputElement>('dialogs.download.includeNotes');
+
+    const downloadMarkdown = (notes: string[]) => {
+        const noted = {
+            ...card,
+            notes: notes.map((text, i) => ({ text, noteUUID: `note-${i}` })),
+        };
+        const next = { ...card, term: 'merci', definition: 'thanks' };
+        render(modal(true, [noted, next]));
+        fireEvent.mouseDown(screen.getByRole('combobox'));
+        fireEvent.click(screen.getByRole('option', { name: 'MD' }));
+        fireEvent.click(notesBox());
+        fireEvent.click(
+            screen.getByRole('button', { name: 'buttons.download' })
+        );
+        return downloadFile.mock.calls[0]?.[0] as string;
+    };
+
+    it.each([
+        ['two lines', 'one\ntwo', 'one\ntwo'],
+        ['a blank line', 'one\n\ntwo', 'one\n\ntwo'],
+        ['an old line break', 'one\rtwo', 'one\ntwo'],
+        ['a bullet', 'one\n- two', 'one\n- two'],
+        ['a card heading', 'one\n## Card 3\ntwo', 'one\n## Card 3\ntwo'],
+        ['a field marker', 'one\n**Term:** two', 'one\n**Term:** two'],
+    ])('come back from Markdown with %s', (_, text, expected) => {
+        const { cards } = parseMarkdownCards(
+            downloadMarkdown([text, 'last\nnote'])
+        );
+        expect(
+            cards.map(({ term, definition, notes }) => ({
+                term,
+                definition,
+                notes: notes.map((note) => note.text),
+            }))
+        ).toEqual([
+            {
+                term: 'bonjour',
+                definition: 'hello',
+                notes: [expected, 'last\nnote'],
+            },
+            {
+                term: 'merci',
+                definition: 'thanks',
+                notes: ['Used before evening'],
+            },
+        ]);
+    });
+
+    it('leaves blank notes out of Markdown', () => {
+        const [first] = downloadMarkdown(['', ' \n']).split('## Card 2');
+        expect(first).not.toContain('**Notes:**');
+    });
+
+    it.each(['buttons.cancel', 'buttons.download'])(
+        'are unticked again after %s',
+        (button) => {
+            const { rerender } = render(modal(true));
+            fireEvent.click(notesBox());
+            expect(notesBox().checked).toBe(true);
+            fireEvent.click(screen.getByRole('button', { name: button }));
+            rerender(modal(false));
+            rerender(modal(true));
+            expect(notesBox().checked).toBe(false);
+        }
+    );
+});
+
 describe('Office formats', () => {
     const french = {
         title: 'French',

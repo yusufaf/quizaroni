@@ -410,6 +410,27 @@ describe('parseMarkdownCards', () => {
         expect(cards[0]?.notes.every((n) => n.noteUUID)).toBe(true);
     });
 
+    it.each([
+        [
+            'keeps later lines without an indent, as older downloads have',
+            ['- one', 'two', '- three'],
+            ['one\ntwo', 'three'],
+        ],
+        ['starts a note at a bare bullet', ['- one', '-', '  two'], ['one', 'two']],
+        ['ignores text before the first bullet', ['stray', '- one'], ['one']],
+    ])('%s', (_, noteLines, expected) => {
+        const { cards } = parseMarkdownCards(
+            [
+                '## Card 1',
+                '**Term:** a',
+                '**Definition:** b',
+                '**Notes:**',
+                ...noteLines,
+            ].join('\n')
+        );
+        expect(cards[0]?.notes.map((n) => n.text)).toEqual(expected);
+    });
+
     it('skips the metadata header block (title/description/label/downloaded on)', () => {
         const text = [
             '# My Set',
