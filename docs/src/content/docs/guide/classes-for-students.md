@@ -16,6 +16,8 @@ Your teacher gives you a class code, a link or a QR code.
 - **With a code:** select **Classes** in the top bar. Under **Join a class**, type the **Class code** and select **Join**.
 - **With a link or QR code:** open it, then select **Join class**.
 
+![The page a join link opens, with the class’s name, its teacher and the Join class button.](../../../assets/guide/join-class.png)
+
 If you're not signed in, the link page offers **Sign up and join** and **Log in and join**. You join the class as soon as you're in.
 
 If a link or QR code doesn't work, ask your teacher for a new one. Teachers can replace a code or turn it off.
@@ -37,6 +39,8 @@ Assignments are on the class's **Assignments** tab, and the ones due soon also a
 3. Study as usual. Your answers are sent to your teacher, even if you were offline for part of it.
 
 Some assignments have a limited number of attempts. The assignment shows how many you have left.
+
+![The Assignments tab with two assignments. Each has a due date and a Start button, and one shows “2 attempts left”.](../../../assets/guide/student-assignments.png)
 
 ## Join the leaderboard
 

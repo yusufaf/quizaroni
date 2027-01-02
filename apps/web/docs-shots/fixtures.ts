@@ -40,10 +40,19 @@ async function settle(page: Page) {
         const texts = document.createTreeWalker(document.body, 4);
         while (texts.nextNode()) {
             const text = texts.currentNode;
-            const fixed = text.nodeValue!.replace(
-                /\d+\/\d+\/\d{4},? \d+:\d+ [AP]M/g,
-                '9/14/2026 04:30 PM'
-            );
+            const fixed = text
+                .nodeValue!.replace(
+                    /\d+\/\d+\/\d{4},? \d+:\d+ [AP]M/g,
+                    '9/14/2026 04:30 PM'
+                )
+                .replace(
+                    /\d+\/\d+\/\d{4}, \d+:\d+:\d+\s[AP]M/g,
+                    '9/14/2026, 4:30:00 PM'
+                )
+                .replace(
+                    /[A-Z][a-z]{2} \d+, \d{4}, \d+:\d+\s[AP]M/g,
+                    'Sep 14, 2026, 4:30 PM'
+                );
             if (fixed !== text.nodeValue) text.nodeValue = fixed;
         }
     });
