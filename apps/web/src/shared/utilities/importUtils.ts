@@ -400,7 +400,7 @@ const MD_CARD_HEADING = /^##\s*Card\s+\d+/i;
 export const MD_TERM_LINE = /^\*\*Term:\*\*\s*(.*)$/i;
 const MD_DEFINITION_LINE = /^\*\*Definition:\*\*\s*(.*)$/i;
 const MD_NOTES_LINE = /^\*\*Notes:\*\*\s*$/i;
-const MD_BULLET_LINE = /^[-*]\s+(.*)$/;
+const MD_BULLET_LINE = /^[-*](?:\s+(.*))?$/;
 export const MD_LINE_SHAPE = /^[-*]?\s*(.+?)\s*::\s*(.+)$/;
 
 /**
@@ -435,7 +435,8 @@ const parseMarkdownCardBlocks = (lines: string[]): ImportResult => {
     let section: MdSection = 'none';
     let termLines: string[] = [];
     let definitionLines: string[] = [];
-    let noteLines: string[] = [];
+    // One list of lines for each note.
+    let notes: string[][] = [];
 
     const flush = () => {
         const term = joinSection(termLines);
@@ -444,7 +445,10 @@ const parseMarkdownCardBlocks = (lines: string[]): ImportResult => {
             const normalized = validateAndNormalizeCard({
                 term,
                 definition,
-                notes: noteLines.map((text) => ({ text })),
+                notes: notes
+                    .map(joinSection)
+                    .filter(Boolean)
+                    .map((text) => ({ text })),
             });
             if (normalized) {
                 cards.push(normalized);
@@ -453,7 +457,7 @@ const parseMarkdownCardBlocks = (lines: string[]): ImportResult => {
         section = 'none';
         termLines = [];
         definitionLines = [];
-        noteLines = [];
+        notes = [];
     };
 
     lines.forEach((line) => {
@@ -496,8 +500,11 @@ const parseMarkdownCardBlocks = (lines: string[]): ImportResult => {
         if (section === 'notes') {
             const bulletMatch = line.match(MD_BULLET_LINE);
             if (bulletMatch) {
-                const noteText = (bulletMatch[1] ?? '').trim();
-                if (noteText) noteLines.push(noteText);
+                notes.push([(bulletMatch[1] ?? '').trim()]);
+            } else {
+                // The export indents a note's later lines by two spaces.
+                // Older downloads didn't.
+                notes.at(-1)?.push(line.replace(/^ {1,2}/, ''));
             }
         }
     });

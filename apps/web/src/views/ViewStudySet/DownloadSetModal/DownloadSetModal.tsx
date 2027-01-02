@@ -52,6 +52,13 @@ const OFFICE_BUILDERS: Record<
             .buildPowerPointFile,
 };
 
+/**
+ * A note as a Markdown bullet. Its later lines are indented, so the importer
+ * doesn't read one such as "- x" or "## Card 3" as a new note or card.
+ */
+const markdownNote = (text: string): string =>
+    `- ${text.replace(/\r\n?/g, '\n').replace(/\n(?=.)/g, '\n  ')}`;
+
 type Props = {
     onClose: () => void;
     open: boolean;
@@ -96,6 +103,8 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
         buildId.current++;
         setIsBuilding(false);
         setError(null);
+        // Notes are private, so each download has to ask for them.
+        setIncludeNotes(false);
         onClose();
     };
 
@@ -222,9 +231,12 @@ const DownloadSetModal = ({ open, onClose, studyset }: Props) => {
                         index + 1
                     }\n\n**Term:** ${term}\n\n**Definition:** ${definition}`;
 
-                    if (includeNotes && notes.length > 0) {
-                        const notesMarkdown = notes
-                            .map((n) => `- ${n.text}`)
+                    const noteTexts = includeNotes
+                        ? notes.map((note) => note.text.trim()).filter(Boolean)
+                        : [];
+                    if (noteTexts.length > 0) {
+                        const notesMarkdown = noteTexts
+                            .map(markdownNote)
                             .join('\n');
                         cardMarkdown += `\n\n**Notes:**\n${notesMarkdown}`;
                     }
