@@ -796,9 +796,12 @@ export const useUpdateStudyset = ({
         onError: (error) => {
             if (errorToast === false) return;
             if (error instanceof StudysetConflictError) return;
-            toast.error(t(accountLimitMessage(error) ?? errorToast), {
+            const message =
+                accountLimitMessage(error) ??
+                (isHttpStatus(error, 413) ? 'create.tooLarge' : errorToast);
+            toast.error(t(message), {
                 position: toast.POSITION.BOTTOM_LEFT,
-                toastId: `updateStudyset:${errorToast}`,
+                toastId: `updateStudyset:${message}`,
             });
         },
         onSettled: (data, error, { studysetUUID }) =>

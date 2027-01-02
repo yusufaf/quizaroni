@@ -153,7 +153,7 @@ If the import page says the download doesn't include study sets, download it aga
 4. Paste the text into **Text to import**, or upload or drag in a file. For **Anki (.apkg)**, select the drop area or drag the file onto it.
 5. Select **Preview**. Untick any cards you don't want. Cards that are already in the set are flagged too.
 6. Select **Import 3 cards** (the number matches what you ticked).
-7. Select **Save Changes**. Imported cards are added to the editor, and aren't saved until you do.
+7. Select **Save Changes**. Imported cards are added to the editor after the cards you already have, and aren't saved until you do. In a set you haven't saved yet, cards with nothing on them are removed.
 
 The preview warns you if the cards would give the set two licenses that can't be combined, CC BY-SA 4.0 and CC BY-NC-SA 4.0. Such a set can't be [on Explore](/guide/explore/#publish-a-set) or shared by link, and its credits can't be removed. If it's already on **Explore** or has a share link, saving takes it off and turns the link off. Import the cards into a separate set instead.
 

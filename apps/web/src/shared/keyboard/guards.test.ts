@@ -10,6 +10,10 @@ describe('isTypingTarget', () => {
         expect(isTypingTarget(ev({ tagName: 'TEXTAREA' }))).toBe(true);
         expect(isTypingTarget(ev({ tagName: 'SELECT' }))).toBe(true);
     });
+    it.each(['radio', 'checkbox', 'range'])('false for a %s', (type) => {
+        const input = { tagName: 'INPUT', type } as Partial<HTMLElement>;
+        expect(isTypingTarget(ev(input))).toBe(false);
+    });
     it('true for contenteditable', () => {
         expect(
             isTypingTarget(ev({ tagName: 'DIV', isContentEditable: true }))

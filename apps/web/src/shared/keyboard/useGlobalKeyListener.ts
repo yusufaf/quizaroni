@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useShortcutRegistry } from './ShortcutRegistry';
 import {
+    changesFocusedControl,
     hasModifier,
     isInsideModal,
     isTypingTarget,
@@ -32,6 +33,7 @@ export function useGlobalKeyListener(): void {
             if (e.key === 'Tab') clickedLastRef.current = false;
             if (hasModifier(e)) return;
             if (!clickedLastRef.current && pressesFocusedControl(e)) return;
+            if (changesFocusedControl(e)) return;
             const typing = isTypingTarget(e);
             // The page behind an open dialog or menu mustn't react to keys.
             const inModal = isInsideModal(e);

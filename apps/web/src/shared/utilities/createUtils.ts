@@ -160,6 +160,15 @@ export const handleReverse = ({
 export const isEmptyCard = (card: Card): boolean =>
     !card.term?.trim() && !card.definition?.trim() && !card.files?.length;
 
+/** Empty, and nothing else set on it either, such as a color or a note. */
+export const isUntouchedCard = (card: Card): boolean =>
+    isEmptyCard(card) &&
+    !card.notes?.length &&
+    !card.categories?.length &&
+    !card.important &&
+    !card.backgroundColor &&
+    !card.textColor;
+
 type SwapCardParams = CardUtilityWithIndex;
 /**
  * Handles the swapping of a card's term and definition

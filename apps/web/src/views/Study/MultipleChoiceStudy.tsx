@@ -174,9 +174,15 @@ const MultipleChoiceStudy = ({
 
     // The feedback opens above the options, which can be off screen from Submit.
     const feedbackRef = useRef<HTMLDivElement>(null);
+    const nextRef = useRef<HTMLButtonElement>(null);
+    const questionRef = useRef<HTMLParagraphElement>(null);
     useEffect(() => {
-        if (showFeedback) {
-            feedbackRef.current?.scrollIntoView({ block: 'nearest' });
+        if (!showFeedback) return;
+        feedbackRef.current?.scrollIntoView({ block: 'nearest' });
+        // Time can run out while the settings are open.
+        if (!document.activeElement?.closest('.MuiModal-root')) {
+            // Scrolling to the button could hide the feedback again.
+            nextRef.current?.focus({ preventScroll: true });
         }
     }, [showFeedback]);
     const cardsByUUID = useMemo(
@@ -211,13 +217,23 @@ const MultipleChoiceStudy = ({
         if (cardKey && currentCard && activeSession) {
             const options = generateOptions(currentCard, studyset.cards, side);
             setQuizOptions(options);
+            // The button is about to go, and focus with it.
+            if (nextRef.current && nextRef.current === document.activeElement) {
+                questionRef.current?.focus({ preventScroll: true });
+            }
             resetAnswerState();
         }
     }, [cardKey]);
 
     // Timer
     useEffect(() => {
-        if (!activeSession?.settings?.timedMode || showFeedback || !currentCard)
+        // The next session already waits behind the results.
+        if (
+            !activeSession?.settings?.timedMode ||
+            showFeedback ||
+            showResults ||
+            !currentCard
+        )
             return;
 
         const timePerCard = activeSession.settings.timePerCard || 30;
@@ -233,7 +249,7 @@ const MultipleChoiceStudy = ({
         }, 100);
 
         return () => clearInterval(interval);
-    }, [activeSession?.settings, showFeedback, currentCard]);
+    }, [activeSession?.settings, showFeedback, showResults, currentCard]);
 
     // Distractors come from the whole set, so a small subset or a retry
     // still gets real ones. In a language set, another card can hold a second
@@ -339,10 +355,9 @@ const MultipleChoiceStudy = ({
                 selectedOption: selectedOption ?? undefined,
             });
 
-            // Auto-advance after delay
-            scheduleAdvance(() => {
-                handleNext();
-            }, 2000);
+            if (actuallyCorrect && activeSession?.settings.autoAdvance) {
+                scheduleAdvance(handleNext, 2000);
+            }
         },
         [
             selectedOption,
@@ -358,6 +373,7 @@ const MultipleChoiceStudy = ({
     );
 
     const handleNext = () => {
+        cancelAdvance();
         if (!activeSession) return;
 
         const isLastCard =
@@ -372,6 +388,17 @@ const MultipleChoiceStudy = ({
             updateCurrentCard(activeSession.currentCardIndex + 1);
         }
     };
+
+    // Leaving with the feedback open and coming back lands on the same card,
+    // which would save a second answer for it.
+    useEffect(() => {
+        // From the store: the resume check may have just replaced the session.
+        const session = useStudySessionStore.getState().activeSession;
+        const card = session?.cards[session.currentCardIndex];
+        if (session?.answers.some((a) => a.cardUUID === card?.cardUUID)) {
+            handleNext();
+        }
+    }, [cardKey]);
 
     useShortcuts([
         {
@@ -394,6 +421,17 @@ const MultipleChoiceStudy = ({
             descriptionKey: 'shortcuts.actions.submit',
             handler: () => handleSubmit(),
             when: () => !showFeedback && selectedOption !== null,
+        },
+        {
+            id: 'mc.next',
+            keys: ['Enter'],
+            scope: 'study:mc',
+            descriptionKey: 'shortcuts.actions.confirm',
+            handler: (e) => {
+                // Holding Enter to submit would skip the feedback.
+                if (!e.repeat) handleNext();
+            },
+            when: () => showFeedback,
         },
     ]);
 
@@ -457,6 +495,8 @@ const MultipleChoiceStudy = ({
 
     const correctIndex = quizOptions.findIndex((opt) => opt.isCorrect);
     const sides = sidesFor(currentCard, side);
+    const isLastCard =
+        activeSession.currentCardIndex === activeSession.cards.length - 1;
 
     return (
         <BasePage
@@ -532,6 +572,8 @@ const MultipleChoiceStudy = ({
 
                         {/* Question */}
                         <Typography
+                            ref={questionRef}
+                            tabIndex={-1}
                             variant="h5"
                             component="p"
                             {...cardTextProps(
@@ -542,6 +584,7 @@ const MultipleChoiceStudy = ({
                                 fontWeight: 600,
                                 mb: '2rem',
                                 textAlign: 'center',
+                                outline: 'none',
                                 ...cardTextSx,
                             }}
                         >
@@ -557,47 +600,52 @@ const MultipleChoiceStudy = ({
                             )}
                         />
 
-                        {/* Feedback Alert */}
-                        <AnimatePresence>
-                            {showFeedback && (
-                                <motion.div
-                                    ref={feedbackRef}
-                                    style={{ scrollMarginBottom: '1.5rem' }}
-                                    initial={{ opacity: 0, y: -20 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: -20 }}
-                                >
-                                    <Alert
-                                        severity={
-                                            isCorrect ? 'success' : 'error'
-                                        }
-                                        icon={
-                                            isCorrect ? (
-                                                <CheckCircle />
-                                            ) : (
-                                                <Cancel />
-                                            )
-                                        }
-                                        sx={{ mb: '2rem', ...cardTextSx }}
+                        {/* Always here: screen readers only announce changes to
+                            a status they already know. */}
+                        <Box role="status">
+                            <AnimatePresence>
+                                {showFeedback && (
+                                    <motion.div
+                                        ref={feedbackRef}
+                                        style={{ scrollMarginBottom: '1.5rem' }}
+                                        initial={{ opacity: 0, y: -20 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -20 }}
                                     >
-                                        <CardText
-                                            text={
-                                                isCorrect
-                                                    ? t(
-                                                          'multipleChoice.correctFeedback'
-                                                      )
-                                                    : t(
-                                                          'multipleChoice.incorrectFeedback',
-                                                          {
-                                                              answer: sides.answer,
-                                                          }
-                                                      )
+                                        <Alert
+                                            // The status around it announces it.
+                                            role="presentation"
+                                            severity={
+                                                isCorrect ? 'success' : 'error'
                                             }
-                                        />
-                                    </Alert>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
+                                            icon={
+                                                isCorrect ? (
+                                                    <CheckCircle />
+                                                ) : (
+                                                    <Cancel />
+                                                )
+                                            }
+                                            sx={{ mb: '2rem', ...cardTextSx }}
+                                        >
+                                            <CardText
+                                                text={
+                                                    isCorrect
+                                                        ? t(
+                                                              'multipleChoice.correctFeedback'
+                                                          )
+                                                        : t(
+                                                              'multipleChoice.incorrectFeedback',
+                                                              {
+                                                                  answer: sides.answer,
+                                                              }
+                                                          )
+                                                }
+                                            />
+                                        </Alert>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </Box>
 
                         {/* Options */}
                         <RadioGroup
@@ -738,16 +786,37 @@ const MultipleChoiceStudy = ({
                             </Box>
                         </RadioGroup>
 
-                        {/* Submit Button */}
-                        {!showFeedback && (
-                            <Box
-                                sx={{
-                                    mt: '2rem',
-                                    display: 'flex',
-                                    justifyContent: 'center',
-                                }}
-                            >
+                        <Box
+                            sx={{
+                                mt: '2rem',
+                                display: 'flex',
+                                justifyContent: 'center',
+                            }}
+                        >
+                            {showFeedback ? (
                                 <Button
+                                    key="next"
+                                    ref={nextRef}
+                                    variant="contained"
+                                    size="large"
+                                    // It replaces Submit Answer, so a
+                                    // double-click there ends on it.
+                                    onClick={(e) => {
+                                        if (e.detail < 2) handleNext();
+                                    }}
+                                    // A held Enter would press it at once.
+                                    onKeyDown={(e) => {
+                                        if (e.repeat) e.preventDefault();
+                                    }}
+                                    sx={{ minWidth: '10rem' }}
+                                >
+                                    {isLastCard
+                                        ? t('actions.finish')
+                                        : t('actions.nextCard')}
+                                </Button>
+                            ) : (
+                                <Button
+                                    key="submit"
                                     variant="contained"
                                     size="large"
                                     onClick={() => handleSubmit()}
@@ -756,8 +825,8 @@ const MultipleChoiceStudy = ({
                                 >
                                     {t('actions.submitAnswer')}
                                 </Button>
-                            </Box>
-                        )}
+                            )}
+                        </Box>
                     </CardContent>
                 </Card>
             </Box>
