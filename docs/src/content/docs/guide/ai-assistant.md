@@ -18,7 +18,7 @@ The assistant is off for [sets with key terms from an OpenStax textbook](/guide/
 ## Add your key
 
 1. Get an API key from your provider.
-2. Go to **Profile** and open the **AI Settings** tab.
+2. Go to **Settings** and open the **AI Settings** tab.
 3. Choose the **AI Provider** and **Model**, paste the key into **API Key**, and select **Save Key**.
 4. Select **Test Connection** to check it works.
 

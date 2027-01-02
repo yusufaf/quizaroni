@@ -79,6 +79,12 @@ const RequireAuth = ({ children, authenticated }: RequireAuthProps) => {
     );
 };
 
+// The page's address before 0.14.0. The server's Drive backup links still use it.
+const OldSettingsAddress = () => {
+    const { search, hash } = useLocation();
+    return <Navigate to={{ pathname: '/settings', search, hash }} replace />;
+};
+
 // A full viewport tall while a lazy page loads, so the footer starts below
 // the fold instead of jumping down when the page mounts (layout shift).
 const RouteFallback = () => (
@@ -114,7 +120,7 @@ const AppRoutes = () => {
     const protectedRoutes = [
         { path: '/create', element: <SetEditor /> },
         { path: '/create/:id', element: <SetEditor /> },
-        { path: '/profile', element: <Profile /> },
+        { path: '/settings', element: <Profile /> },
         { path: '/combine/:id', element: <CombineSets /> },
         { path: '/edit/:id', element: <SetEditor /> },
         { path: '/import', element: <Import /> },
@@ -196,6 +202,7 @@ const AppRoutes = () => {
                     />
                 ))}
 
+                <Route path="/profile" element={<OldSettingsAddress />} />
                 <Route path="*" element={<NotFound />} />
             </Routes>
         </Suspense>

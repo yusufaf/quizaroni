@@ -32,7 +32,7 @@ type Props = {
 };
 
 // Where a provider sign-in lands, success or not, so the dialog is still open.
-const REAUTH_RETURN = '/profile?tab=Account&deleteAccount=1';
+const REAUTH_RETURN = '/settings?tab=Account&deleteAccount=1';
 
 type ErrorKey =
     | 'wrongPassword'

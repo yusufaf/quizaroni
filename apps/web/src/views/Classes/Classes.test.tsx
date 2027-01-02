@@ -99,7 +99,7 @@ describe('Classes', () => {
             screen
                 .getByRole('link', { name: `classes.teacherHint.${key}` })
                 .getAttribute('href')
-        ).toBe('/profile?tab=Account');
+        ).toBe('/settings?tab=Account');
     });
 
     it('says a teacher request is waiting, with no link', () => {

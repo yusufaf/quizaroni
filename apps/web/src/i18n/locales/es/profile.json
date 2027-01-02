@@ -188,6 +188,7 @@
         "downloadFailed": "No se pudieron descargar tus datos"
     },
     "profilePictureDialog": {
+        "change": "Cambiar foto de perfil",
         "title": "Elige tu foto de perfil",
         "presetAvatars": "Avatares predefinidos",
         "uploadCustomImage": "Sube una imagen personalizada",

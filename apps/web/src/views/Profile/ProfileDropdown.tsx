@@ -41,14 +41,14 @@ const ProfileDropdown = (props) => {
         >
             <MenuItem
                 component={Link}
-                to="/profile"
+                to="/settings"
                 onClick={onClose}
                 sx={{
                     color: 'text.primary',
                     textDecoration: 'none',
                 }}
             >
-                Profile
+                {tCommon('nav.settings')}
             </MenuItem>
             {isAdmin && (
                 <MenuItem

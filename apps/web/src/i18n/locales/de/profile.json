@@ -188,6 +188,7 @@
         "downloadFailed": "Deine Daten konnten nicht heruntergeladen werden"
     },
     "profilePictureDialog": {
+        "change": "Profilbild ändern",
         "title": "Profilbild auswählen",
         "presetAvatars": "Voreingestellte Avatare",
         "uploadCustomImage": "Eigenes Bild hochladen",

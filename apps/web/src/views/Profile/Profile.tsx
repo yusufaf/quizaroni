@@ -1,4 +1,4 @@
-import { Tabs } from '@mui/material/';
+import { Typography } from '@mui/material/';
 import { SyntheticEvent, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AccountTab from './AccountTab';
@@ -13,13 +13,13 @@ import {
     ProfilePage,
     ProfilePaper,
     ProfileTab,
+    ProfileTabs,
 } from './ProfileStyles';
 import { useGetUser } from 'state/api/usersAPI';
 import {
     DEFAULT_USER_RESPONSE,
     QUERY_PARAMS,
 } from 'shared/constants';
-import { VisuallyHidden } from 'components/VisuallyHidden/VisuallyHidden';
 import useBrowserTitle from 'hooks/useBrowserTitle';
 import { useTranslation } from 'react-i18next';
 import { useAIChatEnabled } from 'state/api/aiAPI';
@@ -50,7 +50,7 @@ const Profile = (props: Props) => {
         } = DEFAULT_USER_RESPONSE,
     } = useGetUser();
 
-    useBrowserTitle(t('pageTitles.profile'));
+    useBrowserTitle(t('pageTitles.settings'));
     const aiEnabled = useAIChatEnabled();
     const validTabs = tabsFor(aiEnabled);
 
@@ -89,13 +89,22 @@ const Profile = (props: Props) => {
     return (
         <>
             <ProfilePage>
-                <VisuallyHidden as="h1">
-                    {t('pageTitles.profile')}
-                </VisuallyHidden>
+                <Typography
+                    variant="h4"
+                    component="h1"
+                    sx={{ gridArea: 'title' }}
+                >
+                    {t('pageTitles.settings')}
+                </Typography>
                 <ProfileCard userData={userData} />
                 <ProfilePaper elevation={6}>
                     <ProfileContainer>
-                        <Tabs value={selectedProfileTab} onChange={onTabChange}>
+                        <ProfileTabs
+                            value={selectedProfileTab}
+                            onChange={onTabChange}
+                            variant="scrollable"
+                            aria-label={t('pageTitles.settings')}
+                        >
                             <ProfileTab
                                 label={t('profile.customization')}
                                 value={TABS.CUSTOMIZATION}
@@ -122,7 +131,7 @@ const Profile = (props: Props) => {
                                 label={t('profile.json')}
                                 value={TABS.JSON}
                             />
-                        </Tabs>
+                        </ProfileTabs>
                         {selectedProfileTab === TABS.CUSTOMIZATION && (
                             <CustomizationTab userData={userData} />
                         )}

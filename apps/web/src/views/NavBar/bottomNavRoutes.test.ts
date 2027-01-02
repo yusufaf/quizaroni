@@ -24,8 +24,8 @@ describe('getBottomNavValue', () => {
         );
     });
 
-    it('maps profile and auth routes to account', () => {
-        expect(getBottomNavValue('/profile')).toBe(BOTTOM_NAV_VALUES.ACCOUNT);
+    it('maps settings and auth routes to account', () => {
+        expect(getBottomNavValue('/settings')).toBe(BOTTOM_NAV_VALUES.ACCOUNT);
         expect(getBottomNavValue('/login')).toBe(BOTTOM_NAV_VALUES.ACCOUNT);
         expect(getBottomNavValue('/signup')).toBe(BOTTOM_NAV_VALUES.ACCOUNT);
     });

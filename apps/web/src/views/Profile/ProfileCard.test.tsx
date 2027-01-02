@@ -51,4 +51,12 @@ describe('ProfileCard', () => {
         expect(screen.getByText('Z')).toBeTruthy();
         expect(screen.getByText('N/A')).toBeTruthy();
     });
+
+    it('has one button for changing the picture', () => {
+        renderCard({ username: 'turtles' });
+
+        expect(
+            screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))
+        ).toEqual(['profile:profilePictureDialog.change']);
+    });
 });

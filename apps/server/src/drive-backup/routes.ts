@@ -8,6 +8,7 @@ import { setIdleTimeout } from '../http/idle-timeout';
 import { FixedWindowLimiter } from '../http/rate-limit';
 import { noStore, requireSession, type SessionEnv } from '../http/session';
 import type { ConnectResult, DriveBackups } from './backups';
+import { accountTab } from './messages';
 
 export const CONNECT_RATE_LIMIT = { windowMs: 600_000, max: 10 } as const;
 export const RUN_RATE_LIMIT = { windowMs: 600_000, max: 5 } as const;
@@ -63,7 +64,7 @@ export function driveBackupRoutes(deps: {
     routes.get('/callback', async (c) => {
         const back = (result: ConnectResult | 'cancelled') =>
             c.redirect(
-                `${deps.auth().publicUrl}/profile?tab=Account&drive=${result}`,
+                `${accountTab(deps.auth().publicUrl)}&drive=${result}`,
                 302
             );
         const found = await deps.auth().auth.api.getSession({

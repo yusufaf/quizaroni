@@ -54,7 +54,7 @@ vi.mock('shared/auth/session/sessionClient', async (importOriginal) => ({
     startSocialSignIn: mocks.startSocialSignIn,
 }));
 
-const RETURN = '/profile?tab=Account&deleteAccount=1';
+const RETURN = '/settings?tab=Account&deleteAccount=1';
 
 const PASSWORD_INFO: AccountDeletionInfo = {
     email: 'ada@example.com',
