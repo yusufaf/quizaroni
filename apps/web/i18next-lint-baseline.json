@@ -31,8 +31,7 @@
     "hardcoded: close": 1
   },
   "src/views/Footer/Footer.tsx": {
-    "hardcoded: GitHub": 2,
-    "hardcoded: LinkedIn": 2
+    "hardcoded: GitHub": 2
   },
   "src/views/NavBar/NavBar.tsx": {
     "hardcoded: Quizaroni": 1
