@@ -79,11 +79,12 @@ const show = (report: unknown, act?: () => Response) => {
     const client = new QueryClient({
         defaultOptions: { queries: { retry: false } },
     });
-    return render(
+    render(
         <QueryClientProvider client={client}>
             <ReportedProfilesSection />
         </QueryClientProvider>
     );
+    return client;
 };
 
 const TAKE_DOWN = 'profileReports.takeDownFor:{"name":"@nice"}';
@@ -181,6 +182,22 @@ describe('ReportedProfilesSection', () => {
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
         const opener = await button(REMOVE);
         await waitFor(() => expect(document.activeElement).toBe(opener));
+    });
+
+    it('keeps the dialog when another admin empties the list', async () => {
+        const client = show(REPORT);
+        fireEvent.click(await button(REMOVE));
+        await screen.findByRole('dialog');
+        fetchMock.mockImplementation(async () => json({ reports: [] }));
+        await client.invalidateQueries();
+        expect(await screen.findByText('profileReports.empty')).toBeTruthy();
+        fireEvent.click(
+            within(screen.getByRole('dialog')).getByRole('button', {
+                name: 'common:buttons.cancel',
+            })
+        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        expect(screen.queryByText('profileReports.title')).toBeNull();
     });
 
     it('says when it failed for another reason', async () => {

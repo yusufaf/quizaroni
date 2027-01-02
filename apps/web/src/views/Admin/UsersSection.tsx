@@ -19,14 +19,18 @@ import { EXPLORE_QUERY_MAX_CHARS } from '@quizaroni/shared-types';
 import { VisuallyHidden } from 'shared/components/VisuallyHidden/VisuallyHidden';
 import {
     type AdminUser,
+    errorCodeOf,
     useAdminUsers,
     useAllowProfile,
+    useRemoveUsername,
     useUnbanUser,
 } from 'state/api/adminAPI';
 import { activeQuery, SEARCH_DEBOUNCE_MS } from 'views/Explore/searchQuery';
 import BanUserDialog from './BanUserDialog';
 import DeleteUserDialog from './DeleteUserDialog';
 import { ownerLabel } from './ownerLabel';
+import RemoveUsernameDialog from './RemoveUsernameDialog';
+import { type RemovableUsername, removableUsername } from './removableUsername';
 
 const NAMESPACES = ['admin', 'common', 'explore'] as const;
 const DELETE_PARAM = 'deleteUser';
@@ -35,14 +39,19 @@ type ItemProps = {
     user: AdminUser;
     onBan: (button: HTMLElement) => void;
     onDelete: (button: HTMLElement) => void;
+    onRemoveUsername: (target: RemovableUsername, button: HTMLElement) => void;
 };
 
-const UserItem = ({ user, onBan, onDelete }: ItemProps) => {
+const UserItem = ({ user, onBan, onDelete, onRemoveUsername }: ItemProps) => {
     const { t } = useTranslation(NAMESPACES);
     const { name, username, email, methods, studysets, listedSets } = user;
     const isAdmin = user.role === 'admin';
     const isBanned = user.bannedAt !== null;
     const label = ownerLabel(user);
+    // Taking a profile down closes its reports, so an offensive name has to be
+    // removable from here afterwards.
+    const removable =
+        user.profileTakenDown && !isAdmin ? removableUsername(user) : null;
     // One per row, so unbanning several at once reports on each.
     const unban = useUnbanUser();
 
@@ -177,6 +186,21 @@ const UserItem = ({ user, onBan, onDelete }: ItemProps) => {
                             {t('users.allowProfile')}
                         </Button>
                     )}
+                    {removable && (
+                        <Button
+                            size="small"
+                            variant="outlined"
+                            color="error"
+                            aria-label={t('profileReports.removeUsernameFor', {
+                                name: `@${removable.username}`,
+                            })}
+                            onClick={(e) =>
+                                onRemoveUsername(removable, e.currentTarget)
+                            }
+                        >
+                            {t('profileReports.removeUsername')}
+                        </Button>
+                    )}
                 </Stack>
             </Stack>
         </Paper>
@@ -212,6 +236,12 @@ const UsersSection = () => {
     const banButtonRef = useRef<HTMLElement | null>(null);
     const [banTarget, setBanTarget] = useState<AdminUser | null>(null);
     const [banning, setBanning] = useState(false);
+    const removeUsername = useRemoveUsername();
+    const removeButtonRef = useRef<HTMLElement | null>(null);
+    const [removeTarget, setRemoveTarget] = useState<RemovableUsername | null>(
+        null
+    );
+    const [removing, setRemoving] = useState(false);
 
     useEffect(() => {
         const stale = [DELETE_PARAM, 'error', 'error_description'];
@@ -291,6 +321,39 @@ const UsersSection = () => {
         setBanning(true);
     };
 
+    const askRemoveUsername = (
+        target: RemovableUsername,
+        button: HTMLElement
+    ) => {
+        removeButtonRef.current = button;
+        setDone('');
+        removeUsername.reset();
+        setRemoveTarget(target);
+        setRemoving(true);
+    };
+
+    const onRemoveUsername = ({ id, username }: RemovableUsername) =>
+        removeUsername.mutate(
+            { userId: id, username },
+            {
+                onSuccess: () =>
+                    setDone(
+                        t('profileReports.usernameRemoved', {
+                            name: `@${username}`,
+                        })
+                    ),
+                onError: (error) =>
+                    toast.error(
+                        t(
+                            errorCodeOf(error) === 'USERNAME_CHANGED'
+                                ? 'profileReports.changed'
+                                : 'reports.failed'
+                        )
+                    ),
+                onSettled: () => setRemoving(false),
+            }
+        );
+
     const counts = query
         ? t('explore:community.showingQueryOf', { shown, total, query })
         : t('explore:community.showingOf', { shown, total });
@@ -357,6 +420,7 @@ const UsersSection = () => {
                                 onDelete={(button) =>
                                     askDelete(user.id, button)
                                 }
+                                onRemoveUsername={askRemoveUsername}
                             />
                         ))}
                     </Stack>
@@ -460,6 +524,25 @@ const UsersSection = () => {
                             : headingRef.current
                         )?.focus();
                         setBanTarget(null);
+                    }}
+                />
+            )}
+            {removeTarget && (
+                <RemoveUsernameDialog
+                    open={removing}
+                    username={removeTarget.username}
+                    email={removeTarget.email}
+                    busy={removeUsername.isPending}
+                    onClose={() => setRemoving(false)}
+                    onConfirm={() => onRemoveUsername(removeTarget)}
+                    onExited={() => {
+                        const button = removeButtonRef.current;
+                        if (removeUsername.isSuccess || !button?.isConnected) {
+                            headingRef.current?.focus();
+                        } else {
+                            button.focus();
+                        }
+                        setRemoveTarget(null);
                     }}
                 />
             )}

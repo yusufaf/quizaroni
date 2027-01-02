@@ -4,11 +4,6 @@ import {
     Box,
     Button,
     Chip,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogContentText,
-    DialogTitle,
     Paper,
     Stack,
     Typography,
@@ -22,6 +17,8 @@ import {
     useReportedProfiles,
     useTakeDownProfile,
 } from 'state/api/adminAPI';
+import RemoveUsernameDialog from './RemoveUsernameDialog';
+import { type RemovableUsername, removableUsername } from './removableUsername';
 
 const NAMESPACES = ['admin', 'common'] as const;
 
@@ -55,7 +52,7 @@ type ItemProps = {
     report: ReportedProfile;
     busy: boolean;
     onTakeDown: () => void;
-    onRemoveUsername: (button: HTMLElement) => void;
+    onRemoveUsername: (target: RemovableUsername, button: HTMLElement) => void;
     onDismiss: () => void;
 };
 
@@ -69,9 +66,7 @@ const ReportedProfileItem = ({
     const { t } = useTranslation(NAMESPACES);
     const { user, profile } = report;
     const name = nameOf(report);
-    // Without an email address, the username is the only way to sign in.
-    const canRemoveUsername =
-        user.username !== null && user.email !== null && !user.isAdmin;
+    const removable = user.isAdmin ? null : removableUsername(user);
 
     return (
         <Paper variant="outlined" sx={{ p: 2 }} component="li">
@@ -191,12 +186,14 @@ const ReportedProfileItem = ({
                             {t('profileReports.takeDown')}
                         </Button>
                     )}
-                    {canRemoveUsername && (
+                    {removable && (
                         <Button
                             size="small"
                             color="error"
                             disabled={busy}
-                            onClick={(e) => onRemoveUsername(e.currentTarget)}
+                            onClick={(e) =>
+                                onRemoveUsername(removable, e.currentTarget)
+                            }
                             aria-label={t('profileReports.removeUsernameFor', {
                                 name,
                             })}
@@ -235,20 +232,19 @@ const ReportedProfilesSection = () => {
     const removeButtonRef = useRef<HTMLElement | null>(null);
     const [done, setDone] = useState('');
     // Kept until the dialog has faded out, so the name doesn't vanish early.
-    const [target, setTarget] = useState<ReportedProfile | null>(null);
+    const [target, setTarget] = useState<RemovableUsername | null>(null);
     const [confirming, setConfirming] = useState(false);
 
     const focusHeading = () => headingRef.current?.focus();
     const decide = (
         decision: typeof takeDown,
-        report: ReportedProfile,
+        { id, username }: { id: string; username: string | null },
         message: string,
         o: { onSuccess?: () => void; onSettled?: () => void }
     ) => {
         if (busy) return;
         setDone('');
         for (const d of decisions) d.reset();
-        const { id, username } = report.user;
         decision.mutate(
             { userId: id, username },
             {
@@ -262,11 +258,9 @@ const ReportedProfilesSection = () => {
     };
 
     const items = reports.data ?? [];
-    if (!reports.isError && !done && !failed && items.length === 0) return null;
-
-    const closeConfirm = () => {
-        if (!removeUsername.isPending) setConfirming(false);
-    };
+    const isEmpty = items.length === 0;
+    // Another admin can empty the list while the dialog is open.
+    if (isEmpty && !reports.isError && !done && !failed && !target) return null;
 
     return (
         <Stack
@@ -305,7 +299,7 @@ const ReportedProfilesSection = () => {
                 <Alert severity="error" role="alert">
                     {t('loadFailed')}
                 </Alert>
-            ) : items.length === 0 ? (
+            ) : isEmpty ? (
                 <Typography>{t('profileReports.empty')}</Typography>
             ) : (
                 <Stack
@@ -323,22 +317,22 @@ const ReportedProfilesSection = () => {
                                 onTakeDown={() =>
                                     decide(
                                         takeDown,
-                                        report,
+                                        report.user,
                                         t('profileReports.takenDown', { name }),
                                         { onSuccess: focusHeading }
                                     )
                                 }
-                                onRemoveUsername={(button) => {
+                                onRemoveUsername={(user, button) => {
                                     removeButtonRef.current = button;
                                     // onExited reads it; Cancel isn't a success.
                                     removeUsername.reset();
-                                    setTarget(report);
+                                    setTarget(user);
                                     setConfirming(true);
                                 }}
                                 onDismiss={() =>
                                     decide(
                                         dismiss,
-                                        report,
+                                        report.user,
                                         t('reports.dismissed', { title: name }),
                                         { onSuccess: focusHeading }
                                     )
@@ -348,74 +342,32 @@ const ReportedProfilesSection = () => {
                     })}
                 </Stack>
             )}
-            <Dialog
-                open={confirming}
-                onClose={closeConfirm}
-                fullWidth
-                maxWidth="xs"
-                aria-labelledby="admin-remove-username-title"
-                TransitionProps={{
+            {target && (
+                <RemoveUsernameDialog
+                    open={confirming}
+                    username={target.username}
+                    email={target.email}
+                    busy={busy}
+                    onClose={() => setConfirming(false)}
+                    onConfirm={() =>
+                        decide(
+                            removeUsername,
+                            target,
+                            t('profileReports.usernameRemoved', {
+                                name: `@${target.username}`,
+                            }),
+                            { onSettled: () => setConfirming(false) }
+                        )
+                    }
                     // After a success the button that opened it is gone, and
                     // after a failure it was still disabled when MUI tried it.
-                    onExited: () => {
+                    onExited={() => {
                         if (removeUsername.isSuccess) focusHeading();
                         else removeButtonRef.current?.focus();
                         setTarget(null);
-                    },
-                }}
-            >
-                <DialogTitle
-                    id="admin-remove-username-title"
-                    sx={{ overflowWrap: 'anywhere' }}
-                >
-                    {t('profileReports.confirmTitle', {
-                        name: target && nameOf(target),
-                    })}
-                </DialogTitle>
-                <DialogContent>
-                    <Stack spacing={2}>
-                        <DialogContentText>
-                            {t('profileReports.confirmBody')}
-                        </DialogContentText>
-                        <DialogContentText
-                            sx={{
-                                fontWeight: 'fontWeightBold',
-                                overflowWrap: 'anywhere',
-                            }}
-                        >
-                            {t('profileReports.confirmSignIn', {
-                                email: target?.user.email,
-                            })}
-                        </DialogContentText>
-                    </Stack>
-                </DialogContent>
-                <DialogActions>
-                    <Button
-                        onClick={closeConfirm}
-                        disabled={removeUsername.isPending}
-                    >
-                        {t('common:buttons.cancel')}
-                    </Button>
-                    <Button
-                        variant="contained"
-                        color="error"
-                        disabled={busy}
-                        onClick={() => {
-                            if (!target) return;
-                            decide(
-                                removeUsername,
-                                target,
-                                t('profileReports.usernameRemoved', {
-                                    name: nameOf(target),
-                                }),
-                                { onSettled: () => setConfirming(false) }
-                            );
-                        }}
-                    >
-                        {t('profileReports.removeUsername')}
-                    </Button>
-                </DialogActions>
-            </Dialog>
+                    }}
+                />
+            )}
         </Stack>
     );
 };

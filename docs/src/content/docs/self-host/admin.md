@@ -58,7 +58,7 @@ Shown once someone has reported a [public profile](/self-host/configuration/#qz_
 
 For each profile, select one of these:
 
-- **Take down** hides the profile. The person keeps their username, and it stays on their sets. To undo it, find the person under [**Users**](#users) and select **Allow profile again**.
+- **Take down** hides the profile. The person keeps their username, and it stays on their sets. To undo it, find the person under [**Users**](#users) and select **Allow profile again**. **Remove username** is there too, in case the name also has to go.
 - **Remove username** is for an offensive name. The person's sets go back to **Anonymous** and their profile turns off. You're asked to confirm, because nothing on this page undoes it. They can't sign in with the name anymore, so tell them to use their email address. It isn't offered for admin accounts, or for accounts without an email address of their own, whose username is the only way to sign in.
 - **Dismiss** leaves the profile as it is.
 
